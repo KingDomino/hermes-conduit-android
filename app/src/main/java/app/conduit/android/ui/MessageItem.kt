@@ -1,6 +1,7 @@
 package app.conduit.android.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,10 +15,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +29,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -46,20 +52,29 @@ fun MessageItem(message: ChatMessage, modifier: Modifier = Modifier) {
     }
 }
 
-/** User bubble: right-aligned, accent. */
+/** User bubble: right-aligned, amber gradient (iOS conduitUserBubble -> conduitUserBubbleShade), time below. */
 @Composable
 private fun UserBubble(text: String, timestamp: Double?, modifier: Modifier = Modifier) {
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Surface(
             shape = RoundedCornerShape(18.dp),
-            color = ConduitColors.UserBubble,
+            color = Color.Transparent,
             modifier = Modifier.widthIn(max = 320.dp).padding(vertical = 4.dp),
         ) {
-            Text(
-                text = text,
-                color = androidx.compose.ui.graphics.Color.White,
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            )
+            Box(
+                modifier = Modifier.background(
+                    Brush.linearGradient(
+                        colors = listOf(ConduitColors.UserBubble, ConduitColors.UserBubbleShade),
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                ),
+            ) {
+                Text(
+                    text = text,
+                    color = Color.White,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                )
+            }
         }
         Text(
             text = formatMessageTime(timestamp),
@@ -70,11 +85,12 @@ private fun UserBubble(text: String, timestamp: Double?, modifier: Modifier = Mo
     }
 }
 
-/** Assistant text full-width Markdown + collapsed reasoning + tool steps + action row. */
+/** Assistant text full-width Markdown + collapsed reasoning + tool steps + action row (Copy icon). */
 @Composable
 private fun AssistantMessage(message: ChatMessage, modifier: Modifier = Modifier) {
     val clipboard = LocalClipboardManager.current
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+        // iOS: message header (avatar, name, time in amber small text)
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
             Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(28.dp)) {
                 Box(contentAlignment = Alignment.Center) {
@@ -84,7 +100,11 @@ private fun AssistantMessage(message: ChatMessage, modifier: Modifier = Modifier
             Spacer(Modifier.width(8.dp))
             Text(text = "Hermes", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.width(8.dp))
-            Text(text = formatMessageTime(message.timestamp), color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelSmall)
+            Text(
+                text = formatMessageTime(message.timestamp),
+                color = ConduitColors.Accent,
+                style = MaterialTheme.typography.labelSmall,
+            )
         }
         message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
         if (message.tools.isNotEmpty()) {
@@ -93,9 +113,15 @@ private fun AssistantMessage(message: ChatMessage, modifier: Modifier = Modifier
         if (message.text.isNotEmpty()) {
             MarkdownContent(content = message.text, modifier = Modifier.fillMaxWidth())
         }
+        // Action row: only Copy for now (iOS uses doc.on.doc icon)
         Row(modifier = Modifier.padding(top = 4.dp)) {
-            TextButton(onClick = { clipboard.setText(AnnotatedString(message.text)) }) {
-                Text("Copy", color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelSmall)
+            IconButton(onClick = { clipboard.setText(AnnotatedString(message.text)) }) {
+                Icon(
+                    imageVector = Icons.Filled.ContentCopy,
+                    contentDescription = "Copy",
+                    tint = ConduitColors.TextSecondary,
+                    modifier = Modifier.size(20.dp),
+                )
             }
         }
     }

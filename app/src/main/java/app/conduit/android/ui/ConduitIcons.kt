@@ -10,6 +10,16 @@ import androidx.compose.ui.unit.dp
 /**
  * Minimal hand-built icons (no `material-icons` dependency). Every use inside
  * an `IconButton` must also carry a `contentDescription`.
+ *
+ * Icon mappings (iOS SF Symbols → Material Symbols via material-icons-extended), for reference:
+ * - magnifyingglass → Icons.Filled.Search (or Search)
+ * - bubble.left.and.bubble.right → Icons.AutoMirrored.Filled.Forum / ChatBubbleOutline
+ * - gearshape / slider.horizontal.3 → Icons.Filled.Settings / Icons.Filled.Tune
+ * - square.and.pencil → Icons.Filled.EditNote / Icons.Filled.Edit
+ * - folder → Icons.Filled.Folder
+ * - square.grid.2x2 → Icons.Filled.GridView
+ * - line.3.horizontal.decrease → Icons.Filled.FilterList
+ * - doc.on.doc → Icons.Filled.ContentCopy
  */
 object ConduitIcons {
 
@@ -40,7 +50,6 @@ object ConduitIcons {
     }
 
     val Settings: ImageVector = build("Settings") {
-        // gear-ish
         moveTo(12f, 8f); arcTo(4f, 4f, 0f, false, true, 12f, 16f); arcTo(4f, 4f, 0f, false, true, 12f, 8f); close()
         moveTo(12f, 10f); arcTo(2f, 2f, 0f, false, true, 12f, 14f); arcTo(2f, 2f, 0f, false, true, 12f, 10f); close()
     }
@@ -63,7 +72,6 @@ object ConduitIcons {
     }
 
     val Refresh: ImageVector = build("Refresh") {
-        // circular-ish arrow
         moveTo(17.65f, 6.35f)
         lineTo(19f, 5f); verticalLineTo(3f); horizontalLineTo(21f); lineTo(19f, 5f)
         arcTo(9f, 9f, 0f, isMoreThanHalf = true, isPositiveArc = false, x1 = 19f, y1 = 12f)
