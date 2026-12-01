@@ -6,3 +6,9 @@
 
 # Notes
 - Hermes web UI on the PC now needs the same login (public_url set). Undo: restore `~/.hermes/config.yaml.bak-conduit-*`, `tailscale serve --https=9443 off`.
+
+# Paused 2026-12-01 (user: "pause for now")
+- Done and committed: Plan 1, live fixes, QR pairing, Plan 2 research (docs/protocol/plan2.md), iOS reskin, rich rendering (175 tests green).
+- Resume at **Plan 2 Task 2.1** — brief ready at `.briefs/p2-t1.md` (stopped before it changed any file). Then 2.2 → 2.4 → 2.7 → 2.8, and 2.6 → 2.3.
+- Free-model quota was nearly spent: seaglass, hy4, beam (opencode) and deepseek-free hit limits; opencode-go/beam-free, iceman, nemotron, flint still worked.
+- The new APK (reskin) is not on the phone yet.
