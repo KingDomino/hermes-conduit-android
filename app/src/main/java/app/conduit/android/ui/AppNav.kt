@@ -85,6 +85,7 @@ fun AppNav(
             SessionsScreen(
                 viewModel = vm,
                 socketState = socketState,
+                dashboardUrl = connection.savedCredentials()?.baseUrl ?: app.credentialStore.load()?.baseUrl ?: "",
                 // chat route carries data as nav args; open existing chat by STORED id
                 onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
                 // "chat/new": VM factory calls createSession()

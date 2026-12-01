@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import app.conduit.android.ui.theme.ConduitColors
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 /**
@@ -43,7 +44,7 @@ fun SignInScreen(
         if (state.signedIn) onSignedIn()
     }
 
-    Surface(modifier = Modifier.fillMaxSize()) {
+    Surface(modifier = Modifier.fillMaxSize(), color = ConduitColors.Background) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -54,8 +55,8 @@ fun SignInScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("Conduit", style = MaterialTheme.typography.headlineMedium)
-            Text("Sign in to your Hermes dashboard", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Conduit", style = MaterialTheme.typography.headlineMedium, color = ConduitColors.TextPrimary)
+            Text("Sign in to your Hermes dashboard", style = MaterialTheme.typography.bodyMedium, color = ConduitColors.TextSecondary)
             Spacer(Modifier.height(24.dp))
 
             // dashboard URL

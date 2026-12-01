@@ -11,12 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,11 +38,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.net.SocketState
+import app.conduit.android.ui.theme.ConduitColors
 
-/** Chat screen. */
+/** Chat screen, laid out like iOS V2TopBar + V2ConversationScreen. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ChatScreen(
@@ -51,45 +56,81 @@ fun ChatScreen(
     val composer by viewModel.composer.collectAsStateWithLifecycle()
     val socketState by viewModel.socketState.collectAsStateWithLifecycle()
 
+    var menuOpen by remember { mutableStateOf(false) }
+
     Scaffold(
-        modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
+        modifier = Modifier.fillMaxSize(),
+        containerColor = ConduitColors.Background,
         topBar = {
             TopAppBar(
-                title = { Text(title) },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(ConduitIcons.ArrowBack, contentDescription = "Back")
+                title = {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = ConduitColors.Surface,
+                        modifier = Modifier.fillMaxWidth(0.7f),
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        ) {
+                            Text(
+                                text = title,
+                                color = ConduitColors.TextPrimary,
+                                style = MaterialTheme.typography.titleSmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                text = "Hermes",
+                                color = ConduitColors.TextSecondary,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                     }
                 },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(ConduitIcons.ArrowBack, contentDescription = "Back", tint = ConduitColors.TextPrimary)
+                    }
+                },
+                actions = {
+                    Box {
+                        IconButton(onClick = { menuOpen = true }) {
+                            Icon(ConduitIcons.MoreVert, contentDescription = "Options", tint = ConduitColors.TextPrimary)
+                        }
+                        Surface(
+                            shape = CircleShape,
+                            color = if (socketState == SocketState.Open) ConduitColors.Success else ConduitColors.Attention,
+                            modifier = Modifier
+                                .size(8.dp)
+                                .align(Alignment.TopEnd)
+                                .padding(top = 10.dp, end = 10.dp),
+                        ) {}
+                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                            DropdownMenuItem(text = { Text("Refresh") }, onClick = { menuOpen = false })
+                        }
+                    }
+                },
+                colors = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(containerColor = ConduitColors.Background),
             )
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-            // connection banner when state != Open
-            if (socketState != SocketState.Open) {
-                ConnectionBanner()
-            }
+            if (socketState != SocketState.Open) ConnectionBanner()
 
             val listState = rememberLazyListState()
-            // track whether the user is at the bottom (last item visible)
             val atBottom by remember {
                 derivedStateOf {
                     val info = listState.layoutInfo
                     info.totalItemsCount == 0 || (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - 1
                 }
             }
-            // remember whether we were at the bottom before the messages changed
             var wasAtBottom by remember { mutableStateOf(true) }
-            LaunchedEffect(atBottom) {
-                wasAtBottom = atBottom
-            }
-
+            LaunchedEffect(atBottom) { wasAtBottom = atBottom }
             LaunchedEffect(state.messages) {
                 if (state.messages.isEmpty()) return@LaunchedEffect
-                if (wasAtBottom) {
-                    listState.scrollToItem(state.messages.lastIndex)
-                } else {
-                    // keep the first visible item by index; never jump to the top
+                if (wasAtBottom) listState.scrollToItem(state.messages.lastIndex)
+                else {
                     val idx = listState.firstVisibleItemIndex
                     listState.scrollToItem(idx.coerceAtLeast(0))
                 }
@@ -105,13 +146,14 @@ fun ChatScreen(
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     ) {
-                        // stable keys; long transcripts
                         items(items = state.messages, key = { it.id }) { msg -> MessageItem(msg) }
                     }
                 }
             }
 
-            state.approval?.let { approval -> ApprovalCard(approval = approval, onChoice = viewModel::answerApproval, modifier = Modifier.padding(horizontal = 12.dp)) }
+            state.approval?.let { approval ->
+                ApprovalCard(approval = approval, onChoice = viewModel::answerApproval, modifier = Modifier.padding(horizontal = 12.dp))
+            }
 
             state.error?.let { err ->
                 Text(
@@ -125,6 +167,7 @@ fun ChatScreen(
             Composer(
                 text = composer,
                 busy = state.busy,
+                placeholder = "Message $title…",
                 onTextChange = viewModel::onComposerChange,
                 onSend = { viewModel.sendComposer() },
                 onStop = viewModel::stop,
@@ -133,16 +176,16 @@ fun ChatScreen(
     }
 }
 
-/** Composer with imePadding; Send becomes Stop while busy. */
 @Composable
 private fun Composer(
     text: String,
     busy: Boolean,
+    placeholder: String,
     onTextChange: (String) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
 ) {
-    Surface(tonalElevation = 2.dp, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = ConduitColors.Surface, modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -151,43 +194,49 @@ private fun Composer(
                 .padding(8.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
-            OutlinedTextField(
-                value = text,
-                onValueChange = onTextChange,
-                modifier = Modifier.weight(1f),
-                placeholder = { Text("Message") },
-                maxLines = 6,
-            )
+            Surface(shape = CircleShape, color = ConduitColors.SurfaceVariant, modifier = Modifier.size(40.dp)) {
+                IconButton(onClick = { }) {
+                    Icon(ConduitIcons.Add, contentDescription = "Add", tint = ConduitColors.TextPrimary)
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Surface(shape = RoundedCornerShape(24.dp), color = ConduitColors.SurfaceVariant, modifier = Modifier.weight(1f)) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = onTextChange,
+                    placeholder = { Text(placeholder, color = ConduitColors.TextSecondary) },
+                    modifier = Modifier.fillMaxWidth(),
+                    maxLines = 6,
+                )
+            }
             Spacer(Modifier.width(8.dp))
             if (busy) {
                 IconButton(onClick = onStop) {
-                    Icon(ConduitIcons.Stop, contentDescription = "Stop")
+                    Icon(ConduitIcons.Stop, contentDescription = "Stop", tint = ConduitColors.TextPrimary)
                 }
             } else {
                 IconButton(onClick = onSend, enabled = text.isNotBlank()) {
-                    Icon(ConduitIcons.Send, contentDescription = "Send")
+                    Icon(ConduitIcons.Send, contentDescription = "Send", tint = ConduitColors.Accent)
                 }
             }
         }
     }
 }
 
-/** Connection banner when state != Open. */
 @Composable
 fun ConnectionBanner() {
-    Surface(color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+    Surface(color = ConduitColors.Attention.copy(alpha = 0.2f), modifier = Modifier.fillMaxWidth()) {
         Text(
             text = "Reconnecting…",
-            color = MaterialTheme.colorScheme.onErrorContainer,
+            color = ConduitColors.TextPrimary,
             modifier = Modifier.padding(8.dp),
         )
     }
 }
 
-/** Empty state with one line of copy. */
 @Composable
 fun EmptyState(text: String) {
     Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(text = text, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(text = text, color = ConduitColors.TextSecondary)
     }
 }

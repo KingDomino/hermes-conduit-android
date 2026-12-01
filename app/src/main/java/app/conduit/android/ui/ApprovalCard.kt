@@ -13,6 +13,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import app.conduit.android.ui.theme.ConduitColors
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
@@ -48,7 +49,7 @@ fun ApprovalCard(
     Card(
         modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        colors = CardDefaults.cardColors(containerColor = ConduitColors.Surface),
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
             Text(text = "Approval required", style = MaterialTheme.typography.titleSmall)

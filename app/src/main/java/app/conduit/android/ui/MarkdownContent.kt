@@ -3,20 +3,34 @@ package app.conduit.android.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.conduit.android.ui.render.HtmlSegment
+import app.conduit.android.ui.render.MarkdownSegment
+import app.conduit.android.ui.render.MathSegment
+import app.conduit.android.ui.render.MermaidSegment
+import app.conduit.android.ui.render.PreviewSegment
+import app.conduit.android.ui.render.TextSegment
+import app.conduit.android.ui.render.splitMarkdown
 import com.mikepenz.markdown.compose.components.MarkdownComponentModel
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.m3.Markdown
@@ -24,23 +38,135 @@ import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
 
-/**
- * Assistant text: full-width Markdown via `com.mikepenz.markdown.m3`.
- * Code blocks are monospace + horizontal scroll.
- */
 @Composable
 fun MarkdownContent(
     content: String,
     modifier: Modifier = Modifier,
 ) {
-    Markdown(
-        content = content,
-        modifier = modifier.fillMaxWidth(),
-        components = markdownComponents(
-            codeFence = { model -> ConduitCodeBlock(model) },
-            codeBlock = { model -> ConduitCodeBlock(model) },
-        ),
-    )
+    val segments = remember(content) { splitMarkdown(content) }
+    Column(modifier = modifier.fillMaxWidth()) {
+        segments.forEach { seg ->
+            RenderSegment(seg)
+        }
+    }
+}
+
+@Composable
+private fun RenderSegment(seg: MarkdownSegment) {
+    when (seg) {
+        is TextSegment -> Markdown(
+            content = seg.text,
+            modifier = Modifier.fillMaxWidth(),
+            components = markdownComponents(
+                codeFence = { model -> ConduitCodeBlock(model) },
+                codeBlock = { model -> ConduitCodeBlock(model) },
+            ),
+        )
+        is MathSegment -> {
+            val density = LocalDensity.current
+            var heightDp by remember(seg) { mutableStateOf(120.dp) }
+            WebRender(
+                html = katexHtml(seg.latex, seg.display),
+                modifier = Modifier.fillMaxWidth().height(heightDp).heightIn(max = 900.dp),
+                javascript = true,
+                onHeight = { px ->
+                    heightDp = with(density) { px.toDp() }
+                    if (heightDp < 60.dp) heightDp = 60.dp
+                    if (heightDp > 900.dp) heightDp = 900.dp
+                },
+            )
+        }
+        is MermaidSegment -> {
+            val density = LocalDensity.current
+            var heightDp by remember(seg) { mutableStateOf(200.dp) }
+            WebRender(
+                html = mermaidHtml(seg.code),
+                modifier = Modifier.fillMaxWidth().height(heightDp).heightIn(max = 900.dp),
+                javascript = true,
+                onHeight = { px ->
+                    heightDp = with(density) { px.toDp() }
+                    if (heightDp < 60.dp) heightDp = 60.dp
+                    if (heightDp > 900.dp) heightDp = 900.dp
+                },
+            )
+        }
+        is HtmlSegment -> {
+            val density = LocalDensity.current
+            var heightDp by remember(seg) { mutableStateOf(280.dp) }
+            WebRender(
+                html = wrapHtml(seg.html),
+                modifier = Modifier.fillMaxWidth().height(heightDp).heightIn(max = 900.dp),
+                javascript = true,
+                onHeight = { px ->
+                    heightDp = with(density) { px.toDp() }
+                    if (heightDp < 60.dp) heightDp = 60.dp
+                    if (heightDp > 900.dp) heightDp = 900.dp
+                },
+            )
+        }
+        is PreviewSegment -> {
+            val density = LocalDensity.current
+            var heightDp by remember(seg) { mutableStateOf(280.dp) }
+            val html = seg.html ?: ""
+            WebRender(
+                html = if (html.isNotBlank()) wrapHtml(html) else "<html><body>Preview: ${seg.path}</body></html>",
+                modifier = Modifier.fillMaxWidth().height(heightDp).heightIn(max = 900.dp),
+                javascript = true,
+                onHeight = { px ->
+                    heightDp = with(density) { px.toDp() }
+                    if (heightDp < 60.dp) heightDp = 60.dp
+                    if (heightDp > 900.dp) heightDp = 900.dp
+                },
+            )
+        }
+    }
+}
+
+private fun katexHtml(latex: String, display: Boolean): String {
+    val escaped = latex.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n")
+    val displayStr = if (display) "true" else "false"
+    return """
+        <!DOCTYPE html><html><head>
+        <meta charset="utf-8">
+        <link rel="stylesheet" href="/assets/katex/katex.min.css">
+        <script src="/assets/katex/katex.min.js"></script>
+        </head><body style="margin:0;padding:8px;">
+        <div id="m"></div>
+        <script>
+        try { katex.render("$escaped", document.getElementById('m'), {displayMode:$displayStr,throwOnError:false}); } catch(e){}
+        setTimeout(function(){ if(window.ConduitBridge) window.ConduitBridge.reportHeight(document.body.scrollHeight); }, 100);
+        </script>
+        </body></html>
+    """.trimIndent()
+}
+
+private fun mermaidHtml(code: String): String {
+    val escaped = code.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return """
+        <!DOCTYPE html><html><head>
+        <meta charset="utf-8">
+        <script src="/assets/mermaid/mermaid.min.js"></script>
+        </head><body style="margin:0;padding:8px;">
+        <div class="mermaid">$escaped</div>
+        <script>
+        try { mermaid.initialize({startOnLoad:true}); mermaid.run(); } catch(e){}
+        setTimeout(function(){ if(window.ConduitBridge) window.ConduitBridge.reportHeight(document.body.scrollHeight); }, 500);
+        </script>
+        </body></html>
+    """.trimIndent()
+}
+
+private fun wrapHtml(html: String): String {
+    val bridge = "<script>window.hermes={maxLength:500,send:function(){return Promise.resolve({ok:false,error:'undelivered'})}};setTimeout(function(){if(window.ConduitBridge)window.ConduitBridge.reportHeight(document.body.scrollHeight);},250);</script>"
+    return if (html.contains("<html", ignoreCase = true)) {
+        if (html.contains("</body", ignoreCase = true)) {
+            html.replace("</body>", "$bridge</body>", ignoreCase = true)
+        } else {
+            html + bridge
+        }
+    } else {
+        "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body>$html$bridge</body></html>"
+    }
 }
 
 @Composable
@@ -53,7 +179,6 @@ private fun ConduitCodeBlock(model: MarkdownComponentModel) {
             .clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
     ) {
-        // horizontal scroll; no soft wrap
         Row(modifier = Modifier.horizontalScroll(rememberScrollState()).padding(12.dp)) {
             Text(
                 text = code,
@@ -66,7 +191,6 @@ private fun ConduitCodeBlock(model: MarkdownComponentModel) {
     }
 }
 
-/** Pull raw code text out of a `CODE_FENCE` / `CODE_BLOCK` node. */
 internal fun extractCode(model: MarkdownComponentModel): String {
     val content = model.content
     val node = model.node
@@ -77,7 +201,6 @@ internal fun extractCode(model: MarkdownComponentModel): String {
 }
 
 private fun extractFenced(node: ASTNode, content: CharSequence): String {
-    // reconstruct from children: content tokens + newlines between
     val sb = StringBuilder()
     var pendingEol = false
     for (child in node.children) {
@@ -91,7 +214,6 @@ private fun extractFenced(node: ASTNode, content: CharSequence): String {
         }
     }
     val reconstructed = sb.toString()
-    // Fallback to raw span if reconstruction produced nothing.
     val result = if (reconstructed.isNotBlank()) reconstructed else rawStripFences(node, content)
     return result.trimEnd('\n').trimEnd('\r')
 }
@@ -111,6 +233,5 @@ private fun isFence(line: String): Boolean {
 
 private fun extractIndented(node: ASTNode, content: CharSequence): String {
     val raw = content.subSequence(node.startOffset, node.endOffset).toString()
-    // strip up-to-4 leading spaces per line
     return raw.split('\n').joinToString("\n") { line -> line.removePrefix("    ").trimEnd('\r') }.trimEnd('\n')
 }

@@ -39,6 +39,29 @@ object ConduitIcons {
         dot(12f, 5f); dot(12f, 12f); dot(12f, 19f)
     }
 
+    val Settings: ImageVector = build("Settings") {
+        // gear-ish
+        moveTo(12f, 8f); arcTo(4f, 4f, 0f, false, true, 12f, 16f); arcTo(4f, 4f, 0f, false, true, 12f, 8f); close()
+        moveTo(12f, 10f); arcTo(2f, 2f, 0f, false, true, 12f, 14f); arcTo(2f, 2f, 0f, false, true, 12f, 10f); close()
+    }
+
+    val Search: ImageVector = build("Search") {
+        moveTo(10.5f, 3f); arcTo(7.5f, 7.5f, 0f, true, true, 10.5f, 18f); arcTo(7.5f, 7.5f, 0f, true, true, 10.5f, 3f); close()
+        moveTo(16f, 16f); lineTo(21f, 21f)
+    }
+
+    val Copy: ImageVector = build("Copy") {
+        moveTo(9f, 9f); horizontalLineTo(21f); verticalLineTo(21f); horizontalLineTo(9f); close()
+        moveTo(3f, 3f); horizontalLineTo(15f); verticalLineTo(5f); horizontalLineTo(3f); close()
+        moveTo(3f, 5f); verticalLineTo(15f); horizontalLineTo(5f); verticalLineTo(5f); close()
+    }
+
+    val Chat: ImageVector = build("Chat") {
+        moveTo(4f, 4f); horizontalLineTo(20f); arcTo(2f, 2f, 0f, false, true, 22f, 6f); verticalLineTo(14f)
+        arcTo(2f, 2f, 0f, false, true, 20f, 16f); horizontalLineTo(8f); lineTo(4f, 20f); verticalLineTo(16f)
+        arcTo(2f, 2f, 0f, false, true, 2f, 14f); verticalLineTo(6f); arcTo(2f, 2f, 0f, false, true, 4f, 4f); close()
+    }
+
     val Refresh: ImageVector = build("Refresh") {
         // circular-ish arrow
         moveTo(17.65f, 6.35f)
