@@ -1,0 +1,194 @@
+package app.conduit.android.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import app.conduit.android.data.Credentials
+import app.conduit.android.net.AuthError
+import app.conduit.android.net.AuthMode
+import app.conduit.android.net.DashboardUrl
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+
+/** One sign-in screen step. */
+enum class SignInStep { Url, Password, Token }
+
+/** UI state for [SignInViewModel]. */
+data class SignInUiState(
+    val url: String = "",
+    val insecureWarning: Boolean = false,
+    val step: SignInStep = SignInStep.Url,
+    val username: String = "",
+    val password: String = "",
+    val token: String = "",
+    val busy: Boolean = false,
+    val error: String? = null,
+    val signedIn: Boolean = false,
+)
+
+/**
+ * Sign-in: user types the dashboard URL → `GET /api/status` via
+ * [DashboardAuthSource.status]. Three modes:
+ *  - `auth_required == false` → connect with `mode = null` (loopback token);
+ *  - `needsPassword()` → Username + Password → [AuthMode.Password];
+ *  - otherwise → "Session token" → [AuthMode.Token].
+ *
+ * No Android Context; dependencies come through the constructor.
+ */
+class SignInViewModel(
+    private val connection: ConduitConnection,
+    private val authSource: DashboardAuthSource,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(SignInUiState())
+    val state: StateFlow<SignInUiState> = _state.asStateFlow()
+
+    // --- field edits ---
+
+    fun onUrlChange(url: String) {
+        _state.update { it.copy(url = url, insecureWarning = insecureWarning(url), error = null) }
+    }
+
+    fun onUsernameChange(username: String) = _state.update { it.copy(username = username, error = null) }
+    fun onPasswordChange(password: String) = _state.update { it.copy(password = password, error = null) }
+    fun onTokenChange(token: String) = _state.update { it.copy(token = token, error = null) }
+
+    /** `http://` + non-private host → warn. Private/Tailscale/localhost/https → no warning. */
+    val insecureWarning: Boolean get() = _state.value.insecureWarning
+
+    // --- flow ---
+
+    /**
+     * Check the typed URL with `GET /api/status` and pick the sign-in mode.
+     * Loopback (`auth_required == false`) connects immediately.
+     */
+    fun checkUrl() {
+        val baseUrl = normalizeOrNull(_state.value.url)
+        if (baseUrl == null) {
+            _state.update { it.copy(error = "Enter a valid dashboard URL.", insecureWarning = insecureWarning(_state.value.url)) }
+            return
+        }
+        _state.update { it.copy(url = baseUrl, insecureWarning = insecureWarning(baseUrl), busy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val status = authSource.status(baseUrl)
+                val authRequired = (status["auth_required"] as? JsonPrimitive)?.booleanOrNull == true
+                if (!authRequired) {
+                    // loopback token scraped fresh on connect; mode = null
+                    connect(baseUrl, mode = null)
+                } else if (authSource.needsPassword(baseUrl)) {
+                    _state.update { it.copy(step = SignInStep.Password, busy = false) }
+                } else {
+                    _state.update { it.copy(step = SignInStep.Token, busy = false) }
+                }
+            } catch (e: AuthError) {
+                _state.update { it.copy(busy = false, error = messageFor(e)) }
+            } catch (t: Throwable) {
+                _state.update { it.copy(busy = false, error = messageFor(AuthError.NotHermes)) }
+            }
+        }
+    }
+
+    /** Password mode → [AuthMode.Password]. */
+    fun signInWithPassword() {
+        val s = _state.value
+        val baseUrl = normalizeOrNull(s.url) ?: run {
+            _state.update { it.copy(error = "Enter a valid dashboard URL.") }; return
+        }
+        _state.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            connect(baseUrl, AuthMode.Password(user = s.username, pass = s.password))
+        }
+    }
+
+    /** Token mode → [AuthMode.Token]. */
+    fun signInWithToken() {
+        val s = _state.value
+        val baseUrl = normalizeOrNull(s.url) ?: run {
+            _state.update { it.copy(error = "Enter a valid dashboard URL.") }; return
+        }
+        _state.update { it.copy(busy = true, error = null) }
+        viewModelScope.launch {
+            connect(baseUrl, AuthMode.Token(s.token))
+        }
+    }
+
+    /** Back to URL entry. */
+    fun backToUrl() = _state.update { it.copy(step = SignInStep.Url, error = null, busy = false) }
+
+    private suspend fun connect(baseUrl: String, mode: AuthMode?) {
+        try {
+            connection.signIn(Credentials(baseUrl = baseUrl, mode = mode, profile = "default"))
+            _state.update { it.copy(busy = false, error = null, signedIn = true) }
+        } catch (e: AuthError) {
+            _state.update { it.copy(busy = false, error = messageFor(e), signedIn = false) }
+        } catch (t: Throwable) {
+            _state.update { it.copy(busy = false, error = messageFor(AuthError.NotHermes), signedIn = false) }
+        }
+    }
+
+    // --- helpers ---
+
+    private fun normalizeOrNull(raw: String): String? =
+        try {
+            DashboardUrl.normalize(raw.trim())
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+
+    companion object {
+        /** User-facing message for each [AuthError]. */
+        fun messageFor(e: AuthError): String = when (e) {
+            AuthError.BadCredentials -> "Wrong username or password."
+            AuthError.RateLimited -> "Too many attempts. Try again shortly."
+            AuthError.NotHermes -> "That address isn't a Hermes dashboard."
+            is AuthError.Network -> "Couldn't reach that address. Check the URL and your network."
+            is AuthError.Server -> "The dashboard returned an error (HTTP ${e.status})."
+        }
+
+        /**
+         * Insecure-transport warning: `http://` AND host not private. No warning
+         * for `https://`, loopback (127/8, localhost), RFC-1918 (10/8,
+         * 172.16/12, 192.168/16), Tailscale CGNAT (100.64/10), `*.ts.net`.
+         */
+        fun insecureWarning(rawUrl: String): Boolean {
+            val trimmed = rawUrl.trim()
+            if (trimmed.isEmpty()) return false
+            val normalized = try {
+                DashboardUrl.normalize(trimmed)
+            } catch (e: IllegalArgumentException) {
+                return false
+            }
+            val httpUrl = normalized.toHttpUrlOrNull() ?: return false
+            if (httpUrl.scheme != "http") return false
+            return !isPrivateHost(httpUrl.host)
+        }
+
+        fun isPrivateHost(host: String): Boolean {
+            val h = host.lowercase().trim().removeSuffix(".")
+            if (h.isEmpty()) return false
+            if (h == "localhost") return true
+            if (h == "::1" || h == "[::1]" || h == "0:0:0:0:0:0:0:1") return true
+            // Tailscale MagicDNS
+            if (h == "ts.net" || h.endsWith(".ts.net")) return true
+
+            // IPv4 dotted quad?
+            val parts = h.split(".")
+            if (parts.size == 4 && parts.all { it.toIntOrNull() != null && it.toInt() in 0..255 }) {
+                val a = parts[0].toInt()
+                val b = parts[1].toInt()
+                return a == 127 ||                // 127.0.0.0/8 loopback
+                    a == 10 ||                    // 10.0.0.0/8
+                    (a == 172 && b in 16..31) ||  // 172.16.0.0/12
+                    (a == 192 && b == 168) ||     // 192.168.0.0/16
+                    (a == 100 && b in 64..127)    // 100.64.0.0/10 Tailscale
+            }
+            return false
+        }
+    }
+}

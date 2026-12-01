@@ -444,6 +444,36 @@ class ConnectionTest {
         assertTrue(server.requestCount <= ticketsBefore + 1)
     }
 
+
+    // --- resumeSaved (REVISION C) ---
+
+    @Test
+    fun `resumeSaved server down at first then comes up reaches Open and reconnected emits`() = runBlocking {
+        val conn = connection(delays = { 10 })
+        val creds = tokenCreds()   // AuthMode.Token("abc")
+
+        // first upgrade fails with 503 -> connect genuinely fails
+        server.enqueue(MockResponse().setResponseCode(503))
+
+        // subscribe BEFORE resumeSaved so the reconnect emission is not missed
+        val reconnected = async { conn.reconnected.first() }
+
+        conn.resumeSaved(creds)
+        assertEquals(creds, store.load())
+
+        // let the first connect attempt fail into the backoff loop
+        kotlinx.coroutines.delay(80)
+
+        // server comes up: working ws upgrade
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+
+        withTimeout(5_000) { reconnected.await() }
+
+        assertEquals(SocketState.Open, conn.state.value)
+        assertNull(conn.lastError.value)
+    }
+
     companion object {
         const val GATEWAY_READY = """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready"}}"""
     }

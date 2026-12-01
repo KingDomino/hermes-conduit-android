@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
@@ -33,6 +34,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import java.util.concurrent.atomic.AtomicBoolean
 import okhttp3.OkHttpClient
 import java.util.concurrent.ConcurrentHashMap
 
@@ -84,7 +86,7 @@ class Connection(
     // --- reconnect bookkeeping ---
     @Volatile private var signedIn = false
     @Volatile private var manualClose = false
-    @Volatile private var reconnecting = false
+    private val reconnecting = AtomicBoolean(false)
     @Volatile private var credentials: Credentials? = null
     @Volatile private var reconnectJob: Job? = null
 
@@ -115,11 +117,27 @@ class Connection(
         ensureReconnectCollector()
     }
 
+    /**
+     * Resume a saved [Credentials] WITHOUT requiring the initial connect to
+     * succeed: marks signed in, persists [c], starts the reconnect collector,
+     * and launches [connect] in [scope]. A connect failure is fed to the
+     * backoff reconnect loop; [AuthError.BadCredentials] stops it and sets
+     * [lastError]. Used at app launch when offline.
+     */
+    fun resumeSaved(c: Credentials) {
+        manualClose = false
+        _lastError.value = null
+        signedIn = true
+        credentials = c
+        store.save(c)
+        ensureReconnectCollector()
+    }
+
     /** Stop reconnecting, close the socket, forget saved credentials. */
     fun signOut() {
         manualClose = true
         signedIn = false
-        reconnecting = false
+        reconnecting.set(false)
         reconnectJob?.cancel()
         reconnectJob = null
         socket.close()
@@ -219,20 +237,20 @@ class Connection(
         if (reconnectJob != null) return
         reconnectJob = scope.launch {
             socket.state.collect { st ->
-                // socket went Closed, we're signed in, and not via signOut -> reconnect
                 if (st == SocketState.Closed && signedIn && !manualClose) scheduleReconnect()
             }
         }
     }
 
+    @Synchronized
     private fun scheduleReconnect() {
-        if (reconnecting || !signedIn || manualClose) return
-        reconnecting = true
+        if (reconnecting.get() || !signedIn || manualClose) return
+        if (!reconnecting.compareAndSet(false, true)) return
         scope.launch {
             try {
                 reconnectLoop()
             } finally {
-                reconnecting = false
+                reconnecting.set(false)
             }
         }
     }
@@ -246,7 +264,7 @@ class Connection(
     private suspend fun reconnectLoop() {
         val c = credentials ?: return
         var attempt = 0
-        while (signedIn && !manualClose && socket.state.value == SocketState.Closed) {
+        while (signedIn && !manualClose && socket.state.value != SocketState.Open) {
             delay(delays(attempt))
             attempt++
             if (!signedIn || manualClose) return
