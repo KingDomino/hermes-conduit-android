@@ -1,0 +1,555 @@
+package app.conduit.android.net
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okio.ByteString
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Test
+import java.io.IOException
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
+
+class RpcSocketTest {
+
+    private lateinit var server: MockWebServer
+    private lateinit var client: OkHttpClient
+    private lateinit var scope: CoroutineScope
+    private val sockets = mutableListOf<RpcSocket>()
+    private val fakeServers = mutableListOf<FakeServer>()
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+        client = OkHttpClient()
+        scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+    }
+
+    @After
+    fun tearDown() {
+        // 1. close client sockets first
+        sockets.forEach { runCatching { it.close() } }
+        // 2. have the server-side listener close its WebSocket
+        fakeServers.forEach { it.closeServerSocket() }
+        // 3. cancel the test scope
+        scope.cancel()
+        // 4. then shut the MockWebServer down
+        runCatching { server.shutdown() }
+    }
+
+    // --- helpers ---
+
+    /** Fake server-side WebSocket listener recording inbound client frames. */
+    inner class FakeServer(
+        private val onOpenSend: String? = GATEWAY_READY,
+        private val respond: (JsonObject) -> String? = { null },
+    ) : WebSocketListener() {
+        val rawFrames = CopyOnWriteArrayList<String>()
+        val jsonFrames = CopyOnWriteArrayList<JsonObject>()
+        val frameSignal = Channel<String>(Channel.UNLIMITED)
+
+        @Volatile var socket: WebSocket? = null
+
+        init { fakeServers += this }
+
+        fun closeServerSocket() {
+            runCatching { socket?.close(1000, null) }
+        }
+
+        override fun onOpen(webSocket: WebSocket, response: Response) {
+            socket = webSocket
+            onOpenSend?.let { webSocket.send(it) }
+        }
+
+        override fun onMessage(webSocket: WebSocket, text: String) {
+            rawFrames += text
+            val obj = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            if (obj != null) jsonFrames += obj
+            frameSignal.trySend(text)
+            if (obj != null) respond(obj)?.let { webSocket.send(it) }
+        }
+
+        override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+            // client sends text frames only; ignore binary
+        }
+
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {}
+    }
+
+    private fun wsUrl(path: String = "/api/ws"): String =
+        server.url(path).toString().replace("http://", "ws://")
+
+    private fun socket(keepaliveIntervalMs: Long = 25_000): RpcSocket =
+        RpcSocket(client, scope, keepaliveIntervalMs).also { sockets += it }
+
+    private suspend fun openSocket(
+        listener: WebSocketListener,
+        keepaliveIntervalMs: Long = 25_000,
+    ): RpcSocket {
+        server.enqueue(MockResponse().withWebSocketUpgrade(listener))
+        val s = socket(keepaliveIntervalMs)
+        withTimeout(5_000) { s.open(wsUrl()) }
+        return s
+    }
+
+    /** Server auto-responds `{"id":<same>,"result":<result>}` to any request. */
+    private fun autoRespond(result: String = "{}"): (JsonObject) -> String? = { frame ->
+        val id = frame["id"]
+        if (id == null || frame["method"] == null) null
+        else """{"jsonrpc":"2.0","id":$id,"result":$result}"""
+    }
+
+    private suspend inline fun <reified T : Throwable> assertFailsWith(
+        crossinline block: suspend () -> Unit,
+    ): T {
+        try {
+            block()
+        } catch (e: Throwable) {
+            if (e is T) return e
+            throw e
+        }
+        fail("expected ${T::class.java.simpleName}")
+        throw AssertionError()
+    }
+
+    // --- upgrade header ---
+
+    @Test
+    fun `upgrade request carries X-Conduit-Client conduit header`() = runBlocking {
+        openSocket(FakeServer())
+
+        val request = server.takeRequest(5, TimeUnit.SECONDS)
+        assertEquals("conduit", request?.getHeader("X-Conduit-Client"))
+    }
+
+    // --- call / response ---
+
+    @Test
+    fun `call writes a text frame with jsonrpc integer id method and omits empty params`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"sessions":[]}"""))
+        val s = openSocket(listener)
+
+        withTimeout(5_000) { s.call("session.list") }
+
+        val frames = listener.jsonFrames.filter { it["method"] != null }
+        assertEquals(1, frames.size)
+        val frame = frames.single()
+        assertEquals("2.0", frame["jsonrpc"]?.jsonPrimitive?.content)
+        assertEquals(1, frame["id"]?.jsonPrimitive?.int)
+        assertEquals("session.list", frame["method"]?.jsonPrimitive?.content)
+        assertFalse(frame.containsKey("params"))
+    }
+
+    @Test
+    fun `result resolves the matching call`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"sessions":[]}"""))
+        val s = openSocket(listener)
+
+        val result = withTimeout(5_000) { s.call("session.list") }
+
+        assertEquals("[]", result.jsonObject["sessions"].toString())
+    }
+
+    @Test
+    fun `explicit params are passed through and empty params are omitted`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        val s = openSocket(listener)
+
+        withTimeout(5_000) { s.call("session.resume", JsonObject(mapOf("session_id" to JsonPrimitive("x")))) }
+        withTimeout(5_000) { s.call("session.list", JsonObject(emptyMap())) }
+
+        val frames = listener.jsonFrames.filter { it["method"] != null }
+        val withParams = frames.first { it["method"]?.jsonPrimitive?.content == "session.resume" }
+        assertEquals("x", withParams["params"]?.jsonObject?.get("session_id")?.jsonPrimitive?.content)
+        val emptyParams = frames.first { it["method"]?.jsonPrimitive?.content == "session.list" }
+        assertFalse(emptyParams.containsKey("params"))
+    }
+
+    @Test
+    fun `error response throws RpcError with code message and data`() = runBlocking {
+        val listener = FakeServer { frame ->
+            val id = frame["id"] ?: return@FakeServer null
+            """{"jsonrpc":"2.0","id":$id,"error":{"code":-32000,"message":"x","data":{"detail":1}}}"""
+        }
+        val s = openSocket(listener)
+
+        val error = assertFailsWith<RpcError> { withTimeout(5_000) { s.call("session.list") } }
+        assertEquals(-32000, error.code)
+        assertEquals("x", error.message)
+        assertEquals("""{"detail":1}""", error.data.toString())
+    }
+
+    @Test
+    fun `integer ids are sequential starting at 1`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        val s = openSocket(listener)
+
+        withTimeout(5_000) { s.call("a") }
+        withTimeout(5_000) { s.call("b") }
+
+        val ids = listener.jsonFrames.filter { it["method"] != null }.map { it["id"]!!.jsonPrimitive.int }
+        assertEquals(listOf(1, 2), ids)
+    }
+
+    // --- profile scoping ---
+
+    @Test
+    fun `profile adds profile param when not default and not explicitly set`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        val s = openSocket(listener)
+        s.profile = "work"
+
+        withTimeout(5_000) { s.call("session.list") }
+        withTimeout(5_000) { s.call("session.list", JsonObject(mapOf("x" to JsonPrimitive(1)))) }
+        withTimeout(5_000) { s.call("session.list", JsonObject(mapOf("profile" to JsonPrimitive("explicit")))) }
+
+        val frames = listener.jsonFrames.filter { it["method"]?.jsonPrimitive?.content == "session.list" }
+        assertEquals(3, frames.size)
+        assertEquals("work", frames[0]["params"]?.jsonObject?.get("profile")?.jsonPrimitive?.content)
+        assertEquals("work", frames[1]["params"]?.jsonObject?.get("profile")?.jsonPrimitive?.content)
+        assertEquals(1, frames[1]["params"]?.jsonObject?.get("x")?.jsonPrimitive?.int)
+        assertEquals("explicit", frames[2]["params"]?.jsonObject?.get("profile")?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `profile null or default adds no profile param`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        val s = openSocket(listener)
+
+        s.profile = null
+        withTimeout(5_000) { s.call("session.list", JsonObject(mapOf("x" to JsonPrimitive(1)))) }
+        s.profile = "default"
+        withTimeout(5_000) { s.call("session.list", JsonObject(mapOf("x" to JsonPrimitive(1)))) }
+
+        val frames = listener.jsonFrames.filter { it["method"]?.jsonPrimitive?.content == "session.list" }
+        assertEquals(2, frames.size)
+        assertFalse(frames[0]["params"]?.jsonObject?.containsKey("profile") == true)
+        assertFalse(frames[1]["params"]?.jsonObject?.containsKey("profile") == true)
+    }
+
+    // --- events ---
+
+    @Test
+    fun `event notifications emit params on events`() = runBlocking {
+        val listener = FakeServer()
+        val s = openSocket(listener)
+
+        val deferred = scope.async { s.events.first { it["type"]?.jsonPrimitive?.contentOrNull == "message.delta" } }
+        delay(150) // let the subscription become active before sending (replay = 0)
+        listener.socket!!.send("""{"jsonrpc":"2.0","method":"event","params":{"type":"message.delta","text":"hi"}}""")
+
+        val params = withTimeout(5_000) { deferred.await() }
+        assertEquals("message.delta", params["type"]?.jsonPrimitive?.content)
+        assertEquals("hi", params["text"]?.jsonPrimitive?.content)
+    }
+
+    @Test
+    fun `first frame after open is gateway ready event`() = runBlocking {
+        val listener = FakeServer(onOpenSend = GATEWAY_READY)
+        server.enqueue(MockResponse().withWebSocketUpgrade(listener))
+        val s = socket()
+        val ready = scope.async { s.events.first { it["type"]?.jsonPrimitive?.contentOrNull == "gateway.ready" } }
+
+        withTimeout(5_000) { s.open(wsUrl()) }
+
+        val params = withTimeout(5_000) { ready.await() }
+        assertEquals("gateway.ready", params["type"]?.jsonPrimitive?.content)
+    }
+
+    // --- server requests ---
+
+    @Test
+    fun `server request with string id is answered with -32601`() = runBlocking {
+        val listener = FakeServer()
+        openSocket(listener)
+
+        listener.socket!!.send("""{"jsonrpc":"2.0","id":"s1","method":"clarify","params":{}}""")
+
+        val reply = withTimeout(5_000) { listener.frameSignal.receive() }
+        val obj = Json.parseToJsonElement(reply).jsonObject
+        assertEquals("2.0", obj["jsonrpc"]?.jsonPrimitive?.content)
+        assertEquals("s1", obj["id"]?.jsonPrimitive?.content)
+        assertEquals(-32601, obj["error"]?.jsonObject?.get("code")?.jsonPrimitive?.int)
+        assertEquals(
+            "no handler for server request: clarify",
+            obj["error"]?.jsonObject?.get("message")?.jsonPrimitive?.content,
+        )
+    }
+
+    // --- robustness ---
+
+    @Test
+    fun `unparseable frames are ignored and never crash the reader`() = runBlocking<Unit> {
+        val listener = FakeServer()
+        val s = openSocket(listener)
+        val serverSocket = listener.socket!!
+
+        val deferred = scope.async { s.events.first { it["type"]?.jsonPrimitive?.contentOrNull == "after-garbage" } }
+        delay(150) // let the subscription become active before sending (replay = 0)
+
+        serverSocket.send("not json at all")
+        serverSocket.send("{")
+        serverSocket.send("\"a bare string\"")
+        serverSocket.send("123")
+        serverSocket.send("null")
+        serverSocket.send("""{"id":999,"result":{}}""")
+        serverSocket.send("""{"method":"some.unknown","params":{}}""")
+
+        serverSocket.send("""{"jsonrpc":"2.0","method":"event","params":{"type":"after-garbage"}}""")
+        withTimeout(5_000) { deferred.await() }
+
+        // socket still works for calls
+        val callDeferred = scope.async { s.call("session.list", timeoutMs = 5_000) }
+        val reqFrame = withTimeout(5_000) { listener.frameSignal.receive() }
+        val reqId = Json.parseToJsonElement(reqFrame).jsonObject["id"]!!.jsonPrimitive.int
+        serverSocket.send("""{"jsonrpc":"2.0","id":$reqId,"result":{}}""")
+        withTimeout(5_000) { callDeferred.await() }
+    }
+
+    // --- timeout ---
+
+    @Test
+    fun `no reply within timeoutMs fails with TimeoutCancellationException`() = runBlocking<Unit> {
+        val listener = FakeServer() // never responds to requests
+        val s = openSocket(listener)
+
+        assertFailsWith<TimeoutCancellationException> { withTimeout(5_000) { s.call("session.list", timeoutMs = 200) } }
+    }
+
+    @Test
+    fun `no reply within timeoutMs fails with TimeoutCancellationException under runTest`() = runTest {
+        val listener = FakeServer()
+        server.enqueue(MockResponse().withWebSocketUpgrade(listener))
+        val s = RpcSocket(client, scope, 25_000).also { sockets += it }
+        withContext(Dispatchers.Default) { withTimeout(5_000) { s.open(wsUrl()) } }
+
+        try {
+            withContext(Dispatchers.Default) { s.call("session.list", timeoutMs = 200) }
+            fail("expected TimeoutCancellationException")
+        } catch (e: TimeoutCancellationException) {
+            // expected
+        }
+    }
+
+    // --- open / close lifecycle ---
+
+    @Test
+    fun `open suspends until open and throws on failure`() = runBlocking {
+        // success
+        val ok = openSocket(FakeServer())
+        assertEquals(SocketState.Open, ok.state.value)
+
+        // failure: server answers upgrade with 500
+        server.enqueue(MockResponse().setResponseCode(500))
+        val bad = socket()
+        assertFailsWith<Throwable> { withTimeout(5_000) { bad.open(wsUrl()) } }
+        assertEquals(SocketState.Closed, bad.state.value)
+
+        // failure: nothing listening
+        val deadServer = MockWebServer()
+        deadServer.start()
+        val deadUrl = deadServer.url("/api/ws").toString().replace("http://", "ws://")
+        deadServer.shutdown()
+        val dead = socket()
+        assertFailsWith<Throwable> { withTimeout(5_000) { dead.open(deadUrl) } }
+        assertEquals(SocketState.Closed, dead.state.value)
+    }
+
+    @Test
+    fun `close is idempotent`() = runBlocking {
+        val s = openSocket(FakeServer())
+        s.close()
+        s.close()
+        assertEquals(SocketState.Closed, s.state.value)
+    }
+
+    @Test
+    fun `closed then open then closed states`() = runBlocking {
+        val listener = FakeServer()
+        server.enqueue(MockResponse().withWebSocketUpgrade(listener))
+        val s = socket()
+        assertEquals(SocketState.Closed, s.state.value)
+        withTimeout(5_000) { s.open(wsUrl()) }
+        assertEquals(SocketState.Open, s.state.value)
+        s.close()
+        assertEquals(SocketState.Closed, s.state.value)
+    }
+
+    // --- drop handling ---
+
+    @Test
+    fun dropFailsPendingAndReconnects() = runBlocking {
+        val listener = FakeServer() // records request, never answers it
+        server.enqueue(MockResponse().withWebSocketUpgrade(listener))
+        val s = socket()
+        withTimeout(5_000) { s.open(wsUrl()) }
+
+        val pendingCall = scope.async { s.call("session.list", timeoutMs = 30_000) }
+        // wait until the server has received our request frame
+        withTimeout(5_000) { listener.frameSignal.receive() }
+
+        // server drops the socket
+        listener.socket!!.close(1000, "bye")
+
+        // pending call fails with IOException-derived exception
+        val thrown = try {
+            withTimeout(5_000) { pendingCall.await() }
+            null
+        } catch (e: IOException) {
+            e
+        }
+        assertTrue("pending call must fail with IOException-derived exception", thrown != null)
+
+        // state -> Closed
+        withTimeout(5_000) { s.state.first { it == SocketState.Closed } }
+        assertEquals(SocketState.Closed, s.state.value)
+
+        // reconnect works (reconnect policy itself lives in Task 4; here: open again)
+        val reconnectListener = FakeServer(respond = autoRespond())
+        server.enqueue(MockResponse().withWebSocketUpgrade(reconnectListener))
+        withTimeout(5_000) { s.open(wsUrl()) }
+        assertEquals(SocketState.Open, s.state.value)
+        val result = withTimeout(5_000) { s.call("session.list") }
+        assertEquals("{}", result.toString())
+    }
+
+    // --- keepalive ---
+
+    @Test
+    fun `keepalive sends ping every interval while open`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        val s = openSocket(listener, keepaliveIntervalMs = 50)
+
+        withTimeout(5_000) {
+            while (listener.jsonFrames.count { it["method"]?.jsonPrimitive?.contentOrNull == "ping" } < 2) {
+                delay(10)
+            }
+        }
+        val pings = listener.jsonFrames.filter { it["method"]?.jsonPrimitive?.contentOrNull == "ping" }
+        assertTrue(pings.size >= 2)
+        assertTrue(pings.all { it["id"]?.jsonPrimitive?.int != null })
+    }
+
+    @Test
+    fun `failed ping closes the socket`() = runBlocking {
+        val listener = FakeServer() // does not answer ping
+        val s = openSocket(listener, keepaliveIntervalMs = 50)
+
+        withTimeout(5_000) { s.state.first { it == SocketState.Open } }
+        withTimeout(5_000) { s.state.first { it == SocketState.Closed } }
+        assertEquals(SocketState.Closed, s.state.value)
+    }
+
+    @Test
+    fun `keepalive stops after close`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        val s = openSocket(listener, keepaliveIntervalMs = 50)
+        s.close()
+        val countAtClose = listener.jsonFrames.count { it["method"]?.jsonPrimitive?.contentOrNull == "ping" }
+        delay(200)
+        val countAfter = listener.jsonFrames.count { it["method"]?.jsonPrimitive?.contentOrNull == "ping" }
+        assertEquals(countAtClose, countAfter)
+    }
+
+    // --- Revision A: stale socket callbacks must not kill the new connection ---
+
+    @Test
+    fun staleSocketCallbacksDoNotKillNewConnection() = runBlocking {
+        // socket A
+        val listenerA = FakeServer(respond = autoRespond())
+        server.enqueue(MockResponse().withWebSocketUpgrade(listenerA))
+        val s = socket()
+        withTimeout(5_000) { s.open(wsUrl()) }
+        val serverSocketA = listenerA.socket!!
+
+        s.close()
+        assertEquals(SocketState.Closed, s.state.value)
+
+        // socket B on the same RpcSocket
+        val listenerB = FakeServer(respond = autoRespond())
+        server.enqueue(MockResponse().withWebSocketUpgrade(listenerB))
+        withTimeout(5_000) { s.open(wsUrl()) }
+        assertEquals(SocketState.Open, s.state.value)
+
+        // server side of A sends close / failure AFTER B is open
+        runCatching { serverSocketA.close(1000, "stale") }
+        runCatching { serverSocketA.cancel() }
+
+        // give any late callbacks a chance to fire
+        delay(150)
+
+        assertEquals(SocketState.Open, s.state.value)
+        // a call on B still resolves
+        val result = withTimeout(5_000) { s.call("session.list") }
+        assertEquals("{}", result.toString())
+        assertEquals(SocketState.Open, s.state.value)
+    }
+
+    // --- Revision B: events replay = 0, no silent drops ---
+
+    @Test
+    fun eventsReplayZeroForLateSubscribers() = runBlocking {
+        val listener = FakeServer()
+        val s = openSocket(listener)
+        val serverSocket = listener.socket!!
+
+        val primary = CopyOnWriteArrayList<JsonObject>()
+        val primaryJob = scope.launch { s.events.collect { primary += it } }
+        delay(150) // let the subscription become active before sending (replay = 0)
+
+        serverSocket.send("""{"jsonrpc":"2.0","method":"event","params":{"type":"custom","n":1}}""")
+        serverSocket.send("""{"jsonrpc":"2.0","method":"event","params":{"type":"custom","n":2}}""")
+
+        // wait until both events have been emitted
+        withTimeout(5_000) { while (primary.count { it["type"]?.jsonPrimitive?.contentOrNull == "custom" } < 2) delay(10) }
+
+        // a NEW subscriber receives nothing replayed...
+        val fresh = CopyOnWriteArrayList<JsonObject>()
+        val freshJob = scope.launch { s.events.collect { fresh += it } }
+        delay(150)
+        assertTrue("no replay for late subscriber", fresh.isEmpty())
+
+        // ...until a 3rd event, which it receives
+        serverSocket.send("""{"jsonrpc":"2.0","method":"event","params":{"type":"custom","n":3}}""")
+        withTimeout(5_000) { while (fresh.none { it["n"]?.jsonPrimitive?.int == 3 }) delay(10) }
+        assertEquals(1, fresh.size)
+        assertEquals(3, fresh.single()["n"]?.jsonPrimitive?.int)
+
+        freshJob.cancel()
+        primaryJob.cancel()
+    }
+
+    companion object {
+        const val GATEWAY_READY = """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready"}}"""
+    }
+}

@@ -1,0 +1,433 @@
+package app.conduit.android.net
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okio.ByteString
+import java.io.IOException
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+
+/** Connection lifecycle of a [RpcSocket]. */
+enum class SocketState { Closed, Connecting, Open }
+
+/**
+ * Pending call failed because the socket closed / failed. IOException-derived,
+ * per the Task-2 contract.
+ */
+class RpcSocketClosedException(message: String) : IOException(message)
+
+/**
+ * JSON-RPC 2.0 over an OkHttp WebSocket. Pure Kotlin/JVM; no Android classes.
+ *
+ * Wire facts (verified live on the dashboard):
+ * - text frames only; binary frames are ignored;
+ * - request `{"jsonrpc":"2.0","id":<int>,"method":M,"params":P}`; `params`
+ *   omitted when null/empty;
+ * - response `{"id":<int>,"result":...}` or `{"id":<int>,"error":{"code","message","data"?}}`;
+ * - notification `{"method":"event","params":{...}}` → [events]; first frame
+ *   after open is an event of type `gateway.ready`;
+ * - server request (non-`event` method + **string** id) → reply
+ *   `{"jsonrpc":"2.0","id":<same>,"error":{"code":-32601,"message":"no handler for server request: <method>"}}`;
+ * - unparseable frames are ignored; the reader never crashes.
+ *
+ * `params` get `"profile": <name>` added when [profile] is not `default` and
+ * the caller didn't set one.
+ *
+ * Every upgrade sends header `X-Conduit-Client: conduit`.
+ * [open] suspends until [SocketState.Open] or throws on failure. On
+ * close/failure: state → [SocketState.Closed], every pending call fails with
+ * an [IOException]-derived exception, keepalive stops. [close] is idempotent.
+ *
+ * Keepalive: while [SocketState.Open], call `ping` every [keepaliveIntervalMs]
+ * (default 25 000 ms); a failed ping closes the socket. Reconnect policy is
+ * the caller's; this class only exposes [state].
+ */
+class RpcSocket(
+    private val client: OkHttpClient,
+    private val scope: CoroutineScope,
+    private val keepaliveIntervalMs: Long = DEFAULT_KEEPALIVE_INTERVAL_MS,
+) {
+
+    private val _events = MutableSharedFlow<JsonObject>(
+        replay = EVENT_REPLAY,
+        extraBufferCapacity = EVENT_BUFFER,
+        onBufferOverflow = BufferOverflow.SUSPEND,
+    )
+
+    /** `params` of every `method=="event"` notification. */
+    val events: SharedFlow<JsonObject> = _events.asSharedFlow()
+
+    private val _state = MutableStateFlow(SocketState.Closed)
+
+    /** Connection lifecycle. */
+    val state: StateFlow<SocketState> = _state.asStateFlow()
+
+    /** Profile scoping: when not `default`, `"profile": <name>` is added to params. */
+    var profile: String? = null
+
+    private val pending = ConcurrentHashMap<Int, CompletableDeferred<JsonElement>>()
+    private val nextId = AtomicInteger(0)
+
+    @Volatile private var webSocket: WebSocket? = null
+
+    /** Per-open generation; stale sockets' callbacks are no-ops. */
+    private val socketGeneration = AtomicInteger(0)
+
+    @Volatile private var openCompletion: CompletableDeferred<Unit>? = null
+
+    private var keepaliveJob: Job? = null
+
+    /**
+     * Open the WebSocket at [url] (`ws`/`wss`, e.g. from
+     * [DashboardUrl.webSocket]). Suspends until [SocketState.Open]; throws on
+     * failure. Sends header `X-Conduit-Client: conduit`.
+     */
+    suspend fun open(url: String) {
+        if (_state.value != SocketState.Closed) close()
+
+        // invalidate any callbacks from a previous socket; this open's generation:
+        val myGen = socketGeneration.incrementAndGet()
+
+        _state.value = SocketState.Connecting
+        val completion = CompletableDeferred<Unit>()
+        openCompletion = completion
+
+        val request = Request.Builder()
+            .url(url)
+            .header(CLIENT_HEADER_NAME, CLIENT_HEADER_VALUE)
+            .build()
+
+        val socket = try {
+            // a listener per socket, bound to this open's generation
+            client.newWebSocket(request, RpcListener(myGen))
+        } catch (t: Throwable) {
+            socketDown(t)
+            throw t
+        }
+        webSocket = socket
+
+        try {
+            // real dispatcher: never a test/virtual-time scheduler
+            withContext(Dispatchers.Default) { completion.await() }
+            if (_state.value != SocketState.Open) {
+                throw IOException("socket closed before open completed")
+            }
+        } catch (t: Throwable) {
+            if (_state.value != SocketState.Closed) socketDown(t)
+            try {
+                socket.close(1000, null)
+            } catch (ignored: Throwable) {
+                // already closing / closed
+            }
+            throw t
+        } finally {
+            if (openCompletion === completion) openCompletion = null
+        }
+    }
+
+    /**
+     * Send a JSON-RPC request and await its response.
+     *
+     * @param params extra params; `"profile"` is added per [profile] unless
+     *   already present; omitted when null/empty.
+     * @param timeoutMs max wait for the matching response; no reply →
+     *   [TimeoutCancellationException].
+     * @throws RpcError on `"error"` responses.
+     * @throws IOException-derived exception if not open / send fails /
+     *   socket closes before the response.
+     */
+    suspend fun call(
+        method: String,
+        params: JsonObject? = null,
+        timeoutMs: Long = DEFAULT_CALL_TIMEOUT_MS,
+    ): JsonElement {
+        val socket = webSocket
+        if (_state.value != SocketState.Open || socket == null) {
+            throw RpcSocketClosedException("socket is not open")
+        }
+
+        val id = nextId.incrementAndGet()
+        val deferred = CompletableDeferred<JsonElement>()
+        pending[id] = deferred
+
+        val frame = buildJsonObject {
+            put("jsonrpc", JSONRPC_VERSION)
+            put("id", id)
+            put("method", method)
+            scopedParams(params)?.let { put("params", it) }
+        }.toString()
+
+        // recheck: a concurrent close may have cleared pending while we built the frame
+        if (_state.value != SocketState.Open || !socket.send(frame)) {
+            pending.remove(id)
+            throw RpcSocketClosedException("socket closed before frame could be sent")
+        }
+
+        return try {
+            // run on a non-test dispatcher so the timeout is real time, never
+            // a virtual-time scheduler
+            withContext(Dispatchers.Default) {
+                withTimeout(timeoutMs) { deferred.await() }
+            }
+        } catch (e: TimeoutCancellationException) {
+            pending.remove(id)
+            throw e
+        } finally {
+            pending.remove(id)
+        }
+    }
+
+    /** Close the socket; idempotent. */
+    fun close() {
+        val socket = webSocket
+        socketDown(null)   // bumps generation: late callbacks on old sockets become no-ops
+        socket?.close(1000, null)
+    }
+
+    // --- internals ---
+
+    /** `params` + `profile`, or `null` when the result would be empty. */
+    private fun scopedParams(params: JsonObject?): JsonObject? {
+        val base = params ?: JsonObject(emptyMap())
+        val p = profile
+        val scoped = if (p != null && p != DEFAULT_PROFILE && !base.containsKey(PROFILE_KEY)) {
+            JsonObject(base + (PROFILE_KEY to JsonPrimitive(p)))
+        } else {
+            base
+        }
+        return scoped.takeIf { it.isNotEmpty() }
+    }
+
+    private fun socketDown(cause: Throwable?) {
+        socketGeneration.incrementAndGet()   // invalidate stale callbacks
+        _state.value = SocketState.Closed
+        stopKeepalive()
+
+        val completion = openCompletion
+        openCompletion = null
+        if (completion != null && completion.isActive) {
+            completion.completeExceptionally(openFailure(cause))
+        }
+
+        webSocket = null
+
+        if (pending.isNotEmpty()) {
+            val snapshot = pending.values.toList()
+            pending.clear()
+            val failure = socketClosedException(cause)
+            for (deferred in snapshot) deferred.completeExceptionally(failure)
+        }
+    }
+
+    private fun openFailure(cause: Throwable?): IOException =
+        if (cause is IOException) cause
+        else IOException(cause?.message ?: "socket closed before open completed", cause)
+
+    private fun socketClosedException(cause: Throwable?): IOException {
+        val suffix = cause?.message?.let { ": $it" }.orEmpty()
+        return RpcSocketClosedException("socket closed$suffix")
+    }
+
+    private fun startKeepalive() {
+        stopKeepalive()
+        if (keepaliveIntervalMs <= 0L) return
+        keepaliveJob = scope.launch {
+            while (isActive) {
+                delay(keepaliveIntervalMs)
+                if (_state.value != SocketState.Open) break
+
+                val pingOk = try {
+                    call(PING_METHOD, timeoutMs = keepaliveIntervalMs)
+                    true
+                } catch (e: TimeoutCancellationException) {
+                    false
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (t: Throwable) {
+                    false
+                }
+
+                if (!pingOk) {
+                    socketDown(PingFailedException())
+                    break
+                }
+            }
+        }
+    }
+
+    private fun stopKeepalive() {
+        keepaliveJob?.cancel()
+        keepaliveJob = null
+    }
+
+    private fun handleText(webSocket: WebSocket, text: String) {
+        try {
+            val element = try {
+                Json.parseToJsonElement(text)
+            } catch (t: Throwable) {
+                return // unparseable: ignore, never crash the reader
+            }
+            val obj = element as? JsonObject ?: return
+
+            val method = (obj["method"] as? JsonPrimitive)?.contentOrNull
+            val idElement = obj["id"]
+
+            if (method == EVENT_METHOD) {
+                val params = obj["params"] as? JsonObject
+                if (params != null && !_events.tryEmit(params)) {
+                    // never silently drop events: close so the caller reconnects + re-resumes
+                    socketDown(IOException(EVENT_OVERFLOW_MESSAGE))
+                }
+                return
+            }
+
+            if (method != null) {
+                // server request: non-"event" method + string id → -32601
+                if (idElement is JsonPrimitive && idElement.isString) {
+                    val reply = buildJsonObject {
+                        put("jsonrpc", JSONRPC_VERSION)
+                        put("id", idElement)
+                        put("error", buildJsonObject {
+                            put("code", METHOD_NOT_FOUND)
+                            put("message", "no handler for server request: $method")
+                        })
+                    }
+                    try {
+                        webSocket.send(reply.toString())
+                    } catch (ignored: Throwable) {
+                        // socket may be closing; never crash the reader
+                    }
+                }
+                return // unknown notification/method: ignore
+            }
+
+            // response
+            val id = (idElement as? JsonPrimitive)?.intOrNull ?: return
+            val deferred = pending.remove(id) ?: return
+            val error = obj["error"] as? JsonObject
+            if (error != null) {
+                deferred.completeExceptionally(
+                    RpcError(
+                        code = error["code"]?.jsonPrimitive?.intOrNull ?: -1,
+                        message = error["message"]?.jsonPrimitive?.contentOrNull ?: "",
+                        data = error["data"]?.takeIf { it !is JsonNull },
+                    ),
+                )
+            } else {
+                deferred.complete(obj["result"] ?: JsonNull)
+            }
+        } catch (t: Throwable) {
+            // never crash the reader
+        }
+    }
+
+    private inner class PingFailedException : IOException("ping failed")
+
+    /**
+     * A listener per socket, bound to its open's [gen]. Every callback is a
+     * no-op once [gen] is no longer current (a later open / close invalidated
+     * it), so a stale socket can never touch the live connection. A stale
+     * [onOpen] just closes that stale socket.
+     */
+    private inner class RpcListener(private val gen: Int) : WebSocketListener() {
+
+        /** true iff this socket's generation is still the current one. */
+        private fun current(): Boolean = gen == socketGeneration.get()
+
+        override fun onOpen(webSocket: WebSocket, response: Response) {
+            if (!current()) {
+                // stale socket finished connecting after a newer open/close: close it, don't touch state
+                try {
+                    webSocket.close(1000, null)
+                } catch (ignored: Throwable) {
+                }
+                return
+            }
+            this@RpcSocket.webSocket = webSocket
+            _state.value = SocketState.Open
+            openCompletion?.complete(Unit)
+            startKeepalive()
+        }
+
+        override fun onMessage(webSocket: WebSocket, text: String) {
+            if (!current()) return
+            handleText(webSocket, text)
+        }
+
+        override fun onMessage(webSocket: WebSocket, bytes: ByteString) {
+            // text frames only; ignore binary
+            if (!current()) return
+        }
+
+        override fun onClosing(webSocket: WebSocket, code: Int, reason: String) {
+            if (!current()) return
+            try {
+                webSocket.close(1000, null)
+            } catch (ignored: Throwable) {
+                // ignore
+            }
+            socketDown(null)
+        }
+
+        override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
+            if (!current()) return
+            socketDown(null)
+        }
+
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
+            if (!current()) return
+            socketDown(t)
+        }
+    }
+
+    companion object {
+        /** Keepalive interval: `ping` while open. */
+        const val DEFAULT_KEEPALIVE_INTERVAL_MS: Long = 25_000L
+
+        /** Per-call response timeout. */
+        const val DEFAULT_CALL_TIMEOUT_MS: Long = 30_000L
+
+        private const val JSONRPC_VERSION = "2.0"
+        private const val CLIENT_HEADER_NAME = "X-Conduit-Client"
+        private const val CLIENT_HEADER_VALUE = "conduit"
+        private const val EVENT_METHOD = "event"
+        private const val PING_METHOD = "ping"
+        private const val PROFILE_KEY = "profile"
+        private const val DEFAULT_PROFILE = "default"
+        private const val METHOD_NOT_FOUND = -32601
+        private const val EVENT_REPLAY = 0
+        private const val EVENT_BUFFER = 4096
+        private const val EVENT_OVERFLOW_MESSAGE = "event buffer overflow"
+    }
+}
