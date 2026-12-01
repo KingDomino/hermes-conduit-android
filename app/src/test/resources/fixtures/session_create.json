@@ -1,0 +1,17 @@
+{
+  "session_id": "e7d5f071",
+  "stored_session_id": "20261201_102828_12a6b6",
+  "message_count": 0,
+  "messages": [],
+  "info": {
+    "model": "upstage/solar-mini4:free",
+    "tools": {},
+    "skills": {},
+    "cwd": "/home/USER/conduit-android",
+    "branch": "master",
+    "project": null,
+    "lazy": true,
+    "desktop_contract": 8,
+    "profile_name": "default"
+  }
+}

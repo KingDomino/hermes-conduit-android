@@ -1,0 +1,355 @@
+{
+  "info": {
+    "model": "upstage/solar-mini4:free",
+    "provider": "nous",
+    "reasoning_effort": "medium",
+    "reasoning_effort_wire": "medium",
+    "service_tier": "",
+    "fast": false,
+    "yolo": false,
+    "approval_mode": "smart",
+    "tools": {
+      "browser-use": [
+        "browser_exec"
+      ],
+      "clarify": [
+        "clarify"
+      ],
+      "delegation": [
+        "delegate_task"
+      ],
+      "code_execution": [
+        "execute_code"
+      ],
+      "memory": [
+        "memory"
+      ],
+      "file": [
+        "patch",
+        "read_file",
+        "search_files",
+        "write_file"
+      ],
+      "skills": [
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "terminal": [
+        "terminal"
+      ],
+      "vision": [
+        "vision_analyze"
+      ],
+      "web": [
+        "web_extract",
+        "web_search"
+      ],
+      "other": [
+        "tool_search",
+        "tool_describe",
+        "tool_call"
+      ]
+    },
+    "skills": {
+      "autonomous-ai-agents": [
+        "claude-code",
+        "codex",
+        "computer-use",
+        "hermes-agent",
+        "opencode"
+      ],
+      "claude-code-imports": [
+        "blueprint",
+        "impeccable",
+        "wordpress-router",
+        "wp-abilities-api",
+        "wp-abilities-audit",
+        "wp-abilities-verify",
+        "wp-block-development",
+        "wp-block-themes",
+        "wp-interactivity-api",
+        "wp-performance",
+        "wp-phpstan",
+        "wp-playground",
+        "wp-plugin-development",
+        "wp-plugin-directory-guidelines",
+        "wp-project-triage",
+        "wp-rest-api",
+        "wp-wpcli-and-ops",
+        "wpds"
+      ],
+      "creative": [
+        "architecture-diagram",
+        "ascii-video",
+        "baoyu-infographic",
+        "claude-design",
+        "humanizer",
+        "manim-video",
+        "p5js",
+        "popular-web-designs",
+        "songwriting-and-ai-music"
+      ],
+      "general": [
+        "delegated-execution",
+        "ethos-explore",
+        "ethos-orchestrate",
+        "headroom",
+        "hermes-whatsapp-gateway",
+        "instrument-sourcing-ops",
+        "software-uninstall",
+        "text-to-image-free"
+      ],
+      "email": [
+        "email-inbox-triage",
+        "himalaya"
+      ],
+      "media": [
+        "youtube-content"
+      ],
+      "note-taking": [
+        "obsidian"
+      ],
+      "ponytail": [
+        "ponytail-audit",
+        "ponytail-debt",
+        "ponytail-gain",
+        "ponytail-help",
+        "ponytail-review",
+        "ponytail"
+      ],
+      "productivity": [
+        "document-to-action-items",
+        "google-workspace",
+        "maps",
+        "meeting-action-items",
+        "microsoft-office",
+        "music-video-manager",
+        "pdf",
+        "pet-overlay-windows-fix",
+        "product-price-monitor",
+        "teams-meeting-pipeline",
+        "wechat-link-limitation",
+        "weekly-review-planning"
+      ],
+      "research": [
+        "arxiv",
+        "competitor-news-monitor",
+        "grounded-citations"
+      ],
+      "social-media": [
+        "xurl"
+      ],
+      "software-development": [
+        "codebase-inspection",
+        "dogfood",
+        "github",
+        "software-development/requesting-code-review",
+        "simplify-code",
+        "spike",
+        "software-development/systematic-debugging",
+        "software-development/test-driven-development"
+      ],
+      "superpowers": [
+        "brainstorming",
+        "diagnosing-superpowers",
+        "dispatching-parallel-agents",
+        "executing-plans",
+        "finishing-a-development-branch",
+        "receiving-code-review",
+        "superpowers/requesting-code-review",
+        "subagent-driven-development",
+        "superpowers/systematic-debugging",
+        "superpowers/test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans",
+        "writing-skills"
+      ],
+      "web": [
+        "blocked-page-recovery",
+        "browser-login-handoff"
+      ]
+    },
+    "cwd": "/home/USER/conduit-android",
+    "branch": "master",
+    "project": null,
+    "terminal_backend": "local",
+    "personality": "",
+    "running": false,
+    "turn_started_at": null,
+    "title": "Reply with single word pong",
+    "stored_session_id": "20261201_102828_12a6b6",
+    "desktop_contract": 8,
+    "version": "0.23.5",
+    "release_date": "2026.9.24",
+    "update_behind": 0,
+    "update_command": "hermes update",
+    "usage": {
+      "model": "upstage/solar-mini4:free",
+      "input": 10360,
+      "output": 17,
+      "reasoning": 13,
+      "prompt": 16760,
+      "completion": 17,
+      "total": 16777,
+      "calls": 1,
+      "context_used": 16760,
+      "context_max": 524288,
+      "context_percent": 3,
+      "context_source": "provider_usage",
+      "context_estimated": false,
+      "compressions": 0,
+      "cache_hit_pct": 38,
+      "avg_latency_s": 3,
+      "avg_tps": 5.7,
+      "active_subagents": 0
+    },
+    "profile_name": "default",
+    "mcp_servers": [
+      {
+        "name": "posthog",
+        "transport": "http",
+        "tools": 5,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "vercel",
+        "transport": "http",
+        "tools": 291,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "defined-crm",
+        "transport": "http",
+        "tools": 80,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "parallel-mcp",
+        "transport": "http",
+        "tools": 11,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "parallel-mcp-anon",
+        "transport": "http",
+        "tools": 11,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "blender",
+        "transport": "stdio",
+        "tools": 30,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "rea",
+        "transport": "stdio",
+        "tools": 209,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      }
+    ],
+    "system_prompt": "REDACTED"
+  },
+  "message_count": 2,
+  "messages": [
+    {
+      "role": "user",
+      "text": "Reply with the single word pong.",
+      "timestamp": 1796092108.657169,
+      "row_id": 7735
+    },
+    {
+      "role": "assistant",
+      "text": "pong",
+      "timestamp": 1796092114.2260613,
+      "row_id": 7736,
+      "reasoning": "The user asks for a single word reply: \"pong\".",
+      "reasoning_content": "The user asks for a single word reply: \"pong\".",
+      "reasoning_details": [
+        {
+          "type": "reasoning.text",
+          "text": "The user asks for a single word reply: \"pong\".",
+          "format": "unknown",
+          "index": 0
+        }
+      ],
+      "display_metadata": {
+        "reasoning_tokens": "REDACTED"
+      }
+    }
+  ],
+  "messages_omitted": false,
+  "running": false,
+  "turn_started_at": null,
+  "session_id": "e7d5f071",
+  "session_key": "REDACTED",
+  "started_at": 1796092108.4477773,
+  "status": "idle",
+  "resumed": "20261201_102828_12a6b6"
+}
