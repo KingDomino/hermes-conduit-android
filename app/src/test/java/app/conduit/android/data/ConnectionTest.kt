@@ -1,0 +1,450 @@
+package app.conduit.android.data
+
+import app.conduit.android.net.AuthError
+import app.conduit.android.net.AuthMode
+import app.conduit.android.net.SocketState
+import app.conduit.android.proto.Approval
+import app.conduit.android.proto.StreamEvent
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import okhttp3.OkHttpClient
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import okio.ByteString
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import java.util.concurrent.CopyOnWriteArrayList
+
+class ConnectionTest {
+
+    private lateinit var server: MockWebServer
+    private lateinit var client: OkHttpClient
+    private lateinit var scope: CoroutineScope
+    private lateinit var store: InMemoryCredentialStore
+    private val connections = mutableListOf<Connection>()
+    private val fakeServers = mutableListOf<FakeServer>()
+
+    private val recordedRequests = CopyOnWriteArrayList<String>() // method names
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+        client = OkHttpClient()
+        scope = CoroutineScope(Dispatchers.Default + SupervisorJob())
+        store = InMemoryCredentialStore()
+    }
+
+    @After
+    fun tearDown() {
+        connections.forEach { runCatching { it.signOut() } }
+        fakeServers.forEach { it.closeServerSocket() }
+        scope.cancel()
+        runCatching { server.shutdown() }
+    }
+
+    // --- fake server ---
+
+    inner class FakeServer(
+        private val respond: (JsonObject) -> String? = { null },
+    ) : WebSocketListener() {
+        val rawFrames = CopyOnWriteArrayList<String>()
+        val jsonFrames = CopyOnWriteArrayList<JsonObject>()
+        val frameSignal = Channel<String>(Channel.UNLIMITED)
+
+        @Volatile var socket: WebSocket? = null
+
+        init { fakeServers += this }
+
+        fun closeServerSocket() {
+            runCatching { socket?.close(1000, null) }
+        }
+
+        override fun onOpen(webSocket: WebSocket, response: Response) {
+            socket = webSocket
+            webSocket.send(GATEWAY_READY)
+        }
+
+        override fun onMessage(webSocket: WebSocket, text: String) {
+            rawFrames += text
+            val obj = runCatching { Json.parseToJsonElement(text) as? JsonObject }.getOrNull()
+            if (obj != null) {
+                jsonFrames += obj
+                obj["method"]?.jsonPrimitive?.contentOrNull?.let { recordedRequests += it }
+            }
+            frameSignal.trySend(text)
+            if (obj != null) respond(obj)?.let { webSocket.send(it) }
+        }
+
+        override fun onMessage(webSocket: WebSocket, bytes: ByteString) {}
+        override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {}
+    }
+
+    private fun autoRespond(result: String = "{}"): (JsonObject) -> String? = { frame ->
+        val id = frame["id"]
+        if (id == null || frame["method"] == null) null
+        else """{"jsonrpc":"2.0","id":$id,"result":$result}"""
+    }
+
+    private fun baseUrl(): String = server.url("/").toString().trimEnd('/')
+
+    private fun tokenCreds(mode: AuthMode? = AuthMode.Token("abc")) =
+        Credentials(baseUrl = baseUrl(), mode = mode, profile = "default")
+
+    private fun connection(delays: (Int) -> Long = { 10 }): Connection =
+        Connection(store, client, scope, delays).also { connections += it }
+
+    private fun enqueueWs(listener: WebSocketListener) {
+        server.enqueue(MockResponse().withWebSocketUpgrade(listener))
+    }
+
+    private fun methods(): List<String> = recordedRequests.toList()
+
+    // --- sign in ---
+
+    @Test
+    fun `sign in token mode ends open and saves credentials`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+
+        val creds = tokenCreds()
+        conn.signIn(creds)
+
+        assertEquals(SocketState.Open, conn.state.value)
+        assertEquals(creds, store.load())
+        assertNull(conn.lastError.value)
+    }
+
+    @Test
+    fun `loopback null mode scrapes token fresh and connects`() = runBlocking {
+        // GET / returns HTML embedding token; then ws upgrade
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody("""<html><script>window.__HERMES_SESSION_TOKEN__="scraped";</script></html>"""),
+        )
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+
+        val creds = Credentials(baseUrl = baseUrl(), mode = null, profile = "default")
+        conn.signIn(creds)
+
+        assertEquals(SocketState.Open, conn.state.value)
+        // null mode persisted; rescraped each connect
+        assertEquals(creds, store.load())
+    }
+
+    // --- events mapping (CHANGE D) ---
+
+    @Test
+    fun `events map Parse event and drop nulls`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val collected = CopyOnWriteArrayList<StreamEvent>()
+        val job = scope.launch { conn.events.collect { collected += it } }
+        delay(200) // subscription active
+
+        listener.socket!!.send("""{"jsonrpc":"2.0","method":"event","params":{"type":"message.delta","session_id":"e7d5f071","payload":{"text":"hi"}}}""")
+        listener.socket!!.send("""{"jsonrpc":"2.0","method":"event","params":{"type":"totally.unknown","session_id":"e7d5f071","payload":{}}}""")
+        listener.socket!!.send("""{"jsonrpc":"2.0","method":"event","params":{"type":"message.start","session_id":"e7d5f071","payload":{}}}""")
+
+        withTimeout(5_000) { while (collected.size < 2) delay(10) }
+        job.cancel()
+
+        assertTrue(collected.any { it is StreamEvent.MessageDelta })
+        assertTrue(collected.any { it is StreamEvent.MessageStart })
+        // unknown event dropped
+        assertEquals(2, collected.size)
+    }
+
+    // --- session / profile calls ---
+
+    @Test
+    fun `sessions calls session list`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"sessions":[]}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        conn.sessions()
+
+        assertTrue(methods().contains("session.list"))
+    }
+
+    @Test
+    fun `profiles calls profiles list`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"profiles":["default"]}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val profiles = conn.profiles()
+
+        assertTrue(methods().contains("profiles.list"))
+        assertEquals(listOf("default"), profiles)
+    }
+
+    // --- CHANGE A: chat identity ---
+
+    @Test
+    fun `create session calls session create empty and returns ChatIds`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"session_id":"e7d5f071","stored_session_id":"20261201_102828_12a6b6"}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val ids = conn.createSession()
+
+        assertEquals(ChatIds(live = "e7d5f071", stored = "20261201_102828_12a6b6"), ids)
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "session.create" }
+        // session.create {} - no params required
+        val params = frame["params"]?.jsonObject
+        assertTrue(params == null || params.isEmpty())
+    }
+
+    @Test
+    fun `resume calls session resume with stored id cols 96 source desktop and returns ChatIds plus messages`() = runBlocking {
+        val resumeResult = """
+            {"session_id":"e7d5f071","resumed":"20261201_102828_12a6b6","running":false,
+             "messages":[{"role":"user","text":"hi","timestamp":1.0,"row_id":1},
+                         {"role":"assistant","text":"pong","timestamp":2.0,"row_id":2}]}
+        """.trimIndent()
+        val listener = FakeServer(respond = autoRespond(resumeResult))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val resumed = conn.resume("20261201_102828_12a6b6")
+
+        assertEquals(ChatIds(live = "e7d5f071", stored = "20261201_102828_12a6b6"), resumed.ids)
+        assertEquals(2, resumed.messages.size)
+        assertEquals("pong", resumed.messages.last().text)
+        // running from result "running" boolean, default false
+        assertEquals(false, resumed.running)
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "session.resume" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("20261201_102828_12a6b6", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(96, params["cols"]?.jsonPrimitive?.int)
+        assertEquals("desktop", params["source"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `resume reports running when a turn is in progress`() = runBlocking {
+        val resumeResult = """{"session_id":"e7d5f071","resumed":"20261201_102828_12a6b6","running":true,"messages":[]}"""
+        val listener = FakeServer(respond = autoRespond(resumeResult))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val resumed = conn.resume("20261201_102828_12a6b6")
+
+        assertEquals(true, resumed.running)
+    }
+
+    // --- send / interrupt / approval use LIVE id (CHANGE A) ---
+
+    @Test
+    fun `send calls prompt submit with session id and text`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        conn.send("e7d5f071", "hello")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "prompt.submit" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("e7d5f071", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("hello", params["text"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `send uses live id not stored id`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"session_id":"e7d5f071","stored_session_id":"20261201_102828_12a6b6"}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        // create registers live<->stored mapping
+        conn.createSession()
+        // send by stored id -> prompt.submit must carry LIVE id
+        conn.send("20261201_102828_12a6b6", "hi")
+
+        val frame = listener.jsonFrames.last { it["method"]?.jsonPrimitive?.contentOrNull == "prompt.submit" }
+        assertEquals("e7d5f071", frame["params"]?.jsonObject?.get("session_id")?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `interrupt calls session interrupt with session id`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        conn.interrupt("e7d5f071")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "session.interrupt" }
+        assertEquals("e7d5f071", frame["params"]?.jsonObject?.get("session_id")?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `answer approval calls approval respond with session id request id choice`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val approval = Approval(sessionId = "e7d5f071", requestId = "req-9", command = "ls", description = null)
+        conn.answerApproval(approval, "once")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "approval.respond" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("e7d5f071", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("req-9", params["request_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("once", params["choice"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `approval choices reference ChatReducer list exactly once`() = runBlocking {
+        val conn = connection()
+        assertEquals(listOf("once", "session", "always", "deny"), ChatReducer.APPROVAL_CHOICES)
+        assertEquals(ChatReducer.APPROVAL_CHOICES, conn.approvalChoices)
+    }
+
+    // --- reconnect loop (CHANGE C) ---
+
+    @Test
+    fun `server closes socket then reconnects with fresh ticket and emits reconnected`() = runBlocking {
+        // password mode so a ticket is minted; reconnect must mint a FRESH ticket
+        server.enqueue(MockResponse().setResponseCode(200).addHeader("Set-Cookie", "hermes_session=abc; Path=/")) // login
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ticket":"T1"}""")) // first ticket
+        val firstWs = FakeServer(respond = autoRespond())
+        enqueueWs(firstWs)
+        val conn = connection(delays = { 10 })
+        conn.signIn(Credentials(baseUrl = baseUrl(), mode = AuthMode.Password("u", "p"), profile = "default"))
+        assertEquals(SocketState.Open, conn.state.value)
+
+        val reconnected = async { conn.reconnected.first() }
+
+        // server drops the socket
+        firstWs.closeServerSocket()
+
+        // reconnect re-runs connect: login again + fresh ticket
+        server.enqueue(MockResponse().setResponseCode(200).addHeader("Set-Cookie", "hermes_session=abc; Path=/")) // login again
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ticket":"T2"}""")) // fresh ticket
+        val secondWs = FakeServer(respond = autoRespond())
+        enqueueWs(secondWs)
+
+        withTimeout(5_000) { reconnected.await() }
+        assertEquals(SocketState.Open, conn.state.value)
+    }
+
+    @Test
+    fun `reconnect uses fresh loopback token each time for null mode`() = runBlocking {
+        // initial sign-in scrape
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""window.__HERMES_SESSION_TOKEN__="tok1";"""))
+        val firstWs = FakeServer(respond = autoRespond())
+        enqueueWs(firstWs)
+        val conn = connection(delays = { 10 })
+        conn.signIn(Credentials(baseUrl = baseUrl(), mode = null, profile = "default"))
+
+        val reconnected = async { conn.reconnected.first() }
+
+        firstWs.closeServerSocket()
+
+        // reconnect scrape returns a fresh token
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""window.__HERMES_SESSION_TOKEN__="tok2";"""))
+        val secondWs = FakeServer(respond = autoRespond())
+        enqueueWs(secondWs)
+
+        withTimeout(5_000) { reconnected.await() }
+        assertEquals(SocketState.Open, conn.state.value)
+    }
+
+    @Test
+    fun `signOut stops reconnect loop`() = runBlocking {
+        val firstWs = FakeServer(respond = autoRespond())
+        enqueueWs(firstWs)
+        val conn = connection(delays = { 10 })
+        conn.signIn(tokenCreds())
+
+        conn.signOut()
+        firstWs.closeServerSocket()
+
+        delay(300) // no reconnect should occur
+        assertEquals(SocketState.Closed, conn.state.value)
+        // no stored creds after sign out
+        assertNull(store.load())
+    }
+
+    // --- lastError (CHANGE C) ---
+
+    @Test
+    fun `bad credentials on sign in sets lastError`() = runBlocking<Unit> {
+        // password login 401
+        server.enqueue(MockResponse().setResponseCode(401))
+        val conn = connection()
+
+        try {
+            conn.signIn(Credentials(baseUrl = baseUrl(), mode = AuthMode.Password("u", "wrong"), profile = "default"))
+        } catch (e: AuthError.BadCredentials) {
+            // expected
+        }
+
+        assertTrue(conn.lastError.value is AuthError.BadCredentials)
+    }
+
+    @Test
+    fun `bad credentials during reconnect stops loop and sets lastError`() = runBlocking {
+        // sign in with password
+        server.enqueue(MockResponse().setResponseCode(200).addHeader("Set-Cookie", "hermes_session=abc; Path=/")) // login
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ticket":"T1"}""")) // ticket
+        val firstWs = FakeServer(respond = autoRespond())
+        enqueueWs(firstWs)
+        val conn = connection(delays = { 10 })
+        conn.signIn(Credentials(baseUrl = baseUrl(), mode = AuthMode.Password("u", "p"), profile = "default"))
+
+        // drop; on reconnect, login now fails 401 -> BadCredentials stops loop
+        firstWs.closeServerSocket()
+        server.enqueue(MockResponse().setResponseCode(401)) // reconnect login fails
+
+        withTimeout(5_000) { while (conn.lastError.value !is AuthError.BadCredentials) delay(10) }
+
+        val ticketsBefore = server.requestCount
+        delay(200)
+        // no further retry attempts after BadCredentials
+        assertEquals(SocketState.Closed, conn.state.value)
+        assertTrue(server.requestCount <= ticketsBefore + 1)
+    }
+
+    companion object {
+        const val GATEWAY_READY = """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready"}}"""
+    }
+}
