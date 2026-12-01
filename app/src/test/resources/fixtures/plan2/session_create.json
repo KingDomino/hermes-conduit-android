@@ -1,0 +1,17 @@
+{
+  "session_id": "db7b85c7",
+  "stored_session_id": "20261201_144719_e8aa35",
+  "message_count": 0,
+  "messages": [],
+  "info": {
+    "model": "upstage/solar-mini4:free",
+    "tools": {},
+    "skills": {},
+    "cwd": "/home/USER/.hermes/hermes-agent",
+    "branch": "a428f5344f",
+    "project": null,
+    "lazy": true,
+    "desktop_contract": 8,
+    "profile_name": "default"
+  }
+}

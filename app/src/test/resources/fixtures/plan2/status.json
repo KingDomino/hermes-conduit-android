@@ -1,0 +1,88 @@
+{
+  "version": "0.23.5",
+  "release_date": "2026.9.24",
+  "import_keep_host": 1,
+  "config_version": 54,
+  "latest_config_version": 54,
+  "can_update_hermes": true,
+  "gateway_running": true,
+  "gateway_state": "running",
+  "gateway_platforms": {
+    "whatsapp": {
+      "state": "connected",
+      "needs_attention": false,
+      "updated_at": "2026-11-30T23:51:11.425895+00:00"
+    }
+  },
+  "gateway_exit_reason": null,
+  "gateway_updated_at": "2026-12-01T06:46:24.206979+00:00",
+  "gateway_heartbeat_stale_s": null,
+  "gateway_shared_with": [
+    "default"
+  ],
+  "active_agents": 0,
+  "gateway_busy": false,
+  "gateway_drainable": true,
+  "restart_drain_timeout": 0,
+  "active_sessions": 2,
+  "auth_required": true,
+  "auth_providers": [
+    "basic"
+  ],
+  "auth_flows": [
+    "cookie",
+    "native_pkce"
+  ],
+  "peer_access": 0,
+  "nous_session_valid": "valid",
+  "install_id": "REDACTED",
+  "shared_profile_warning": false,
+  "components": {
+    "gateway": {
+      "status": "ok",
+      "state": "running"
+    },
+    "dashboard": {
+      "status": "ok",
+      "recent_unhandled_errors": 0,
+      "last_error_at": null,
+      "selftest": "unknown"
+    },
+    "storage": {
+      "status": "ok"
+    },
+    "platforms": {
+      "status": "ok",
+      "configured": 1,
+      "connected": 1
+    }
+  },
+  "overall": "ok",
+  "memory": {
+    "pressure": "ok",
+    "gateway_rss_mb": 137,
+    "system_total_mb": 9946,
+    "system_available_mb": 2556,
+    "swap_used_mb": 4063,
+    "sampled_at": "2026-12-01T06:47:02.566437+00:00",
+    "last_boot_unclean": false,
+    "last_boot_suspected_oom": false,
+    "last_boot_watchdog_exit": false,
+    "last_boot_memory_starved": false,
+    "last_boot_oom_kill": null,
+    "boot_id": "2026-11-30T23:50:54.823118+00:00"
+  },
+  "disk": {
+    "pressure": "ok",
+    "total_mb": 1031018,
+    "free_mb": 779247,
+    "used_percent": 19.3
+  },
+  "profiles": [
+    "default"
+  ],
+  "parked_profiles": [],
+  "isolated_profile": null,
+  "gateway_mode": "single",
+  "multiplex_standalone_reason": null
+}

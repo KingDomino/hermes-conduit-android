@@ -1,0 +1,9 @@
+{
+  "providers": [
+    {
+      "name": "basic",
+      "display_name": "Username & Password",
+      "supports_password": "REDACTED"
+    }
+  ]
+}

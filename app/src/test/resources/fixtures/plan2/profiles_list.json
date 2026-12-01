@@ -1,0 +1,40 @@
+{
+  "profiles": [
+    {
+      "name": "default",
+      "path": "/home/USER/.hermes",
+      "is_default": true,
+      "model": "upstage/solar-mini4:free",
+      "provider": "nous",
+      "description": "",
+      "display_name": "",
+      "skill_count": 97,
+      "previous_names": [],
+      "last_session": {
+        "id": "20261201_144633_9bb561",
+        "title": "REDACTED",
+        "preview": "REDACTED",
+        "started_at": 1796107593.2416015,
+        "last_active": 1796107635.6000419,
+        "message_count": 7,
+        "live_message_count": 7
+      },
+      "worker_session": null,
+      "canonical_session": {
+        "id": "20261128_234644_cd6e0f",
+        "resolved_id": "20261128_234644_cd6e0f",
+        "root_title": "Bot Chat",
+        "title": "REDACTED",
+        "preview": "REDACTED",
+        "started_at": 1795880804.4354196,
+        "last_active": 1796079626.7791812,
+        "message_count": 20,
+        "live_message_count": 20
+      },
+      "ui_meta_revisions": {},
+      "has_avatar": true
+    }
+  ],
+  "bot_mode_protocol": true,
+  "install_id": "REDACTED"
+}

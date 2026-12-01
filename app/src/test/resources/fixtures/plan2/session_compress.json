@@ -1,0 +1,401 @@
+{
+  "status": "compressed",
+  "removed": 0,
+  "before_messages": 4,
+  "after_messages": 4,
+  "before_tokens": "REDACTED",
+  "after_tokens": "REDACTED",
+  "summary": {
+    "noop": true,
+    "aborted": false,
+    "refused_would_grow": false,
+    "fallback_used": false,
+    "headline": "No changes from compression: 4 messages",
+    "token_line": "REDACTED",
+    "note": null
+  },
+  "usage": {
+    "model": "upstage/solar-mini4:free",
+    "input": 14186,
+    "output": 55,
+    "reasoning": 47,
+    "prompt": 39786,
+    "completion": 55,
+    "total": 39841,
+    "calls": 2,
+    "context_used": 19914,
+    "context_max": 524288,
+    "context_percent": 4,
+    "context_source": "provider_usage",
+    "context_estimated": false,
+    "compressions": 0,
+    "cache_hit_pct": 64,
+    "avg_latency_s": 3.3,
+    "avg_tps": 8.4,
+    "active_subagents": 0
+  },
+  "info": {
+    "model": "upstage/solar-mini4:free",
+    "provider": "nous",
+    "reasoning_effort": "medium",
+    "reasoning_effort_wire": "medium",
+    "service_tier": "",
+    "fast": false,
+    "yolo": false,
+    "approval_mode": "smart",
+    "tools": {
+      "browser-use": [
+        "browser_exec"
+      ],
+      "clarify": [
+        "clarify"
+      ],
+      "delegation": [
+        "delegate_task"
+      ],
+      "code_execution": [
+        "execute_code"
+      ],
+      "memory": [
+        "memory"
+      ],
+      "file": [
+        "patch",
+        "read_file",
+        "search_files",
+        "write_file"
+      ],
+      "skills": [
+        "skill_manage",
+        "skill_view",
+        "skills_list"
+      ],
+      "terminal": [
+        "terminal"
+      ],
+      "vision": [
+        "vision_analyze"
+      ],
+      "web": [
+        "web_extract",
+        "web_search"
+      ],
+      "other": [
+        "tool_search",
+        "tool_describe",
+        "tool_call"
+      ]
+    },
+    "skills": {
+      "autonomous-ai-agents": [
+        "claude-code",
+        "codex",
+        "computer-use",
+        "hermes-agent",
+        "opencode"
+      ],
+      "claude-code-imports": [
+        "blueprint",
+        "claude-code-imports/impeccable",
+        "wordpress-router",
+        "wp-abilities-api",
+        "wp-abilities-audit",
+        "wp-abilities-verify",
+        "wp-block-development",
+        "wp-block-themes",
+        "wp-interactivity-api",
+        "wp-performance",
+        "wp-phpstan",
+        "wp-playground",
+        "wp-plugin-development",
+        "wp-plugin-directory-guidelines",
+        "wp-project-triage",
+        "wp-rest-api",
+        "wp-wpcli-and-ops",
+        "wpds"
+      ],
+      "creative": [
+        "architecture-diagram",
+        "ascii-video",
+        "baoyu-infographic",
+        "claude-design",
+        "humanizer",
+        "manim-video",
+        "p5js",
+        "popular-web-designs",
+        "songwriting-and-ai-music"
+      ],
+      "general": [
+        "delegated-execution",
+        "ethos-explore",
+        "ethos-orchestrate",
+        "headroom",
+        "hermes-whatsapp-gateway",
+        "instrument-sourcing-ops",
+        "software-uninstall",
+        "text-to-image-free"
+      ],
+      "email": [
+        "email-inbox-triage",
+        "himalaya"
+      ],
+      "media": [
+        "youtube-content"
+      ],
+      "note-taking": [
+        "obsidian"
+      ],
+      "ponytail": [
+        "ponytail-audit",
+        "ponytail-debt",
+        "ponytail-gain",
+        "ponytail-help",
+        "ponytail-review",
+        "ponytail"
+      ],
+      "productivity": [
+        "document-to-action-items",
+        "google-workspace",
+        "maps",
+        "meeting-action-items",
+        "microsoft-office",
+        "music-video-manager",
+        "pdf",
+        "pet-overlay-windows-fix",
+        "product-price-monitor",
+        "teams-meeting-pipeline",
+        "wechat-link-limitation",
+        "weekly-review-planning"
+      ],
+      "research": [
+        "arxiv",
+        "competitor-news-monitor",
+        "grounded-citations"
+      ],
+      "social-media": [
+        "xurl"
+      ],
+      "software-development": [
+        "codebase-inspection",
+        "dogfood",
+        "github",
+        "software-development/requesting-code-review",
+        "simplify-code",
+        "spike",
+        "software-development/systematic-debugging",
+        "software-development/test-driven-development"
+      ],
+      "superpowers": [
+        "brainstorming",
+        "diagnosing-superpowers",
+        "dispatching-parallel-agents",
+        "executing-plans",
+        "finishing-a-development-branch",
+        "receiving-code-review",
+        "superpowers/requesting-code-review",
+        "subagent-driven-development",
+        "superpowers/systematic-debugging",
+        "superpowers/test-driven-development",
+        "using-git-worktrees",
+        "using-superpowers",
+        "verification-before-completion",
+        "writing-plans",
+        "writing-skills"
+      ],
+      "web": [
+        "blocked-page-recovery",
+        "browser-login-handoff"
+      ]
+    },
+    "cwd": "/home/USER/.hermes/hermes-agent",
+    "branch": "a428f5344f",
+    "project": null,
+    "terminal_backend": "local",
+    "personality": "",
+    "running": true,
+    "turn_started_at": null,
+    "title": "Plan2TestChat",
+    "stored_session_id": "20261201_144719_e8aa35",
+    "desktop_contract": 8,
+    "version": "0.23.5",
+    "release_date": "2026.9.24",
+    "update_behind": 0,
+    "update_command": "hermes update",
+    "usage": {
+      "model": "upstage/solar-mini4:free",
+      "input": 14186,
+      "output": 55,
+      "reasoning": 47,
+      "prompt": 39786,
+      "completion": 55,
+      "total": 39841,
+      "calls": 2,
+      "context_used": 19914,
+      "context_max": 524288,
+      "context_percent": 4,
+      "context_source": "provider_usage",
+      "context_estimated": false,
+      "compressions": 0,
+      "cache_hit_pct": 64,
+      "avg_latency_s": 3.3,
+      "avg_tps": 8.4,
+      "active_subagents": 0
+    },
+    "profile_name": "default",
+    "mcp_servers": [
+      {
+        "name": "posthog",
+        "transport": "http",
+        "tools": 5,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "vercel",
+        "transport": "http",
+        "tools": 291,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "defined-crm",
+        "transport": "http",
+        "tools": 80,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "parallel-mcp",
+        "transport": "http",
+        "tools": 0,
+        "connected": false,
+        "disabled": false,
+        "status": "failed",
+        "error": "MCP OAuth requires browser authorization but no interactive session is available (non-interactive/background context). Run `hermes mcp login <server>` interactively to (re)authorize, then restart or reload the gateway.; Cancelled via cancel scope 7fcbf697e030; WouldBlock",
+        "needs_auth": true
+      },
+      {
+        "name": "parallel-mcp-anon",
+        "transport": "http",
+        "tools": 11,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "blender",
+        "transport": "stdio",
+        "tools": 30,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      },
+      {
+        "name": "rea",
+        "transport": "stdio",
+        "tools": 209,
+        "connected": true,
+        "disabled": false,
+        "status": "connected",
+        "sampling": {
+          "requests": 0,
+          "errors": 0,
+          "tokens_used": "REDACTED",
+          "tool_use_count": 0
+        },
+        "needs_auth": false
+      }
+    ],
+    "system_prompt": "REDACTED"
+  },
+  "messages": [
+    {
+      "role": "user",
+      "text": "Reply with the single word pong.",
+      "timestamp": 1796107639.8054974,
+      "row_id": 7781
+    },
+    {
+      "role": "assistant",
+      "text": "pong",
+      "timestamp": 1796107643.5017066,
+      "row_id": 7782,
+      "reasoning": "The user wants me to reply with the single word \"pong\". This is a simple test/request. I should comply exactly.",
+      "reasoning_content": "The user wants me to reply with the single word \"pong\". This is a simple test/request. I should comply exactly.",
+      "reasoning_details": [
+        {
+          "type": "reasoning.text",
+          "text": "The user wants me to reply with the single word \"pong\". This is a simple test/request. I should comply exactly.",
+          "format": "unknown",
+          "index": 0
+        }
+      ],
+      "display_metadata": {
+        "reasoning_tokens": "REDACTED"
+      }
+    },
+    {
+      "role": "user",
+      "text": "Reply pong",
+      "timestamp": 1796107644.0596244,
+      "row_id": 7783
+    },
+    {
+      "role": "assistant",
+      "text": "pong",
+      "timestamp": 1796107648.030435,
+      "row_id": 7784,
+      "reasoning": "The user wants me to reply with \"pong\". This is a simple test. I'll comply.",
+      "reasoning_content": "The user wants me to reply with \"pong\". This is a simple test. I'll comply.",
+      "reasoning_details": [
+        {
+          "type": "reasoning.text",
+          "text": "The user wants me to reply with \"pong\". This is a simple test. I'll comply.",
+          "format": "unknown",
+          "index": 0
+        }
+      ],
+      "display_metadata": {
+        "reasoning_tokens": "REDACTED"
+      }
+    }
+  ]
+}

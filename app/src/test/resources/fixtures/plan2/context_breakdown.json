@@ -1,0 +1,79 @@
+{
+  "categories": [
+    {
+      "color": "var(--context-usage-system)",
+      "id": "system_prompt",
+      "label": "System prompt",
+      "tokens": "REDACTED"
+    },
+    {
+      "color": "var(--context-usage-tools)",
+      "id": "tool_definitions",
+      "label": "Tool definitions",
+      "tokens": "REDACTED"
+    },
+    {
+      "color": "var(--context-usage-rules)",
+      "id": "rules",
+      "label": "Rules",
+      "tokens": "REDACTED"
+    },
+    {
+      "color": "var(--context-usage-subagents)",
+      "id": "subagent_definitions",
+      "label": "Subagent definitions",
+      "tokens": "REDACTED"
+    },
+    {
+      "color": "var(--context-usage-memory)",
+      "id": "memory",
+      "label": "Memory",
+      "tokens": "REDACTED"
+    },
+    {
+      "color": "var(--context-usage-conversation)",
+      "id": "conversation",
+      "label": "Conversation",
+      "tokens": "REDACTED"
+    }
+  ],
+  "estimated_total": 20108,
+  "context_max": 524288,
+  "context_percent": 4,
+  "context_used": 19902,
+  "context_source": "provider_usage",
+  "context_estimated": false,
+  "model": "upstage/solar-mini4:free",
+  "prompt_cache": {
+    "guaranteed_until": 1796109440.7477016,
+    "estimated_until": 1796109440.7477016,
+    "tier": "30m",
+    "confidence": "declared",
+    "reason": "openai_spec_30m",
+    "refreshed_at": 1796107640.7477016,
+    "coverage": {
+      "30m": 1796109440.7477016
+    },
+    "warming_off": false,
+    "learned": null,
+    "tier_pending": true
+  },
+  "context_files": [
+    {
+      "label": "AGENTS.md",
+      "path": "/home/USER/.hermes/hermes-agent/AGENTS.md",
+      "chars": 12047,
+      "est_tokens": "REDACTED",
+      "loaded": true,
+      "status": "loaded"
+    },
+    {
+      "label": "SOUL.md",
+      "path": "/home/USER/.hermes/SOUL.md",
+      "chars": 663,
+      "est_tokens": "REDACTED",
+      "loaded": true,
+      "status": "loaded"
+    }
+  ]
+}

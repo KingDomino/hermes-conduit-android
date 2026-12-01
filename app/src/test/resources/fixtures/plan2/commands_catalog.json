@@ -1,0 +1,2588 @@
+{
+  "pairs": [
+    [
+      "/new",
+      "Start a new session (fresh session ID + history) (usage: /new [name])"
+    ],
+    [
+      "/clear",
+      "Clear screen and start a new session"
+    ],
+    [
+      "/redraw",
+      "Force a full UI repaint (recovers from terminal drift)"
+    ],
+    [
+      "/history",
+      "Show conversation history"
+    ],
+    [
+      "/save",
+      "Export the current conversation (bare /save shows usage) (usage: /save <json|md|html> [filename] [redact])"
+    ],
+    [
+      "/retry",
+      "Retry the last message (resend to agent)"
+    ],
+    [
+      "/prompt",
+      "Compose your next prompt in $EDITOR (markdown), then send it (usage: /prompt [initial text])"
+    ],
+    [
+      "/undo",
+      "Back up N user turns and re-prompt (default 1) (usage: /undo [N])"
+    ],
+    [
+      "/rewind",
+      "Rewind to an earlier prompt to edit & resend it, or fork from there (Esc Esc) (usage: /rewind [N | fork N])"
+    ],
+    [
+      "/title",
+      "Set a title for the current session (usage: /title [name])"
+    ],
+    [
+      "/handoff",
+      "Hand off this session to a messaging platform (Telegram, Discord, etc.) (usage: /handoff <platform>)"
+    ],
+    [
+      "/branch",
+      "Branch the current session (new thread on Discord/Telegram/Slack/Matrix; --here stays here) (usage: /branch [--here] [name])"
+    ],
+    [
+      "/worktree",
+      "Show, list, create, or prune isolated git worktrees (usage: /worktree [new [name]|list|prune [--dry-run]])"
+    ],
+    [
+      "/compress",
+      "Compress conversation context (add 'here [N]' to keep recent N turns; --preview shows what would happen) (usage: /compress [here [N] | focus topic | --preview|--dry-run])"
+    ],
+    [
+      "/rollback",
+      "List or restore filesystem checkpoints (restores keep your hand-edits; --all overrides) (usage: /rollback [number] [--all])"
+    ],
+    [
+      "/snapshot",
+      "Create or restore state snapshots of Hermes config/state (usage: /snapshot [create|restore <id>|prune])"
+    ],
+    [
+      "/export",
+      "Export a profile (config, skills, theme) to a shareable archive (usage: /export [profile] [-o output.tar.gz])"
+    ],
+    [
+      "/import",
+      "Import a shared profile archive as a new profile (usage: /import <archive.tar.gz> [--name <name>])"
+    ],
+    [
+      "/stop",
+      "Kill all running background processes"
+    ],
+    [
+      "/bg",
+      "Run a prompt in a separate background session (usage: /bg <prompt>)"
+    ],
+    [
+      "/btw",
+      "Ask a side question about the current conversation without interrupting it (usage: /btw <question>)"
+    ],
+    [
+      "/agents",
+      "Show active agents and running tasks"
+    ],
+    [
+      "/journey",
+      "Open the learning journey timeline (usage: /journey [list|delete <id>|edit <id>])"
+    ],
+    [
+      "/queue",
+      "Queue a prompt for the next turn, or list/edit/rm/move/clear queued prompts (usage: /queue [<prompt>|list|edit N <prompt>|rm N|move A B|clear])"
+    ],
+    [
+      "/steer",
+      "Inject a message after the next tool call without interrupting (usage: /steer <prompt>)"
+    ],
+    [
+      "/goal",
+      "Set a standing goal Hermes works on across turns until achieved (usage: /goal [text | -- <text> | draft <text> | show | gate add <cmd> | pause | resume | clear | status | wait <pid> | unwait])"
+    ],
+    [
+      "/heartbeat",
+      "Set a recurring prompt that re-enters this session when idle (usage: /heartbeat [every <interval> <prompt> | status | pause | resume | clear])"
+    ],
+    [
+      "/refine",
+      "Review this conversation now and save lessons to memory/skills (usage: /refine [focus instructions])"
+    ],
+    [
+      "/review",
+      "Spawn an independent subagent to review the work just discussed (PR, code, docs) (usage: /review [review instructions])"
+    ],
+    [
+      "/loop",
+      "Re-run a prompt on a recurring interval in this session (usage: /loop [interval] <prompt> [--times N] [--until <condition>] | status | pause | resume | stop)"
+    ],
+    [
+      "/plan",
+      "Write a markdown implementation plan to .hermes/plans/ without executing anything (usage: /plan [task])"
+    ],
+    [
+      "/moa",
+      "Run one prompt through the default Mixture of Agents preset, then restore your model (usage: /moa <prompt>)"
+    ],
+    [
+      "/subgoal",
+      "Add or manage extra criteria on the active goal (usage: /subgoal [text | remove N | clear])"
+    ],
+    [
+      "/status",
+      "Show session, model, token, and context info"
+    ],
+    [
+      "/egress",
+      "Show Docker egress proxy status (usage: /egress [status])"
+    ],
+    [
+      "/context",
+      "Show detailed context window view with usage gauge, category breakdown, compression stats, and throughput (usage: /context [all])"
+    ],
+    [
+      "/whoami",
+      "Show your slash command access (admin / user)"
+    ],
+    [
+      "/profile",
+      "Show active profile name and home directory"
+    ],
+    [
+      "/resume",
+      "Resume a previously-named session (usage: /resume [name])"
+    ],
+    [
+      "/sessions",
+      "Browse and resume previous sessions"
+    ],
+    [
+      "/config",
+      "Show current configuration"
+    ],
+    [
+      "/model",
+      "Switch model (session-scoped; --global to persist) (usage: /model [model|reset] [--provider name] [--reasoning level] [--global|--session] [--refresh])"
+    ],
+    [
+      "/codex-runtime",
+      "Toggle codex app-server runtime for OpenAI/Codex models (usage: /codex-runtime [auto|codex_app_server])"
+    ],
+    [
+      "/personality",
+      "Set a predefined personality (usage: /personality [name])"
+    ],
+    [
+      "/statusbar",
+      "Toggle the context/model status bar"
+    ],
+    [
+      "/battery",
+      "Toggle a color-coded battery indicator in the status bar (usage: /battery [on|off|status])"
+    ],
+    [
+      "/timestamps",
+      "Toggle [HH:MM] timestamps on messages and /history (usage: /timestamps [on|off|status])"
+    ],
+    [
+      "/diff",
+      "Show git changes in the working directory (usage: /diff [staged|all|session] [--stat] [path...])"
+    ],
+    [
+      "/verbose",
+      "Cycle tool progress display: off -> new -> all -> verbose"
+    ],
+    [
+      "/focus",
+      "Toggle focus view — show only your prompt and the final response (usage: /focus [on|off|status])"
+    ],
+    [
+      "/footer",
+      "Toggle gateway runtime-metadata footer on final replies (usage: /footer [on|off|status])"
+    ],
+    [
+      "/yolo",
+      "Toggle YOLO mode (skip all dangerous command approvals)"
+    ],
+    [
+      "/approvals",
+      "Show or set the persistent dangerous-command approval mode (usage: /approvals [manual|smart|off])"
+    ],
+    [
+      "/reasoning",
+      "Manage reasoning effort and display (usage: /reasoning [level|show|hide|full|clamp] [--global])"
+    ],
+    [
+      "/fast",
+      "Fast mode — OpenAI Priority Processing / Anthropic Fast Mode (normal/fast/auto/cold/ultrafast) (usage: /fast [normal|fast|auto|cold|ultrafast|status] [--global])"
+    ],
+    [
+      "/skin",
+      "Show or change the display skin/theme (usage: /skin [name])"
+    ],
+    [
+      "/indicator",
+      "Pick the TUI busy-indicator style (usage: /indicator [ascii|emoji|kaomoji|unicode])"
+    ],
+    [
+      "/voice",
+      "Toggle voice mode (usage: /voice [on|off|tts|status])"
+    ],
+    [
+      "/wake",
+      "Toggle the 'Hey Hermes' wake word listener (usage: /wake [on|off|status])"
+    ],
+    [
+      "/busy",
+      "Control how messages behave while Hermes is working (usage: /busy [queue|steer|interrupt|status])"
+    ],
+    [
+      "/autoprune",
+      "Turn automatic pruning of old sessions on or off (usage: /autoprune [on|off|later|status])"
+    ],
+    [
+      "/tools",
+      "Manage tools: /tools [list|disable|enable] [name...] (usage: /tools [list|disable|enable] [name...])"
+    ],
+    [
+      "/toolsets",
+      "List available toolsets"
+    ],
+    [
+      "/skills",
+      "Search, install, inspect, or manage skills"
+    ],
+    [
+      "/memory",
+      "Review pending memory writes / toggle the approval gate (usage: /memory [pending|approve|reject|approval] [id|on|off])"
+    ],
+    [
+      "/bundles",
+      "List skill bundles (aliases /<name> for multiple skills)"
+    ],
+    [
+      "/pet",
+      "Toggle or adopt a petdex mascot (/pet, /pet list, /pet <slug>) (usage: /pet [toggle|list|scale <n>|<slug>])"
+    ],
+    [
+      "/hatch",
+      "Generate a new petdex pet from a description (usage: /hatch [description])"
+    ],
+    [
+      "/learn",
+      "Learn a reusable skill from anything you describe (dirs, URLs, this chat, notes) (usage: /learn <what to learn from>)"
+    ],
+    [
+      "/init",
+      "Generate or update AGENTS.md project instructions from a repo scan (usage: /init [notes])"
+    ],
+    [
+      "/cron",
+      "Manage scheduled tasks (usage: /cron [subcommand])"
+    ],
+    [
+      "/suggestions",
+      "Review suggested automations (accept/dismiss) (usage: /suggestions [accept|dismiss N | catalog])"
+    ],
+    [
+      "/blueprint",
+      "Set up an automation from a blueprint template (usage: /blueprint [name] [slot=value ...])"
+    ],
+    [
+      "/curator",
+      "Background skill maintenance (status, run, pin, archive, list-archived) (usage: /curator [subcommand])"
+    ],
+    [
+      "/kanban",
+      "Multi-profile collaboration board (tasks, links, comments) (usage: /kanban [subcommand])"
+    ],
+    [
+      "/reload",
+      "Reload .env variables into the running session"
+    ],
+    [
+      "/reload-mcp",
+      "Reload MCP servers from config"
+    ],
+    [
+      "/reload-skills",
+      "Re-scan ~/.hermes/skills/ for newly installed or removed skills"
+    ],
+    [
+      "/browser",
+      "Connect browser tools to your live Chromium-family browser via CDP (usage: /browser [connect|disconnect|status])"
+    ],
+    [
+      "/plugins",
+      "List installed plugins and their status (usage: /plugins [update|auto-update [on|off]])"
+    ],
+    [
+      "/help",
+      "Show available commands (/help skills lists skill commands, /help <text> filters) (usage: /help [skills|<filter>])"
+    ],
+    [
+      "/palette",
+      "Open the fuzzy command palette (also Ctrl+P)"
+    ],
+    [
+      "/usage",
+      "Show token usage and rate limits; `reset` redeems a banked Codex limit reset (usage: /usage [reset [--force]])"
+    ],
+    [
+      "/subscription",
+      "View your Nous plan and change it in the browser"
+    ],
+    [
+      "/login",
+      "Sign in with a Nous account (keeps your connectors)"
+    ],
+    [
+      "/topup",
+      "Show your Nous balance and manage billing on the portal"
+    ],
+    [
+      "/insights",
+      "Show usage insights and analytics (usage: /insights [days])"
+    ],
+    [
+      "/platforms",
+      "Show gateway/messaging platform status"
+    ],
+    [
+      "/copy",
+      "Copy the last assistant response to clipboard (usage: /copy [number])"
+    ],
+    [
+      "/paste",
+      "Attach clipboard image from your clipboard"
+    ],
+    [
+      "/image",
+      "Attach a local image file for your next prompt (usage: /image <path>)"
+    ],
+    [
+      "/update",
+      "Update Hermes Agent to the latest version"
+    ],
+    [
+      "/version",
+      "Show Hermes Agent version"
+    ],
+    [
+      "/debug",
+      "Debug report (versions, config keys, error counts; no log text): shows the privacy notice; /debug upload shares links (usage: /debug [upload|nous upload|local])"
+    ],
+    [
+      "/quit",
+      "Exit the CLI (use --delete to also remove session history) (usage: /quit [--delete])"
+    ],
+    [
+      "/density",
+      "Toggle compact display mode"
+    ],
+    [
+      "/logs",
+      "Show recent gateway log lines"
+    ],
+    [
+      "/mouse",
+      "Set mouse tracking preset [on|off|toggle|wheel|buttons|all]"
+    ],
+    [
+      "/delegation",
+      "Show/switch delegation mode or model-route preset (next session; --now for this chat)"
+    ],
+    [
+      "/disk-cleanup",
+      "Track and clean up ephemeral Hermes session files."
+    ],
+    [
+      "/advanced-delegation:model-routing",
+      "Route subagent tasks to the cheapest model that passes."
+    ],
+    [
+      "/agent-importers:openclaw-migration",
+      "Import an OpenClaw setup (memories, skills) into Hermes."
+    ],
+    [
+      "/architecture-diagram",
+      "Dark-themed SVG architecture/cloud/infra diagrams as HTML."
+    ],
+    [
+      "/arxiv",
+      "Search arXiv papers by keyword, author, category, or ID."
+    ],
+    [
+      "/ascii-video",
+      "ASCII video: convert video/audio to colored ASCII MP4/GIF."
+    ],
+    [
+      "/baoyu-infographic",
+      "Infographics: 21 layouts x 21 styles (信息图, 可视化)."
+    ],
+    [
+      "/blender:blender",
+      "Use when inspecting or editing Blender scenes through the official Blender Lab MCP server. Check the add-on connection, read the scene first, and verify edits."
+    ],
+    [
+      "/blocked-page-recovery",
+      "Use when a fetch fails: 403/429, paywall, WAF, bot wall."
+    ],
+    [
+      "/brainstorming",
+      "You MUST use this before any creative work - creating features, building components, adding functionality, modifying behavior, or planning anything new, in software or out of it (a talk, a business, a renovation)."
+    ],
+    [
+      "/browser-login-handoff",
+      "Use for QR/phone-code web logins. Keep one named session."
+    ],
+    [
+      "/claude-code",
+      "Delegate coding to Claude Code CLI (features, PRs)."
+    ],
+    [
+      "/claude-design",
+      "Design one-off HTML artifacts (landing, deck, prototype)."
+    ],
+    [
+      "/codebase-inspection",
+      "Inspect codebases w/ pygount: LOC, languages, ratios."
+    ],
+    [
+      "/codex",
+      "Delegate coding to OpenAI Codex CLI (features, PRs)."
+    ],
+    [
+      "/competitor-news-monitor",
+      "Watch named companies for material news; cited digests."
+    ],
+    [
+      "/computer-use",
+      "Drive the desktop background-first; escalate on signal."
+    ],
+    [
+      "/delegated-execution",
+      "Use when delegating execution to ds. Plan, brief, review"
+    ],
+    [
+      "/diagnosing-superpowers",
+      "Use when a superpowers session went wrong and your human partner wants to know why — repeated work, ignored plans, stumbles, poor results, a skill that didn't fire, \"it took too long\", \"why is it so expensive\", \"what is it doing\" — or wants to build a bug report for the superpowers maintainers, for the current session or a past one identified by id or path, on any harness."
+    ],
+    [
+      "/dispatching-parallel-agents",
+      "Use when facing 2+ independent tasks that can be worked on without shared state or sequential dependencies"
+    ],
+    [
+      "/document-to-action-items",
+      "Extract cited obligations, deadlines, tasks from documents."
+    ],
+    [
+      "/dogfood",
+      "Exploratory QA of web apps: find bugs, evidence, reports."
+    ],
+    [
+      "/email-inbox-triage",
+      "Triage an inbox: prioritize threads, draft replies safely."
+    ],
+    [
+      "/ethos-explore",
+      "Captures what an AI agent is supposed to do — its purpose, boundaries, and success criteria — as a durable snapshot for anyone building, evaluating, reviewing, or changing it. Explores the user's codebase and docs first, then asks one intent question at a time for what source cannot supply. Hands its answers to ethos-write, which writes ethos.md. Use over generic brainstorming when the goal is an agent's ethos.md."
+    ],
+    [
+      "/ethos-orchestrate",
+      "Entry point for an AI agent's ETHOS.md: a durable snapshot of what the agent is for, what it must not do, and what success looks like. Routes a request to explore and capture intent (ethos-explore), or write or edit the file (ethos-write). Owns the standard every ethos sub-flow follows. Use when the user asks \"help me write an ETHOS.md\", \"does my agent have an ETHOS.md?\", \"update my agent's ETHOS.md\", or when you need to pick between the ethos sub-flows."
+    ],
+    [
+      "/executing-plans",
+      "Use when executing an implementation plan in the current session as the implementer yourself — your human partner chose inline execution, or no subagent tool is available"
+    ],
+    [
+      "/finishing-a-development-branch",
+      "Use when implementation is complete, all tests pass, and you need to decide how to integrate the work"
+    ],
+    [
+      "/github",
+      "GitHub via gh CLI: PRs, issues, reviews, repos, auth."
+    ],
+    [
+      "/google-workspace",
+      "Gmail, Calendar, Drive, Docs, Sheets via gws CLI or Python."
+    ],
+    [
+      "/grounded-citations",
+      "Ground answers and documents in cited, verifiable sources."
+    ],
+    [
+      "/headroom",
+      "Use when a Python or TypeScript app sends large tool outputs, logs, JSON, search results or long chat history to an LLM and the task is to cut input tokens, reduce token cost, fit a context window, or trim tool results without losing errors. Adds the headroom-ai compress() call; in-process, no API key, no model download."
+    ],
+    [
+      "/hermes-agent",
+      "Use, configure, theme, extend, and orchestrate Hermes Agent."
+    ],
+    [
+      "/hermes-whatsapp-gateway",
+      "Use for WhatsApp repair and proactive status messages."
+    ],
+    [
+      "/himalaya",
+      "Himalaya CLI: IMAP/SMTP email from terminal."
+    ],
+    [
+      "/humanizer",
+      "Humanize text: strip AI-isms and add real voice."
+    ],
+    [
+      "/instrument-sourcing-ops",
+      "Use for hiBox sourcing, quote pipeline, and daily hunt."
+    ],
+    [
+      "/job-search:agent-data-reference",
+      "Not user-facing; job-search-agent takes user questions. What the job-search skills read before calling the job-postings API: wrapper scripts, direct CLI commands, per-source quirks, retries, cost."
+    ],
+    [
+      "/job-search:evaluate-job-fit",
+      "Judge whether a single job posting matches the user's Job Preferences Brief — relevant or not, and if relevant a weak/moderate/strong match — with plain-language reasoning, dealbreakers, and unknowns. Use when the user pastes or references a job posting and asks if it fits their preferences, whether to apply, or how good a match it is, or when job-search-run needs to evaluate postings. For many postings at once, job-search-run drives this skill per posting — do not batch here."
+    ],
+    [
+      "/job-search:job-preference-interview",
+      "Build, refine, deepen, or import the user's Job Preferences Brief — a quick free-form sketch from one question, a standard interview, or a thorough pass — producing a prose preferences.md (Summary, Must-haves/dealbreakers, Strong preferences, Nice-to-haves, Red flags). Use when the user wants to define or change what they want in a job, or to go deeper than a first-run quick sketch — \"set up my job preferences\", \"what I want in a job\", \"redo my preferences interview\", \"change my must-haves\", \"make my brief more thorough\", \"import my preferences brief\". Not the front door or home view (→ job-search), and not for judging a specific posting (→ evaluate-job-fit)."
+    ],
+    [
+      "/job-search:job-search",
+      "Set up, check on, and steer the user's job search — the front door and home view. Use when they want to start or set up a job search, see their status, matches, or latest digest, change what they are looking for, or start, change, or stop the search that runs on a schedule — set up job search, start my job search, I am looking for a new job, check my job search, show me my matches, what did my job search find, keep this running daily — or /job-search. A first run reaches live matches fast: one question, real postings, then the offer to keep it running on its own. (For a pull with nobody watching, use job-search-run; for configuring or troubleshooting the agent itself, use job-search-agent.)"
+    ],
+    [
+      "/job-search:job-search-agent",
+      "The operator manual for the job search agent — how it works, why a run came back wrong, and how to change what it does. Use when the user asks how the agent works, what it can do, why the last run failed or found nothing, what a run spent on the job-postings API, or how to change a query, a job source, the recency window, or how often the search runs — how does my job search agent work, explain my agent-data usage, why did the run fail, how do I add a query, change how often it runs. (Setting it up, the home view, and steering the search are job-search; one search pass is job-search-run.)"
+    ],
+    [
+      "/job-search:job-search-run",
+      "Run one headless, non-interactive job-search pass that finds and judges new postings and writes a digest. Use to run the scheduled search, check for new jobs, or run a search on demand — run a job search now, pull jobs now, do a fresh search — or when a schedule starts the run. (For interactive setup or the home view, use job-search; for a single pasted posting, use evaluate-job-fit.)"
+    ],
+    [
+      "/job-search:job-search-runbook",
+      "Not user-facing; job-search takes user questions. Mechanics the job-search skills read before a run: the workspace-discovery and validate-workspace scripts, the file table, how a run opens and closes."
+    ],
+    [
+      "/manim-video",
+      "Manim CE animations: 3Blue1Brown math/algo videos."
+    ],
+    [
+      "/maps",
+      "Geocode, POIs, routes, timezones via OpenStreetMap/OSRM."
+    ],
+    [
+      "/meeting-action-items",
+      "Turn meeting notes into cited decisions, owners, tickets."
+    ],
+    [
+      "/microsoft-office",
+      "Create, read, and edit Word, PowerPoint, and Excel files."
+    ],
+    [
+      "/music-video-manager",
+      "Use when managing a motion-engine music-video project."
+    ],
+    [
+      "/obsidian",
+      "Read, search, create, and edit notes in the Obsidian vault."
+    ],
+    [
+      "/obsidian:defuddle",
+      "Extract clean Markdown from HTML pages with Defuddle CLI."
+    ],
+    [
+      "/obsidian:json-canvas",
+      "Create and edit JSON Canvas files (.canvas) with nodes, edges, groups, and connections. Use when working with .canvas files, creating visual canvases, mind maps, flowcharts, or when the user mentions Canvas files in Obsidian."
+    ],
+    [
+      "/obsidian:knap",
+      "Render Markdown from templates and structured data using Knap CLI. Use when the user asks to apply a Knap template, turn JSON or CSV data into notes, batch-generate Markdown files, or format Defuddle output into a note."
+    ],
+    [
+      "/obsidian:obsidian-bases",
+      "Create and edit Obsidian Bases (.base files) with views, filters, formulas, and summaries. Use when working with .base files, creating database-like views of notes, or when the user mentions Bases, table views, card views, kanban boards, filters, or formulas in Obsidian."
+    ],
+    [
+      "/obsidian:obsidian-cli",
+      "Interact with Obsidian vaults using the Obsidian CLI to read, create, search, and manage notes, tasks, properties, and more. Also supports plugin and theme development with commands to reload plugins, run JavaScript, capture errors, take screenshots, and inspect the DOM. Use when the user asks to interact with their Obsidian vault, manage notes, search vault content, perform vault operations from the command line, or develop and debug Obsidian plugins and themes."
+    ],
+    [
+      "/obsidian:obsidian-headless",
+      "Sync and publish Obsidian vaults from the command line with Obsidian Headless (`ob`), without the desktop app. Use when the user wants to set up or run Obsidian Sync or Obsidian Publish on a server, in CI, or from a terminal, or change a vault's Sync or Publish settings."
+    ],
+    [
+      "/obsidian:obsidian-markdown",
+      "Create and edit Obsidian Flavored Markdown with wikilinks, embeds, callouts, properties, and other Obsidian-specific syntax. Use when working with .md files in Obsidian, or when the user mentions wikilinks, callouts, frontmatter, tags, embeds, or Obsidian notes."
+    ],
+    [
+      "/opencode",
+      "Delegate coding to OpenCode CLI (features, PR review)."
+    ],
+    [
+      "/p5js",
+      "p5.js sketches: gen art, shaders, interactive, 3D."
+    ],
+    [
+      "/pdf",
+      "PDF files: create, read, merge, fill, OCR, edit text."
+    ],
+    [
+      "/pet-overlay-windows-fix",
+      "Use when popped-out Hermes pet won't drag. Restore clicks."
+    ],
+    [
+      "/ponytail",
+      "Lazy senior dev mode: the smallest change that fully solves the task, and a reply a busy human understands in one read. Use on any coding task (writing, fixing, refactoring, reviewing, choosing dependencies) and when the user says \"ponytail\", \"be lazy\", \"simplest solution\", \"yagni\", or complains about over-engineering or bloat. Levels: lite, full (default), ultra.\n"
+    ],
+    [
+      "/ponytail-audit",
+      "Quality audit of a whole repo: bugs, security holes, what breaks under real load, risky code without tests, slow paths, and what to delete, merge or split. Ranked, each finding explained in plain English. One-shot report, changes nothing. Use for \"audit this codebase\", \"review the whole repo\", \"find bloat\", \"what can I delete\", /ponytail-audit."
+    ],
+    [
+      "/ponytail-debt",
+      "List every `shortcut:` comment (and older `ponytail:` ones) as a debt ledger. One-shot report, changes nothing. Use for \"ponytail debt\", \"what did ponytail defer\", \"list the shortcuts\", /ponytail-debt."
+    ],
+    [
+      "/ponytail-gain",
+      "Show ponytail's measured savings (code, cost, speed) from the benchmark. One-shot display. Use for /ponytail-gain, \"what does ponytail save\", \"ponytail impact\"."
+    ],
+    [
+      "/ponytail-help",
+      "Quick reference for ponytail levels, skills and commands. One-shot display. Use for /ponytail-help, \"ponytail help\", \"how do I use ponytail\"."
+    ],
+    [
+      "/ponytail-review",
+      "Quality review of a change: is the logic right, is it safe, does it hold under real load, is risky code tested, is it fast enough, and is every line needed. Reads the connected code, not only the diff. Each finding is explained in plain English. Use for \"review this\", \"code review\", \"review the last commit\", \"review my PR\", \"is this over-engineered\", /ponytail-review."
+    ],
+    [
+      "/popular-web-designs",
+      "54 real design systems (Stripe, Linear, Vercel) as HTML/CSS."
+    ],
+    [
+      "/product-price-monitor",
+      "Watch product, flight, or listing prices; alert on target."
+    ],
+    [
+      "/rea:crash-triage",
+      "Find out why a native Linux program crashed, from its core dump and the binary, with REA, and turn that into a root cause and a bug report. Use when the user has a core file (./core, coredumpctl, a crash artifact from CI or production) or a segfault, abort, SIGFPE, SIGBUS or SIGILL in a C, C++, Rust, Go or other native program, and asks why it died. Works on stripped binaries with no source (functions named from unwind tables, then a walk back from the crashing function to its caller). Read-only - never runs the program."
+    ],
+    [
+      "/rea:reverse-engineer-anything",
+      "Reverse engineer native, managed, Electron/JavaScript, packaged, firmware, and browser targets with REA. Use shipped-artifact or requested runtime evidence to explain features, compare versions, decompile code, or guide a reconstruction. Skip REA for ordinary source-repository architecture analysis."
+    ],
+    [
+      "/receiving-code-review",
+      "Use when receiving code review feedback, before implementing suggestions, especially if feedback seems unclear or technically questionable - requires technical rigor and verification, not performative agreement or blind implementation"
+    ],
+    [
+      "/simplify-code",
+      "Parallel 4-agent cleanup of recent code changes."
+    ],
+    [
+      "/software-uninstall",
+      "Use when removing an app and its data completely."
+    ],
+    [
+      "/songwriting-and-ai-music",
+      "Songwriting craft and Suno AI music prompts."
+    ],
+    [
+      "/spike",
+      "Throwaway experiments to validate an idea before build."
+    ],
+    [
+      "/subagent-driven-development",
+      "Execute plans via delegate_task subagents (2-stage review)."
+    ],
+    [
+      "/teams-meeting-pipeline",
+      "Teams meeting summaries, job replay, Graph subscriptions."
+    ],
+    [
+      "/text-to-image-free",
+      "Free AI text-to-image generation. Turn text descriptions into images. No API key required. Supports multiple models via Pollinations.ai free API.\n"
+    ],
+    [
+      "/using-git-worktrees",
+      "Use when starting feature work that needs isolation from current workspace or before executing implementation plans - ensures an isolated workspace exists via native tools or git worktree fallback"
+    ],
+    [
+      "/using-superpowers",
+      "Use when starting any conversation - establishes how to find and use skills, requiring skill invocation before ANY response including clarifying questions"
+    ],
+    [
+      "/verification-before-completion",
+      "Use when about to claim work is complete, fixed, or passing, before committing or creating PRs - requires running verification commands and confirming output before making any success claims; evidence before assertions always"
+    ],
+    [
+      "/wechat-link-limitation",
+      "Use when asked to link WeChat: region-locked, skip QR."
+    ],
+    [
+      "/weekly-review-planning",
+      "Weekly reset: commitments, stalled work, next-week plan."
+    ],
+    [
+      "/wordpress-router",
+      "Use when the user asks about WordPress codebases (plugins, themes, block themes, Gutenberg blocks, WP core checkouts) and you need to quickly classify the repo and route to the correct workflow/skill (blocks, theme.json, REST API, WP-CLI, performance, security, testing, release packaging)."
+    ],
+    [
+      "/wp-abilities-api",
+      "Use when working with the WordPress Abilities API (wp_register_ability, wp_register_ability_category, /wp-json/wp-abilities/v1/*, @wordpress/abilities) including defining abilities, categories, meta, REST exposure, and permissions checks for clients."
+    ],
+    [
+      "/wp-abilities-audit",
+      "Audit a WordPress plugin's REST surface and produce a standardized audit document proposing Abilities API registrations. Produces a markdown doc with a YAML schema and prose sections that humans and agents can both consume when planning a registration rollout. Works on any WP plugin."
+    ],
+    [
+      "/wp-abilities-verify",
+      "Verify a WordPress plugin's Abilities API registrations: enumerate abilities, check that callback behavior matches each annotation's claim (the adversarial readonly-but-writes detection), validate permissions and schemas, and validate audit documents produced by wp-abilities-audit."
+    ],
+    [
+      "/wp-block-development",
+      "Use when developing WordPress (Gutenberg) blocks: block.json metadata, register_block_type(_from_metadata), attributes/serialization, supports, dynamic rendering (render.php/render_callback), deprecations/migrations, viewScript vs viewScriptModule, and @wordpress/scripts/@wordpress/create-block build and test workflows."
+    ],
+    [
+      "/wp-block-themes",
+      "Use when developing WordPress block themes: theme.json (global settings/styles), templates and template parts, patterns, style variations, and Site Editor troubleshooting (style hierarchy, overrides, caching)."
+    ],
+    [
+      "/wp-interactivity-api",
+      "Use when building or debugging WordPress Interactivity API features (data-wp-* directives, @wordpress/interactivity store/state/actions, block viewScriptModule integration, wp_interactivity_*()) including performance, hydration, and directive behavior."
+    ],
+    [
+      "/wp-performance",
+      "Use when investigating or improving WordPress performance (backend-only agent): profiling and measurement (WP-CLI profile/doctor, Server-Timing, Query Monitor via REST headers), database/query optimization, autoloaded options, object caching, cron, HTTP API calls, and safe verification."
+    ],
+    [
+      "/wp-phpstan",
+      "Use when configuring, running, or fixing PHPStan static analysis in WordPress projects (plugins/themes/sites): phpstan.neon setup, baselines, WordPress-specific typing, and handling third-party plugin classes."
+    ],
+    [
+      "/wp-playground",
+      "Use for WordPress Playground workflows: fast disposable WP instances in the browser or locally via @wp-playground/cli (server, run-blueprint, build-snapshot), auto-mounting plugins/themes, switching WP/PHP versions, blueprints, and debugging (Xdebug)."
+    ],
+    [
+      "/wp-plugin-development",
+      "Use when developing WordPress plugins: architecture and hooks, activation/deactivation/uninstall, admin UI and Settings API, data storage, cron/tasks, security (nonces/capabilities/sanitization/escaping), and release packaging."
+    ],
+    [
+      "/wp-plugin-directory-guidelines",
+      "Use when reviewing WordPress plugins for GPL compliance, checking license headers or compatibility, evaluating upsell/freemium/trialware patterns, validating plugin naming or trademark rules, checking plugin slugs, understanding why a plugin was rejected from WordPress.org, or answering any question about the 18 WordPress.org Plugin Directory guidelines — even if the user doesn't mention 'guidelines' explicitly."
+    ],
+    [
+      "/wp-project-triage",
+      "Use when you need a deterministic inspection of a WordPress repository (plugin/theme/block theme/WP core/Gutenberg/full site) including tooling/tests/version hints, and a structured JSON report to guide workflows and guardrails."
+    ],
+    [
+      "/wp-rest-api",
+      "Use when building, extending, or debugging WordPress REST API endpoints/routes: register_rest_route, WP_REST_Controller/controller classes, schema/argument validation, permission_callback/authentication, response shaping, register_rest_field/register_meta, or exposing CPTs/taxonomies via show_in_rest."
+    ],
+    [
+      "/wp-wpcli-and-ops",
+      "Use when working with WP-CLI (wp) for WordPress operations: safe search-replace, db export/import, plugin/theme/user/content management, cron, cache flushing, multisite, and scripting/automation with wp-cli.yml."
+    ],
+    [
+      "/wpds",
+      "Use when building UIs leveraging the WordPress Design System (WPDS) and its components, tokens, patterns, etc."
+    ],
+    [
+      "/writing-plans",
+      "Use when you have a spec or requirements for a multi-step task, before touching code"
+    ],
+    [
+      "/writing-skills",
+      "Use when creating new skills, editing existing skills, or verifying skills work before deployment"
+    ],
+    [
+      "/xurl",
+      "X/Twitter via xurl CLI: raw post search, posting, DM, media."
+    ],
+    [
+      "/youtube-content",
+      "YouTube transcripts to summaries, threads, blogs."
+    ]
+  ],
+  "sub": {
+    "/worktree": [
+      "new",
+      "list",
+      "prune"
+    ],
+    "/journey": [
+      "list",
+      "delete",
+      "edit"
+    ],
+    "/queue": [
+      "list",
+      "edit",
+      "rm",
+      "move",
+      "clear",
+      "add"
+    ],
+    "/heartbeat": [
+      "status",
+      "pause",
+      "resume",
+      "clear"
+    ],
+    "/egress": [
+      "status"
+    ],
+    "/context": [
+      "all"
+    ],
+    "/battery": [
+      "on",
+      "off",
+      "status"
+    ],
+    "/timestamps": [
+      "on",
+      "off",
+      "status"
+    ],
+    "/diff": [
+      "staged",
+      "all",
+      "session"
+    ],
+    "/focus": [
+      "on",
+      "off",
+      "status"
+    ],
+    "/footer": [
+      "on",
+      "off",
+      "status"
+    ],
+    "/approvals": [
+      "manual",
+      "smart",
+      "off"
+    ],
+    "/reasoning": [
+      "none",
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max",
+      "ultra",
+      "show",
+      "hide",
+      "on",
+      "off",
+      "full",
+      "clamp",
+      "--global"
+    ],
+    "/fast": [
+      "normal",
+      "fast",
+      "auto",
+      "cold",
+      "ultrafast",
+      "ultra",
+      "status",
+      "on",
+      "off",
+      "--global"
+    ],
+    "/indicator": [
+      "ascii",
+      "emoji",
+      "kaomoji",
+      "unicode"
+    ],
+    "/voice": [
+      "on",
+      "off",
+      "tts",
+      "status"
+    ],
+    "/wake": [
+      "on",
+      "off",
+      "status"
+    ],
+    "/busy": [
+      "queue",
+      "steer",
+      "interrupt",
+      "status"
+    ],
+    "/autoprune": [
+      "on",
+      "off",
+      "later",
+      "status"
+    ],
+    "/skills": [
+      "search",
+      "browse",
+      "inspect",
+      "install",
+      "audit",
+      "pending",
+      "approve",
+      "reject",
+      "diff",
+      "approval"
+    ],
+    "/memory": [
+      "pending",
+      "approve",
+      "reject",
+      "approval"
+    ],
+    "/pet": [
+      "toggle",
+      "list",
+      "scale",
+      "off"
+    ],
+    "/cron": [
+      "list",
+      "add",
+      "create",
+      "edit",
+      "pause",
+      "resume",
+      "run",
+      "remove"
+    ],
+    "/suggestions": [
+      "accept",
+      "dismiss",
+      "catalog",
+      "clear"
+    ],
+    "/curator": [
+      "status",
+      "run",
+      "pause",
+      "resume",
+      "pin",
+      "unpin",
+      "restore",
+      "list-archived"
+    ],
+    "/kanban": [
+      "init",
+      "boards",
+      "create",
+      "list",
+      "ls",
+      "show",
+      "assign",
+      "reclaim",
+      "reassign",
+      "diagnostics",
+      "diag",
+      "link",
+      "unlink",
+      "claim",
+      "comment",
+      "complete",
+      "edit",
+      "block",
+      "unblock",
+      "archive",
+      "tail",
+      "dispatch",
+      "stats",
+      "notify-subscribe",
+      "notify-list",
+      "notify-unsubscribe",
+      "log",
+      "runs",
+      "heartbeat",
+      "assignees",
+      "context",
+      "specify",
+      "gc"
+    ],
+    "/browser": [
+      "connect",
+      "disconnect",
+      "status"
+    ],
+    "/plugins": [
+      "update",
+      "auto-update"
+    ],
+    "/topic": [
+      "off",
+      "help",
+      "session"
+    ],
+    "/save": [
+      "json",
+      "md",
+      "html"
+    ],
+    "/snapshot": [
+      "create",
+      "restore"
+    ],
+    "/approve": [
+      "session",
+      "always"
+    ],
+    "/model": [
+      "model",
+      "reset"
+    ],
+    "/codex-runtime": [
+      "auto",
+      "codex"
+    ],
+    "/tools": [
+      "list",
+      "disable",
+      "enable"
+    ],
+    "/platform": [
+      "pause",
+      "resume",
+      "list"
+    ],
+    "/debug": [
+      "upload",
+      "nous"
+    ]
+  },
+  "canon": {
+    "/new": "/new",
+    "/reset": "/new",
+    "/clear": "/clear",
+    "/redraw": "/redraw",
+    "/history": "/history",
+    "/save": "/save",
+    "/retry": "/retry",
+    "/prompt": "/prompt",
+    "/compose": "/prompt",
+    "/undo": "/undo",
+    "/rewind": "/rewind",
+    "/title": "/title",
+    "/handoff": "/handoff",
+    "/branch": "/branch",
+    "/fork": "/branch",
+    "/worktree": "/worktree",
+    "/compress": "/compress",
+    "/compact": "/compress",
+    "/rollback": "/rollback",
+    "/snapshot": "/snapshot",
+    "/snap": "/snapshot",
+    "/export": "/export",
+    "/import": "/import",
+    "/stop": "/stop",
+    "/bg": "/bg",
+    "/btw": "/btw",
+    "/agents": "/agents",
+    "/tasks": "/agents",
+    "/journey": "/journey",
+    "/learning": "/journey",
+    "/memory-graph": "/journey",
+    "/queue": "/queue",
+    "/q": "/queue",
+    "/steer": "/steer",
+    "/s": "/steer",
+    "/goal": "/goal",
+    "/heartbeat": "/heartbeat",
+    "/hb": "/heartbeat",
+    "/refine": "/refine",
+    "/review": "/review",
+    "/loop": "/loop",
+    "/proactive": "/loop",
+    "/plan": "/plan",
+    "/moa": "/moa",
+    "/subgoal": "/subgoal",
+    "/status": "/status",
+    "/egress": "/egress",
+    "/context": "/context",
+    "/ctx": "/context",
+    "/whoami": "/whoami",
+    "/profile": "/profile",
+    "/resume": "/resume",
+    "/sessions": "/sessions",
+    "/config": "/config",
+    "/model": "/model",
+    "/codex-runtime": "/codex-runtime",
+    "/codex_runtime": "/codex-runtime",
+    "/personality": "/personality",
+    "/statusbar": "/statusbar",
+    "/sb": "/statusbar",
+    "/battery": "/battery",
+    "/timestamps": "/timestamps",
+    "/ts": "/timestamps",
+    "/diff": "/diff",
+    "/verbose": "/verbose",
+    "/focus": "/focus",
+    "/footer": "/footer",
+    "/yolo": "/yolo",
+    "/approvals": "/approvals",
+    "/reasoning": "/reasoning",
+    "/fast": "/fast",
+    "/skin": "/skin",
+    "/indicator": "/indicator",
+    "/voice": "/voice",
+    "/wake": "/wake",
+    "/busy": "/busy",
+    "/autoprune": "/autoprune",
+    "/tools": "/tools",
+    "/toolsets": "/toolsets",
+    "/skills": "/skills",
+    "/memory": "/memory",
+    "/bundles": "/bundles",
+    "/pet": "/pet",
+    "/hatch": "/hatch",
+    "/generate-pet": "/hatch",
+    "/learn": "/learn",
+    "/init": "/init",
+    "/cron": "/cron",
+    "/suggestions": "/suggestions",
+    "/suggest": "/suggestions",
+    "/blueprint": "/blueprint",
+    "/bp": "/blueprint",
+    "/curator": "/curator",
+    "/kanban": "/kanban",
+    "/reload": "/reload",
+    "/reload-mcp": "/reload-mcp",
+    "/reload_mcp": "/reload-mcp",
+    "/reload-skills": "/reload-skills",
+    "/reload_skills": "/reload-skills",
+    "/browser": "/browser",
+    "/plugins": "/plugins",
+    "/help": "/help",
+    "/palette": "/palette",
+    "/usage": "/usage",
+    "/subscription": "/subscription",
+    "/upgrade": "/subscription",
+    "/login": "/login",
+    "/topup": "/topup",
+    "/insights": "/insights",
+    "/platforms": "/platforms",
+    "/gateway": "/platforms",
+    "/copy": "/copy",
+    "/paste": "/paste",
+    "/image": "/image",
+    "/update": "/update",
+    "/version": "/version",
+    "/v": "/version",
+    "/debug": "/debug",
+    "/quit": "/quit",
+    "/exit": "/quit",
+    "/density": "/density",
+    "/logs": "/logs",
+    "/mouse": "/mouse",
+    "/delegation": "/delegation",
+    "/disk-cleanup": "/disk-cleanup"
+  },
+  "commands": {
+    "/start": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/new": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/reset": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/topic": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/clear": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/redraw": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/history": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/save": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/retry": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/prompt": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/compose": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/undo": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/rewind": {
+      "argument_mode": "text",
+      "desktop": "terminal"
+    },
+    "/title": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/handoff": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/branch": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/fork": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/worktree": {
+      "argument_mode": "options",
+      "desktop": "terminal"
+    },
+    "/compress": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/compact": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/rollback": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/snapshot": {
+      "argument_mode": "text",
+      "desktop": "terminal"
+    },
+    "/snap": {
+      "argument_mode": "text",
+      "desktop": "terminal"
+    },
+    "/export": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/import": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/stop": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/discard": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/pause": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/approve": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/deny": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/bg": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/btw": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/agents": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/tasks": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/journey": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/learning": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/memory-graph": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/queue": {
+      "argument_mode": "mixed",
+      "desktop": null
+    },
+    "/q": {
+      "argument_mode": "mixed",
+      "desktop": null
+    },
+    "/steer": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/s": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/goal": {
+      "argument_mode": "mixed",
+      "desktop": null
+    },
+    "/heartbeat": {
+      "argument_mode": "mixed",
+      "desktop": null
+    },
+    "/hb": {
+      "argument_mode": "mixed",
+      "desktop": null
+    },
+    "/refine": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/review": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/loop": {
+      "argument_mode": "mixed",
+      "desktop": null
+    },
+    "/proactive": {
+      "argument_mode": "mixed",
+      "desktop": null
+    },
+    "/plan": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/moa": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/subgoal": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/status": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/egress": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/context": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/ctx": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/whoami": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/profile": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/sethome": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/set-home": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/resume": {
+      "argument_mode": "mixed",
+      "desktop": null
+    },
+    "/sessions": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/config": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/model": {
+      "argument_mode": "text",
+      "desktop": "hidden"
+    },
+    "/codex-runtime": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/codex_runtime": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/personality": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/statusbar": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/sb": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/battery": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/timestamps": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/ts": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/diff": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/verbose": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/focus": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/footer": {
+      "argument_mode": "options",
+      "desktop": "terminal"
+    },
+    "/yolo": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/approvals": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/reasoning": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/fast": {
+      "argument_mode": "options",
+      "desktop": "advanced"
+    },
+    "/skin": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/indicator": {
+      "argument_mode": "options",
+      "desktop": "terminal"
+    },
+    "/voice": {
+      "argument_mode": "options",
+      "desktop": "composer-voice"
+    },
+    "/wake": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/busy": {
+      "argument_mode": "options",
+      "desktop": "terminal"
+    },
+    "/autoprune": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/tools": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/toolsets": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/skills": {
+      "argument_mode": "options",
+      "desktop": null,
+      "desktop_subcommands": [
+        "pending",
+        "approve",
+        "reject",
+        "diff",
+        "approval"
+      ]
+    },
+    "/memory": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/bundles": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/pet": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/hatch": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/generate-pet": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/learn": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/init": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/cron": {
+      "argument_mode": "options",
+      "desktop": "terminal"
+    },
+    "/suggestions": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/suggest": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/blueprint": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/bp": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/curator": {
+      "argument_mode": "options",
+      "desktop": "advanced"
+    },
+    "/kanban": {
+      "argument_mode": "options",
+      "desktop": "advanced"
+    },
+    "/reload": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/reload-mcp": {
+      "argument_mode": null,
+      "desktop": "advanced"
+    },
+    "/reload_mcp": {
+      "argument_mode": null,
+      "desktop": "advanced"
+    },
+    "/reload-skills": {
+      "argument_mode": null,
+      "desktop": "advanced"
+    },
+    "/reload_skills": {
+      "argument_mode": null,
+      "desktop": "advanced"
+    },
+    "/browser": {
+      "argument_mode": "options",
+      "desktop": null
+    },
+    "/plugins": {
+      "argument_mode": "options",
+      "desktop": "terminal"
+    },
+    "/commands": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/help": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/palette": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/restart": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/usage": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/subscription": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/upgrade": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/login": {
+      "argument_mode": null,
+      "desktop": "settings"
+    },
+    "/topup": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/insights": {
+      "argument_mode": "text",
+      "desktop": "advanced"
+    },
+    "/platforms": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/gateway": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/platform": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/copy": {
+      "argument_mode": "text",
+      "desktop": "terminal"
+    },
+    "/paste": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/image": {
+      "argument_mode": "text",
+      "desktop": "terminal"
+    },
+    "/update": {
+      "argument_mode": null,
+      "desktop": "terminal"
+    },
+    "/version": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/v": {
+      "argument_mode": null,
+      "desktop": null
+    },
+    "/debug": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/quit": {
+      "argument_mode": "text",
+      "desktop": "terminal"
+    },
+    "/exit": {
+      "argument_mode": "text",
+      "desktop": "terminal"
+    },
+    "/delegation": {
+      "argument_mode": "text",
+      "desktop": null
+    },
+    "/disk-cleanup": {
+      "argument_mode": null,
+      "desktop": null
+    }
+  },
+  "categories": [
+    {
+      "name": "Session",
+      "pairs": [
+        [
+          "/new",
+          "Start a new session (fresh session ID + history) (usage: /new [name])"
+        ],
+        [
+          "/clear",
+          "Clear screen and start a new session"
+        ],
+        [
+          "/redraw",
+          "Force a full UI repaint (recovers from terminal drift)"
+        ],
+        [
+          "/history",
+          "Show conversation history"
+        ],
+        [
+          "/save",
+          "Export the current conversation (bare /save shows usage) (usage: /save <json|md|html> [filename] [redact])"
+        ],
+        [
+          "/retry",
+          "Retry the last message (resend to agent)"
+        ],
+        [
+          "/prompt",
+          "Compose your next prompt in $EDITOR (markdown), then send it (usage: /prompt [initial text])"
+        ],
+        [
+          "/undo",
+          "Back up N user turns and re-prompt (default 1) (usage: /undo [N])"
+        ],
+        [
+          "/rewind",
+          "Rewind to an earlier prompt to edit & resend it, or fork from there (Esc Esc) (usage: /rewind [N | fork N])"
+        ],
+        [
+          "/title",
+          "Set a title for the current session (usage: /title [name])"
+        ],
+        [
+          "/handoff",
+          "Hand off this session to a messaging platform (Telegram, Discord, etc.) (usage: /handoff <platform>)"
+        ],
+        [
+          "/branch",
+          "Branch the current session (new thread on Discord/Telegram/Slack/Matrix; --here stays here) (usage: /branch [--here] [name])"
+        ],
+        [
+          "/worktree",
+          "Show, list, create, or prune isolated git worktrees (usage: /worktree [new [name]|list|prune [--dry-run]])"
+        ],
+        [
+          "/compress",
+          "Compress conversation context (add 'here [N]' to keep recent N turns; --preview shows what would happen) (usage: /compress [here [N] | focus topic | --preview|--dry-run])"
+        ],
+        [
+          "/rollback",
+          "List or restore filesystem checkpoints (restores keep your hand-edits; --all overrides) (usage: /rollback [number] [--all])"
+        ],
+        [
+          "/snapshot",
+          "Create or restore state snapshots of Hermes config/state (usage: /snapshot [create|restore <id>|prune])"
+        ],
+        [
+          "/stop",
+          "Kill all running background processes"
+        ],
+        [
+          "/bg",
+          "Run a prompt in a separate background session (usage: /bg <prompt>)"
+        ],
+        [
+          "/btw",
+          "Ask a side question about the current conversation without interrupting it (usage: /btw <question>)"
+        ],
+        [
+          "/agents",
+          "Show active agents and running tasks"
+        ],
+        [
+          "/journey",
+          "Open the learning journey timeline (usage: /journey [list|delete <id>|edit <id>])"
+        ],
+        [
+          "/queue",
+          "Queue a prompt for the next turn, or list/edit/rm/move/clear queued prompts (usage: /queue [<prompt>|list|edit N <prompt>|rm N|move A B|clear])"
+        ],
+        [
+          "/steer",
+          "Inject a message after the next tool call without interrupting (usage: /steer <prompt>)"
+        ],
+        [
+          "/goal",
+          "Set a standing goal Hermes works on across turns until achieved (usage: /goal [text | -- <text> | draft <text> | show | gate add <cmd> | pause | resume | clear | status | wait <pid> | unwait])"
+        ],
+        [
+          "/heartbeat",
+          "Set a recurring prompt that re-enters this session when idle (usage: /heartbeat [every <interval> <prompt> | status | pause | resume | clear])"
+        ],
+        [
+          "/refine",
+          "Review this conversation now and save lessons to memory/skills (usage: /refine [focus instructions])"
+        ],
+        [
+          "/review",
+          "Spawn an independent subagent to review the work just discussed (PR, code, docs) (usage: /review [review instructions])"
+        ],
+        [
+          "/loop",
+          "Re-run a prompt on a recurring interval in this session (usage: /loop [interval] <prompt> [--times N] [--until <condition>] | status | pause | resume | stop)"
+        ],
+        [
+          "/plan",
+          "Write a markdown implementation plan to .hermes/plans/ without executing anything (usage: /plan [task])"
+        ],
+        [
+          "/moa",
+          "Run one prompt through the default Mixture of Agents preset, then restore your model (usage: /moa <prompt>)"
+        ],
+        [
+          "/subgoal",
+          "Add or manage extra criteria on the active goal (usage: /subgoal [text | remove N | clear])"
+        ],
+        [
+          "/status",
+          "Show session, model, token, and context info"
+        ],
+        [
+          "/egress",
+          "Show Docker egress proxy status (usage: /egress [status])"
+        ],
+        [
+          "/context",
+          "Show detailed context window view with usage gauge, category breakdown, compression stats, and throughput (usage: /context [all])"
+        ],
+        [
+          "/resume",
+          "Resume a previously-named session (usage: /resume [name])"
+        ],
+        [
+          "/sessions",
+          "Browse and resume previous sessions"
+        ]
+      ]
+    },
+    {
+      "name": "Configuration",
+      "pairs": [
+        [
+          "/export",
+          "Export a profile (config, skills, theme) to a shareable archive (usage: /export [profile] [-o output.tar.gz])"
+        ],
+        [
+          "/import",
+          "Import a shared profile archive as a new profile (usage: /import <archive.tar.gz> [--name <name>])"
+        ],
+        [
+          "/config",
+          "Show current configuration"
+        ],
+        [
+          "/model",
+          "Switch model (session-scoped; --global to persist) (usage: /model [model|reset] [--provider name] [--reasoning level] [--global|--session] [--refresh])"
+        ],
+        [
+          "/codex-runtime",
+          "Toggle codex app-server runtime for OpenAI/Codex models (usage: /codex-runtime [auto|codex_app_server])"
+        ],
+        [
+          "/personality",
+          "Set a predefined personality (usage: /personality [name])"
+        ],
+        [
+          "/statusbar",
+          "Toggle the context/model status bar"
+        ],
+        [
+          "/battery",
+          "Toggle a color-coded battery indicator in the status bar (usage: /battery [on|off|status])"
+        ],
+        [
+          "/timestamps",
+          "Toggle [HH:MM] timestamps on messages and /history (usage: /timestamps [on|off|status])"
+        ],
+        [
+          "/verbose",
+          "Cycle tool progress display: off -> new -> all -> verbose"
+        ],
+        [
+          "/focus",
+          "Toggle focus view — show only your prompt and the final response (usage: /focus [on|off|status])"
+        ],
+        [
+          "/footer",
+          "Toggle gateway runtime-metadata footer on final replies (usage: /footer [on|off|status])"
+        ],
+        [
+          "/yolo",
+          "Toggle YOLO mode (skip all dangerous command approvals)"
+        ],
+        [
+          "/approvals",
+          "Show or set the persistent dangerous-command approval mode (usage: /approvals [manual|smart|off])"
+        ],
+        [
+          "/reasoning",
+          "Manage reasoning effort and display (usage: /reasoning [level|show|hide|full|clamp] [--global])"
+        ],
+        [
+          "/fast",
+          "Fast mode — OpenAI Priority Processing / Anthropic Fast Mode (normal/fast/auto/cold/ultrafast) (usage: /fast [normal|fast|auto|cold|ultrafast|status] [--global])"
+        ],
+        [
+          "/skin",
+          "Show or change the display skin/theme (usage: /skin [name])"
+        ],
+        [
+          "/indicator",
+          "Pick the TUI busy-indicator style (usage: /indicator [ascii|emoji|kaomoji|unicode])"
+        ],
+        [
+          "/voice",
+          "Toggle voice mode (usage: /voice [on|off|tts|status])"
+        ],
+        [
+          "/wake",
+          "Toggle the 'Hey Hermes' wake word listener (usage: /wake [on|off|status])"
+        ],
+        [
+          "/busy",
+          "Control how messages behave while Hermes is working (usage: /busy [queue|steer|interrupt|status])"
+        ],
+        [
+          "/autoprune",
+          "Turn automatic pruning of old sessions on or off (usage: /autoprune [on|off|later|status])"
+        ]
+      ]
+    },
+    {
+      "name": "Info",
+      "pairs": [
+        [
+          "/whoami",
+          "Show your slash command access (admin / user)"
+        ],
+        [
+          "/profile",
+          "Show active profile name and home directory"
+        ],
+        [
+          "/diff",
+          "Show git changes in the working directory (usage: /diff [staged|all|session] [--stat] [path...])"
+        ],
+        [
+          "/help",
+          "Show available commands (/help skills lists skill commands, /help <text> filters) (usage: /help [skills|<filter>])"
+        ],
+        [
+          "/palette",
+          "Open the fuzzy command palette (also Ctrl+P)"
+        ],
+        [
+          "/usage",
+          "Show token usage and rate limits; `reset` redeems a banked Codex limit reset (usage: /usage [reset [--force]])"
+        ],
+        [
+          "/subscription",
+          "View your Nous plan and change it in the browser"
+        ],
+        [
+          "/login",
+          "Sign in with a Nous account (keeps your connectors)"
+        ],
+        [
+          "/topup",
+          "Show your Nous balance and manage billing on the portal"
+        ],
+        [
+          "/insights",
+          "Show usage insights and analytics (usage: /insights [days])"
+        ],
+        [
+          "/platforms",
+          "Show gateway/messaging platform status"
+        ],
+        [
+          "/copy",
+          "Copy the last assistant response to clipboard (usage: /copy [number])"
+        ],
+        [
+          "/paste",
+          "Attach clipboard image from your clipboard"
+        ],
+        [
+          "/image",
+          "Attach a local image file for your next prompt (usage: /image <path>)"
+        ],
+        [
+          "/update",
+          "Update Hermes Agent to the latest version"
+        ],
+        [
+          "/version",
+          "Show Hermes Agent version"
+        ],
+        [
+          "/debug",
+          "Debug report (versions, config keys, error counts; no log text): shows the privacy notice; /debug upload shares links (usage: /debug [upload|nous upload|local])"
+        ]
+      ]
+    },
+    {
+      "name": "Tools & Skills",
+      "pairs": [
+        [
+          "/tools",
+          "Manage tools: /tools [list|disable|enable] [name...] (usage: /tools [list|disable|enable] [name...])"
+        ],
+        [
+          "/toolsets",
+          "List available toolsets"
+        ],
+        [
+          "/skills",
+          "Search, install, inspect, or manage skills"
+        ],
+        [
+          "/memory",
+          "Review pending memory writes / toggle the approval gate (usage: /memory [pending|approve|reject|approval] [id|on|off])"
+        ],
+        [
+          "/bundles",
+          "List skill bundles (aliases /<name> for multiple skills)"
+        ],
+        [
+          "/pet",
+          "Toggle or adopt a petdex mascot (/pet, /pet list, /pet <slug>) (usage: /pet [toggle|list|scale <n>|<slug>])"
+        ],
+        [
+          "/hatch",
+          "Generate a new petdex pet from a description (usage: /hatch [description])"
+        ],
+        [
+          "/learn",
+          "Learn a reusable skill from anything you describe (dirs, URLs, this chat, notes) (usage: /learn <what to learn from>)"
+        ],
+        [
+          "/init",
+          "Generate or update AGENTS.md project instructions from a repo scan (usage: /init [notes])"
+        ],
+        [
+          "/cron",
+          "Manage scheduled tasks (usage: /cron [subcommand])"
+        ],
+        [
+          "/suggestions",
+          "Review suggested automations (accept/dismiss) (usage: /suggestions [accept|dismiss N | catalog])"
+        ],
+        [
+          "/blueprint",
+          "Set up an automation from a blueprint template (usage: /blueprint [name] [slot=value ...])"
+        ],
+        [
+          "/curator",
+          "Background skill maintenance (status, run, pin, archive, list-archived) (usage: /curator [subcommand])"
+        ],
+        [
+          "/kanban",
+          "Multi-profile collaboration board (tasks, links, comments) (usage: /kanban [subcommand])"
+        ],
+        [
+          "/reload",
+          "Reload .env variables into the running session"
+        ],
+        [
+          "/reload-mcp",
+          "Reload MCP servers from config"
+        ],
+        [
+          "/reload-skills",
+          "Re-scan ~/.hermes/skills/ for newly installed or removed skills"
+        ],
+        [
+          "/browser",
+          "Connect browser tools to your live Chromium-family browser via CDP (usage: /browser [connect|disconnect|status])"
+        ],
+        [
+          "/plugins",
+          "List installed plugins and their status (usage: /plugins [update|auto-update [on|off]])"
+        ]
+      ]
+    },
+    {
+      "name": "Exit",
+      "pairs": [
+        [
+          "/quit",
+          "Exit the CLI (use --delete to also remove session history) (usage: /quit [--delete])"
+        ]
+      ]
+    },
+    {
+      "name": "TUI",
+      "pairs": [
+        [
+          "/density",
+          "Toggle compact display mode"
+        ],
+        [
+          "/logs",
+          "Show recent gateway log lines"
+        ],
+        [
+          "/mouse",
+          "Set mouse tracking preset [on|off|toggle|wheel|buttons|all]"
+        ]
+      ]
+    },
+    {
+      "name": "Plugin commands",
+      "pairs": [
+        [
+          "/delegation",
+          "Show/switch delegation mode or model-route preset (next session; --now for this chat)"
+        ],
+        [
+          "/disk-cleanup",
+          "Track and clean up ephemeral Hermes session files."
+        ]
+      ]
+    }
+  ],
+  "skills": {
+    "/advanced-delegation:model-routing": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/agent-importers:openclaw-migration": {
+      "usage": 4,
+      "origin": "local"
+    },
+    "/architecture-diagram": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/arxiv": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/ascii-video": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/baoyu-infographic": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/blender:blender": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/blocked-page-recovery": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/brainstorming": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/browser-login-handoff": {
+      "usage": 40,
+      "origin": "local"
+    },
+    "/claude-code": {
+      "usage": 11,
+      "origin": "bundled"
+    },
+    "/claude-design": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/codebase-inspection": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/codex": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/competitor-news-monitor": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/computer-use": {
+      "usage": 77,
+      "origin": "bundled"
+    },
+    "/delegated-execution": {
+      "usage": 45,
+      "origin": "local"
+    },
+    "/diagnosing-superpowers": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/dispatching-parallel-agents": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/document-to-action-items": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/dogfood": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/email-inbox-triage": {
+      "usage": 4,
+      "origin": "bundled"
+    },
+    "/ethos-explore": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/ethos-orchestrate": {
+      "usage": 2,
+      "origin": "hub"
+    },
+    "/executing-plans": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/finishing-a-development-branch": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/github": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/google-workspace": {
+      "usage": 6,
+      "origin": "bundled"
+    },
+    "/grounded-citations": {
+      "usage": 9,
+      "origin": "bundled"
+    },
+    "/headroom": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/hermes-agent": {
+      "usage": 115,
+      "origin": "bundled"
+    },
+    "/hermes-whatsapp-gateway": {
+      "usage": 26,
+      "origin": "local"
+    },
+    "/himalaya": {
+      "usage": 2,
+      "origin": "bundled"
+    },
+    "/humanizer": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/instrument-sourcing-ops": {
+      "usage": 281,
+      "origin": "local"
+    },
+    "/job-search:agent-data-reference": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/job-search:evaluate-job-fit": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/job-search:job-preference-interview": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/job-search:job-search": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/job-search:job-search-agent": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/job-search:job-search-run": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/job-search:job-search-runbook": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/manim-video": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/maps": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/meeting-action-items": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/microsoft-office": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/music-video-manager": {
+      "usage": 109,
+      "origin": "local"
+    },
+    "/obsidian": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/obsidian:defuddle": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/obsidian:json-canvas": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/obsidian:knap": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/obsidian:obsidian-bases": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/obsidian:obsidian-cli": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/obsidian:obsidian-headless": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/obsidian:obsidian-markdown": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/opencode": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/p5js": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/pdf": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/pet-overlay-windows-fix": {
+      "usage": 5,
+      "origin": "local"
+    },
+    "/ponytail": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/ponytail-audit": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/ponytail-debt": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/ponytail-gain": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/ponytail-help": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/ponytail-review": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/popular-web-designs": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/product-price-monitor": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/rea:crash-triage": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/rea:reverse-engineer-anything": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/receiving-code-review": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/simplify-code": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/software-uninstall": {
+      "usage": 9,
+      "origin": "local"
+    },
+    "/songwriting-and-ai-music": {
+      "usage": 9,
+      "origin": "bundled"
+    },
+    "/spike": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/subagent-driven-development": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/teams-meeting-pipeline": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/text-to-image-free": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/using-git-worktrees": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/using-superpowers": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/verification-before-completion": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/wechat-link-limitation": {
+      "usage": 1,
+      "origin": "local"
+    },
+    "/weekly-review-planning": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/wordpress-router": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-abilities-api": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-abilities-audit": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-abilities-verify": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-block-development": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-block-themes": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-interactivity-api": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-performance": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-phpstan": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-playground": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-plugin-development": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-plugin-directory-guidelines": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-project-triage": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-rest-api": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wp-wpcli-and-ops": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/wpds": {
+      "usage": 0,
+      "origin": "local"
+    },
+    "/writing-plans": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/writing-skills": {
+      "usage": 0,
+      "origin": "hub"
+    },
+    "/xurl": {
+      "usage": 0,
+      "origin": "bundled"
+    },
+    "/youtube-content": {
+      "usage": 2,
+      "origin": "bundled"
+    }
+  },
+  "skill_count": 102,
+  "warning": "slash command /blueprint unavailable — name taken by built-in; use /skill blueprint",
+  "plugin_discovery_error": "",
+  "plugin_commands": {
+    "delegation": "Show/switch delegation mode or model-route preset (next session; --now for this chat)",
+    "disk-cleanup": "Track and clean up ephemeral Hermes session files."
+  }
+}
