@@ -66,7 +66,7 @@ object ChatReducer {
     /** Append the user's message, mark busy, clear any previous error. */
     fun userSent(s: ChatState, text: String): ChatState {
         val id = "user-" + (s.messages.size + 1)
-        val msg = ChatMessage(id = id, role = Role.User, text = text)
+        val msg = ChatMessage(id = id, role = Role.User, text = text, timestamp = System.currentTimeMillis() / 1000.0)
         return s.copy(messages = s.messages + msg, busy = true, error = null)
     }
 
@@ -79,7 +79,7 @@ object ChatReducer {
 
     /** Append a new empty assistant message; streaming=true, busy=true. */
     private fun startStreaming(s: ChatState): ChatState {
-        val msg = ChatMessage(id = newLiveId(s.messages), role = Role.Assistant, text = "")
+        val msg = ChatMessage(id = newLiveId(s.messages), role = Role.Assistant, text = "", timestamp = System.currentTimeMillis() / 1000.0)
         return s.copy(messages = s.messages + msg, streaming = true, busy = true)
     }
 
@@ -111,7 +111,7 @@ object ChatReducer {
         } else if (e.content != null) {
             // not streaming + content: append a new assistant message; never merge into a finished reply
             val id = e.messageId?.takeIf { it.isNotBlank() } ?: newLiveId(msgs)
-            msgs = msgs + ChatMessage(id = id, role = Role.Assistant, text = e.content)
+            msgs = msgs + ChatMessage(id = id, role = Role.Assistant, text = e.content ?: "", timestamp = System.currentTimeMillis() / 1000.0)
         }
         // status "interrupted"/"error" sets busy=false like Interrupted; complete ends the turn
         return s.copy(messages = msgs, streaming = false, busy = false, approval = null)

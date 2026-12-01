@@ -32,12 +32,15 @@ import androidx.compose.ui.unit.dp
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.Role
 import app.conduit.android.ui.theme.ConduitColors
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** One transcript row. */
 @Composable
 fun MessageItem(message: ChatMessage, modifier: Modifier = Modifier) {
     when (message.role) {
-        Role.User -> UserBubble(message.text, modifier)
+        Role.User -> UserBubble(message.text, message.timestamp, modifier)
         Role.Assistant -> AssistantMessage(message, modifier)
         Role.System -> SystemMessage(message.text, modifier)
     }
@@ -45,8 +48,8 @@ fun MessageItem(message: ChatMessage, modifier: Modifier = Modifier) {
 
 /** User bubble: right-aligned, accent. */
 @Composable
-private fun UserBubble(text: String, modifier: Modifier = Modifier) {
-    Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+private fun UserBubble(text: String, timestamp: Double?, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = ConduitColors.UserBubble,
@@ -58,6 +61,12 @@ private fun UserBubble(text: String, modifier: Modifier = Modifier) {
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             )
         }
+        Text(
+            text = formatMessageTime(timestamp),
+            style = MaterialTheme.typography.labelSmall,
+            color = ConduitColors.TextSecondary,
+            modifier = Modifier.padding(end = 8.dp),
+        )
     }
 }
 
@@ -74,6 +83,8 @@ private fun AssistantMessage(message: ChatMessage, modifier: Modifier = Modifier
             }
             Spacer(Modifier.width(8.dp))
             Text(text = "Hermes", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
+            Spacer(Modifier.width(8.dp))
+            Text(text = formatMessageTime(message.timestamp), color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelSmall)
         }
         message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
         if (message.tools.isNotEmpty()) {
@@ -124,4 +135,9 @@ private fun CollapsibleRow(label: String, body: String, monospace: Boolean) {
             }
         }
     }
+}
+
+private fun formatMessageTime(timestamp: Double?): String {
+    val epochMs = timestamp?.let { (if (it > 1e12) it else it * 1000).toLong() } ?: System.currentTimeMillis()
+    return SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(epochMs))
 }

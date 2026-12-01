@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -62,7 +64,9 @@ fun SessionsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
-    var profileMenuOpen by remember { mutableStateOf(false) }
+    var profileSheetOpen by remember { mutableStateOf(false) }
+    val collapsedSections = remember { mutableStateOf(setOf("lastSevenDays", "older")) }
+    val profileSheetState = rememberModalBottomSheetState()
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -75,7 +79,7 @@ fun SessionsScreen(
                             Surface(
                                 shape = RoundedCornerShape(20.dp),
                                 color = ConduitColors.Surface,
-                                modifier = Modifier.clickable { profileMenuOpen = true },
+                                modifier = Modifier.clickable { profileSheetOpen = true },
                             ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
@@ -92,14 +96,6 @@ fun SessionsScreen(
                                     }
                                     Spacer(Modifier.width(8.dp))
                                     Text(text = state.currentProfile, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
-                                }
-                            }
-                            DropdownMenu(expanded = profileMenuOpen, onDismissRequest = { profileMenuOpen = false }) {
-                                state.profiles.forEach { profile ->
-                                    DropdownMenuItem(
-                                        text = { Text(profile) },
-                                        onClick = { profileMenuOpen = false; viewModel.switchProfile(profile) },
-                                    )
                                 }
                             }
                         }
@@ -137,7 +133,8 @@ fun SessionsScreen(
             }
         },
     ) { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+        Column(modifier = Modifier.fillMaxSize()) {
             if (socketState != SocketState.Open) ConnectionBanner()
             if (selectedTab == 0) {
                 OutlinedTextField(
@@ -166,15 +163,33 @@ fun SessionsScreen(
                         LazyColumn(modifier = Modifier.fillMaxSize()) {
                             grouped.forEach { (section, sessions) ->
                                 item {
-                                    Text(
-                                        text = section,
-                                        color = ConduitColors.TextSecondary,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                val cur = collapsedSections.value
+                                                collapsedSections.value = if (cur.contains(sectionKey(section))) cur - sectionKey(section) else cur + sectionKey(section)
+                                            }
+                                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                                    ) {
+                                        Text(
+                                            text = if (collapsedSections.value.contains(sectionKey(section))) "▸" else "▾",
+                                            color = ConduitColors.TextSecondary,
+                                            style = MaterialTheme.typography.labelLarge,
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            text = section,
+                                            color = ConduitColors.TextSecondary,
+                                            style = MaterialTheme.typography.labelLarge,
+                                        )
+                                    }
                                 }
-                                items(items = sessions, key = { it.id }) { session ->
-                                    SessionRow(session, onClick = { onOpenChat(session.id) })
+                                if (!collapsedSections.value.contains(sectionKey(section))) {
+                                    items(items = sessions, key = { it.id }) { session ->
+                                        SessionRow(session, onClick = { onOpenChat(session.id) })
+                                    }
                                 }
                             }
                         }
@@ -206,7 +221,43 @@ fun SessionsScreen(
                 }
             }
         }
+        if (profileSheetOpen) {
+            ModalBottomSheet(onDismissRequest = { profileSheetOpen = false }, sheetState = profileSheetState) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Text("Profiles", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.height(8.dp))
+                    state.profiles.forEach { profile ->
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (profile == state.currentProfile) ConduitColors.Accent.copy(alpha = 0.15f) else ConduitColors.Surface,
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                profileSheetOpen = false
+                                viewModel.switchProfile(profile)
+                            }.padding(vertical = 4.dp),
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(12.dp),
+                            ) {
+                                Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(32.dp)) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        Text(profile.take(1).uppercase(), color = ConduitColors.Background)
+                                    }
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Text(profile, color = ConduitColors.TextPrimary)
+                                if (profile == state.currentProfile) {
+                                    Spacer(Modifier.weight(1f))
+                                    Text("✓", color = ConduitColors.Accent)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
+}
 }
 
 @Composable
@@ -245,31 +296,37 @@ private fun SessionRow(session: SessionSummary, onClick: () -> Unit) {
     }
 }
 
-private fun groupByDay(sessions: List<SessionSummary>): List<Pair<String, List<SessionSummary>>> {
-    val todayStart = Calendar.getInstance().apply {
-        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+private fun dateSectionLabel(epoch: Double, now: Calendar): String {
+    val todayStart = now.clone() as Calendar
+    todayStart.set(Calendar.HOUR_OF_DAY, 0); todayStart.set(Calendar.MINUTE, 0); todayStart.set(Calendar.SECOND, 0); todayStart.set(Calendar.MILLISECOND, 0)
+    val startOfYesterday = (todayStart.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+    val startOfWeek = (todayStart.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -6) }
+    val dateMs = (if (epoch > 1e12) epoch / 1000.0 else epoch) * 1000.0
+    return when {
+        dateMs >= todayStart.timeInMillis -> "Today"
+        dateMs >= startOfYesterday.timeInMillis -> "Yesterday"
+        dateMs >= startOfWeek.timeInMillis -> "Last 7 days"
+        else -> "Older"
     }
-    val yesterdayStart = (todayStart.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
-    val weekStart = (todayStart.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -7) }
+}
 
-    val buckets = linkedMapOf(
-        "Today" to mutableListOf<SessionSummary>(),
-        "Yesterday" to mutableListOf(),
-        "This week" to mutableListOf(),
-        "Older" to mutableListOf(),
-    )
+private fun groupByDay(sessions: List<SessionSummary>): List<Pair<String, List<SessionSummary>>> {
+    val now = Calendar.getInstance()
+    val order = listOf("Today", "Yesterday", "Last 7 days", "Older")
+    val buckets = linkedMapOf<String, MutableList<SessionSummary>>()
+    order.forEach { buckets[it] = mutableListOf() }
     sessions.forEach { s ->
-        val epoch = s.updatedAt?.let { if (it > 1e12) it / 1000.0 else it } ?: 0.0
-        val date = java.util.Date((epoch * 1000).toLong())
-        val bucket = when {
-            date.time >= todayStart.timeInMillis -> "Today"
-            date.time >= yesterdayStart.timeInMillis -> "Yesterday"
-            date.time >= weekStart.timeInMillis -> "This week"
-            else -> "Older"
-        }
-        buckets[bucket]?.add(s)
+        val epoch = s.updatedAt ?: 0.0
+        val label = dateSectionLabel(epoch, now)
+        buckets.getOrPut(label) { mutableListOf() }.add(s)
     }
-    return buckets.filter { it.value.isNotEmpty() }.map { it.key to it.value }
+    return order.mapNotNull { label -> buckets[label]?.takeIf { it.isNotEmpty() }?.let { label to it } }
+}
+
+// Exposed for JVM tests.
+fun daySectionLabel(epochSeconds: Double, nowMillis: Long): String {
+    val cal = Calendar.getInstance().apply { timeInMillis = nowMillis }
+    return dateSectionLabel(epochSeconds, cal)
 }
 
 fun relativeTime(epoch: Double): String {
@@ -283,4 +340,12 @@ fun relativeTime(epoch: Double): String {
         diff < 604800 -> "${(diff / 86400).toInt()}d"
         else -> "${(diff / 604800).toInt()}w"
     }
+}
+
+private fun sectionKey(section: String): String = when (section) {
+    "Today" -> "today"
+    "Yesterday" -> "yesterday"
+    "Last 7 days" -> "lastSevenDays"
+    "Older" -> "older"
+    else -> section
 }

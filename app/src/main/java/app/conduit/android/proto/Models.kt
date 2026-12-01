@@ -29,6 +29,7 @@ data class ChatMessage(
     val text: String,
     val reasoning: String? = null,
     val tools: List<ToolStep> = emptyList(),
+    val timestamp: Double? = null,
 )
 
 /** A pending command approval. */

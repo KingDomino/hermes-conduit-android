@@ -66,6 +66,13 @@ class ParseTest {
     }
 
     @Test
+    fun transcriptReadsTimestamp() {
+        val messages = Parse.transcript(json.parseToJsonElement(fixture("session_resume.json")))
+        val user = messages.first { it.role == Role.User }
+        assertEquals(1796092108.657169, user.timestamp!!, 0.001)
+    }
+
+    @Test
     fun transcriptAssistantCarriesReasoning() {
         val messages = Parse.transcript(json.parseToJsonElement(fixture("session_resume.json")))
         val assistant = messages.last { it.role == Role.Assistant }

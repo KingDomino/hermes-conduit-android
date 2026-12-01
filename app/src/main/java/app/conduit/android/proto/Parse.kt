@@ -103,6 +103,7 @@ object Parse {
                 role = role,
                 text = stringOf(obj["text"]) ?: stringOf(obj["content"]) ?: "",
                 reasoning = stringOf(obj["reasoning"]) ?: stringOf(obj["reasoning_content"]),
+                timestamp = numberOf(obj["timestamp"]),
             )
         }
         return out
