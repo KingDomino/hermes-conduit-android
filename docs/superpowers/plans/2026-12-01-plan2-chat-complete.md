@@ -17,6 +17,9 @@
 - WebView content: JavaScript only for bundled renderers; `::preview` pages get no JS→app bridge (`window.hermes.send` answers `undelivered`, as on iOS); no file or content access; external links open in the browser.
 - One task touches one area; parallel tasks never share files.
 
+- **Copy the iOS app, don't invent.** Every screen mirrors its SwiftUI counterpart in `/tmp/hc/Conduit/Views/` (and `Conduit/Cards/` for cards): same sections and order, same controls, same menu items, same wording (copy the English strings verbatim), same colors/spacing where the SwiftUI code states them. Each task's brief names the iOS view files to copy. Only translate what Android requires: system back gesture instead of iOS back buttons, Material 3 components for their iOS equivalents, Android pickers/intents/share sheet. A task that adds a control, label or flow that the iOS view does not have fails review.
+- The iOS app is MIT-licensed (© 2026 kaishi00). The first task that copies strings or assets adds `NOTICE.md` crediting it with the MIT text, and keeps it updated.
+
 ## Review Focus
 1. **Attachment size/type limits** — a 40 MB video or a HEIC photo: the app refuses or converts with a clear message, never OOMs (stream from `ContentResolver`, cap like iOS `DataURLLimits.swift`). → Task 2.3 test `rejectsOversizeAttachment`.
 2. **Action on a chat that changed elsewhere** (deleted/archived on desktop while open on phone) → error shown, list refreshes, no crash. → Task 2.2 test `mutateMissingSessionShowsError`.
