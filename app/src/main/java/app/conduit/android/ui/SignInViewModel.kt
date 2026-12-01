@@ -29,6 +29,7 @@ data class SignInUiState(
     val busy: Boolean = false,
     val error: String? = null,
     val signedIn: Boolean = false,
+    val confirmHost: String? = null,
 )
 
 /**
@@ -57,6 +58,60 @@ class SignInViewModel(
     fun onUsernameChange(username: String) = _state.update { it.copy(username = username, error = null) }
     fun onPasswordChange(password: String) = _state.update { it.copy(password = password, error = null) }
     fun onTokenChange(token: String) = _state.update { it.copy(token = token, error = null) }
+
+    /**
+     * Prefill the screen from a `conduit://connect` link. Never connects on its
+     * own; the user must press Connect. Sets [SignInUiState.confirmHost] so the
+     * screen shows "Sign in to <host>?".
+     */
+    fun applyConnectLink(link: ConnectLink) {
+        val host = link.url.toHttpUrlOrNull()?.host
+        _state.update {
+            it.copy(
+                url = link.url,
+                username = link.username ?: it.username,
+                password = link.password ?: it.password,
+                token = link.token ?: it.token,
+                error = null,
+                insecureWarning = insecureWarning(link.url),
+                confirmHost = host ?: link.url,
+            )
+        }
+    }
+
+    /**
+     * Connect after the user confirms a `conduit://connect` link. Chooses the
+     * auth mode from the prefilled fields; never silent.
+     */
+    fun connectConfirmed() {
+        val s = _state.value
+        val baseUrl = normalizeOrNull(s.url) ?: run {
+            _state.update { it.copy(error = "Enter a valid dashboard URL.") }; return
+        }
+        _state.update { it.copy(url = baseUrl, busy = true, error = null) }
+        viewModelScope.launch {
+            try {
+                val status = authSource.status(baseUrl)
+                val authRequired = (status["auth_required"] as? JsonPrimitive)?.booleanOrNull == true
+                if (!authRequired) {
+                    connect(baseUrl, mode = null)
+                } else if (s.token.isNotBlank()) {
+                    connect(baseUrl, AuthMode.Token(s.token))
+                } else if (authSource.needsPassword(baseUrl)) {
+                    connect(baseUrl, AuthMode.Password(user = s.username, pass = s.password))
+                } else {
+                    connect(baseUrl, AuthMode.Token(s.token))
+                }
+            } catch (e: AuthError) {
+                _state.update { it.copy(busy = false, error = messageFor(e), signedIn = false) }
+            } catch (t: Throwable) {
+                _state.update { it.copy(busy = false, error = messageFor(AuthError.NotHermes), signedIn = false) }
+            }
+        }
+    }
+
+    /** Clear the connect-link confirmation (e.g. after consuming). */
+    fun clearConnectConfirmation() = _state.update { it.copy(confirmHost = null) }
 
     /** `http://` + non-private host → warn. Private/Tailscale/localhost/https → no warning. */
     val insecureWarning: Boolean get() = _state.value.insecureWarning

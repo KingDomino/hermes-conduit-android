@@ -9,6 +9,7 @@ import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.Role
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -172,8 +173,14 @@ class ChatViewModel(
             try {
                 val resumed = connection.resume(ids.stored)   // resume again for its session
                 ids = resumed.ids
-                // REPLACE messages (no duplicates); don't keep streaming partials
-                applyImmediate { it.copy(messages = resumed.messages, busy = resumed.running, streaming = false) }
+                val prev = _source.value
+                val lastIsAssistant = resumed.messages.lastOrNull()?.role == Role.Assistant
+                // busy if resumed running OR previous state was streaming/busy
+                val busy = resumed.running || prev.streaming || prev.busy
+                // continue an in-flight assistant message instead of a duplicate
+                val streaming = resumed.running && lastIsAssistant
+                // REPLACE messages (no duplicates)
+                applyImmediate { it.copy(messages = resumed.messages, busy = busy, streaming = streaming) }
             } catch (t: Throwable) {
                 applyImmediate { it.copy(error = t.message ?: "Couldn't reconnect.") }
             }

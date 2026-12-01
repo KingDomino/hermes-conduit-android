@@ -30,6 +30,13 @@ fun AppNav(
     val connection = app.conduitConnection
     val nav = rememberNavController()
 
+    val pendingLink by ConnectLinkBus.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(pendingLink) {
+        if (pendingLink != null && nav.currentDestination?.route != ROUTE_SIGNIN) {
+            nav.navigate(ROUTE_SIGNIN) { launchSingleTop = true }
+        }
+    }
+
     NavHost(
         navController = nav,
         startDestination = if (startSignedIn) ROUTE_SESSIONS else ROUTE_SIGNIN,
@@ -42,6 +49,13 @@ fun AppNav(
                     initializer { SignInViewModel(connection, OkHttpDashboardAuthSource(app.httpClient)) }
                 },
             )
+            val pending by ConnectLinkBus.pending.collectAsStateWithLifecycle()
+            LaunchedEffect(pending) {
+                pending?.let {
+                    vm.applyConnectLink(it)
+                    ConnectLinkBus.consume()
+                }
+            }
             SignInScreen(
                 viewModel = vm,
                 onSignedIn = {

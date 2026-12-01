@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+URL="https://sufeipo.tail9cc8f.ts.net:9443"
+USER_NAME="nick"
+
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --url)
+            URL="$2"
+            shift 2
+            ;;
+        --user)
+            USER_NAME="$2"
+            shift 2
+            ;;
+        -h|--help)
+            echo "Usage: $0 [--url URL] [--user NAME]" >&2
+            exit 0
+            ;;
+        *)
+            echo "Usage: $0 [--url URL] [--user NAME]" >&2
+            exit 2
+            ;;
+    esac
+done
+
+if [[ -n "${CONDUIT_PAIR_PASSWORD:-}" ]]; then
+    PASSWORD="$CONDUIT_PAIR_PASSWORD"
+else
+    read -rs -p "Password: " PASSWORD
+    echo >&2
+fi
+
+export CONDUIT_PAIR_URL="$URL"
+export CONDUIT_PAIR_USER="$USER_NAME"
+export CONDUIT_PAIR_PASSWORD="$PASSWORD"
+
+LINK="$(python3 -c '
+import os
+from urllib.parse import quote
+url = os.environ["CONDUIT_PAIR_URL"]
+user = os.environ["CONDUIT_PAIR_USER"]
+password = os.environ["CONDUIT_PAIR_PASSWORD"]
+parts = ["url=" + quote(url, safe="")]
+if user:
+    parts.append("username=" + quote(user, safe=""))
+if password:
+    parts.append("password=" + quote(password, safe=""))
+print("conduit://connect?" + "&".join(parts))
+')"
+
+export CONDUIT_PAIR_LINK="$LINK"
+
+if python3 -c 'import qrcode' 2>/dev/null; then
+    python3 -c '
+import os
+import qrcode
+link = os.environ["CONDUIT_PAIR_LINK"]
+qr = qrcode.QRCode()
+qr.add_data(link)
+qr.make(fit=True)
+qr.print_ascii()
+'
+elif command -v qrencode >/dev/null 2>&1; then
+    printf '%s\n' "$LINK" | qrencode -t ansiutf8
+else
+    echo "No QR renderer found. Install one with:" >&2
+    echo "  pip install --user qrcode" >&2
+    exit 1
+fi

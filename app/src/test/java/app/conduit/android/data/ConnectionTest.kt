@@ -343,6 +343,7 @@ class ConnectionTest {
     @Test
     fun `server closes socket then reconnects with fresh ticket and emits reconnected`() = runBlocking {
         // password mode so a ticket is minted; reconnect must mint a FRESH ticket
+        server.enqueue(MockResponse().setBody("""{"providers":[{"name":"basic","supports_password":true}]}""")) // providers
         server.enqueue(MockResponse().setResponseCode(200).addHeader("Set-Cookie", "hermes_session=abc; Path=/")) // login
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ticket":"T1"}""")) // first ticket
         val firstWs = FakeServer(respond = autoRespond())
@@ -357,6 +358,7 @@ class ConnectionTest {
         firstWs.closeServerSocket()
 
         // reconnect re-runs connect: login again + fresh ticket
+        server.enqueue(MockResponse().setBody("""{"providers":[{"name":"basic","supports_password":true}]}""")) // providers
         server.enqueue(MockResponse().setResponseCode(200).addHeader("Set-Cookie", "hermes_session=abc; Path=/")) // login again
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ticket":"T2"}""")) // fresh ticket
         val secondWs = FakeServer(respond = autoRespond())
@@ -408,7 +410,8 @@ class ConnectionTest {
 
     @Test
     fun `bad credentials on sign in sets lastError`() = runBlocking<Unit> {
-        // password login 401
+        // providers then password login 401
+        server.enqueue(MockResponse().setBody("""{"providers":[{"name":"basic","supports_password":true}]}"""))
         server.enqueue(MockResponse().setResponseCode(401))
         val conn = connection()
 
@@ -424,6 +427,7 @@ class ConnectionTest {
     @Test
     fun `bad credentials during reconnect stops loop and sets lastError`() = runBlocking {
         // sign in with password
+        server.enqueue(MockResponse().setBody("""{"providers":[{"name":"basic","supports_password":true}]}""")) // providers
         server.enqueue(MockResponse().setResponseCode(200).addHeader("Set-Cookie", "hermes_session=abc; Path=/")) // login
         server.enqueue(MockResponse().setResponseCode(200).setBody("""{"ticket":"T1"}""")) // ticket
         val firstWs = FakeServer(respond = autoRespond())
@@ -433,6 +437,7 @@ class ConnectionTest {
 
         // drop; on reconnect, login now fails 401 -> BadCredentials stops loop
         firstWs.closeServerSocket()
+        server.enqueue(MockResponse().setBody("""{"providers":[{"name":"basic","supports_password":true}]}""")) // providers
         server.enqueue(MockResponse().setResponseCode(401)) // reconnect login fails
 
         withTimeout(5_000) { while (conn.lastError.value !is AuthError.BadCredentials) delay(10) }

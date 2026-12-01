@@ -94,6 +94,7 @@ class DashboardAuthTest {
 
     @Test
     fun `socketUrl password mode does login then ticket`() = runTest {
+        server.enqueue(MockResponse().setBody("""{"providers":[{"name":"basic","supports_password":true}]}"""))
         server.enqueue(
             MockResponse()
                 .setResponseCode(200)
@@ -109,7 +110,8 @@ class DashboardAuthTest {
                 .replaceFirst("http://", "ws://") + "/api/ws?ticket=T",
             url,
         )
-        assertEquals(2, server.requestCount)
+        assertEquals(3, server.requestCount)
+        assertEquals("/api/auth/providers", server.takeRequest().path)
         assertEquals("/auth/password-login", server.takeRequest().path)
         val ticketReq = server.takeRequest()
         assertEquals("/api/auth/ws-ticket", ticketReq.path)
@@ -237,6 +239,31 @@ class DashboardAuthTest {
         val cookie = cookies.firstOrNull { it.name == "hermes_session" }
         assertNotNull(cookie)
         assertEquals("abc", cookie!!.value)
+    }
+
+    @Test
+    fun `passwordProvider returns first supporting provider name`() = runTest {
+        server.enqueue(MockResponse().setBody("""{"providers":[{"name":"corp-ldap","supports_password":true},{"name":"basic","supports_password":true}]}"""))
+
+        assertEquals("corp-ldap", auth().passwordProvider())
+    }
+
+    @Test
+    fun `passwordProvider null on 503`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(503).setBody("no auth providers registered"))
+
+        assertEquals(null, auth().passwordProvider())
+    }
+
+    @Test
+    fun `login sends provider in body`() = runTest {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("{}"))
+
+        auth().login("u", "p", "corp-ldap")
+
+        val req = server.takeRequest()
+        val body = req.body.readUtf8()
+        assertTrue(body.contains("\"provider\":\"corp-ldap\""))
     }
 
     @Test

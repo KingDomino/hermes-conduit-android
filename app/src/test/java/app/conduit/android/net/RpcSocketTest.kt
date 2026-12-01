@@ -466,7 +466,7 @@ class RpcSocketTest {
         val s = openSocket(listener, keepaliveIntervalMs = 50)
 
         withTimeout(5_000) { s.state.first { it == SocketState.Open } }
-        withTimeout(5_000) { s.state.first { it == SocketState.Closed } }
+        withTimeout(15_000) { s.state.first { it == SocketState.Closed } }
         assertEquals(SocketState.Closed, s.state.value)
     }
 

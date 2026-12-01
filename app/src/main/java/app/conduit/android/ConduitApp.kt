@@ -1,6 +1,9 @@
 package app.conduit.android
 
 import android.app.Application
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Network
 import app.conduit.android.data.Connection
 import app.conduit.android.data.EncryptedCredentialStore
 import app.conduit.android.ui.ConduitConnection
@@ -12,9 +15,9 @@ import okhttp3.OkHttpClient
 import java.util.concurrent.TimeUnit
 
 /**
- * Application: owns one [OkHttpClient] (`pingInterval 0`, `readTimeout 0` for
- * the socket), one [Connection] on an application
- * `CoroutineScope(SupervisorJob() + Dispatchers.Default)`, and
+ * Application: owns one [OkHttpClient] (pingInterval 10s for WebSocket
+ * protocol pings, readTimeout 0 for the socket), one [Connection] on an
+ * application `CoroutineScope(SupervisorJob() + Dispatchers.Default)`, and
  * [EncryptedCredentialStore].
  */
 class ConduitApp : Application() {
@@ -42,7 +45,7 @@ class ConduitApp : Application() {
         super.onCreate()
 
         httpClient = OkHttpClient.Builder()
-            .pingInterval(0, TimeUnit.MILLISECONDS)   // no websocket ping
+            .pingInterval(10, TimeUnit.SECONDS)   // websocket protocol pings
             .readTimeout(0, TimeUnit.MILLISECONDS)    // no read timeout for the socket
             .build()
 
@@ -52,6 +55,7 @@ class ConduitApp : Application() {
             store = credentialStore,
             http = httpClient,
             scope = appScope,
+            log = { android.util.Log.i("Conduit", it) },
         )
 
         conduitConnection = ConnectionAdapter(connection)
@@ -62,5 +66,18 @@ class ConduitApp : Application() {
         if (saved != null) {
             connection.resumeSaved(saved)
         }
+
+        // Network change detection: drop the socket so the reconnect loop runs.
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                connection.networkChanged()
+            }
+
+            override fun onLost(network: Network) {
+                connection.networkChanged()
+            }
+        }
+        cm.registerDefaultNetworkCallback(callback)
     }
 }

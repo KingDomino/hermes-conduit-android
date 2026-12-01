@@ -77,6 +77,7 @@ class RpcSocket(
     private val client: OkHttpClient,
     private val scope: CoroutineScope,
     private val keepaliveIntervalMs: Long = DEFAULT_KEEPALIVE_INTERVAL_MS,
+    private val log: (String) -> Unit = {},
 ) {
 
     private val _events = MutableSharedFlow<JsonObject>(
@@ -114,6 +115,7 @@ class RpcSocket(
      * failure. Sends header `X-Conduit-Client: conduit`.
      */
     suspend fun open(url: String) {
+        log("open ${stripQuery(url)}")
         if (_state.value != SocketState.Closed) close()
 
         // invalidate any callbacks from a previous socket; this open's generation:
@@ -210,6 +212,7 @@ class RpcSocket(
 
     /** Close the socket; idempotent. */
     fun close() {
+        log("close")
         val socket = webSocket
         socketDown(null)   // bumps generation: late callbacks on old sockets become no-ops
         socket?.close(1000, null)
@@ -230,6 +233,7 @@ class RpcSocket(
     }
 
     private fun socketDown(cause: Throwable?) {
+        log("socketDown: ${cause?.let { it::class.simpleName + ": " + it.message } ?: "normal"}")
         socketGeneration.incrementAndGet()   // invalidate stale callbacks
         _state.value = SocketState.Closed
         stopKeepalive()
@@ -268,7 +272,7 @@ class RpcSocket(
                 if (_state.value != SocketState.Open) break
 
                 val pingOk = try {
-                    call(PING_METHOD, timeoutMs = keepaliveIntervalMs)
+                    call(PING_METHOD, timeoutMs = PING_CALL_TIMEOUT_MS)
                     true
                 } catch (e: TimeoutCancellationException) {
                     false
@@ -375,6 +379,7 @@ class RpcSocket(
                 return
             }
             this@RpcSocket.webSocket = webSocket
+            log("opened")
             _state.value = SocketState.Open
             openCompletion?.complete(Unit)
             startKeepalive()
@@ -412,11 +417,17 @@ class RpcSocket(
     }
 
     companion object {
+        /** Strip query string from a URL for logging (never log tickets/tokens). */
+        fun stripQuery(url: String): String = url.substringBefore('?')
+
         /** Keepalive interval: `ping` while open. */
-        const val DEFAULT_KEEPALIVE_INTERVAL_MS: Long = 25_000L
+        const val DEFAULT_KEEPALIVE_INTERVAL_MS: Long = 15_000L
 
         /** Per-call response timeout. */
         const val DEFAULT_CALL_TIMEOUT_MS: Long = 30_000L
+
+        /** Ping call timeout. */
+        const val PING_CALL_TIMEOUT_MS: Long = 10_000L
 
         private const val JSONRPC_VERSION = "2.0"
         private const val CLIENT_HEADER_NAME = "X-Conduit-Client"

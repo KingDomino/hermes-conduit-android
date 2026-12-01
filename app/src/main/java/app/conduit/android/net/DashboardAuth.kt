@@ -117,9 +117,34 @@ class DashboardAuth(
         }
 
         is AuthMode.Password -> {
-            val cookies = login(mode.user, mode.pass)
+            val provider = passwordProvider() ?: "basic"
+            val cookies = login(mode.user, mode.pass, provider)
             val (ticket, _) = mintTicket(cookies)
             DashboardUrl.webSocket(baseUrl, ticket)
+        }
+    }
+
+    /**
+     * `GET /api/auth/providers`; returns the `name` of the first provider with
+     * `"supports_password": true`, or `null` when the route answers 503 ("no auth
+     * providers registered", token-only mode) or no provider supports passwords.
+     *
+     * Other non-2xx → [AuthError]; 2xx non-JSON / missing `providers` →
+     * [AuthError.NotHermes].
+     */
+    suspend fun passwordProvider(): String? = withContext(Dispatchers.IO) {
+        val url = DashboardUrl.endpoint(baseUrl, "/api/auth/providers")
+        val response = call(Request.Builder().url(url).get().build())
+        response.use {
+            if (it.code == HTTP_SERVICE_UNAVAILABLE) return@withContext null
+            if (!it.isSuccessful) throw errorFor(it.code)
+            val providers = parseProviders(it.body?.string().orEmpty())
+                ?: throw AuthError.NotHermes
+            providers.firstOrNull { p ->
+                (p as? JsonObject)?.get("supports_password")?.jsonPrimitive?.booleanOrNull == true
+            }?.let { p ->
+                (p as? JsonObject)?.get("name")?.jsonPrimitive?.contentOrNull
+            }
         }
     }
 
@@ -131,31 +156,22 @@ class DashboardAuth(
      * → `false`. Other non-2xx → [AuthError]; 2xx non-JSON / missing
      * `providers` → [AuthError.NotHermes].
      */
-    suspend fun needsPassword(): Boolean = withContext(Dispatchers.IO) {
-        val url = DashboardUrl.endpoint(baseUrl, "/api/auth/providers")
-        val response = call(Request.Builder().url(url).get().build())
-        response.use {
-            if (it.code == HTTP_SERVICE_UNAVAILABLE) return@withContext false
-            if (!it.isSuccessful) throw errorFor(it.code)
-            val obj = parseJsonObject(it.body?.string().orEmpty())
-            val providers = obj["providers"] ?: throw AuthError.NotHermes
-            if (providers !is JsonArray) throw AuthError.NotHermes
-            providers.any { p ->
-                (p as? JsonObject)?.get("supports_password")?.jsonPrimitive?.booleanOrNull == true
-            }
-        }
-    }
+    suspend fun needsPassword(): Boolean = passwordProvider() != null
 
     /**
-     * `POST {base}/auth/password-login` JSON `{"username","password"}`.
+     * `POST {base}/auth/password-login` JSON `{"provider","username","password"}`.
      * @return cookies set by the server.
      * @throws AuthError.BadCredentials on 401/403, RateLimited on 429,
      *   Server on other non-2xx, Network on I/O failure.
      */
-    suspend fun login(user: String, pass: String): List<Cookie> = withContext(Dispatchers.IO) {
+    suspend fun login(user: String, pass: String, provider: String = "basic"): List<Cookie> = withContext(Dispatchers.IO) {
         val url = DashboardUrl.endpoint(baseUrl, "/auth/password-login")
         val payload = JsonObject(
-            mapOf("username" to JsonPrimitive(user), "password" to JsonPrimitive(pass)),
+            mapOf(
+                "provider" to JsonPrimitive(provider),
+                "username" to JsonPrimitive(user),
+                "password" to JsonPrimitive(pass),
+            ),
         ).toString()
         val request = Request.Builder().url(url).post(payload.toRequestBody(JSON_MEDIA_TYPE)).build()
         val response = call(request)
@@ -242,6 +258,22 @@ class DashboardAuth(
             null
         } catch (e: IllegalArgumentException) {
             null
+        }
+    }
+
+    private fun parseProviders(body: String): JsonArray? {
+        if (body.isBlank()) return null
+        val element = try {
+            Json.parseToJsonElement(body)
+        } catch (e: SerializationException) {
+            return null
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        return when (element) {
+            is JsonArray -> element
+            is JsonObject -> element["providers"] as? JsonArray
+            else -> null
         }
     }
 

@@ -1,11 +1,14 @@
 package app.conduit.android
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import app.conduit.android.ui.AppNav
 import app.conduit.android.ui.ConduitTheme
+import app.conduit.android.ui.ConnectLink
+import app.conduit.android.ui.ConnectLinkBus
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -13,6 +16,8 @@ class MainActivity : ComponentActivity() {
 
         // edge-to-edge; insets handled in Compose
         enableEdgeToEdge()
+
+        handleIntent(intent)
 
         val app = application as ConduitApp
 
@@ -24,5 +29,16 @@ class MainActivity : ComponentActivity() {
                 AppNav(app = app, startSignedIn = startSignedIn)
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        val uri = intent?.data?.toString() ?: return
+        ConnectLink.parse(uri)?.let { ConnectLinkBus.set(it) }
     }
 }

@@ -57,9 +57,10 @@ class Connection(
     private val http: OkHttpClient,
     private val scope: CoroutineScope,
     private val delays: (attempt: Int) -> Long = DEFAULT_BACKOFF,
+    private val log: (String) -> Unit = {},
 ) {
 
-    private val socket = RpcSocket(http, scope)
+    private val socket = RpcSocket(http, scope, log = log)
 
     /** Connection lifecycle. */
     val state: StateFlow<SocketState> get() = socket.state
@@ -103,11 +104,13 @@ class Connection(
      *   [AuthError.Network], [AuthError.Server]) on failure.
      */
     suspend fun signIn(c: Credentials) {
+        log("signIn")
         manualClose = false
         _lastError.value = null
         try {
             connect(c)
         } catch (e: AuthError) {
+            log("signIn failed: ${e::class.simpleName}")
             _lastError.value = e
             throw e
         }
@@ -115,6 +118,7 @@ class Connection(
         credentials = c
         store.save(c)
         ensureReconnectCollector()
+        log("signIn ok")
     }
 
     /**
@@ -125,6 +129,7 @@ class Connection(
      * [lastError]. Used at app launch when offline.
      */
     fun resumeSaved(c: Credentials) {
+        log("resumeSaved")
         manualClose = false
         _lastError.value = null
         signedIn = true
@@ -135,6 +140,7 @@ class Connection(
 
     /** Stop reconnecting, close the socket, forget saved credentials. */
     fun signOut() {
+        log("signOut")
         manualClose = true
         signedIn = false
         reconnecting.set(false)
@@ -143,6 +149,16 @@ class Connection(
         socket.close()
         store.clear()
         _lastError.value = null
+    }
+
+    /**
+     * Called when the default network is lost/available: drop the socket WITHOUT
+     * signing out, so the reconnect loop runs immediately (attempt 0).
+     */
+    fun networkChanged() {
+        log("networkChanged: dropping socket")
+        if (manualClose) return
+        socket.close()
     }
 
     /** Saved credentials, if any. */
@@ -185,7 +201,9 @@ class Connection(
         val ids = ChatIds(live = live, stored = storedId)
         registerChat(ids)
         val running = (obj["running"] as? JsonPrimitive)?.booleanOrNull ?: false
-        return Resumed(ids = ids, messages = Parse.transcript(result), running = running)
+        val messages = Parse.transcript(result)
+        log("resume ids=${ids.live}/${ids.stored} messages=${messages.size} running=$running")
+        return Resumed(ids = ids, messages = messages, running = running)
     }
 
     /** `prompt.submit {session_id (LIVE), text}`. */
@@ -229,6 +247,7 @@ class Connection(
         // mode = c.mode ?: Token(loopbackToken() ?: throw NotHermes); loopback scraped fresh each connect
         val mode: AuthMode = c.mode ?: AuthMode.Token(auth.loopbackToken() ?: throw AuthError.NotHermes)
         val url = auth.socketUrl(mode)
+        log("connect to ${stripQuery(url)}")
         socket.profile = c.profile
         socket.open(url)
     }
@@ -237,6 +256,7 @@ class Connection(
         if (reconnectJob != null) return
         reconnectJob = scope.launch {
             socket.state.collect { st ->
+                log("socket state: $st")
                 if (st == SocketState.Closed && signedIn && !manualClose) scheduleReconnect()
             }
         }
@@ -265,22 +285,28 @@ class Connection(
         val c = credentials ?: return
         var attempt = 0
         while (signedIn && !manualClose && socket.state.value != SocketState.Open) {
-            delay(delays(attempt))
+            val delayMs = delays(attempt)
+            log("reconnect attempt=$attempt delayMs=$delayMs")
+            delay(delayMs)
             attempt++
             if (!signedIn || manualClose) return
             try {
                 connect(c)
                 _lastError.value = null
+                log("reconnect succeeded")
                 _reconnected.tryEmit(Unit)
                 return
             } catch (e: AuthError.BadCredentials) {
+                log("reconnect bad credentials")
                 signedIn = false
                 _lastError.value = AuthError.BadCredentials
                 return
             } catch (e: AuthError) {
+                log("reconnect auth error: ${e::class.simpleName}")
                 _lastError.value = e
                 // transient: retry with next backoff
             } catch (t: Throwable) {
+                log("reconnect failure: ${t::class.simpleName}: ${t.message}")
                 // socket-level failure: retry with next backoff
             }
         }
@@ -312,6 +338,9 @@ class Connection(
     }
 
     companion object {
+        /** Strip query string from a URL for logging (never log tickets/tokens). */
+        fun stripQuery(url: String): String = url.substringBefore('?')
+
         /** Default backoff: 1,2,4,8,16,30,30… s in ms. */
         val DEFAULT_BACKOFF: (attempt: Int) -> Long = { attempt ->
             minOf(1000L shl attempt.coerceAtLeast(0), 30_000L)

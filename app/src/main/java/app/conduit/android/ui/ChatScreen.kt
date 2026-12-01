@@ -30,7 +30,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -69,17 +71,29 @@ fun ChatScreen(
             }
 
             val listState = rememberLazyListState()
-            // auto-scroll while at bottom
+            // track whether the user is at the bottom (last item visible)
             val atBottom by remember {
                 derivedStateOf {
                     val info = listState.layoutInfo
                     info.totalItemsCount == 0 || (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - 1
                 }
             }
-            LaunchedEffect(state.messages.size, state.messages.lastOrNull()?.text?.length, atBottom) {
-                if (atBottom && state.messages.isNotEmpty()) {
-                    listState.animateScrollToItem(state.messages.lastIndex)
+            // remember whether we were at the bottom before the messages changed
+            var wasAtBottom by remember { mutableStateOf(true) }
+            LaunchedEffect(atBottom) {
+                wasAtBottom = atBottom
+            }
+
+            LaunchedEffect(state.messages) {
+                if (state.messages.isEmpty()) return@LaunchedEffect
+                if (wasAtBottom) {
+                    listState.scrollToItem(state.messages.lastIndex)
+                } else {
+                    // keep the first visible item by index; never jump to the top
+                    val idx = listState.firstVisibleItemIndex
+                    listState.scrollToItem(idx.coerceAtLeast(0))
                 }
+                wasAtBottom = atBottom
             }
 
             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

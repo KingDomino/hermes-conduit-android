@@ -80,6 +80,23 @@ fun SignInScreen(
                 )
             }
 
+            state.confirmHost?.let { host ->
+                Spacer(Modifier.height(12.dp))
+                Text(
+                    text = "Sign in to $host?",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = viewModel::connectConfirmed,
+                    enabled = !state.busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text("Connect")
+                }
+            }
+
             when (state.step) {
                 SignInStep.Url -> {
                     Spacer(Modifier.height(16.dp))
