@@ -235,7 +235,7 @@ fun SessionsScreen(
                                     (s.preview?.contains(searchQuery, ignoreCase = true) == true))
                             }
                             if (filtered.isEmpty()) {
-                                EmptyState(if (state.loading) "Loading…" else "No chats yet. Tap + to start.")
+                                EmptyState(if (state.loading) "Loading…" else "No Sessions\nSessions will appear here once created.")
                             } else {
                                 val grouped = groupByDay(filtered)
                                 LazyColumn(modifier = Modifier.fillMaxSize()) {

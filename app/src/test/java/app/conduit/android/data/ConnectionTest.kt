@@ -449,6 +449,28 @@ class ConnectionTest {
         assertTrue(server.requestCount <= ticketsBefore + 1)
     }
 
+    @Test
+    fun `no loopback token during reconnect stops loop and sets lastError`() = runBlocking {
+        // sign in with null mode (loopback token scrape)
+        server.enqueue(MockResponse().setResponseCode(200).setBody("""window.__HERMES_SESSION_TOKEN__="tok1";""")) // initial scrape
+        val firstWs = FakeServer(respond = autoRespond())
+        enqueueWs(firstWs)
+        val conn = connection(delays = { 10 })
+        conn.signIn(Credentials(baseUrl = baseUrl(), mode = null, profile = "default"))
+
+        // drop; on reconnect, page has no loopback token -> NotHermes stops loop
+        firstWs.closeServerSocket()
+        server.enqueue(MockResponse().setResponseCode(200).setBody("<html><body>no token here</body></html>")) // no loopback token
+
+        withTimeout(5_000) { while (conn.lastError.value !is AuthError.BadCredentials) delay(10) }
+
+        val requestsBefore = server.requestCount
+        delay(200)
+        // no further retry attempts after NotHermes -> BadCredentials
+        assertEquals(SocketState.Closed, conn.state.value)
+        assertTrue(server.requestCount <= requestsBefore + 1)
+    }
+
 
     // --- resumeSaved (REVISION C) ---
 

@@ -301,6 +301,11 @@ class Connection(
                 signedIn = false
                 _lastError.value = AuthError.BadCredentials
                 return
+            } catch (e: AuthError.NotHermes) {
+                log("reconnect not a hermes dashboard")
+                signedIn = false
+                _lastError.value = AuthError.BadCredentials
+                return
             } catch (e: AuthError) {
                 log("reconnect auth error: ${e::class.simpleName}")
                 _lastError.value = e

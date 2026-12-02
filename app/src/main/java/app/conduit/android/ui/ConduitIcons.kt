@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,10 +50,7 @@ object ConduitIcons {
         dot(12f, 5f); dot(12f, 12f); dot(12f, 19f)
     }
 
-    val Settings: ImageVector = build("Settings") {
-        moveTo(12f, 8f); arcTo(4f, 4f, 0f, false, true, 12f, 16f); arcTo(4f, 4f, 0f, false, true, 12f, 8f); close()
-        moveTo(12f, 10f); arcTo(2f, 2f, 0f, false, true, 12f, 14f); arcTo(2f, 2f, 0f, false, true, 12f, 10f); close()
-    }
+    val Settings: ImageVector = androidx.compose.material.icons.Icons.Filled.Settings
 
     val Search: ImageVector = build("Search") {
         moveTo(10.5f, 3f); arcTo(7.5f, 7.5f, 0f, true, true, 10.5f, 18f); arcTo(7.5f, 7.5f, 0f, true, true, 10.5f, 3f); close()
