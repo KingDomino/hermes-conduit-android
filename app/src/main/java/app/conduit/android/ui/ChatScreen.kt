@@ -46,6 +46,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.data.ChatReducer
 import app.conduit.android.net.SocketState
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
@@ -61,6 +62,7 @@ fun ChatScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composer by viewModel.composer.collectAsStateWithLifecycle()
     val socketState by viewModel.socketState.collectAsStateWithLifecycle()
+    val slashSuggestions by viewModel.slashSuggestions.collectAsStateWithLifecycle()
 
     var menuOpen by remember { mutableStateOf(false) }
 
@@ -166,7 +168,14 @@ fun ChatScreen(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         ) {
-                            items(items = state.messages, key = { it.id }) { msg -> MessageItem(msg) }
+                            items(items = state.messages, key = { it.id }) { msg ->
+                                MessageItem(
+                                    message = msg,
+                                    canReact = ChatReducer.canReact(state, msg),
+                                    onQuote = viewModel::quote,
+                                    onReact = { emoji -> viewModel.react(msg.id, emoji) },
+                                )
+                            }
                         }
                     }
                 }
@@ -184,6 +193,14 @@ fun ChatScreen(
                     )
                 }
 
+                if (slashSuggestions.isNotEmpty()) {
+                    SlashSuggestions(
+                        commands = slashSuggestions,
+                        onPick = viewModel::pickSuggestion,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+
                 Composer(
                     text = composer,
                     busy = state.busy,
@@ -191,6 +208,8 @@ fun ChatScreen(
                     onTextChange = viewModel::onComposerChange,
                     onSend = { viewModel.sendComposer() },
                     onStop = viewModel::stop,
+                    onSteer = { viewModel.steer(composer) },
+                    onQueue = { viewModel.queue(composer) },
                 )
             }
         }
@@ -205,6 +224,8 @@ private fun Composer(
     onTextChange: (String) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
+    onSteer: () -> Unit,
+    onQueue: () -> Unit,
 ) {
     // Composer capsule with circled + and placeholder "Message <name>…"
     Surface(color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
@@ -241,6 +262,32 @@ private fun Composer(
             }
             Spacer(Modifier.width(4.dp))
             if (busy) {
+                // iOS offers Steer and Queue while a turn runs (ComposerSendChoice);
+                // Stop stays (Models.swift:1744).
+                IconButton(onClick = onSteer, enabled = text.isNotBlank()) {
+                    Surface(shape = CircleShape, color = ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.size(40.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                MessageActionIcons.Steer,
+                                contentDescription = "Steer",
+                                tint = if (text.isNotBlank()) ConduitColors.Aura else ConduitColors.TextSecondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+                IconButton(onClick = onQueue, enabled = text.isNotBlank()) {
+                    Surface(shape = CircleShape, color = ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.size(40.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                MessageActionIcons.Queue,
+                                contentDescription = "Queue",
+                                tint = if (text.isNotBlank()) ConduitColors.Aura else ConduitColors.TextSecondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
                 IconButton(onClick = onStop) {
                     Surface(shape = CircleShape, color = ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.size(40.dp)) {
                         Box(contentAlignment = Alignment.Center) {

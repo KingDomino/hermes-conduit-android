@@ -6,7 +6,11 @@ import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.ReactionResult
+import app.conduit.android.proto.ReactionTarget
+import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.SessionSummary
+import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,6 +28,31 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     // send
     var sendError: Throwable? = null
     val sendCalls = mutableListOf<Pair<String, String>>()   // (id, text)
+
+    // queue
+    var queuedSendError: Throwable? = null
+    /** Thrown per call, in order, before [queuedSendError]; null entries pass. */
+    val queuedSendErrors = mutableListOf<Throwable?>()
+    val queuedSendCalls = mutableListOf<Pair<String, String>>()   // (id, text)
+
+    // steer / redirect
+    var redirectOutcome: RedirectOutcome = RedirectOutcome.Redirected
+    var redirectError: Throwable? = null
+    val redirectCalls = mutableListOf<Pair<String, String>>()   // (id, text)
+
+    // reactions
+    data class ReactCall(val id: String, val target: ReactionTarget, val emoji: String?)
+    var reactResult: ReactionResult = ReactionResult(rowId = 1, reactions = emptyList())
+    var reactError: Throwable? = null
+    val reactCalls = mutableListOf<ReactCall>()
+
+    // slash commands
+    var slashCatalogResult: SlashCatalog = SlashCatalog(commands = emptyList())
+    var slashCatalogError: Throwable? = null
+    val slashCatalogCalls = mutableListOf<String?>()
+    var slashExecResult: String? = null
+    var slashExecError: Throwable? = null
+    val slashExecCalls = mutableListOf<Pair<String, String>>()   // (id, command)
 
     // interrupt
     val interruptCalls = mutableListOf<String>()
@@ -63,6 +92,36 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     override suspend fun send(id: String, text: String) {
         sendCalls += id to text
         sendError?.let { throw it }
+    }
+
+    override suspend fun sendQueued(id: String, text: String) {
+        queuedSendCalls += id to text
+        if (queuedSendErrors.isNotEmpty()) queuedSendErrors.removeAt(0)?.let { throw it }
+        queuedSendError?.let { throw it }
+    }
+
+    override suspend fun redirect(id: String, text: String): RedirectOutcome {
+        redirectCalls += id to text
+        redirectError?.let { throw it }
+        return redirectOutcome
+    }
+
+    override suspend fun react(id: String, target: ReactionTarget, emoji: String?): ReactionResult {
+        reactCalls += ReactCall(id, target, emoji)
+        reactError?.let { throw it }
+        return reactResult
+    }
+
+    override suspend fun slashCatalog(id: String?): SlashCatalog {
+        slashCatalogCalls += id
+        slashCatalogError?.let { throw it }
+        return slashCatalogResult
+    }
+
+    override suspend fun slashExec(id: String, command: String): String? {
+        slashExecCalls += id to command
+        slashExecError?.let { throw it }
+        return slashExecResult
     }
 
     override suspend fun interrupt(id: String) { interruptCalls += id }

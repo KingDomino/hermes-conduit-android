@@ -6,10 +6,15 @@ import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ChatState
 import app.conduit.android.data.Resumed
+import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.MessageReaction
+import app.conduit.android.proto.Parse
+import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.Role
+import app.conduit.android.proto.SlashCommand
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -17,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.UUID
 
 /**
  * One open chat. Holds [ids] (live + stored), seeds [ChatState] from
@@ -56,6 +62,14 @@ class ChatViewModel(
     /** Text in the composer. Cleared on send; restored on send failure. */
     val composer: StateFlow<String> = _composer.asStateFlow()
 
+    // slash commands (built-ins until the catalog answers)
+    private val _slashCommands = MutableStateFlow(Parse.builtInSlashCommands)
+    private var slashSubcommands: Map<String, List<String>> = Parse.conduitSlashSubcommands
+    private val _slashSuggestions = MutableStateFlow<List<SlashCommand>>(emptyList())
+
+    /** Rows the composer's slash list offers for its current text (empty when none). */
+    val slashSuggestions: StateFlow<List<SlashCommand>> = _slashSuggestions.asStateFlow()
+
     /** Connection lifecycle for the banner. */
     val socketState: StateFlow<SocketState> get() = connection.state
 
@@ -63,6 +77,10 @@ class ChatViewModel(
     val approvalChoices: List<String> = ChatReducer.APPROVAL_CHOICES
 
     private var pendingPublish: Job? = null
+
+    /** The chat's held sends are keyed by its STORED id, which outlives one screen (iOS keeps them per chat). */
+    private val heldKey: String
+        get() = ids.stored.takeIf { it.isNotBlank() } ?: ids.live.orEmpty()
 
     // loading state while the VM factory resolves resume/createSession
     private val _loading = MutableStateFlow(source != null)
@@ -81,6 +99,9 @@ class ChatViewModel(
         viewModelScope.launch {
             connection.reconnected.collect { onReconnected() }
         }
+        viewModelScope.launch { loadSlashCommands() }
+        // Held sends outlive the screen: show them again when the chat reopens.
+        restoreHeldRows()
     }
 
     private suspend fun load(src: ChatSource) {
@@ -100,38 +121,284 @@ class ChatViewModel(
         } catch (t: Throwable) {
             applyImmediate { it.copy(error = t.message ?: "Couldn't open chat.") }
         } finally {
+            restoreHeldRows()
             _loading.value = false
         }
     }
 
+    // --- slash commands ---
+
+    /** `commands.catalog`; a failure keeps Conduit's built-in commands. */
+    private suspend fun loadSlashCommands() {
+        try {
+            val catalog = connection.slashCatalog(ids.live ?: ids.stored.takeIf { it.isNotBlank() })
+            if (catalog.commands.isNotEmpty()) {
+                _slashCommands.value = catalog.commands
+                slashSubcommands = catalog.subcommands
+                refreshSuggestions(_composer.value)
+            }
+        } catch (_: Throwable) {
+            // Non-fatal: keep the built-ins so the list still shows.
+        }
+    }
+
+    /** A suggestion row picked: its command goes in the composer, cursor after it. */
+    fun pickSuggestion(command: SlashCommand) {
+        setComposer("/${command.name} ")
+    }
+
     // --- composer ---
 
-    fun onComposerChange(text: String) { _composer.value = text }
+    fun onComposerChange(text: String) = setComposer(text)
 
-    // --- send / stop / approval ---
+    private fun setComposer(text: String) {
+        _composer.value = text
+        refreshSuggestions(text)
+    }
+
+    private fun refreshSuggestions(text: String) {
+        _slashSuggestions.value = SlashSuggest.suggestions(text, _slashCommands.value, slashSubcommands)
+    }
+
+    // --- quote ---
 
     /**
+     * Quote puts the message's words in the composer as a Markdown blockquote
+     * (iOS `ChatQuote.blockquote` + `inserting`), ready for a reply underneath.
+     */
+    fun quote(text: String) {
+        val quote = ChatQuote.blockquote(text)
+        if (quote.isEmpty()) return
+        setComposer(ChatQuote.inserting(quote, _composer.value))
+    }
+
+    // --- send / queue / steer / stop / approval ---
+
+    /**
+     * A typed message. A slash command runs on Hermes (`slash.exec`); any
+     * other text is sent, or held locally while the socket is down.
+     *
      * `ChatReducer.userSent`, clear composer immediately, then
      * `connection.send(ids.live ?: ids.stored, text)`. On failure set
      * `state.error` and keep the text in the composer.
      */
     fun send(text: String) {
         if (text.isBlank()) return
-        applyImmediate { ChatReducer.userSent(it, text) }   // append user message immediately
-        _composer.value = ""                                 // clear composer immediately
-        val target = ids.live ?: ids.stored
-        viewModelScope.launch {
-            try {
-                connection.send(target, text)
-            } catch (t: Throwable) {
-                applyImmediate { it.copy(error = t.message ?: "Couldn't send message.", busy = false) }
-                _composer.value = text                       // keep the text in the composer
-            }
+        val slash = Parse.parseSlashCommand(text)
+        if (slash != null) {
+            runSlash(text, slash.cleaned)
+            return
         }
+        sendOrHold(text, HeldSendMode.Send)
     }
 
     /** Convenience: send current composer text. */
     fun sendComposer() = send(_composer.value)
+
+    /** Queue while a turn runs: `prompt.submit` with `queued: true` (the next turn). */
+    fun queue(text: String) {
+        if (text.isBlank()) return
+        sendOrHold(text, HeldSendMode.Queue)
+    }
+
+    /**
+     * Steer the running turn: `session.redirect`. A gateway that rejects the
+     * redirect (the turn won the race) gets the text as the next send instead.
+     * A socket dropping under either call holds the words, as a send does; a
+     * redirect the gateway answered is never replayed blindly.
+     */
+    fun steer(text: String) {
+        if (text.isBlank()) return
+        if (connection.state.value != SocketState.Open) {
+            hold(text, HeldSendMode.Steer)
+            return
+        }
+        _composer.value = ""
+        refreshSuggestions("")
+        val target = ids.live ?: ids.stored
+        viewModelScope.launch {
+            try {
+                val outcome = connection.redirect(target, text)
+                if (outcome == RedirectOutcome.Rejected) {
+                    try {
+                        connection.send(target, text)
+                    } catch (t: Throwable) {
+                        if (t is RpcSocketClosedException) {
+                            hold(text, HeldSendMode.Send, possiblySent = !certainlyNotSent(t))
+                            return@launch
+                        }
+                        throw t
+                    }
+                }
+                applyImmediate { ChatReducer.userSent(it, text) }
+            } catch (t: Throwable) {
+                if (t is RpcSocketClosedException) {
+                    hold(text, HeldSendMode.Steer, possiblySent = !certainlyNotSent(t))
+                    return@launch
+                }
+                applyImmediate { it.copy(error = t.message ?: "Couldn't steer.") }
+                _composer.value = text                       // keep the text in the composer
+                refreshSuggestions(text)
+            }
+        }
+    }
+
+    private fun sendOrHold(text: String, mode: HeldSendMode) {
+        if (connection.state.value != SocketState.Open) {
+            hold(text, mode)
+            return
+        }
+        applyImmediate { ChatReducer.userSent(it, text) }   // append user message immediately
+        val localId = _source.value.messages.last().id
+        _composer.value = ""                                 // clear composer immediately
+        refreshSuggestions("")
+        val target = ids.live ?: ids.stored
+        viewModelScope.launch {
+            try {
+                deliver(target, mode, text)
+            } catch (t: Throwable) {
+                if (t is RpcSocketClosedException) {
+                    // The socket went down under the send: the row stays, held until
+                    // a reconnect can say whether Hermes has it (certainlyNotSent).
+                    hold(text, mode, possiblySent = !certainlyNotSent(t), existingId = localId)
+                    return@launch
+                }
+                applyImmediate {
+                    it.copy(error = failureMessage(mode, t), busy = false)
+                }
+                _composer.value = text                       // keep the text in the composer
+                refreshSuggestions(text)
+            }
+        }
+    }
+
+    /** One delivery of a message in [mode]: the RPC each composer action names. */
+    private suspend fun deliver(target: String, mode: HeldSendMode, text: String) {
+        when (mode) {
+            HeldSendMode.Send -> connection.send(target, text)
+            HeldSendMode.Queue -> connection.sendQueued(target, text)
+            HeldSendMode.Steer -> {
+                if (connection.redirect(target, text) == RedirectOutcome.Rejected) {
+                    connection.send(target, text)
+                }
+            }
+        }
+    }
+
+    private fun failureMessage(mode: HeldSendMode, t: Throwable): String {
+        if (mode == HeldSendMode.Queue &&
+            t.message.orEmpty().contains("queued", ignoreCase = true)
+        ) {
+            return QUEUE_UNSUPPORTED
+        }
+        return t.message ?: when (mode) {
+            HeldSendMode.Queue -> "Couldn't queue message."
+            HeldSendMode.Steer -> "Couldn't steer."
+            HeldSendMode.Send -> "Couldn't send message."
+        }
+    }
+
+    /**
+     * Keep a message for this chat until the connection is back ("Sends when
+     * connected"): app-wide (it survives the screen), in typed order, and
+     * possibly already written when the socket dropped under it.
+     */
+    private fun hold(
+        text: String,
+        mode: HeldSendMode,
+        possiblySent: Boolean = false,
+        existingId: String? = null,
+    ) {
+        val held = HeldSends.Held(
+            id = existingId ?: "pending-" + UUID.randomUUID(),
+            text = text,
+            mode = mode,
+            possiblySent = possiblySent,
+        )
+        HeldSends.add(heldKey, held)
+        showHeldRow(held, clearBusy = true)
+        _composer.value = ""
+        refreshSuggestions("")
+    }
+
+    /** A reopened chat shows the sends another screen left held for it. */
+    private fun restoreHeldRows() {
+        val key = heldKey
+        if (key.isBlank()) return
+        HeldSends.all(key).forEach { showHeldRow(it, clearBusy = false) }
+    }
+
+    /** Show [held] as a pending user row, keeping any row that already has its id. */
+    private fun showHeldRow(held: HeldSends.Held, clearBusy: Boolean) {
+        applyImmediate { s ->
+            if (s.messages.any { it.id == held.id }) {
+                s.copy(
+                    messages = s.messages.map { if (it.id == held.id) it.copy(pending = true) else it },
+                    busy = if (clearBusy) false else s.busy,
+                )
+            } else {
+                val appended = ChatReducer.userSent(s, held.text, pending = true, localId = held.id)
+                if (clearBusy) appended.copy(busy = false) else appended
+            }
+        }
+    }
+
+    /** Run a typed slash command and print what it answers, as a system row. */
+    private fun runSlash(text: String, cleaned: String) {
+        _composer.value = ""
+        refreshSuggestions("")
+        val target = ids.live ?: ids.stored
+        val name = Parse.parseSlashCommand(text)?.name.orEmpty()
+        viewModelScope.launch {
+            try {
+                val output = connection.slashExec(target, cleaned)
+                if (!output.isNullOrBlank()) {
+                    applyImmediate { ChatReducer.systemNote(it, output, "slash-" + UUID.randomUUID()) }
+                }
+            } catch (t: Throwable) {
+                applyImmediate { it.copy(error = slashFailure(name, t)) }
+            }
+        }
+    }
+
+    private fun slashFailure(name: String, t: Throwable): String {
+        val message = t.message.orEmpty()
+        if (message == "unsupported_command") {
+            return "Hermes doesn't run /$name for Conduit chats."
+        }
+        return "⚠️ Command failed: " + (t.message ?: "unknown error")
+    }
+
+    // --- reactions ---
+
+    /**
+     * Tapback on a reply: paints at once, then saves with `message.react` and
+     * adopts the server's list. Picking the reaction the user already has
+     * retracts it; a failed save puts the old list back and says why.
+     */
+    fun react(messageId: String, emoji: String) {
+        val message = _source.value.messages.firstOrNull { it.id == messageId } ?: return
+        if (!ChatReducer.canReact(_source.value, message)) return
+        val target = ChatReducer.reactionTarget(_source.value, message) ?: return
+        val previous = message.reactions
+        val picked = MessageReaction
+            .applying(emoji, MessageReaction.USER_AUTHOR, previous)
+            .firstOrNull { it.isFromUser }
+        applyImmediate { ChatReducer.withUserReaction(it, messageId, picked?.emoji) }
+        val targetId = ids.live ?: ids.stored
+        viewModelScope.launch {
+            try {
+                val result = connection.react(targetId, target, picked?.emoji)
+                applyImmediate { ChatReducer.withReactionResult(it, messageId, result) }
+            } catch (t: Throwable) {
+                val restored = previous.firstOrNull { it.isFromUser }?.emoji
+                applyImmediate {
+                    val next = ChatReducer.withUserReaction(it, messageId, restored)
+                    next.copy(error = "Your reaction wasn't saved. " + (t.message ?: ""))
+                }
+            }
+        }
+    }
 
     /** `connection.interrupt(ids.live ?: ids.stored)`. */
     fun stop() {
@@ -173,18 +440,103 @@ class ChatViewModel(
             try {
                 val resumed = connection.resume(ids.stored)   // resume again for its session
                 ids = resumed.ids
+                val key = heldKey
+                val held = HeldSends.all(key)
+                // A send that may have been written is resent only when the resumed
+                // transcript shows it did not arrive (iOS keeps such a send out of
+                // the transcript; AppState+PendingSend.swift:307-360, 367-391).
+                val ambiguous = held.filter { it.possiblySent }
+                val delivered = alreadyArrived(ambiguous, resumed.messages)
+                delivered.forEach { HeldSends.remove(key, it.id) }
+                val stillHeld = HeldSends.all(key)
                 val prev = _source.value
                 val lastIsAssistant = resumed.messages.lastOrNull()?.role == Role.Assistant
                 // busy if resumed running OR previous state was streaming/busy
-                val busy = resumed.running || prev.streaming || prev.busy
+                val busy = resumed.running || prev.streaming || prev.busy || stillHeld.isNotEmpty()
                 // continue an in-flight assistant message instead of a duplicate
                 val streaming = resumed.running && lastIsAssistant
-                // REPLACE messages (no duplicates)
-                applyImmediate { it.copy(messages = resumed.messages, busy = busy, streaming = streaming) }
+                // REPLACE messages (no duplicates), then the held sends wait below them
+                val messages = resumed.messages + stillHeld.map { pending ->
+                    ChatMessage(
+                        id = pending.id,
+                        role = Role.User,
+                        text = pending.text,
+                        timestamp = System.currentTimeMillis() / 1000.0,
+                        pending = true,
+                    )
+                }
+                applyImmediate { it.copy(messages = messages, busy = busy, streaming = streaming) }
+                deliverHeld(stillHeld, ids.live ?: ids.stored)
             } catch (t: Throwable) {
                 applyImmediate { it.copy(error = t.message ?: "Couldn't reconnect.") }
             }
         }
+    }
+
+    /**
+     * Held sends whose words the resumed transcript already holds, matched in
+     * order and counting repeats: one stored row answers one held send.
+     */
+    private fun alreadyArrived(held: List<HeldSends.Held>, messages: List<ChatMessage>): List<HeldSends.Held> {
+        if (held.isEmpty()) return emptyList()
+        val counts = mutableMapOf<String, Int>()
+        messages.filter { it.role == Role.User }.forEach { message ->
+            val text = message.text.trim()
+            counts[text] = (counts[text] ?: 0) + 1
+        }
+        val arrived = mutableListOf<HeldSends.Held>()
+        held.forEach { pending ->
+            val text = pending.text.trim()
+            val left = counts[text] ?: 0
+            if (left > 0) {
+                counts[text] = left - 1
+                arrived += pending
+            }
+        }
+        return arrived
+    }
+
+    /**
+     * Send each held message once, in the order it was typed. An item leaves
+     * the held list only after its RPC returns: a socket dropping mid-flush
+     * leaves the rest held, pending, for the next reconnect.
+     */
+    private suspend fun deliverHeld(batch: List<HeldSends.Held>, target: String) {
+        val key = heldKey
+        for (held in batch) {
+            try {
+                deliver(target, held.mode, held.text)
+                HeldSends.remove(key, held.id)
+                markHeldDelivered(held.id)
+            } catch (t: Throwable) {
+                if (t is RpcSocketClosedException) {
+                    // Keep it (and everything after it) held and in order; note
+                    // whether it may already have reached Hermes.
+                    if (!certainlyNotSent(t)) HeldSends.markPossiblySent(key, held.id)
+                    return
+                }
+                // As iOS: a send that fails is not left looking sent; its words
+                // come back to the composer and the row goes.
+                HeldSends.remove(key, held.id)
+                dropHeldRow(held.id)
+                _composer.value = listOf(held.text, _composer.value.takeIf { it.isNotBlank() })
+                    .filterNotNull()
+                    .joinToString("\n\n")
+                refreshSuggestions(_composer.value)
+                applyImmediate { it.copy(error = failureMessage(held.mode, t), busy = false) }
+                return
+            }
+        }
+    }
+
+    private fun markHeldDelivered(id: String) {
+        applyImmediate { s ->
+            s.copy(messages = s.messages.map { if (it.id == id) it.copy(pending = false) else it })
+        }
+    }
+
+    private fun dropHeldRow(id: String) {
+        applyImmediate { s -> s.copy(messages = s.messages.filterNot { it.id == id }) }
     }
 
     private fun applyImmediate(f: (ChatState) -> ChatState) {
@@ -208,6 +560,10 @@ class ChatViewModel(
     companion object {
         /** Coalescing window: at most one state emission per 50 ms while streaming. */
         const val COALESCE_MS = 50L
+
+        /** iOS `QueueUnsupportedError` wording (HermesClient.swift:4220). */
+        const val QUEUE_UNSUPPORTED =
+            "This Hermes can't queue messages. Update Hermes, or touch and hold send to steer or interrupt instead."
 
         /** Approval buttons → choices. */
         val APPROVAL_CHOICES = ChatReducer.APPROVAL_CHOICES
@@ -253,6 +609,71 @@ class ChatViewModel(
     }
 }
 
+/**
+ * Messages held for a chat while the connection is down ("Sends when
+ * connected"). iOS keeps them for the chat, not the screen
+ * (`AppState+PendingSend.swift`): this in-memory copy is app-wide, keyed by
+ * the chat's STORED session id, so leaving the chat and coming back (or a
+ * ViewModel being cleared) does not lose them. No new dependency.
+ */
+object HeldSends {
+    data class Held(
+        val id: String,
+        val text: String,
+        val mode: HeldSendMode,
+        /** The frame may already have been written: Hermes may have it. */
+        val possiblySent: Boolean = false,
+    )
+
+    private val bySession = mutableMapOf<String, MutableList<Held>>()
+
+    @Synchronized
+    fun add(sessionKey: String, held: Held) {
+        if (sessionKey.isBlank()) return
+        val list = bySession.getOrPut(sessionKey) { mutableListOf() }
+        if (list.none { it.id == held.id }) list += held
+    }
+
+    /** Held sends in the order they were typed. */
+    @Synchronized
+    fun all(sessionKey: String): List<Held> = bySession[sessionKey].orEmpty().toList()
+
+    @Synchronized
+    fun remove(sessionKey: String, id: String) {
+        val list = bySession[sessionKey] ?: return
+        list.removeAll { it.id == id }
+        if (list.isEmpty()) bySession.remove(sessionKey)
+    }
+
+    @Synchronized
+    fun markPossiblySent(sessionKey: String, id: String) {
+        val list = bySession[sessionKey] ?: return
+        val index = list.indexOfFirst { it.id == id }
+        if (index >= 0) list[index] = list[index].copy(possiblySent = true)
+    }
+
+    /** Wildcard for tests (sign-out wipes them as iOS does on an account change). */
+    @Synchronized
+    fun clear() = bySession.clear()
+}
+
+/** How a held message goes out once the connection is back. */
+enum class HeldSendMode { Send, Queue, Steer }
+
+/**
+ * Whether a closed-socket failure happened before the frame was written.
+ * `RpcSocket.call` throws these two itself (`net/RpcSocket.kt:179` for a
+ * socket already closed, `:196` when `send` refused the frame). The third
+ * shape, `socket closed[: …]` from `socketDown` (`:261-264`), fails calls
+ * whose frame WAS written and only the answer was lost, so Hermes may have
+ * the message and it must not be resent blindly. iOS never auto-resends such
+ * a send either: `AppState+PendingSend.swift:367-391` returns it to the draft
+ * (`mayHaveGone` only suppresses the "wasn't sent" notice).
+ */
+internal fun certainlyNotSent(t: Throwable): Boolean =
+    t is RpcSocketClosedException &&
+        (t.message == "socket is not open" || t.message == "socket closed before frame could be sent")
+
 /** Where the open chat comes from. */
 sealed interface ChatSource {
     /** Existing chat by STORED id; `session.resume`. */
@@ -260,4 +681,30 @@ sealed interface ChatSource {
 
     /** New chat; `session.create`. */
     data object New : ChatSource
+}
+
+/**
+ * Quoting chat text into the composer (iOS `ChatQuote.swift`): every line
+ * gets `> `, blank lines a bare `>` so the quote stays one block.
+ */
+object ChatQuote {
+    fun blockquote(text: String): String {
+        val lines = text
+            .replace("\r\n", "\n")
+            .split("\n")
+            .map { it.trimEnd() }
+        val first = lines.indexOfFirst { it.isNotEmpty() }
+        val last = lines.indexOfLast { it.isNotEmpty() }
+        if (first < 0 || last < first) return ""
+        return lines.subList(first, last + 1)
+            .map { if (it.isEmpty()) ">" else "> $it" }
+            .joinToString("\n")
+    }
+
+    /** The draft with `quote` added after whatever is already typed, then an empty line. */
+    fun inserting(quote: String, into: String): String {
+        if (quote.isEmpty()) return into
+        val kept = into.trimEnd()
+        return if (kept.isEmpty()) "$quote\n\n" else "$kept\n\n$quote\n\n"
+    }
 }

@@ -2,6 +2,7 @@ package app.conduit.android.data
 
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.MessageReaction
 import app.conduit.android.proto.Parse
 import app.conduit.android.proto.Role
 import app.conduit.android.proto.StreamEvent
@@ -306,5 +307,92 @@ class ChatReducerTest {
         val finalText = assistant!!.text
         val count = Regex("pong", RegexOption.IGNORE_CASE).findAll(finalText).count()
         assertEquals("final assistant text should contain pong exactly once, was: $finalText", 1, count)
+    }
+
+    // --- Plan 2 Task 2.1: reactions, pending sends, slash notes ---
+
+    private fun reactionFixture(name: String) =
+        Json.parseToJsonElement(
+            javaClass.classLoader!!.getResource("fixtures/plan2/$name")!!.readText(),
+        )
+
+    private fun assistantWithRow(rowId: Long, text: String = "pong") =
+        ChatMessage(id = "a1", role = Role.Assistant, text = text, rowId = rowId)
+
+    @Test
+    fun `pending user message shows but does not mark the chat busy`() {
+        val s = ChatReducer.userSent(empty, "later", pending = true, localId = "pending-1")
+        val msg = s.messages.single()
+        assertEquals("pending-1", msg.id)
+        assertTrue(msg.pending)
+        assertFalse(s.busy)
+        assertNull(s.error)
+    }
+
+    @Test
+    fun `optimistic user reaction paints then the same pick retracts`() {
+        val start = ChatState(messages = listOf(assistantWithRow(7781)))
+        val painted = ChatReducer.withUserReaction(start, "a1", "👍")
+        val entry = painted.messages.single().reactions.single()
+        assertEquals("👍", entry.emoji)
+        assertEquals(MessageReaction.USER_AUTHOR, entry.author)
+
+        val retracted = ChatReducer.withUserReaction(painted, "a1", "👍")
+        assertTrue(retracted.messages.single().reactions.isEmpty())
+    }
+
+    @Test
+    fun `server reaction result sets the row id and adopts its list`() {
+        val result = Parse.reactionResult(reactionFixture("message_react.json"))!!
+        val start = ChatState(messages = listOf(ChatMessage(id = "a1", role = Role.Assistant, text = "pong")))
+        val painted = ChatReducer.withReactionResult(start, "a1", result)
+        val msg = painted.messages.single()
+        assertEquals(7781L, msg.rowId)
+        assertEquals(result.reactions, msg.reactions)
+        assertEquals("👍", msg.reactions.single().emoji)
+    }
+
+    @Test
+    fun `agent reaction event matches by row id then by newest role`() {
+        val withRow = ChatState(messages = listOf(assistantWithRow(7781)))
+        val byRow = reduce(
+            withRow,
+            StreamEvent.MessageReaction(LIVE, 7781, listOf(MessageReaction("😂", MessageReaction.AGENT_AUTHOR)), "assistant"),
+        )
+        assertEquals("😂", byRow.messages.single().reactions.single().emoji)
+
+        val noRow = ChatState(messages = listOf(ChatMessage(id = "a1", role = Role.Assistant, text = "pong")))
+        val byRole = reduce(
+            noRow,
+            StreamEvent.MessageReaction(LIVE, 7790, listOf(MessageReaction("😮", MessageReaction.AGENT_AUTHOR)), "assistant"),
+        )
+        assertEquals(7790L, byRole.messages.single().rowId)
+        assertEquals("😮", byRole.messages.single().reactions.single().emoji)
+    }
+
+    @Test
+    fun `canReact only addresses a reply with words and a target`() {
+        val idle = ChatState(messages = listOf(ChatMessage(id = "a1", role = Role.Assistant, text = "pong")))
+        assertTrue(ChatReducer.canReact(idle, idle.messages.single()))
+        assertFalse(ChatReducer.canReact(idle.copy(busy = true), idle.messages.single()))
+        // A durable row is always addressable, even while a turn runs.
+        assertTrue(ChatReducer.canReact(idle.copy(busy = true), assistantWithRow(7781)))
+
+        val older = ChatState(
+            messages = listOf(
+                ChatMessage(id = "a1", role = Role.Assistant, text = "pong"),
+                ChatMessage(id = "a2", role = Role.Assistant, text = "later"),
+            ),
+        )
+        assertFalse(ChatReducer.canReact(older, older.messages.first()))
+        assertFalse(ChatReducer.canReact(idle, ChatMessage(id = "u", role = Role.User, text = "hi")))
+        assertFalse(ChatReducer.canReact(idle, ChatMessage(id = "a2", role = Role.Assistant, text = "  ")))
+    }
+
+    @Test
+    fun `system note appends a slash output row`() {
+        val s = ChatReducer.systemNote(empty, "runtime_coordination_required", "slash-1")
+        assertEquals(Role.System, s.messages.single().role)
+        assertEquals("runtime_coordination_required", s.messages.single().text)
     }
 }

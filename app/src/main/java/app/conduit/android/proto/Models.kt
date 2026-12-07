@@ -22,6 +22,42 @@ data class ToolStep(
     val done: Boolean,
 )
 
+/**
+ * One emoji reaction on a message (Hermes `MessageReaction`, persisted in the
+ * row's `display_metadata.reactions`). Tapback rules: one reaction per author,
+ * the same emoji again retracts it, a different one replaces it.
+ */
+data class MessageReaction(
+    val emoji: String,
+    val author: String,
+    val at: Double? = null,
+) {
+    val isFromUser: Boolean get() = author == USER_AUTHOR
+
+    companion object {
+        const val USER_AUTHOR = "user"
+        const val AGENT_AUTHOR = "agent"
+
+        /** The six reactions the picker offers, in order. */
+        val tapbacks = listOf("👍", "👎", "❤️", "😂", "😮", "😢")
+
+        /** `reactions` after `author` picks `emoji` (null clears), same Tapback rules as Hermes. */
+        fun applying(
+            emoji: String?,
+            author: String,
+            to: List<MessageReaction>,
+            at: Double = System.currentTimeMillis() / 1000.0,
+        ): List<MessageReaction> {
+            val previous = to.firstOrNull { it.author == author }
+            val result = to.filterNot { it.author == author }.toMutableList()
+            if (!emoji.isNullOrEmpty() && previous?.emoji != emoji) {
+                result += MessageReaction(emoji = emoji, author = author, at = at)
+            }
+            return result
+        }
+    }
+}
+
 /** One transcript message. */
 data class ChatMessage(
     val id: String,
@@ -30,7 +66,41 @@ data class ChatMessage(
     val reasoning: String? = null,
     val tools: List<ToolStep> = emptyList(),
     val timestamp: Double? = null,
+    /** Durable Hermes row id (`row_id`), the target `message.react` names. */
+    val rowId: Long? = null,
+    val reactions: List<MessageReaction> = emptyList(),
+    /** A message held locally until the connection is back ("Sends when connected"). */
+    val pending: Boolean = false,
 )
+
+/** Where a reaction is addressed: a durable row, else the newest row of a role. */
+sealed interface ReactionTarget {
+    data class Row(val rowId: Long) : ReactionTarget
+    data class Newest(val role: String) : ReactionTarget
+}
+
+/** `message.react` result: the row it landed on and the row's full reaction list. */
+data class ReactionResult(val rowId: Long, val reactions: List<MessageReaction>)
+
+/** `session.redirect`'s gateway status (unknown reads as rejected, as on iOS). */
+enum class RedirectOutcome { Redirected, Queued, Rejected }
+
+/** One slash command from `commands.catalog`, merged with Conduit's built-ins. */
+data class SlashCommand(
+    val name: String,
+    val aliases: List<String> = emptyList(),
+    val description: String = "",
+    val category: String? = null,
+)
+
+/** A loaded slash catalog: the commands and Hermes' subcommand words. */
+data class SlashCatalog(
+    val commands: List<SlashCommand>,
+    val subcommands: Map<String, List<String>> = emptyMap(),
+)
+
+/** A typed slash command: `/title Rename` -> name "title", argument "Rename". */
+data class SlashInvocation(val name: String, val argument: String, val cleaned: String)
 
 /** A pending command approval. */
 data class Approval(

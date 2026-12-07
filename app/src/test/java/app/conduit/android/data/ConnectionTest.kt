@@ -4,6 +4,9 @@ import app.conduit.android.net.AuthError
 import app.conduit.android.net.AuthMode
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.Parse
+import app.conduit.android.proto.ReactionTarget
+import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -17,7 +20,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
@@ -31,6 +36,7 @@ import okhttp3.mockwebserver.MockWebServer
 import okio.ByteString
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -499,6 +505,125 @@ class ConnectionTest {
 
         assertEquals(SocketState.Open, conn.state.value)
         assertNull(conn.lastError.value)
+    }
+
+    // --- Plan 2 Task 2.1: react, queued send, redirect, slash commands ---
+
+    private fun fixture(name: String): String =
+        javaClass.classLoader!!.getResource("fixtures/plan2/$name")!!.readText()
+
+    @Test
+    fun `react calls message react with the live id row author and emoji`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond(fixture("message_react.json")))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val result = conn.react("e7d5f071", ReactionTarget.Row(7781), "👍")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "message.react" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("e7d5f071", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("user", params["author"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("👍", params["emoji"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(7781, params["row_id"]?.jsonPrimitive?.int)
+        assertNull(params["newest_role"])
+
+        val expected = Parse.reactionResult(Json.parseToJsonElement(fixture("message_react.json")))!!
+        assertEquals(expected, result)
+    }
+
+    @Test
+    fun `react newest names newest_role and a null emoji retracts`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond(fixture("message_react.json")))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        conn.react("e7d5f071", ReactionTarget.Newest("assistant"), null)
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "message.react" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("assistant", params["newest_role"]?.jsonPrimitive?.contentOrNull)
+        assertNull(params["row_id"])
+        assertEquals(JsonNull, params["emoji"])
+    }
+
+    @Test
+    fun `queued send sets queued true on prompt submit`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond(fixture("prompt_submit_queued_busy.json")))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        conn.sendQueued("e7d5f071", "next turn")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "prompt.submit" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("e7d5f071", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("next turn", params["text"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(true, params["queued"]?.jsonPrimitive?.booleanOrNull)
+    }
+
+    @Test
+    fun `a plain send carries no queued key`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond(fixture("prompt_submit_queued_idle.json")))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        conn.send("e7d5f071", "hello")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "prompt.submit" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("hello", params["text"]?.jsonPrimitive?.contentOrNull)
+        assertNull(params["queued"])
+    }
+
+    @Test
+    fun `redirect calls session redirect with the text and reads its status`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond(fixture("session_redirect.json")))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val outcome = conn.redirect("e7d5f071", "steer now")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "session.redirect" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("e7d5f071", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("steer now", params["text"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(RedirectOutcome.Rejected, outcome)
+    }
+
+    @Test
+    fun `slash catalog reads the fixture and slash exec strips the slash`() = runBlocking {
+        val listener = FakeServer { frame ->
+            val id = frame["id"] ?: return@FakeServer null
+            val result = when (frame["method"]?.jsonPrimitive?.contentOrNull) {
+                "commands.catalog" -> fixture("commands_catalog.json")
+                "slash.exec" -> fixture("slash_exec.json")
+                else -> "{}"
+            }
+            """{"jsonrpc":"2.0","id":$id,"result":$result}"""
+        }
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val catalog = conn.slashCatalog("e7d5f071")
+        assertTrue(catalog.commands.any { it.name == "status" })
+        assertFalse(catalog.commands.any { it.name == "snapshot" })
+
+        val output = conn.slashExec("e7d5f071", "status")
+        assertEquals("  runtime_coordination_required", output)
+
+        val catalogFrame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "commands.catalog" }
+        assertEquals("e7d5f071", catalogFrame["params"]?.jsonObject?.get("session_id")?.jsonPrimitive?.contentOrNull)
+        val execFrame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "slash.exec" }
+        val execParams = execFrame["params"]!!.jsonObject
+        assertEquals("e7d5f071", execParams["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("status", execParams["command"]?.jsonPrimitive?.contentOrNull)
     }
 
     companion object {

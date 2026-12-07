@@ -2,6 +2,9 @@ package app.conduit.android.data
 
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.MessageReaction
+import app.conduit.android.proto.ReactionResult
+import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.Role
 import app.conduit.android.proto.StreamEvent
 import app.conduit.android.proto.ToolStep
@@ -60,14 +63,106 @@ object ChatReducer {
             is StreamEvent.Error -> s.copy(error = e.message)
             is StreamEvent.TitleChanged -> s
             is StreamEvent.SessionsChanged -> s
+            is StreamEvent.MessageReaction -> agentReaction(s, e)
         }
     }
 
-    /** Append the user's message, mark busy, clear any previous error. */
-    fun userSent(s: ChatState, text: String): ChatState {
-        val id = "user-" + (s.messages.size + 1)
-        val msg = ChatMessage(id = id, role = Role.User, text = text, timestamp = System.currentTimeMillis() / 1000.0)
-        return s.copy(messages = s.messages + msg, busy = true, error = null)
+    /**
+     * Append the user's message, mark busy, clear any previous error.
+     * @param pending a message held locally until the connection is back: it
+     *   shows "Sends when connected" and does not mark the chat busy.
+     */
+    fun userSent(s: ChatState, text: String, pending: Boolean = false, localId: String? = null): ChatState {
+        val id = localId ?: if (pending) "pending-" + (s.messages.size + 1) else "user-" + (s.messages.size + 1)
+        val msg = ChatMessage(
+            id = id,
+            role = Role.User,
+            text = text,
+            timestamp = System.currentTimeMillis() / 1000.0,
+            pending = pending,
+        )
+        return s.copy(messages = s.messages + msg, busy = s.busy || !pending, error = null)
+    }
+
+    /** Append a local note the command or the app printed (iOS' `slash-` system rows). */
+    fun systemNote(s: ChatState, text: String, id: String): ChatState {
+        val msg = ChatMessage(
+            id = id,
+            role = Role.System,
+            text = text,
+            timestamp = System.currentTimeMillis() / 1000.0,
+        )
+        return s.copy(messages = s.messages + msg)
+    }
+
+    // --- reactions ---
+
+    /** Whether `message` can carry a tapback (iOS `canReact`): a reply with words, addressable. */
+    fun canReact(s: ChatState, message: ChatMessage): Boolean =
+        message.role == Role.Assistant &&
+            message.text.any { !it.isWhitespace() } &&
+            reactionTarget(s, message) != null
+
+    /** Which row a reaction on [message] addresses, or null while it can't be addressed yet. */
+    fun reactionTarget(s: ChatState, message: ChatMessage): ReactionTarget? {
+        if (message.role != Role.Assistant) return null
+        message.rowId?.let { return ReactionTarget.Row(it) }
+        val newestAssistant = s.messages.lastOrNull { it.role == Role.Assistant }
+        if (s.busy || newestAssistant?.id != message.id) return null
+        return ReactionTarget.Newest("assistant")
+    }
+
+    /** `reactions` with the user's entry replaced by [userReaction] (or removed when null). */
+    fun reactionsWithUser(
+        reactions: List<MessageReaction>,
+        userReaction: MessageReaction?,
+    ): List<MessageReaction> {
+        val index = reactions.indexOfFirst { it.isFromUser }
+        val result = reactions.filterNot { it.isFromUser }.toMutableList()
+        if (userReaction != null) {
+            val at = if (index < 0) result.size else minOf(index, result.size)
+            result.add(at, userReaction)
+        }
+        return result
+    }
+
+    /** Paint the user's pick at once (before `message.react` answers). */
+    fun withUserReaction(s: ChatState, messageId: String, emoji: String?): ChatState {
+        val idx = s.messages.indexOfFirst { it.id == messageId }
+        if (idx < 0) return s
+        val previous = s.messages[idx].reactions
+        val picked = MessageReaction.applying(emoji, MessageReaction.USER_AUTHOR, previous)
+            .firstOrNull { it.isFromUser }
+        return replaceMessage(s, idx, s.messages[idx].copy(reactions = reactionsWithUser(previous, picked)))
+    }
+
+    /** Adopt the server's list for the row (and learn its durable id). */
+    fun withReactionResult(s: ChatState, messageId: String, result: ReactionResult): ChatState {
+        val idx = s.messages.indexOfFirst { it.id == messageId }
+        if (idx < 0) return s
+        return replaceMessage(s, idx, s.messages[idx].copy(rowId = result.rowId, reactions = result.reactions))
+    }
+
+    /** The agent's `message.reaction`: paint the full list on the row it names. */
+    private fun agentReaction(s: ChatState, e: StreamEvent.MessageReaction): ChatState {
+        val byRow = s.messages.indexOfFirst { it.rowId != null && it.rowId == e.rowId }
+        if (byRow >= 0) {
+            return replaceMessage(s, byRow, s.messages[byRow].copy(reactions = e.reactions))
+        }
+        val role = when (e.role) {
+            "assistant" -> Role.Assistant
+            "user" -> Role.User
+            else -> return s
+        }
+        val idx = s.messages.indexOfLast { it.role == role && it.rowId == null }
+        if (idx < 0) return s
+        return replaceMessage(s, idx, s.messages[idx].copy(rowId = e.rowId, reactions = e.reactions))
+    }
+
+    private fun replaceMessage(s: ChatState, idx: Int, message: ChatMessage): ChatState {
+        val list = s.messages.toMutableList()
+        list[idx] = message
+        return s.copy(messages = list)
     }
 
     // --- event matching ---
@@ -111,7 +206,7 @@ object ChatReducer {
         } else if (e.content != null) {
             // not streaming + content: append a new assistant message; never merge into a finished reply
             val id = e.messageId?.takeIf { it.isNotBlank() } ?: newLiveId(msgs)
-            msgs = msgs + ChatMessage(id = id, role = Role.Assistant, text = e.content ?: "", timestamp = System.currentTimeMillis() / 1000.0)
+            msgs = msgs + ChatMessage(id = id, role = Role.Assistant, text = e.content, timestamp = System.currentTimeMillis() / 1000.0)
         }
         // status "interrupted"/"error" sets busy=false like Interrupted; complete ends the turn
         return s.copy(messages = msgs, streaming = false, busy = false, approval = null)

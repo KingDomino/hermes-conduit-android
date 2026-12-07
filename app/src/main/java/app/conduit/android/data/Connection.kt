@@ -8,7 +8,11 @@ import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.Parse
+import app.conduit.android.proto.ReactionResult
+import app.conduit.android.proto.ReactionTarget
+import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.SessionSummary
+import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -217,6 +221,71 @@ class Connection(
         )
     }
 
+    /**
+     * `prompt.submit {session_id, text, queued: true}` (Queue, #842): Hermes
+     * keeps the message as the next turn instead of steering the running one.
+     */
+    suspend fun sendQueued(id: String, text: String) {
+        socket.call(
+            METHOD_PROMPT_SUBMIT,
+            buildJsonObject {
+                put("session_id", liveIdFor(id))
+                put("text", text)
+                put("queued", true)
+            },
+        )
+    }
+
+    /** `session.redirect {session_id, text}` (Steer): Hermes rebuilds the live turn. */
+    suspend fun redirect(id: String, text: String): RedirectOutcome {
+        val result = socket.call(
+            METHOD_SESSION_REDIRECT,
+            buildJsonObject {
+                put("session_id", liveIdFor(id))
+                put("text", text)
+            },
+        )
+        return Parse.redirectOutcome(result)
+    }
+
+    /**
+     * `message.react {session_id, author, emoji | null, row_id | newest_role}`.
+     * A null [emoji] retracts the user's reaction.
+     */
+    suspend fun react(id: String, target: ReactionTarget, emoji: String?): ReactionResult {
+        val params = buildJsonObject {
+            put("session_id", liveIdFor(id))
+            put("author", "user")
+            if (emoji == null) put("emoji", JsonNull) else put("emoji", emoji)
+            when (target) {
+                is ReactionTarget.Row -> put("row_id", target.rowId)
+                is ReactionTarget.Newest -> put("newest_role", target.role)
+            }
+        }
+        val result = socket.call(METHOD_MESSAGE_REACT, params)
+        return Parse.reactionResult(result) ?: throw IllegalStateException("message.react returned no row")
+    }
+
+    /** `commands.catalog {session_id?}` -> commands + Hermes' subcommand words. */
+    suspend fun slashCatalog(id: String?): SlashCatalog {
+        val params = buildJsonObject {
+            if (!id.isNullOrBlank()) put("session_id", liveIdFor(id))
+        }
+        return Parse.slashCatalog(socket.call(METHOD_COMMANDS_CATALOG, params))
+    }
+
+    /** `slash.exec {session_id, command}` (leading slash stripped) -> what it prints, if anything. */
+    suspend fun slashExec(id: String, command: String): String? {
+        val result = socket.call(
+            METHOD_SLASH_EXEC,
+            buildJsonObject {
+                put("session_id", liveIdFor(id))
+                put("command", command)
+            },
+        )
+        return Parse.slashOutput(result)
+    }
+
     /** `session.interrupt {session_id (LIVE)}`. */
     suspend fun interrupt(id: String) {
         socket.call(METHOD_SESSION_INTERRUPT, buildJsonObject { put("session_id", liveIdFor(id)) })
@@ -357,6 +426,10 @@ class Connection(
         private const val METHOD_SESSION_RESUME = "session.resume"
         private const val METHOD_PROMPT_SUBMIT = "prompt.submit"
         private const val METHOD_SESSION_INTERRUPT = "session.interrupt"
+        private const val METHOD_SESSION_REDIRECT = "session.redirect"
+        private const val METHOD_MESSAGE_REACT = "message.react"
+        private const val METHOD_COMMANDS_CATALOG = "commands.catalog"
+        private const val METHOD_SLASH_EXEC = "slash.exec"
         private const val METHOD_APPROVAL_RESPOND = "approval.respond"
     }
 }

@@ -42,4 +42,12 @@ sealed interface StreamEvent {
     data class TitleChanged(override val sessionId: String, val title: String) : StreamEvent
 
     data class SessionsChanged(override val sessionId: String) : StreamEvent
+
+    /** The agent reacted to a message (`message.reaction`); the reaction is already persisted. */
+    data class MessageReaction(
+        override val sessionId: String,
+        val rowId: Long,
+        val reactions: List<app.conduit.android.proto.MessageReaction>,
+        val role: String,
+    ) : StreamEvent
 }

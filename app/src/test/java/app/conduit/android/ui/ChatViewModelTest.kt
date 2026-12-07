@@ -2,8 +2,13 @@ package app.conduit.android.ui
 
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ChatState
+import app.conduit.android.net.RpcSocketClosedException
+import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.MessageReaction
+import app.conduit.android.proto.ReactionTarget
+import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.Role
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.Dispatchers
@@ -31,7 +36,10 @@ class ChatViewModelTest {
     private val stored = "20261201_102828_12a6b6"
     private val ids = ChatIds(live = live, stored = stored)
 
-    @Before fun setUp() { Dispatchers.setMain(dispatcher) }
+    @Before fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        HeldSends.clear()
+    }
     @After fun tearDown() { Dispatchers.resetMain() }
 
     // --- seeding ---
@@ -230,5 +238,369 @@ class ChatViewModelTest {
         val conn = FakeConnection()
         val vm = ChatViewModel(conn, ids)
         assertNull(vm.state.value.error)
+    }
+
+    // --- Plan 2 Task 2.1: quote, reactions, steer, queue, slash commands, held sends ---
+
+    private fun fixture(name: String): String =
+        javaClass.classLoader!!.getResource("fixtures/plan2/$name")!!.readText()
+
+    @Test
+    fun `quote puts the message's words in the composer as a blockquote`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        vm.quote("first line\n\nsecond line")
+        assertEquals("> first line\n>\n> second line\n\n", vm.composer.value)
+
+        // Quoting again lands after the first quote, with the draft's own words above.
+        vm.onComposerChange("draft")
+        vm.quote("pong")
+        assertEquals("draft\n\n> pong\n\n", vm.composer.value)
+    }
+
+    @Test
+    fun `react paints at once then adopts the server's list`() = runTest {
+        val conn = FakeConnection()
+        conn.reactResult = app.conduit.android.proto.Parse.reactionResult(
+            kotlinx.serialization.json.Json.parseToJsonElement(fixture("message_react.json")),
+        )!!
+        val seed = listOf(ChatMessage(id = "a1", role = Role.Assistant, text = "pong", rowId = 7781))
+        val vm = ChatViewModel(conn, ids, seed)
+        advanceUntilIdle()
+
+        vm.react("a1", "👍")
+        // immediate optimistic paint, before any coroutine runs
+        assertEquals("👍", vm.state.value.messages.single().reactions.single().emoji)
+        assertEquals(MessageReaction.USER_AUTHOR, vm.state.value.messages.single().reactions.single().author)
+
+        advanceUntilIdle()
+        assertEquals(1, conn.reactCalls.size)
+        assertEquals(live, conn.reactCalls.single().id)
+        assertEquals(ReactionTarget.Row(7781), conn.reactCalls.single().target)
+        assertEquals("👍", conn.reactCalls.single().emoji)
+        assertEquals(conn.reactResult.reactions, vm.state.value.messages.single().reactions)
+    }
+
+    @Test
+    fun `picking the same reaction again retracts it`() = runTest {
+        val conn = FakeConnection()
+        val seed = listOf(
+            ChatMessage(
+                id = "a1",
+                role = Role.Assistant,
+                text = "pong",
+                rowId = 7781,
+                reactions = listOf(MessageReaction("👍", MessageReaction.USER_AUTHOR)),
+            ),
+        )
+        val vm = ChatViewModel(conn, ids, seed)
+        advanceUntilIdle()
+
+        vm.react("a1", "👍")
+        assertTrue(vm.state.value.messages.single().reactions.isEmpty())
+        advanceUntilIdle()
+        assertNull(conn.reactCalls.single().emoji)
+    }
+
+    @Test
+    fun `react on the newest reply names newest_role, and waits while busy`() = runTest {
+        val conn = FakeConnection()
+        val seed = listOf(ChatMessage(id = "a1", role = Role.Assistant, text = "pong"))
+        val vm = ChatViewModel(conn, ids, seed, initialBusy = false)
+        advanceUntilIdle()
+
+        vm.react("a1", "😂")
+        advanceUntilIdle()
+        assertEquals(ReactionTarget.Newest("assistant"), conn.reactCalls.single().target)
+
+        val busyConn = FakeConnection()
+        val busyVm = ChatViewModel(busyConn, ids, seed, initialBusy = true)
+        advanceUntilIdle()
+        busyVm.react("a1", "😂")
+        advanceUntilIdle()
+        assertTrue(busyConn.reactCalls.isEmpty())
+    }
+
+    @Test
+    fun `steer redirects the running turn and shows the message`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.onComposerChange("steer now")
+        vm.steer("steer now")
+        assertEquals("", vm.composer.value)
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "steer now"), conn.redirectCalls)
+        assertEquals("steer now", vm.state.value.messages.last().text)
+        assertEquals(Role.User, vm.state.value.messages.last().role)
+    }
+
+    @Test
+    fun `a rejected steer sends the words as the next message`() = runTest {
+        val conn = FakeConnection()
+        conn.redirectOutcome = RedirectOutcome.Rejected
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.steer("go on")
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "go on"), conn.redirectCalls)
+        assertEquals(listOf(live to "go on"), conn.sendCalls)
+        assertEquals("go on", vm.state.value.messages.last().text)
+    }
+
+    @Test
+    fun `queue submits with queued true and shows the message`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.queue("next turn")
+        assertEquals("", vm.composer.value)
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "next turn"), conn.queuedSendCalls)
+        assertTrue(conn.sendCalls.isEmpty())
+        assertEquals("next turn", vm.state.value.messages.last().text)
+    }
+
+    @Test
+    fun `a typed slash command runs slash exec and prints its output`() = runTest {
+        val conn = FakeConnection()
+        conn.slashExecResult = app.conduit.android.proto.Parse.slashOutput(
+            kotlinx.serialization.json.Json.parseToJsonElement(fixture("slash_exec.json")),
+        )
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.onComposerChange("/status")
+        vm.sendComposer()
+        assertEquals("", vm.composer.value)
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "status"), conn.slashExecCalls)
+        assertTrue(conn.sendCalls.isEmpty())
+        val note = vm.state.value.messages.last()
+        assertEquals(Role.System, note.role)
+        assertEquals("  runtime_coordination_required", note.text)
+    }
+
+    @Test
+    fun `slash suggestions follow the composer and the loaded catalog`() = runTest {
+        val conn = FakeConnection()
+        conn.slashCatalogResult = app.conduit.android.proto.Parse.slashCatalog(
+            kotlinx.serialization.json.Json.parseToJsonElement(fixture("commands_catalog.json")),
+        )
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+        assertEquals(listOf(live), conn.slashCatalogCalls)
+
+        vm.onComposerChange("/st")
+        val names = vm.slashSuggestions.value.map { it.name }
+        assertTrue("status" in names)
+        assertTrue("steer" in names)
+        assertTrue("stop" in names)
+
+        vm.onComposerChange("/fast ul")
+        assertEquals(listOf("fast ultrafast", "fast ultra"), vm.slashSuggestions.value.map { it.name })
+
+        vm.pickSuggestion(vm.slashSuggestions.value.first())
+        assertEquals("/fast ultrafast ", vm.composer.value)
+
+        vm.onComposerChange("hello")
+        assertTrue(vm.slashSuggestions.value.isEmpty())
+    }
+
+    @Test
+    fun `queuedSendSurvivesReconnectOnce`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        conn.state.value = SocketState.Closed
+        vm.queue("send me later")
+        assertEquals("", vm.composer.value)
+        assertTrue(conn.queuedSendCalls.isEmpty())
+        val held = vm.state.value.messages.last()
+        assertEquals("send me later", held.text)
+        assertTrue(held.pending)
+
+        conn.state.value = SocketState.Open
+        conn.resumeResult = app.conduit.android.data.Resumed(ids = ids, messages = emptyList(), running = false)
+        conn.emitReconnected()
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "send me later"), conn.queuedSendCalls)
+        val delivered = vm.state.value.messages.last()
+        assertEquals("send me later", delivered.text)
+        assertFalse(delivered.pending)
+
+        // A second reconnect must not send it again.
+        conn.emitReconnected()
+        advanceUntilIdle()
+        assertEquals(1, conn.queuedSendCalls.size)
+    }
+
+    @Test
+    fun `a send dropped mid-flush stays held in order and goes out next reconnect`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        conn.state.value = SocketState.Closed
+        vm.queue("one")
+        vm.queue("two")
+        assertEquals(2, vm.state.value.messages.count { it.pending })
+
+        conn.state.value = SocketState.Open
+        conn.resumeResult = app.conduit.android.data.Resumed(ids = ids, messages = emptyList(), running = false)
+        // The first held send answers; the socket drops under the second one.
+        conn.queuedSendErrors += null
+        conn.queuedSendErrors += RpcSocketClosedException("socket closed: mid-flush")
+        conn.emitReconnected()
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "one", live to "two"), conn.queuedSendCalls)
+        val first = vm.state.value.messages.first { it.text == "one" }
+        val second = vm.state.value.messages.first { it.text == "two" }
+        assertFalse(first.pending)
+        assertTrue("the dropped send must stay held", second.pending)
+
+        // The next reconnect checks the transcript (still without it) and sends it once.
+        conn.emitReconnected()
+        advanceUntilIdle()
+        assertEquals(listOf(live to "one", live to "two", live to "two"), conn.queuedSendCalls)
+        assertFalse(vm.state.value.messages.first { it.text == "two" }.pending)
+    }
+
+    @Test
+    fun `an ambiguous socket failure does not resend words the resumed chat holds`() = runTest {
+        val conn = FakeConnection()
+        // Written but unanswered (RpcSocket.socketDown): Hermes may have it.
+        conn.sendError = RpcSocketClosedException("socket closed: reply lost")
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.send("hello")
+        advanceUntilIdle()
+        assertEquals(listOf(live to "hello"), conn.sendCalls)
+        assertTrue(vm.state.value.messages.last().pending)
+
+        conn.sendError = null
+        conn.state.value = SocketState.Closed
+        conn.resumeResult = app.conduit.android.data.Resumed(
+            ids = ids,
+            messages = listOf(ChatMessage(id = "srv-1", role = Role.User, text = "hello")),
+            running = false,
+        )
+        conn.state.value = SocketState.Open
+        conn.emitReconnected()
+        advanceUntilIdle()
+
+        assertEquals("the transcript has it: no second send", 1, conn.sendCalls.size)
+        assertFalse(vm.state.value.messages.single { it.text == "hello" }.pending)
+        assertEquals(1, vm.state.value.messages.count { it.text == "hello" })
+    }
+
+    @Test
+    fun `a send certainly not written goes out once when the resumed chat lacks it`() = runTest {
+        val conn = FakeConnection()
+        // Refused before the frame was written (RpcSocket.call): safe to resend.
+        conn.sendError = RpcSocketClosedException("socket closed before frame could be sent")
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.send("hello")
+        advanceUntilIdle()
+        assertTrue(vm.state.value.messages.last().pending)
+
+        conn.sendError = null
+        conn.state.value = SocketState.Closed
+        conn.resumeResult = app.conduit.android.data.Resumed(ids = ids, messages = emptyList(), running = false)
+        conn.state.value = SocketState.Open
+        conn.emitReconnected()
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "hello", live to "hello"), conn.sendCalls)
+        assertFalse(vm.state.value.messages.last().pending)
+
+        // And never again.
+        conn.emitReconnected()
+        advanceUntilIdle()
+        assertEquals(2, conn.sendCalls.size)
+    }
+
+    @Test
+    fun `held sends survive a new view model for the same chat`() = runTest {
+        val offline = FakeConnection()
+        offline.state.value = SocketState.Closed
+        val first = ChatViewModel(offline, ids)
+        advanceUntilIdle()
+        first.queue("later")
+
+        // Leaving the chat clears the screen's VM; the held message stays app-wide.
+        val conn = FakeConnection()
+        conn.resumeResult = app.conduit.android.data.Resumed(ids = ids, messages = emptyList(), running = false)
+        val reopened = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        val held = reopened.state.value.messages.single { it.text == "later" }
+        assertTrue(held.pending)
+
+        conn.emitReconnected()
+        advanceUntilIdle()
+        assertEquals(listOf(live to "later"), conn.queuedSendCalls)
+        assertFalse(reopened.state.value.messages.single { it.text == "later" }.pending)
+    }
+
+    @Test
+    fun `steer dropped by the socket is held and redelivered once`() = runTest {
+        val conn = FakeConnection()
+        conn.redirectError = RpcSocketClosedException("socket closed: reply lost")
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.steer("guide")
+        advanceUntilIdle()
+        assertEquals(1, conn.redirectCalls.size)
+        assertTrue(vm.state.value.messages.last().pending)
+
+        conn.redirectError = null
+        conn.state.value = SocketState.Closed
+        conn.resumeResult = app.conduit.android.data.Resumed(ids = ids, messages = emptyList(), running = false)
+        conn.state.value = SocketState.Open
+        conn.emitReconnected()
+        advanceUntilIdle()
+
+        assertEquals(2, conn.redirectCalls.size)
+        assertFalse(vm.state.value.messages.last().pending)
+    }
+
+    @Test
+    fun `a rejected steer whose fallback send fails is held as a send`() = runTest {
+        val conn = FakeConnection()
+        conn.redirectOutcome = RedirectOutcome.Rejected
+        conn.sendError = RpcSocketClosedException("socket is not open")
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.steer("fallback")
+        advanceUntilIdle()
+        assertEquals(1, conn.redirectCalls.size)
+        assertEquals(1, conn.sendCalls.size)
+        assertTrue(vm.state.value.messages.last().pending)
+
+        conn.sendError = null
+        conn.state.value = SocketState.Closed
+        conn.resumeResult = app.conduit.android.data.Resumed(ids = ids, messages = emptyList(), running = false)
+        conn.state.value = SocketState.Open
+        conn.emitReconnected()
+        advanceUntilIdle()
+
+        assertEquals(2, conn.sendCalls.size)
+        assertFalse(vm.state.value.messages.last().pending)
     }
 }

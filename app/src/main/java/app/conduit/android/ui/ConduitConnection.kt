@@ -6,7 +6,11 @@ import app.conduit.android.data.Credentials
 import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ReactionResult
+import app.conduit.android.proto.ReactionTarget
+import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.SessionSummary
+import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -47,6 +51,21 @@ interface ConduitConnection {
     /** `prompt.submit {session_id (live), text}`. */
     suspend fun send(id: String, text: String)
 
+    /** `prompt.submit {session_id, text, queued: true}`: the next turn, after the running one. */
+    suspend fun sendQueued(id: String, text: String)
+
+    /** `session.redirect {session_id, text}`: steer the running turn. */
+    suspend fun redirect(id: String, text: String): RedirectOutcome
+
+    /** `message.react {session_id, author, emoji | null, row_id | newest_role}`. */
+    suspend fun react(id: String, target: ReactionTarget, emoji: String?): ReactionResult
+
+    /** `commands.catalog {session_id?}`. */
+    suspend fun slashCatalog(id: String?): SlashCatalog
+
+    /** `slash.exec {session_id, command}` -> what it prints, if anything. */
+    suspend fun slashExec(id: String, command: String): String?
+
     /** `session.interrupt {session_id (live)}`. */
     suspend fun interrupt(id: String)
 
@@ -71,6 +90,12 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun createSession(): ChatIds = inner.createSession()
     override suspend fun resume(stored: String): Resumed = inner.resume(stored)
     override suspend fun send(id: String, text: String) = inner.send(id, text)
+    override suspend fun sendQueued(id: String, text: String) = inner.sendQueued(id, text)
+    override suspend fun redirect(id: String, text: String): RedirectOutcome = inner.redirect(id, text)
+    override suspend fun react(id: String, target: ReactionTarget, emoji: String?): ReactionResult =
+        inner.react(id, target, emoji)
+    override suspend fun slashCatalog(id: String?): SlashCatalog = inner.slashCatalog(id)
+    override suspend fun slashExec(id: String, command: String): String? = inner.slashExec(id, command)
     override suspend fun interrupt(id: String) = inner.interrupt(id)
     override suspend fun answerApproval(a: Approval, choice: String) = inner.answerApproval(a, choice)
 }

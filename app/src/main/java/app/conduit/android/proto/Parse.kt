@@ -1,5 +1,6 @@
 package app.conduit.android.proto
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -104,6 +105,8 @@ object Parse {
                 text = stringOf(obj["text"]) ?: stringOf(obj["content"]) ?: "",
                 reasoning = stringOf(obj["reasoning"]) ?: stringOf(obj["reasoning_content"]),
                 timestamp = numberOf(obj["timestamp"]),
+                rowId = longOf(obj["row_id"]) ?: longOf(obj["id"]) ?: longOf(obj["message_id"]),
+                reactions = messageReactions(displayMetadata(obj["display_metadata"])?.get("reactions")),
             )
         }
         return out
@@ -220,13 +223,247 @@ object Parse {
 
             "sessions.changed" -> StreamEvent.SessionsChanged(sessionId = sessionId)
 
+            "message.reaction" -> {
+                val rowId = longOf(payload["row_id"])?.takeIf { it > 0 } ?: return null
+                StreamEvent.MessageReaction(
+                    sessionId = sessionId,
+                    rowId = rowId,
+                    reactions = messageReactions(payload["reactions"]),
+                    role = stringOf(payload["role"]).orEmpty(),
+                )
+            }
+
             else -> null
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // message.react / message.reaction
+    // ------------------------------------------------------------------
+
+    /** A `MessageReaction` list as Hermes sends it (result, event, stored metadata). */
+    fun messageReactions(value: JsonElement?): List<MessageReaction> {
+        val rows = when (value) {
+            is JsonArray -> value
+            is JsonObject -> value["reactions"] as? JsonArray ?: return emptyList()
+            else -> return emptyList()
+        }
+        return rows.mapNotNull { entry ->
+            val obj = entry as? JsonObject ?: return@mapNotNull null
+            val emoji = stringOf(obj["emoji"])?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val author = stringOf(obj["author"])?.trim()?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            MessageReaction(emoji = emoji, author = author, at = numberOf(obj["at"]))
+        }
+    }
+
+    /** `message.react` result `{ row_id, reactions }`; null when the row is missing. */
+    fun reactionResult(result: JsonElement): ReactionResult? {
+        val obj = result as? JsonObject ?: return null
+        val rowId = longOf(obj["row_id"])?.takeIf { it > 0 } ?: return null
+        return ReactionResult(rowId = rowId, reactions = messageReactions(obj["reactions"]))
+    }
+
+    // ------------------------------------------------------------------
+    // slash commands
+    // ------------------------------------------------------------------
+
+    /** Commands Hermes refuses for a chat like Conduit's that Conduit has no route for. */
+    val slashCommandsWithoutConduitRoute: Set<String> = setOf(
+        "backup", "battery", "browser", "config", "copy", "discard",
+        "export", "focus", "handoff", "hatch", "generate-pet", "history",
+        "image", "import", "indicator", "journey", "learning", "memory-graph",
+        "mute", "palette", "paste", "pet", "platform", "plugins", "prompt",
+        "compose", "quit", "exit", "redraw", "reload", "restart", "resume", "rewind",
+        "save", "sessions", "sethome", "set-home", "skin",
+        "snapshot", "snap", "start", "statusbar", "sb", "subscription",
+        "upgrade", "timestamps", "ts", "tools", "topic", "update",
+        "wake", "worktree",
+    )
+
+    /** Commands Conduit runs itself without Hermes' subcommands. */
+    private val slashCommandsWithoutHermesSubcommands: Set<String> = setOf("queue")
+
+    /** Argument words for commands Conduit runs itself. */
+    val conduitSlashSubcommands: Map<String, List<String>> = mapOf("reload-mcp" to listOf("now", "always"))
+
+    /**
+     * The common Hermes commands kept discoverable even when an older gateway
+     * returns only skill entries from `commands.catalog`. English copy copied
+     * verbatim from the iOS app (`AppState+SlashCommands.swift:25`).
+     */
+    val builtInSlashCommands: List<SlashCommand> = listOf(
+        SlashCommand("new", listOf("reset", "clear"), "Start a new conversation", "Session"),
+        SlashCommand("branch", listOf("fork"), "Branch this conversation into a new chat", "Session"),
+        SlashCommand("model", description = "Open the model and run settings", category = "Session"),
+        SlashCommand("yolo", description = "Toggle automatic tool approval", category = "Session"),
+        SlashCommand("help", listOf("commands"), "Show available slash commands", "Session"),
+        SlashCommand("agents", listOf("tasks"), "Show this chat's agents and background processes", "Hermes"),
+        SlashCommand("approvals", description = "Show or set approval mode", category = "Hermes"),
+        SlashCommand("background", listOf("bg"), "Run a prompt in the background", "Hermes"),
+        SlashCommand("btw", description = "Ask a side question about this chat", category = "Hermes"),
+        SlashCommand("compress", listOf("compact"), "Compress this conversation context", "Hermes"),
+        SlashCommand("debug", description = "Create a debug report", category = "Hermes"),
+        SlashCommand("goal", description = "Manage this session's standing goal", category = "Hermes"),
+        SlashCommand("personality", description = "Switch the session personality", category = "Hermes"),
+        SlashCommand("reload-mcp", listOf("reload_mcp"), "Reload MCP servers from config", "Hermes"),
+        SlashCommand("reload-skills", listOf("reload_skills"), "Rescan installed skills", "Hermes"),
+        SlashCommand("queue", listOf("q"), "Queue a prompt for the next turn", "Hermes"),
+        SlashCommand("retry", description = "Retry the last user message", category = "Hermes"),
+        SlashCommand("rollback", description = "List or restore file checkpoints", category = "Hermes"),
+        SlashCommand("status", description = "Show current session status", category = "Hermes"),
+        SlashCommand("steer", listOf("s"), "Steer the current run", "Hermes"),
+        SlashCommand("stop", description = "Stop the reply and background processes", category = "Hermes"),
+        SlashCommand("undo", description = "Remove the last user and assistant exchange", category = "Hermes"),
+        SlashCommand("usage", description = "Show this session's token usage", category = "Hermes"),
+        SlashCommand("version", description = "Show the Hermes Agent version", category = "Hermes"),
+    )
+
+    /** `commands.catalog` -> commands merged with built-ins, sorted by name. */
+    fun slashCatalog(payload: JsonElement): SlashCatalog {
+        val obj = payload as? JsonObject ?: return SlashCatalog(builtInSlashCommands, conduitSlashSubcommands)
+        val commands = LinkedHashMap<String, SlashCommand>()
+
+        fun add(command: SlashCommand) {
+            if (command.name.isEmpty() || commands.containsKey(command.name)) return
+            if (command.name in slashCommandsWithoutConduitRoute) return
+            commands[command.name] = command
+        }
+
+        (obj["categories"] as? JsonArray)?.forEach { category ->
+            val categoryObject = category as? JsonObject ?: return@forEach
+            val categoryName = stringOf(categoryObject["name"])?.trim()
+            (categoryObject["pairs"] as? JsonArray)?.forEach { pair ->
+                slashCommand(pair, categoryName)?.let(::add)
+            }
+        }
+
+        (obj["pairs"] as? JsonArray)?.forEach { pair ->
+            slashCommand(pair, "Skills & extensions")?.let(::add)
+        }
+
+        (obj["canon"] as? JsonObject)?.forEach { (rawAlias, rawCanonical) ->
+            val alias = normalizedSlashName(rawAlias)
+            val canonical = normalizedSlashName(stringOf(rawCanonical) ?: "")
+            val command = commands[canonical]
+            if (alias.isNotEmpty() && alias != canonical && command != null && alias !in command.aliases) {
+                commands[canonical] = command.copy(aliases = (command.aliases + alias).sorted())
+            }
+        }
+
+        builtInSlashCommands.forEach { if (!commands.containsKey(it.name)) commands[it.name] = it }
+
+        return SlashCatalog(
+            commands = commands.values.sortedBy { it.name.lowercase() },
+            subcommands = slashSubcommands(obj),
+        )
+    }
+
+    /** `commands.catalog`'s `sub` words by bare command name. */
+    fun slashSubcommands(payload: JsonElement): Map<String, List<String>> {
+        val obj = payload as? JsonObject ?: return conduitSlashSubcommands
+        val meta = obj["commands"] as? JsonObject
+        val map = LinkedHashMap<String, List<String>>()
+        (obj["sub"] as? JsonObject)?.forEach { (rawName, value) ->
+            val name = normalizedSlashName(rawName)
+            if (name.isEmpty() || name in slashCommandsWithoutConduitRoute) return@forEach
+            if (name in slashCommandsWithoutHermesSubcommands) return@forEach
+            val narrowed = ((meta?.get("/$name") as? JsonObject)?.get("desktop_subcommands") as? JsonArray)
+            val words = (narrowed ?: value as? JsonArray ?: return@forEach)
+                .mapNotNull { stringOf(it)?.trim() }
+                .filter { it.isNotEmpty() && !it.contains(" ") }
+            if (words.isNotEmpty()) map[name] = words
+        }
+        conduitSlashSubcommands.forEach { (name, words) -> if (!map.containsKey(name)) map[name] = words }
+        return map
+    }
+
+    /** What a `slash.exec` result prints: an exec/plugin output, a prefill notice, an alias's output. */
+    fun slashOutput(result: JsonElement): String? {
+        val obj = result as? JsonObject ?: return null
+        val type = stringOf(obj["type"]).orEmpty()
+        val output = stringOf(obj["output"]) ?: stringOf(obj["message"]) ?: stringOf(obj["notice"]) ?: ""
+        val printed = when (type) {
+            "send", "skill" -> return null
+            "prefill" -> stringOf(obj["notice"]).orEmpty()
+            "alias" -> {
+                val target = stringOf(obj["target"]) ?: stringOf(obj["command"]) ?: stringOf(obj["name"]) ?: ""
+                if (target.isEmpty()) output else ""
+            }
+            else -> output
+        }
+        return printed.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * `/title Rename` -> ("title", "Rename", "title Rename"). Null for text that
+     * isn't a slash command; a bare "/" gives null.
+     */
+    fun parseSlashCommand(text: String): SlashInvocation? {
+        val trimmed = text.trimStart()
+        if (!trimmed.startsWith("/")) return null
+        val cleaned = trimmed.trimStart('/').trim()
+        val parts = cleaned.split(" ", limit = 2).filter { it.isNotEmpty() }
+        val first = parts.firstOrNull() ?: return null
+        return SlashInvocation(
+            name = normalizedSlashName(first),
+            argument = parts.getOrNull(1) ?: "",
+            cleaned = cleaned,
+        )
+    }
+
+    private fun slashCommand(value: JsonElement, category: String?): SlashCommand? {
+        if (value is JsonArray) {
+            val rawName = value.firstOrNull()?.let { stringOf(it) } ?: return null
+            val name = normalizedSlashName(rawName)
+            if (name.isEmpty()) return null
+            val description = value.drop(1).firstOrNull()?.let { stringOf(it) }?.trim()
+            return SlashCommand(
+                name = name,
+                description = description?.takeIf { it.isNotEmpty() } ?: "Hermes command",
+                category = category,
+            )
+        }
+        val obj = value as? JsonObject ?: return null
+        val name = normalizedSlashName(stringOf(obj["name"]) ?: stringOf(obj["command"]) ?: "")
+        if (name.isEmpty()) return null
+        return SlashCommand(
+            name = name,
+            aliases = (obj["aliases"] as? JsonArray).orEmpty()
+                .mapNotNull { stringOf(it) }
+                .map { normalizedSlashName(it) }
+                .filter { it.isNotEmpty() },
+            description = stringOf(obj["description"]) ?: stringOf(obj["desc"]) ?: "Hermes command",
+            category = category,
+        )
+    }
+
+    /** Leading slashes dropped, whitespace trimmed, lowercased. */
+    fun normalizedSlashName(value: String): String =
+        value.trim().trimStart('/').lowercase()
+
+    // ------------------------------------------------------------------
+    // session.redirect
+    // ------------------------------------------------------------------
+
+    fun redirectOutcome(result: JsonElement): RedirectOutcome {
+        val status = stringOf((result as? JsonObject)?.get("status"))?.trim()?.lowercase()
+        return when (status) {
+            "redirected" -> RedirectOutcome.Redirected
+            "queued" -> RedirectOutcome.Queued
+            else -> RedirectOutcome.Rejected
         }
     }
 
     // ------------------------------------------------------------------
     // helpers
     // ------------------------------------------------------------------
+
+    /** `display_metadata` as an object, whether Hermes sent an object or its JSON string. */
+    fun displayMetadata(value: JsonElement?): JsonObject? = when (value) {
+        is JsonObject -> value
+        is JsonPrimitive -> runCatching { Json.parseToJsonElement(value.content) as? JsonObject }.getOrNull()
+        else -> null
+    }
 
     private fun toolStepFromToolRow(obj: JsonObject): ToolStep = ToolStep(
         id = firstNonBlank(
@@ -285,6 +522,12 @@ object Parse {
     }
 
     private fun numberOf(el: JsonElement?): Double? = (el as? JsonPrimitive)?.doubleOrNull
+
+    private fun longOf(el: JsonElement?): Long? = when (el) {
+        is JsonPrimitive -> el.contentOrNull?.trim()?.toLongOrNull()
+            ?: el.doubleOrNull?.toLong()
+        else -> null
+    }
 
     private fun boolOf(el: JsonElement?): Boolean? = (el as? JsonPrimitive)?.booleanOrNull
 }

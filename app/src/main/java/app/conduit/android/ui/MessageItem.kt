@@ -3,7 +3,7 @@ package app.conduit.android.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,10 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -42,86 +39,185 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-/** One transcript row. */
+/**
+ * One transcript row with the iOS action row under it:
+ * `ChatView.swift:1754` (user bubble: time, Copy, ⋯) and
+ * `ChatView.swift:3384` (reply: time, React, Copy, ⋯ — Read Aloud hidden).
+ */
 @Composable
-fun MessageItem(message: ChatMessage, modifier: Modifier = Modifier) {
+fun MessageItem(
+    message: ChatMessage,
+    canReact: Boolean = false,
+    onQuote: (String) -> Unit = {},
+    onReact: (String) -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     when (message.role) {
-        Role.User -> UserBubble(message.text, message.timestamp, modifier)
-        Role.Assistant -> AssistantMessage(message, modifier)
+        Role.User -> UserBubble(
+            message = message,
+            canReact = canReact,
+            onQuote = onQuote,
+            onReact = onReact,
+            modifier = modifier,
+        )
+        Role.Assistant -> AssistantMessage(
+            message = message,
+            canReact = canReact,
+            onQuote = onQuote,
+            onReact = onReact,
+            modifier = modifier,
+        )
         Role.System -> SystemMessage(message.text, modifier)
     }
 }
 
-/** User bubble: right-aligned, amber gradient (iOS conduitUserBubble -> conduitUserBubbleShade), time below. */
+/** User bubble: right-aligned, amber gradient, time + Copy + ⋯ below (iOS `UserBubble`). */
 @Composable
-private fun UserBubble(text: String, timestamp: Double?, modifier: Modifier = Modifier) {
+private fun UserBubble(
+    message: ChatMessage,
+    canReact: Boolean,
+    onQuote: (String) -> Unit,
+    onReact: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val clipboard = LocalClipboardManager.current
+    var menuOpen by remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = Color.Transparent,
-            modifier = Modifier.widthIn(max = 320.dp).padding(vertical = 4.dp),
-        ) {
-            Box(
-                modifier = Modifier.background(
-                    Brush.linearGradient(
-                        colors = listOf(ConduitColors.UserBubble, ConduitColors.UserBubbleShade),
-                    ),
-                    shape = RoundedCornerShape(18.dp),
-                ),
+        Box {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Color.Transparent,
+                modifier = Modifier
+                    .widthIn(max = 320.dp)
+                    .padding(vertical = 4.dp)
+                    .combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
             ) {
-                Text(
-                    text = text,
-                    color = Color.White,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                )
+                Box(
+                    modifier = Modifier.background(
+                        Brush.linearGradient(
+                            colors = listOf(ConduitColors.UserBubble, ConduitColors.UserBubbleShade),
+                        ),
+                        shape = RoundedCornerShape(18.dp),
+                    ),
+                ) {
+                    Text(
+                        text = message.text,
+                        color = Color.White,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                    )
+                }
             }
+            MessageLongPressMenu(
+                expanded = menuOpen,
+                role = Role.User,
+                canReact = canReact,
+                selectedEmoji = message.reactions.firstOrNull { it.isFromUser }?.emoji,
+                onDismiss = { menuOpen = false },
+                onCopy = { clipboard.setText(AnnotatedString(message.text)) },
+                onQuote = { onQuote(message.text) },
+                onReact = onReact,
+            )
         }
-        Text(
-            text = formatMessageTime(timestamp),
-            style = MaterialTheme.typography.labelSmall,
-            color = ConduitColors.TextSecondary,
-            modifier = Modifier.padding(end = 8.dp),
+        if (message.reactions.isNotEmpty()) {
+            ReactionChips(
+                reactions = message.reactions,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+        if (message.pending) {
+            Text(
+                text = "Sends when connected",
+                style = MaterialTheme.typography.labelSmall,
+                color = ConduitColors.TextSecondary,
+                modifier = Modifier.padding(end = 8.dp, top = 2.dp),
+            )
+        }
+        MessageActionsRow(
+            role = Role.User,
+            timestamp = formatMessageTime(message.timestamp),
+            canReact = canReact,
+            mine = message.reactions.firstOrNull { it.isFromUser }?.emoji,
+            onReact = {},
+            onCopy = { clipboard.setText(AnnotatedString(message.text)) },
+            onQuote = { onQuote(message.text) },
         )
     }
 }
 
-/** Assistant text full-width Markdown + collapsed reasoning + tool steps + action row (Copy icon). */
+/** Assistant text full-width Markdown + collapsed reasoning + tool steps + iOS action row. */
 @Composable
-private fun AssistantMessage(message: ChatMessage, modifier: Modifier = Modifier) {
+private fun AssistantMessage(
+    message: ChatMessage,
+    canReact: Boolean,
+    onQuote: (String) -> Unit,
+    onReact: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val clipboard = LocalClipboardManager.current
+    var menuOpen by remember { mutableStateOf(false) }
+    var pickerOpen by remember { mutableStateOf(false) }
+    val mine = message.reactions.firstOrNull { it.isFromUser }?.emoji
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-        // iOS: message header (avatar, name, time in amber small text)
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
-            Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(28.dp)) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text("H", color = ConduitColors.Background, style = MaterialTheme.typography.labelMedium)
+        Box {
+            Column(
+                modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
+            ) {
+                // iOS: message header (avatar, name, time in amber small text)
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
+                    Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(28.dp)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("H", color = ConduitColors.Background, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Text(text = "Hermes", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = formatMessageTime(message.timestamp),
+                        color = ConduitColors.Accent,
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+                message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
+                if (message.tools.isNotEmpty()) {
+                    CollapsibleRow(label = "${message.tools.size} steps", body = message.tools.joinToString("\n") { it.name }, monospace = true)
+                }
+                if (message.text.isNotEmpty()) {
+                    MarkdownContent(content = message.text, modifier = Modifier.fillMaxWidth())
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            Text(text = "Hermes", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = formatMessageTime(message.timestamp),
-                color = ConduitColors.Accent,
-                style = MaterialTheme.typography.labelSmall,
+            MessageLongPressMenu(
+                expanded = menuOpen,
+                role = Role.Assistant,
+                canReact = canReact,
+                selectedEmoji = mine,
+                onDismiss = { menuOpen = false },
+                onCopy = { clipboard.setText(AnnotatedString(message.text)) },
+                onQuote = { onQuote(message.text) },
+                onReact = onReact,
             )
         }
-        message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
-        if (message.tools.isNotEmpty()) {
-            CollapsibleRow(label = "${message.tools.size} steps", body = message.tools.joinToString("\n") { it.name }, monospace = true)
+        if (message.reactions.isNotEmpty()) {
+            ReactionChips(
+                reactions = message.reactions,
+                modifier = Modifier.padding(top = 2.dp),
+                onTap = if (canReact) ({ pickerOpen = true }) else null,
+            )
         }
-        if (message.text.isNotEmpty()) {
-            MarkdownContent(content = message.text, modifier = Modifier.fillMaxWidth())
-        }
-        // Action row: only Copy for now (iOS uses doc.on.doc icon)
-        Row(modifier = Modifier.padding(top = 4.dp)) {
-            IconButton(onClick = { clipboard.setText(AnnotatedString(message.text)) }) {
-                Icon(
-                    imageVector = Icons.Filled.ContentCopy,
-                    contentDescription = "Copy",
-                    tint = ConduitColors.TextSecondary,
-                    modifier = Modifier.size(20.dp),
-                )
+        MessageActionsRow(
+            role = Role.Assistant,
+            timestamp = formatMessageTime(message.timestamp),
+            canReact = canReact,
+            mine = mine,
+            onReact = { pickerOpen = true },
+            onCopy = { clipboard.setText(AnnotatedString(message.text)) },
+            onQuote = { onQuote(message.text) },
+        )
+        // The tapback bar for the row's React button and for tapping a chip.
+        DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
+            TapbackPicker(selected = mine) { emoji ->
+                pickerOpen = false
+                onReact(emoji)
             }
         }
     }
