@@ -4,6 +4,7 @@ import app.conduit.android.net.AuthError
 import app.conduit.android.net.AuthMode
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.Parse
 import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.RedirectOutcome
@@ -642,6 +643,106 @@ class ConnectionTest {
         assertEquals("20261201_144719_e8aa35", params["session_id"]?.jsonPrimitive?.contentOrNull)
         assertEquals("Plan2TestChat", params["title"]?.jsonPrimitive?.contentOrNull)
         assertEquals("Plan2TestChat", kept)
+    }
+
+    // --- clarify (plan 2, task 2.4) ---
+
+    @Test
+    fun `a connected client advertises that it answers server requests`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        withTimeout(5_000) {
+            while (listener.jsonFrames.none { it["method"]?.jsonPrimitive?.contentOrNull == "client.capabilities" }) delay(10)
+        }
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "client.capabilities" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals(true, params["server_requests"]?.jsonPrimitive?.booleanOrNull)
+        assertNull("capabilities are not profile scoped", params["profile"])
+    }
+
+    @Test
+    fun `a clarify server request becomes a clarify event`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val collected = CopyOnWriteArrayList<StreamEvent>()
+        val job = scope.launch { conn.events.collect { collected += it } }
+        delay(200) // subscription active
+
+        listener.socket!!.send(
+            """
+            {"jsonrpc":"2.0","id":"srq-0a1b2c","method":"clarify","params":{
+              "session_id":"e7d5f071",
+              "questions":[{"qid":"q0","question":"Which environment?","choices":["staging","production"],"multi_select":false}]
+            }}
+            """.trimIndent(),
+        )
+
+        withTimeout(5_000) { while (collected.none { it is StreamEvent.ClarifyRequest }) delay(10) }
+        job.cancel()
+
+        val event = collected.filterIsInstance<StreamEvent.ClarifyRequest>().single()
+        assertEquals("e7d5f071", event.sessionId)
+        assertEquals("srq-0a1b2c", event.activity.requestId)
+        assertEquals("Which environment?", event.activity.questions.single().text)
+        // The app answers it itself: no -32601 decline is written.
+        assertTrue(listener.jsonFrames.none { it["error"] != null })
+    }
+
+    @Test
+    fun `answer clarify sends clarify lock with the request id question id and answer`() = runBlocking {
+        val listener = FakeServer(respond = { frame ->
+            val id = frame["id"]
+            """{"jsonrpc":"2.0","id":$id,"result":{"status":"ok","remaining":[]}}"""
+        })
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val outcome = conn.answerClarify("srq-0a1b2c", "q0", "staging")
+
+        assertEquals(ClarifyOutcome.Accepted(remaining = emptyList()), outcome)
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "clarify.lock" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("srq-0a1b2c", params["request_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("q0", params["question_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("staging", params["answer"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `an expired clarify lock reads as expired`() = runBlocking {
+        val listener = FakeServer(respond = { frame ->
+            val id = frame["id"]
+            """{"jsonrpc":"2.0","id":$id,"result":{"status":"expired"}}"""
+        })
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        assertEquals(ClarifyOutcome.Expired, conn.answerClarify("srq-0a1b2c", "q0", "staging"))
+    }
+
+    @Test
+    fun `a legacy question with no qid is answered with a response frame`() = runBlocking {
+        val listener = FakeServer()
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val outcome = conn.answerClarify("clarify-1234", questionId = null, answer = "yes")
+
+        assertEquals(ClarifyOutcome.Accepted(remaining = null), outcome)
+        withTimeout(5_000) {
+            while (listener.jsonFrames.none { it["id"]?.jsonPrimitive?.contentOrNull == "clarify-1234" }) delay(10)
+        }
+        val frame = listener.jsonFrames.first { it["id"]?.jsonPrimitive?.contentOrNull == "clarify-1234" }
+        assertNull(frame["method"])
+        assertEquals("yes", frame["result"]?.jsonObject?.get("answer")?.jsonPrimitive?.contentOrNull)
     }
 
     companion object {

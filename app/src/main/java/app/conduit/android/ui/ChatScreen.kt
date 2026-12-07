@@ -112,9 +112,10 @@ fun ChatScreen(
                 }
                 var wasAtBottom by remember { mutableStateOf(true) }
                 LaunchedEffect(atBottom) { wasAtBottom = atBottom }
-                LaunchedEffect(state.messages) {
-                    if (state.messages.isEmpty()) return@LaunchedEffect
-                    if (wasAtBottom) listState.scrollToItem(state.messages.lastIndex)
+                LaunchedEffect(state.messages, state.clarifies) {
+                    val total = state.messages.size + state.clarifies.size
+                    if (total == 0) return@LaunchedEffect
+                    if (wasAtBottom) listState.scrollToItem(total - 1)
                     else {
                         val idx = listState.firstVisibleItemIndex
                         listState.scrollToItem(idx.coerceAtLeast(0))
@@ -123,7 +124,7 @@ fun ChatScreen(
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    if (state.messages.isEmpty()) {
+                    if (state.messages.isEmpty() && state.clarifies.isEmpty()) {
                         EmptyState("No messages yet. Say hello.")
                     } else {
                         LazyColumn(
@@ -144,6 +145,19 @@ fun ChatScreen(
                                     onQuote = viewModel::quote,
                                     onReply = viewModel::replyTo,
                                     onReact = { emoji -> viewModel.react(msg.id, emoji) },
+                                )
+                            }
+                            // Hermes' questions are transcript rows, as on iOS
+                            // (`ClarifyCard` in `ChatView.swift`).
+                            items(items = state.clarifies, key = { "clarify-" + it.requestId }) { clarify ->
+                                ClarifyCard(
+                                    clarify = clarify,
+                                    onAnswer = { questionId, answer ->
+                                        viewModel.answerClarify(clarify.requestId, questionId, answer)
+                                    },
+                                    onSkip = { questionId -> viewModel.skipClarify(clarify.requestId, questionId) },
+                                    onSendForm = { answers -> viewModel.submitClarifyForm(clarify.requestId, answers) },
+                                    onSkipAll = { viewModel.skipRemainingClarify(clarify.requestId) },
                                 )
                             }
                         }

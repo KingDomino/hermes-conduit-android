@@ -33,6 +33,19 @@ sealed interface StreamEvent {
 
     data class ApprovalRequest(override val sessionId: String, val approval: Approval) : StreamEvent
 
+    /**
+     * Hermes asks the user a question mid-turn: a `clarify` server request
+     * (or the legacy `clarify` / `clarify.request` event with the same payload).
+     */
+    data class ClarifyRequest(override val sessionId: String, val activity: ClarifyActivity) : StreamEvent
+
+    /** A clarification expired: `request.cancel {method:"clarify"}` or `clarify.expire`. */
+    data class ClarifyExpired(
+        override val sessionId: String,
+        val requestId: String,
+        val reason: String? = null,
+    ) : StreamEvent
+
     data class Busy(override val sessionId: String, val busy: Boolean) : StreamEvent
 
     data class Interrupted(override val sessionId: String) : StreamEvent

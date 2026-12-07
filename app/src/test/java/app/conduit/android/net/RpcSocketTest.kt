@@ -16,11 +16,13 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.Response
 import okhttp3.WebSocket
@@ -31,6 +33,7 @@ import okio.ByteString
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -304,6 +307,61 @@ class RpcSocketTest {
             "no handler for server request: clarify",
             obj["error"]?.jsonObject?.get("message")?.jsonPrimitive?.content,
         )
+    }
+
+    @Test
+    fun `a server request handler that consumes a clarify writes no -32601`() = runBlocking {
+        val listener = FakeServer()
+        val s = openSocket(listener)
+        val seen = CopyOnWriteArrayList<String>()
+        s.serverRequestHandler = { id, method, params ->
+            seen += "$id/$method/${params["session_id"]?.jsonPrimitive?.contentOrNull}"
+            true
+        }
+
+        listener.socket!!.send(
+            """{"jsonrpc":"2.0","id":"srq-1","method":"clarify","params":{"session_id":"s1"}}""",
+        )
+        withTimeout(5_000) { while (seen.isEmpty()) delay(10) }
+        delay(100)
+
+        assertEquals(listOf("srq-1/clarify/s1"), seen)
+        assertTrue("no decline written", listener.jsonFrames.none { it["error"] != null })
+    }
+
+    @Test
+    fun `an unhandled server request still gets -32601`() = runBlocking {
+        val listener = FakeServer()
+        val s = openSocket(listener)
+        s.serverRequestHandler = { _, _, _ -> false }
+
+        listener.socket!!.send(
+            """{"jsonrpc":"2.0","id":"srq-2","method":"clarify","params":{}}""",
+        )
+
+        val reply = withTimeout(5_000) { listener.frameSignal.receive() }
+        val obj = Json.parseToJsonElement(reply).jsonObject
+        assertEquals(-32601, obj["error"]?.jsonObject?.get("code")?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun `respondToServerRequest writes a result frame under the string id`() = runBlocking {
+        val listener = FakeServer()
+        val s = openSocket(listener)
+
+        assertTrue(
+            s.respondToServerRequest(
+                "srq-1",
+                buildJsonObject { put("answer", "staging") },
+            ),
+        )
+
+        val reply = withTimeout(5_000) { listener.frameSignal.receive() }
+        val obj = Json.parseToJsonElement(reply).jsonObject
+        assertEquals("2.0", obj["jsonrpc"]?.jsonPrimitive?.content)
+        assertEquals("srq-1", obj["id"]?.jsonPrimitive?.content)
+        assertEquals("staging", obj["result"]?.jsonObject?.get("answer")?.jsonPrimitive?.content)
+        assertNull(obj["method"])
     }
 
     // --- robustness ---

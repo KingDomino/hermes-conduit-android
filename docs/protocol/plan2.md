@@ -92,10 +92,13 @@ Research source: `/tmp/hc` (hermes-conduit iOS), read-only. Every claim cites `f
 
 ## 7. Clarify (questions & forms)
 
-- Server→client request method `clarify` (single question or batch `clarify.lock`); answered via RPC `clarify.respond` params `{ request_id, answer, question_id? }` (or `{ session_id, execution_generation, prompt_id, answer }` on authority).
-  - iOS: `Conduit/Services/HermesClient.swift:2259` (handleServerRequest clarify), `:4299` (`respondToClarification`), `:4344` (`clarify.respond`).
-  - Expired → result `{ status: "expired" }`.
-- Live fixture: no live fixture — requires an agent-initiated clarify prompt; not triggered in the throwaway chat.
+- Server→client request method `clarify`; params `{ session_id, questions: [{ qid, question, choices, multi_select }] }`, answered through `clarify.lock` params `{ request_id, question_id, answer }` (`answer: ""` = skipped). The last lock resolves the request server-side and its reply is `{ status: "ok", remaining: [qid…] }`; a wait that already ended answers `{ status: "expired" }`.
+  - Backend authority (read 2026-12-07): `~/.hermes/hermes-agent/tui_gateway/server.py:970` (`_clarify_block` wires `questions`), `tui_gateway/methods_prompt.py:1311` (`clarify.lock`), `tui_gateway/server_requests.py:349` (`lock_answer`), `tui_gateway/rpc_dispatch.py:62` (the single-question legacy card is answered with the request's own response frame, `{ answer }`).
+  - There is **no `clarify.respond` method** on this gateway (it exists only on the separate `gateway/` session authority, for `prompt_id`-keyed prompts). Earlier note here named `clarify.respond`: the app sends `clarify.lock` instead, per the source.
+  - A client only receives `clarify` after it advertises `client.capabilities { server_requests: true }` on `gateway.ready` (`tui_gateway/server_requests.py:168`, `server_transports` `_session_client_answers_requests`); Conduit sends that once per connection.
+  - Expiry: `request.cancel` event `{ id, method: "clarify", reason }` (`reason` = `timeout` / `resolved` / `superseded` / …), or the legacy `clarify.expire` event `{ request_id }`.
+  - iOS: `Conduit/Services/HermesClient.swift:2259` (handleServerRequest clarify), `:4299` (`respondToClarification`), `:4344` (`clarify.lock`), `Conduit/Services/AppState+Clarify.swift:18`.
+- Live fixture: no live fixture — requires an agent-initiated clarify prompt; not triggered in the throwaway chat. The parser tests use payloads written from the gateway source above: `clarify_single.json`, `clarify_form.json`, `clarify_legacy_single.json`, `clarify_malformed.json`.
 
 ## 8. Context breakdown
 

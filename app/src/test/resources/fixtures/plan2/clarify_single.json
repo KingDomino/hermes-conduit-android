@@ -1,0 +1,11 @@
+{
+  "session_id": "e7d5f071",
+  "questions": [
+    {
+      "qid": "q0",
+      "question": "Which environment should I deploy to?",
+      "choices": ["staging", "production"],
+      "multi_select": false
+    }
+  ]
+}

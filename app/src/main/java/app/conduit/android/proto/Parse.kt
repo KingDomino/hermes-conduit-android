@@ -205,6 +205,44 @@ object Parse {
                 )
             }
 
+            // A host that sends clarifications as events rather than as a
+            // server→client request (iOS `StreamEventParser.swift:177`).
+            "clarify", "clarify.request" -> {
+                val requestId = firstNonBlank(
+                    stringOf(payload["prompt_id"]),
+                    stringOf(payload["request_id"]),
+                    stringOf(payload["requestId"]),
+                    stringOf(payload["id"]),
+                )?.trim()
+                if (requestId.isNullOrEmpty()) null
+                else clarify(payload, requestId)?.let { StreamEvent.ClarifyRequest(sessionId, it) }
+            }
+
+            "clarify.expire" -> {
+                val requestId = firstNonBlank(
+                    stringOf(payload["request_id"]),
+                    stringOf(payload["requestId"]),
+                )?.trim()
+                if (requestId.isNullOrEmpty()) null
+                else StreamEvent.ClarifyExpired(sessionId, requestId, reason = null)
+            }
+
+            // The gateway withdraws a server→client request (timeout,
+            // interrupt, shutdown); a clarify card is keyed by that id.
+            "request.cancel" -> {
+                if (stringOf(payload["method"])?.trim() != "clarify") {
+                    null
+                } else {
+                    val requestId = stringOf(payload["id"])?.trim()
+                    if (requestId.isNullOrEmpty()) null
+                    else StreamEvent.ClarifyExpired(
+                        sessionId,
+                        requestId,
+                        reason = stringOf(payload["reason"])?.trim()?.takeIf { it.isNotEmpty() },
+                    )
+                }
+            }
+
             "session.busy" -> StreamEvent.Busy(
                 sessionId = sessionId,
                 busy = boolOf(payload["busy"]) ?: false,
@@ -457,6 +495,108 @@ object Parse {
             "queued" -> RedirectOutcome.Queued
             else -> RedirectOutcome.Rejected
         }
+    }
+
+    // ------------------------------------------------------------------
+    // clarify (plan 2, task 2.4)
+    // ------------------------------------------------------------------
+
+    /**
+     * A `clarify` server request's params (plus its request id) -> [ClarifyActivity]
+     * (iOS `MessageNormalizer.clarifyActivity`, `HermesClient.swift:7253`).
+     * Null when no answerable question survives — a malformed payload is
+     * dropped, never half-presented.
+     */
+    fun clarify(params: JsonObject, requestId: String): ClarifyActivity? {
+        val id = requestId.trim()
+        if (id.isEmpty()) return null
+        val rawQuestions = params["questions"] as? JsonArray
+        if (rawQuestions != null && rawQuestions.isNotEmpty()) {
+            val questions = mutableListOf<ClarifyQuestion>()
+            rawQuestions.forEach { entry ->
+                // Preserve gateway order, drop duplicate qids: they key the card.
+                val question = clarifyQuestion(entry as? JsonObject ?: return@forEach) ?: return@forEach
+                if (questions.none { it.id == question.id }) questions += question
+            }
+            if (questions.isNotEmpty()) return ClarifyActivity(requestId = id, questions = questions)
+            // A `questions[]` payload where nothing survived parsing falls
+            // through to the scalar shape, as on iOS.
+        }
+        // Legacy scalar shape (also the single-question form older hosts emit).
+        val text = scalarClarifyText(params) ?: return null
+        val choices = clarifyChoices(params)
+        return ClarifyActivity(
+            requestId = id,
+            questions = listOf(
+                ClarifyQuestion(
+                    id = "q0",
+                    text = text,
+                    choices = choices,
+                    multiSelect = boolOf(params["multi_select"]) == true && choices.isNotEmpty(),
+                    syntheticId = true,
+                ),
+            ),
+        )
+    }
+
+    /** One batch question. A qid-less entry has no per-question protocol address and is dropped. */
+    private fun clarifyQuestion(obj: JsonObject): ClarifyQuestion? {
+        val text = scalarClarifyText(obj) ?: return null
+        val qid = firstNonBlank(
+            stringOf(obj["qid"]),
+            stringOf(obj["question_id"]),
+            stringOf(obj["id"]),
+        )?.trim() ?: return null
+        val choices = clarifyChoices(obj)
+        return ClarifyQuestion(
+            id = qid,
+            text = text,
+            choices = choices,
+            multiSelect = boolOf(obj["multi_select"]) == true && choices.isNotEmpty(),
+        )
+    }
+
+    private fun scalarClarifyText(obj: JsonObject): String? =
+        listOf("question", "prompt", "text")
+            .map { extractContent(obj[it])?.trim().orEmpty() }
+            .firstOrNull { it.isNotEmpty() }
+
+    /**
+     * Choices accept the native string form plus the older label/value
+     * object; duplicates by value are dropped (iOS `clarifyChoices`).
+     */
+    private fun clarifyChoices(obj: JsonObject): List<ClarifyChoice> {
+        val raw = (obj["choices"] as? JsonArray) ?: (obj["options"] as? JsonArray) ?: return emptyList()
+        val out = mutableListOf<ClarifyChoice>()
+        raw.forEach { entry ->
+            val choice = when (entry) {
+                is JsonPrimitive -> {
+                    val text = entry.contentOrNull?.trim().orEmpty()
+                    if (text.isEmpty()) null else ClarifyChoice(label = text, value = text)
+                }
+                is JsonObject -> {
+                    val label = listOf("label", "title", "text", "name", "value")
+                        .map { extractContent(entry[it])?.trim().orEmpty() }
+                        .firstOrNull { it.isNotEmpty() }
+                    val value = listOf("value", "answer", "id")
+                        .map { extractContent(entry[it])?.trim().orEmpty() }
+                        .firstOrNull { it.isNotEmpty() } ?: label
+                    if (label.isNullOrEmpty() || value.isNullOrEmpty()) null
+                    else ClarifyChoice(label = label, value = value)
+                }
+                else -> null
+            } ?: return@forEach
+            if (out.none { it.value == choice.value }) out += choice
+        }
+        return out
+    }
+
+    /** A string, an object's text/content, or an array's joined parts (iOS `extractContent`). */
+    private fun extractContent(el: JsonElement?): String? = when (el) {
+        null, JsonNull -> null
+        is JsonPrimitive -> el.contentOrNull
+        is JsonObject -> extractContent(el["text"]) ?: extractContent(el["content"])
+        is JsonArray -> el.joinToString("") { extractContent(it).orEmpty() }
     }
 
     // ------------------------------------------------------------------

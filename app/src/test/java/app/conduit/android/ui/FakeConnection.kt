@@ -6,6 +6,7 @@ import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.ReactionResult
 import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.RedirectOutcome
@@ -70,6 +71,14 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
 
     // approval
     val approvalCalls = mutableListOf<Pair<Approval, String>>()
+
+    // clarify (plan 2, task 2.4)
+    data class ClarifyCall(val requestId: String, val questionId: String?, val answer: String)
+    var clarifyOutcome: ClarifyOutcome = ClarifyOutcome.Accepted(remaining = null)
+    var clarifyError: Throwable? = null
+    /** Thrown per call, in order, before [clarifyError]; null entries pass. */
+    val clarifyErrors = mutableListOf<Throwable?>()
+    val clarifyCalls = mutableListOf<ClarifyCall>()
 
     // sessions / profiles
     var sessionsResult: List<SessionSummary> = emptyList()
@@ -168,6 +177,13 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
 
     override suspend fun interrupt(id: String) { interruptCalls += id }
     override suspend fun answerApproval(a: Approval, choice: String) { approvalCalls += a to choice }
+
+    override suspend fun answerClarify(requestId: String, questionId: String?, answer: String): ClarifyOutcome {
+        clarifyCalls += ClarifyCall(requestId, questionId, answer)
+        if (clarifyErrors.isNotEmpty()) clarifyErrors.removeAt(0)?.let { throw it }
+        clarifyError?.let { throw it }
+        return clarifyOutcome
+    }
 
     override suspend fun renameSession(sessionId: String, title: String): String {
         renameCalls += sessionId to title

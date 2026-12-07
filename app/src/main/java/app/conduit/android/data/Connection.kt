@@ -6,9 +6,11 @@ import app.conduit.android.net.DashboardAuth
 import app.conduit.android.net.DashboardHttp
 import app.conduit.android.net.DashboardHttpException
 import app.conduit.android.net.RpcSocket
+import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.MutationIdentity
 import app.conduit.android.proto.Parse
 import app.conduit.android.proto.ReactionResult
@@ -18,6 +20,7 @@ import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
@@ -73,9 +77,16 @@ class Connection(
     /** Connection lifecycle. */
     val state: StateFlow<SocketState> get() = socket.state
 
+    /** Server→client requests (a clarify) join the same parsed feed as the socket's events. */
+    private val serverEvents = MutableSharedFlow<StreamEvent>(
+        extraBufferCapacity = 64,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+
     /** Parsed events; raw socket events mapped through [Parse.event], nulls dropped. */
     val events: SharedFlow<StreamEvent> =
-        socket.events.mapNotNull { Parse.event(it) }.shareIn(scope, SharingStarted.Eagerly)
+        merge(socket.events.mapNotNull { Parse.event(it) }, serverEvents)
+            .shareIn(scope, SharingStarted.Eagerly)
 
     private val _reconnected = MutableSharedFlow<Unit>(
         extraBufferCapacity = 16,
@@ -101,6 +112,25 @@ class Connection(
 
     /** known chats keyed by both stored and live id -> ChatIds. */
     private val knownChats = ConcurrentHashMap<String, ChatIds>()
+
+    /**
+     * True while the current socket has said it answers server→client
+     * requests: Hermes never sends a clarify to a client that hasn't
+     * (iOS `advertiseClientCapabilities`, `HermesClient.swift:2288`).
+     */
+    @Volatile private var advertisedServerRequests = false
+
+    init {
+        socket.serverRequestHandler = { id, method, params -> onServerRequest(id, method, params) }
+        // `gateway.ready` is the first frame on every socket: say once per
+        // connection that this client answers server requests.
+        scope.launch {
+            socket.events.collect { frame ->
+                val type = (frame["type"] as? JsonPrimitive)?.contentOrNull
+                if (type == "gateway.ready") advertiseServerRequests()
+            }
+        }
+    }
 
     /** REST client for the session mutations that live on HTTP; rebuilt on sign-in. */
     @Volatile private var rest: DashboardHttp? = null
@@ -338,6 +368,76 @@ class Connection(
     }
 
     // ------------------------------------------------------------------
+    // clarify (plan 2, task 2.4)
+    // ------------------------------------------------------------------
+
+    /**
+     * Answers one question of a clarification the gateway asked over its
+     * `clarify` server request. A gateway-minted qid goes through
+     * `clarify.lock {request_id, question_id, answer}` (blank = skipped on a
+     * form); a legacy scalar question with no qid is answered with the
+     * request's response frame, `{answer}` under the request's id.
+     *
+     * The backend source (`~/.hermes/hermes-agent/tui_gateway`) has no
+     * `clarify.respond` method: batch questions settle through
+     * `clarify.lock` (`methods_prompt.py:1311`, `server_requests.py:349`),
+     * a single one through its response frame (`rpc_dispatch.py:62`), so
+     * that is what the app sends.
+     */
+    suspend fun answerClarify(requestId: String, questionId: String?, answer: String): ClarifyOutcome {
+        if (questionId == null) {
+            val written = socket.respondToServerRequest(
+                requestId,
+                buildJsonObject { put("answer", answer) },
+            )
+            if (!written) throw RpcSocketClosedException("socket is not open")
+            return ClarifyOutcome.Accepted(remaining = null)
+        }
+        val result = socket.call(
+            METHOD_CLARIFY_LOCK,
+            buildJsonObject {
+                put("request_id", requestId)
+                put("question_id", questionId)
+                put("answer", answer)
+            },
+        )
+        val obj = result as? JsonObject
+        val status = (obj?.get("status") as? JsonPrimitive)?.contentOrNull?.lowercase()
+        if (status == "expired") return ClarifyOutcome.Expired
+        // Presence matters: `remaining` omitted and `remaining: []` are different states.
+        val remaining = (obj?.get("remaining") as? JsonArray)
+            ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        return ClarifyOutcome.Accepted(remaining = remaining)
+    }
+
+    /** A `clarify` server request -> the chat's event feed; false (→ -32601) for anything malformed. */
+    private fun onServerRequest(id: String, method: String, params: JsonObject): Boolean {
+        if (method != CLARIFY_METHOD) return false
+        val activity = Parse.clarify(params, id) ?: return false
+        val sessionId = (params["session_id"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+        return serverEvents.tryEmit(StreamEvent.ClarifyRequest(sessionId = sessionId, activity = activity))
+    }
+
+    /** `client.capabilities {server_requests: true}`, once per connection (iOS `HermesClient.swift:2288`). */
+    private suspend fun advertiseServerRequests() {
+        if (advertisedServerRequests) return
+        advertisedServerRequests = true
+        try {
+            socket.call(
+                METHOD_CLIENT_CAPABILITIES,
+                buildJsonObject { put("server_requests", true) },
+                scoped = false,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            // A gateway older than server requests answers -32601: ask again
+            // on the next connection.
+            advertisedServerRequests = false
+        }
+    }
+
+    // ------------------------------------------------------------------
     // chat management (plan 2, task 2.2)
     // ------------------------------------------------------------------
 
@@ -499,8 +599,13 @@ class Connection(
         val mode: AuthMode = c.mode ?: AuthMode.Token(auth.loopbackToken() ?: throw AuthError.NotHermes)
         val url = auth.socketUrl(mode)
         log("connect to ${stripQuery(url)}")
+        advertisedServerRequests = false   // a new socket says it again on its gateway.ready
         socket.profile = c.profile
         socket.open(url)
+        // `gateway.ready` also triggers this; asking here too means a frame
+        // that arrives before the event collector is subscribed can't cost
+        // the connection its clarifies.
+        scope.launch { advertiseServerRequests() }
     }
 
     private fun ensureReconnectCollector() {
@@ -615,6 +720,11 @@ class Connection(
         private const val METHOD_APPROVAL_RESPOND = "approval.respond"
         private const val METHOD_CONFIG_SET = "config.set"
         private const val METHOD_SESSION_TITLE = "session.title"
+        private const val METHOD_CLARIFY_LOCK = "clarify.lock"
+        private const val METHOD_CLIENT_CAPABILITIES = "client.capabilities"
+
+        /** The server→client request method a clarification arrives as. */
+        private const val CLARIFY_METHOD = "clarify"
 
         /** The Done marks plugin route (iOS `ChatDoneMarks.path`). */
         private const val DONE_PATH = "/api/plugins/conduit_push/chats/done"

@@ -57,8 +57,10 @@ class RpcSocketClosedException(message: String) : IOException(message)
  * - response `{"id":<int>,"result":...}` or `{"id":<int>,"error":{"code","message","data"?}}`;
  * - notification `{"method":"event","params":{...}}` → [events]; first frame
  *   after open is an event of type `gateway.ready`;
- * - server request (non-`event` method + **string** id) → reply
+ * - server request (non-`event` method + **string** id) → [serverRequestHandler];
+ *   unhandled requests (and any handler failure) are declined with
  *   `{"jsonrpc":"2.0","id":<same>,"error":{"code":-32601,"message":"no handler for server request: <method>"}}`;
+ *   [respondToServerRequest] writes a result frame for a request the handler answered;
  * - unparseable frames are ignored; the reader never crashes.
  *
  * `params` get `"profile": <name>` added when [profile] is not `default` and
@@ -96,6 +98,14 @@ class RpcSocket(
 
     /** Profile scoping: when not `default`, `"profile": <name>` is added to params. */
     var profile: String? = null
+
+    /**
+     * Server→client requests (a non-`event` method with a **string** id) the
+     * app answers itself, e.g. `clarify`. Return true when consumed; anything
+     * unhandled, and an exception inside the handler, still gets `-32601`
+     * so the gateway fails the tool fast instead of waiting out its deadline.
+     */
+    var serverRequestHandler: ((id: String, method: String, params: JsonObject) -> Boolean)? = null
 
     private val pending = ConcurrentHashMap<Int, CompletableDeferred<JsonElement>>()
     private val nextId = AtomicInteger(0)
@@ -173,6 +183,7 @@ class RpcSocket(
         method: String,
         params: JsonObject? = null,
         timeoutMs: Long = DEFAULT_CALL_TIMEOUT_MS,
+        scoped: Boolean = true,
     ): JsonElement {
         val socket = webSocket
         if (_state.value != SocketState.Open || socket == null) {
@@ -187,7 +198,7 @@ class RpcSocket(
             put("jsonrpc", JSONRPC_VERSION)
             put("id", id)
             put("method", method)
-            scopedParams(params)?.let { put("params", it) }
+            (if (scoped) scopedParams(params) else params?.takeIf { it.isNotEmpty() })?.let { put("params", it) }
         }.toString()
 
         // recheck: a concurrent close may have cleared pending while we built the frame
@@ -219,6 +230,27 @@ class RpcSocket(
     }
 
     // --- internals ---
+
+    /**
+     * Answers a server→client request with a result frame (a clarify's
+     * single legacy question). False when the frame could not be written, so
+     * the caller can say the answer wasn't sent; the gateway never
+     * acknowledges a response frame.
+     */
+    fun respondToServerRequest(id: String, result: JsonObject): Boolean {
+        val socket = webSocket ?: return false
+        if (_state.value != SocketState.Open) return false
+        val frame = buildJsonObject {
+            put("jsonrpc", JSONRPC_VERSION)
+            put("id", id)
+            put("result", result)
+        }.toString()
+        return try {
+            socket.send(frame)
+        } catch (ignored: Throwable) {
+            false
+        }
+    }
 
     /** `params` + `profile`, or `null` when the result would be empty. */
     private fun scopedParams(params: JsonObject?): JsonObject? {
@@ -317,20 +349,29 @@ class RpcSocket(
             }
 
             if (method != null) {
-                // server request: non-"event" method + string id → -32601
+                // server request: non-"event" method + string id
                 if (idElement is JsonPrimitive && idElement.isString) {
-                    val reply = buildJsonObject {
-                        put("jsonrpc", JSONRPC_VERSION)
-                        put("id", idElement)
-                        put("error", buildJsonObject {
-                            put("code", METHOD_NOT_FOUND)
-                            put("message", "no handler for server request: $method")
-                        })
+                    val requestId = idElement.content
+                    val requestParams = obj["params"] as? JsonObject ?: JsonObject(emptyMap())
+                    val handled = try {
+                        serverRequestHandler?.invoke(requestId, method, requestParams) == true
+                    } catch (t: Throwable) {
+                        false   // never crash the reader on a handler's own failure
                     }
-                    try {
-                        webSocket.send(reply.toString())
-                    } catch (ignored: Throwable) {
-                        // socket may be closing; never crash the reader
+                    if (!handled) {
+                        val reply = buildJsonObject {
+                            put("jsonrpc", JSONRPC_VERSION)
+                            put("id", idElement)
+                            put("error", buildJsonObject {
+                                put("code", METHOD_NOT_FOUND)
+                                put("message", "no handler for server request: $method")
+                            })
+                        }
+                        try {
+                            webSocket.send(reply.toString())
+                        } catch (ignored: Throwable) {
+                            // socket may be closing; never crash the reader
+                        }
                     }
                 }
                 return // unknown notification/method: ignore

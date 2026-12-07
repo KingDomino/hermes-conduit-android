@@ -7,6 +7,7 @@ import app.conduit.android.data.Credentials
 import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.ReactionResult
 import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.RedirectOutcome
@@ -76,6 +77,14 @@ interface ConduitConnection {
     /** `approval.respond {session_id, request_id, choice}`. */
     suspend fun answerApproval(a: Approval, choice: String)
 
+    // --- clarify (plan 2, task 2.4) ---
+
+    /**
+     * Answers one question of a `clarify` request: `clarify.lock` for a
+     * gateway qid, the request's response frame when [questionId] is null.
+     */
+    suspend fun answerClarify(requestId: String, questionId: String?, answer: String): ClarifyOutcome
+
     // --- chat management (plan 2, task 2.2) ---
 
     /** `session.title {session_id, title}` -> the title kept. */
@@ -123,6 +132,9 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun slashExec(id: String, command: String): String? = inner.slashExec(id, command)
     override suspend fun interrupt(id: String) = inner.interrupt(id)
     override suspend fun answerApproval(a: Approval, choice: String) = inner.answerApproval(a, choice)
+
+    override suspend fun answerClarify(requestId: String, questionId: String?, answer: String): ClarifyOutcome =
+        inner.answerClarify(requestId, questionId, answer)
 
     override suspend fun renameSession(sessionId: String, title: String): String =
         inner.renameSession(sessionId, title)

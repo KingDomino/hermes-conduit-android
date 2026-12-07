@@ -14,12 +14,17 @@ import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.ClarifyActivity
+import app.conduit.android.proto.ClarifyOutcome
+import app.conduit.android.proto.ClarifyQuestion
+import app.conduit.android.proto.ClarifyStatus
 import app.conduit.android.proto.MessageReaction
 import app.conduit.android.proto.Parse
 import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.Role
 import app.conduit.android.proto.SlashCommand
 import app.conduit.android.proto.StreamEvent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -627,6 +632,115 @@ class ChatViewModel(
 
     /** Clear the current error. */
     fun clearError() = applyImmediate { it.copy(error = null) }
+
+    // --- clarify (plan 2, task 2.4) ---
+
+    /** A tap on a choice, or a typed answer: sends it once, then the row reads ANSWERED. */
+    fun answerClarify(requestId: String, questionId: String, answer: String) {
+        val trimmed = answer.trim()
+        if (trimmed.isEmpty()) return
+        answerClarifyQuestion(requestId, questionId, trimmed)
+    }
+
+    /** Skip: the question goes back blank, which Hermes reads as skipped. */
+    fun skipClarify(requestId: String, questionId: String) {
+        val activity = clarify(requestId) ?: return
+        val question = activity.questions.firstOrNull { it.id == questionId } ?: return
+        if (!activity.mayLeaveBlank(question)) return
+        answerClarifyQuestion(requestId, questionId, answer = null)
+    }
+
+    /** Skip all: every open question of the card that may go blank. */
+    fun skipRemainingClarify(requestId: String) {
+        val activity = clarify(requestId) ?: return
+        if (!activity.offersSkipAll) return
+        val sending = activity.questions.filter { it.isAnswerable && activity.mayLeaveBlank(it) }
+        if (sending.isEmpty()) return
+        applyImmediate { ChatReducer.beginClarifyForm(it, requestId) }
+        viewModelScope.launch {
+            for (question in sending) sendClarifyAnswer(requestId, question, answer = "")
+        }
+    }
+
+    /**
+     * A form's Send: every field still open goes at once, in question order,
+     * blank where the user left one. Never sent twice: the fields are marked
+     * sending before the first frame goes (iOS `sendClarifyFields`).
+     */
+    fun submitClarifyForm(requestId: String, answers: Map<String, String>) {
+        val activity = clarify(requestId) ?: return
+        if (!activity.isForm || !activity.needsAnswer) return
+        if (activity.questions.any { it.status == ClarifyStatus.Submitting }) return
+        val sending = activity.questions.filter { it.isAnswerable }
+        if (sending.isEmpty()) return
+        val wires = sending.associate { it.id to (answers[it.id]?.trim() ?: "") }
+        applyImmediate { ChatReducer.beginClarifyForm(it, requestId) }
+        viewModelScope.launch {
+            for (question in sending) sendClarifyAnswer(requestId, question, wires[question.id] ?: "")
+        }
+    }
+
+    /** One question's answer; null leaves it blank. */
+    private fun answerClarifyQuestion(requestId: String, questionId: String, answer: String?) {
+        val activity = clarify(requestId) ?: return
+        val question = activity.questions.firstOrNull { it.id == questionId } ?: return
+        if (!question.isAnswerable || activity.isExpired) return
+        val wire = answer?.let { wireAnswer(question, it) } ?: ""
+        applyImmediate { ChatReducer.beginClarifyAnswer(it, requestId, questionId) }
+        viewModelScope.launch { sendClarifyAnswer(requestId, question, wire) }
+    }
+
+    /**
+     * One answer already marked sending. A failure leaves that question
+     * answerable again with its reason — never a second send of an answer
+     * the gateway already took.
+     */
+    private suspend fun sendClarifyAnswer(requestId: String, question: ClarifyQuestion, answer: String) {
+        try {
+            when (
+                val outcome = connection.answerClarify(
+                    requestId = requestId,
+                    questionId = question.id.takeUnless { question.syntheticId },
+                    answer = answer,
+                )
+            ) {
+                is ClarifyOutcome.Accepted -> applyImmediate {
+                    ChatReducer.settleClarifyAnswer(it, requestId, question.id, answer, outcome.remaining)
+                }
+                ClarifyOutcome.Expired ->
+                    applyImmediate { ChatReducer.expireClarify(it, requestId, reason = null) }
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            applyImmediate {
+                ChatReducer.failClarifyAnswer(it, requestId, question.id, clarifyFailure(t))
+            }
+        }
+    }
+
+    /**
+     * The wire answer for a multi-select question: a typed custom answer is
+     * wrapped as the JSON array the batch parser accepts, as iOS does
+     * (`AppState+Clarify.swift:236`). A blank stays empty (skipped).
+     */
+    private fun wireAnswer(question: ClarifyQuestion, answer: String): String =
+        if (question.multiSelect && answer.isNotEmpty() && !ClarifyQuestion.isMultiSelectAnswer(answer)) {
+            ClarifyQuestion.multiSelectAnswer(listOf(answer))
+        } else {
+            answer
+        }
+
+    private fun clarify(requestId: String): ClarifyActivity? =
+        _source.value.clarifies.firstOrNull { it.requestId == requestId }
+
+    /** The row's words for a failed answer (iOS `AppState+Clarify.swift:290`). */
+    private fun clarifyFailure(t: Throwable): String =
+        if (t is RpcSocketClosedException) {
+            "Gateway connection is unavailable."
+        } else {
+            "Hermes did not accept that answer."
+        }
 
     // --- chat management (plan 2, task 2.2) ---
 

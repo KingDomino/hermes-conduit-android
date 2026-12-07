@@ -1,0 +1,9 @@
+{
+  "session_id": "e7d5f071",
+  "request_id": "clarify-1234",
+  "question": "Allow the deploy?",
+  "choices": [
+    { "label": "Yes", "value": "yes" },
+    { "label": "No", "value": "no" }
+  ]
+}

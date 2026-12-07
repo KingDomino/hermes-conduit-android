@@ -2,6 +2,9 @@ package app.conduit.android.data
 
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.ClarifyActivity
+import app.conduit.android.proto.ClarifyQuestion
+import app.conduit.android.proto.ClarifyStatus
 import app.conduit.android.proto.MessageReaction
 import app.conduit.android.proto.ReactionResult
 import app.conduit.android.proto.ReactionTarget
@@ -33,6 +36,8 @@ data class ChatState(
     val approval: Approval? = null,
     val error: String? = null,
     val streaming: Boolean = false,
+    /** Questions Hermes waits on in this chat, in the order it asked them. */
+    val clarifies: List<ClarifyActivity> = emptyList(),
 ) {
     companion object {
         val EMPTY = ChatState()
@@ -64,6 +69,8 @@ object ChatReducer {
             is StreamEvent.TitleChanged -> s
             is StreamEvent.SessionsChanged -> s
             is StreamEvent.MessageReaction -> agentReaction(s, e)
+            is StreamEvent.ClarifyRequest -> upsertClarify(s, e.activity)
+            is StreamEvent.ClarifyExpired -> expireClarify(s, e.requestId, e.reason)
         }
     }
 
@@ -163,6 +170,151 @@ object ChatReducer {
         val list = s.messages.toMutableList()
         list[idx] = message
         return s.copy(messages = list)
+    }
+
+    // --- clarify (plan 2, task 2.4) ---
+
+    /**
+     * A clarify request arrives (or is replayed): upsert its card. Local
+     * answered/submitting/expired state is strictly newer than a replayed
+     * pending event, so a re-delivery never re-arms a question
+     * (iOS `applyClarifyActivity`, `AppState+Clarify.swift:725`).
+     */
+    fun upsertClarify(s: ChatState, activity: ClarifyActivity): ChatState {
+        val index = s.clarifies.indexOfFirst { it.requestId == activity.requestId }
+        val merged = if (index < 0) activity else mergeClarify(s.clarifies[index], activity)
+        val list = s.clarifies.toMutableList()
+        if (index < 0) list += merged else list[index] = merged
+        return s.copy(clarifies = list)
+    }
+
+    private fun mergeClarify(existing: ClarifyActivity, incoming: ClarifyActivity): ClarifyActivity {
+        var merged = incoming.copy(isExpired = incoming.isExpired || existing.isExpired)
+        if (existing.isExpired && merged.error.isNullOrEmpty()) merged = merged.copy(error = existing.error)
+        val incomingIds = incoming.questions.map { it.id }.toSet()
+        val questions = incoming.questions.map { question ->
+            val prior = existing.questions.firstOrNull { it.id == question.id }
+            when {
+                prior == null -> question
+                prior.status == ClarifyStatus.Answered ||
+                    prior.status == ClarifyStatus.Submitting ||
+                    prior.status == ClarifyStatus.Expired -> question.copy(status = prior.status, answer = prior.answer)
+                else -> question
+            }
+        } + existing.questions.filterNot { it.id in incomingIds }
+        return markExpired(merged.copy(questions = questions))
+    }
+
+    /**
+     * `request.cancel {method:"clarify"}` / `clarify.expire`: unanswered
+     * questions stop accepting answers and a late answer can no longer make
+     * the request read as answered. `resolved` is an answer, never an expiry.
+     */
+    fun expireClarify(s: ChatState, requestId: String, reason: String?): ChatState {
+        val index = s.clarifies.indexOfFirst { it.requestId == requestId }
+        if (index < 0) return s
+        val activity = s.clarifies[index]
+        if (activity.isExpired) return s
+        if (reason == "resolved") {
+            if (activity.questions.any { it.status == ClarifyStatus.Submitting }) return s
+            if (activity.questions.all { it.status == ClarifyStatus.Answered }) return s
+        }
+        val expired = activity.copy(
+            isExpired = true,
+            error = ClarifyActivity.expiredNotice(activity.questions.size, reason),
+        )
+        return replaceClarify(s, index, markExpired(expired))
+    }
+
+    /** Marks an in-flight answer; unchanged when the question wasn't answerable (so a tap can't send twice). */
+    fun beginClarifyAnswer(s: ChatState, requestId: String, questionId: String): ChatState =
+        updateClarifyQuestion(s, requestId, questionId) {
+            if (it.isAnswerable) it.copy(status = ClarifyStatus.Submitting, error = null) else it
+        }
+
+    /** A form's fields go out together: every answerable question reads Sending at once. */
+    fun beginClarifyForm(s: ChatState, requestId: String): ChatState = updateClarify(s, requestId) { activity ->
+        if (!activity.needsAnswer) {
+            activity
+        } else {
+            activity.copy(
+                questions = activity.questions.map {
+                    if (it.isAnswerable) it.copy(status = ClarifyStatus.Submitting, error = null) else it
+                },
+            )
+        }
+    }
+
+    /**
+     * The gateway took an answer. Siblings are reconciled only on an
+     * explicit [remaining] list; an omitted field carries no sibling
+     * information at all (iOS `applyClarifyResponseOutcome`).
+     */
+    fun settleClarifyAnswer(
+        s: ChatState,
+        requestId: String,
+        questionId: String,
+        answer: String,
+        remaining: List<String>?,
+    ): ChatState = updateClarify(s, requestId) { activity ->
+        if (activity.isExpired) {
+            activity
+        } else {
+            val open = remaining?.toSet()
+            activity.copy(
+                questions = activity.questions.map { question ->
+                    when {
+                        question.id == questionId ->
+                            question.copy(status = ClarifyStatus.Answered, answer = answer, error = null)
+                        open != null && question.status == ClarifyStatus.Pending && question.id !in open ->
+                            question.copy(status = ClarifyStatus.Answered, answer = null)
+                        else -> question
+                    }
+                },
+            )
+        }
+    }
+
+    /** An answer that wasn't taken: only this question can be answered again. */
+    fun failClarifyAnswer(s: ChatState, requestId: String, questionId: String, message: String): ChatState =
+        updateClarifyQuestion(s, requestId, questionId) {
+            it.copy(status = ClarifyStatus.Error, answer = null, error = message)
+        }
+
+    private fun markExpired(activity: ClarifyActivity): ClarifyActivity {
+        if (!activity.isExpired) return activity
+        val questions = activity.questions.map {
+            if (it.status == ClarifyStatus.Answered) it
+            else it.copy(status = ClarifyStatus.Expired, error = null)
+        }
+        val error = activity.error?.takeIf { it.isNotEmpty() }
+            ?: ClarifyActivity.expiredNotice(questions.size, null)
+        return activity.copy(questions = questions, error = error)
+    }
+
+    private fun updateClarify(
+        s: ChatState,
+        requestId: String,
+        f: (ClarifyActivity) -> ClarifyActivity,
+    ): ChatState {
+        val index = s.clarifies.indexOfFirst { it.requestId == requestId }
+        if (index < 0) return s
+        return replaceClarify(s, index, f(s.clarifies[index]))
+    }
+
+    private fun updateClarifyQuestion(
+        s: ChatState,
+        requestId: String,
+        questionId: String,
+        f: (ClarifyQuestion) -> ClarifyQuestion,
+    ): ChatState = updateClarify(s, requestId) { activity ->
+        activity.copy(questions = activity.questions.map { if (it.id == questionId) f(it) else it })
+    }
+
+    private fun replaceClarify(s: ChatState, index: Int, activity: ClarifyActivity): ChatState {
+        val list = s.clarifies.toMutableList()
+        list[index] = activity
+        return s.copy(clarifies = list)
     }
 
     // --- event matching ---

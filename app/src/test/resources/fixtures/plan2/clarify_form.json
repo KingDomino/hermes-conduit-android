@@ -1,0 +1,26 @@
+{
+  "session_id": "e7d5f071",
+  "questions": [
+    {
+      "qid": "q0",
+      "question": "What should the release be called?",
+      "choices": [],
+      "multi_select": false
+    },
+    {
+      "qid": "q1",
+      "question": "Which branch should it come from?",
+      "choices": [
+        { "label": "main", "value": "main" },
+        { "label": "release/2.0", "value": "release/2.0" }
+      ],
+      "multi_select": false
+    },
+    {
+      "qid": "q2",
+      "question": "Anything else to include?",
+      "choices": ["Changelog", "Screenshots"],
+      "multi_select": true
+    }
+  ]
+}
