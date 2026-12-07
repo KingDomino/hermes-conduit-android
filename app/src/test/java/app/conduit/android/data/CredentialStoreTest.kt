@@ -33,6 +33,21 @@ class CredentialStoreTest {
     }
 
     @Test
+    fun `clear ends the sign-in but keeps the address and username, forget removes them`() {
+        val store = InMemoryCredentialStore()
+        store.save(Credentials("https://e.com/hermes", AuthMode.Password("alice", "p"), profile = "work"))
+
+        store.clear()
+
+        assertNull(store.load())
+        assertEquals(RememberedDashboard("https://e.com/hermes", "alice"), store.rememberedDashboard())
+
+        store.forgetDashboard()
+        assertNull(store.rememberedDashboard())
+        assertNull(store.load())
+    }
+
+    @Test
     fun `profile defaults to default`() {
         val c = Credentials(baseUrl = "http://127.0.0.1:9119", mode = null)
         assertEquals("default", c.profile)

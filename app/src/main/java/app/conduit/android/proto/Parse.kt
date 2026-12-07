@@ -42,6 +42,7 @@ object Parse {
                     ?: boolOf(obj["is_pinned"])
                     ?: boolOf(obj["isPinned"])
                     ?: false,
+                model = nonBlank(stringOf(obj["model"])),
             )
         }
     }

@@ -284,7 +284,8 @@ fun MessageActionsRow(
             Text(
                 text = timestamp,
                 color = ConduitColors.Accent.copy(alpha = 0.70f),
-                fontSize = 12.sp,
+                fontSize = 11.sp,
+                lineHeight = 13.sp,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(end = 4.dp),
             )

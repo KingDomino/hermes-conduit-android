@@ -2,6 +2,7 @@ package app.conduit.android.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.conduit.android.data.CredentialStore
 import app.conduit.android.data.Credentials
 import app.conduit.android.net.AuthError
 import app.conduit.android.net.AuthMode
@@ -30,6 +31,8 @@ data class SignInUiState(
     val error: String? = null,
     val signedIn: Boolean = false,
     val confirmHost: String? = null,
+    /** True while a saved dashboard's address is remembered (iOS Saved Dashboard). */
+    val hasRememberedDashboard: Boolean = false,
 )
 
 /**
@@ -44,10 +47,34 @@ data class SignInUiState(
 class SignInViewModel(
     private val connection: ConduitConnection,
     private val authSource: DashboardAuthSource,
+    private val credentialStore: CredentialStore? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SignInUiState())
     val state: StateFlow<SignInUiState> = _state.asStateFlow()
+
+    /**
+     * The dashboard Sign Out kept (iOS `SavedDashboard`): its address and the
+     * username that signed in here fill the screen so neither is retyped. A
+     * sign-in still saved (sent back here, not signed out) fills its
+     * password or token too; Sign Out deleted those.
+     */
+    init {
+        val remembered = credentialStore?.rememberedDashboard()
+        if (remembered != null && remembered.baseUrl.isNotBlank()) {
+            val saved = credentialStore.load()
+            _state.update {
+                it.copy(
+                    url = remembered.baseUrl,
+                    username = remembered.username,
+                    password = (saved?.mode as? AuthMode.Password)?.pass.orEmpty(),
+                    token = (saved?.mode as? AuthMode.Token)?.token.orEmpty(),
+                    hasRememberedDashboard = true,
+                    insecureWarning = insecureWarning(remembered.baseUrl),
+                )
+            }
+        }
+    }
 
     // --- field edits ---
 
@@ -176,10 +203,30 @@ class SignInViewModel(
     /** Back to URL entry. */
     fun backToUrl() = _state.update { it.copy(step = SignInStep.Url, error = null, busy = false) }
 
+    /**
+     * iOS Remove Dashboard: forget the remembered address and username too,
+     * so the fields start empty (only after the caller confirms).
+     */
+    fun forgetDashboard() {
+        credentialStore?.forgetDashboard()
+        _state.update {
+            it.copy(
+                url = "",
+                username = "",
+                password = "",
+                token = "",
+                confirmHost = null,
+                error = null,
+                insecureWarning = false,
+                hasRememberedDashboard = false,
+            )
+        }
+    }
+
     private suspend fun connect(baseUrl: String, mode: AuthMode?) {
         try {
             connection.signIn(Credentials(baseUrl = baseUrl, mode = mode, profile = "default"))
-            _state.update { it.copy(busy = false, error = null, signedIn = true) }
+            _state.update { it.copy(busy = false, error = null, signedIn = true, hasRememberedDashboard = true) }
         } catch (e: AuthError) {
             _state.update { it.copy(busy = false, error = messageFor(e), signedIn = false) }
         } catch (t: Throwable) {

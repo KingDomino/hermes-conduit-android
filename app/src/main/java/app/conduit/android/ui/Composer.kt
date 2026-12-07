@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -84,90 +85,94 @@ fun Composer(
     onRemoveReply: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
             .imePadding()
-            .padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 8.dp),
-        verticalAlignment = Alignment.Bottom,
+            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .background(ComposerFoundation, RoundedCornerShape(30.dp))
-                .border(1.dp, ComposerStroke, RoundedCornerShape(30.dp)),
-        ) {
-            Column {
-                if (replyReference != null) {
-                    ReplyReferenceChip(
-                        reference = replyReference,
-                        onRemove = onRemoveReply,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    )
-                }
-                Row(
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(end = 68.dp)
+            .background(ComposerFoundation, RoundedCornerShape(30.dp))
+            .border(1.dp, ComposerStroke, RoundedCornerShape(30.dp)),
+    ) {
+        Column {
+            if (replyReference != null) {
+                ReplyReferenceChip(
+                    reference = replyReference,
+                    onRemove = onRemoveReply,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                AttachButton()
+                BasicTextField(
+                    value = text,
+                    onValueChange = onTextChange,
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 6.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    AttachButton()
-                    BasicTextField(
-                        value = text,
-                        onValueChange = onTextChange,
-                        modifier = Modifier
-                            .weight(1f)
-                            .padding(horizontal = 10.dp),
-                        textStyle = TextStyle(
-                            color = ConduitColors.TextPrimary,
-                            fontSize = 17.sp,
-                        ),
-                        maxLines = 6,
-                        decorationBox = { inner ->
-                            Box(contentAlignment = Alignment.CenterStart) {
-                                if (text.isEmpty()) {
-                                    Text(
-                                        text = placeholder,
-                                        color = ConduitColors.TextSecondary,
-                                        fontSize = 17.sp,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                inner()
+                        .weight(1f)
+                        .padding(horizontal = 10.dp, vertical = 12.dp),
+                    textStyle = TextStyle(
+                        color = ConduitColors.TextPrimary,
+                        fontSize = 17.sp,
+                        lineHeight = 22.sp,
+                    ),
+                    maxLines = 6,
+                    decorationBox = { inner ->
+                        Box(contentAlignment = Alignment.CenterStart) {
+                            if (text.isEmpty()) {
+                                Text(
+                                    text = placeholder,
+                                    color = ConduitColors.TextSecondary,
+                                    fontSize = 17.sp,
+                                    lineHeight = 22.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            inner()
+                        }
+                    },
+                )
+                RoundComposerControl(
+                    icon = Icons.Outlined.Mic,
+                    contentDescription = "Dictate",
+                    tint = ConduitColors.TextSecondary,
+                    background = ConduitColors.Aura.copy(alpha = 0.14f),
+                    onClick = { comingSoon() },
+                )
+                if (action != ComposerAction.Unavailable) {
+                    ComposerActionButton(
+                        action = action,
+                        isSlashCommand = isSlashCommand,
+                        onTap = {
+                            when (action) {
+                                ComposerAction.Send -> onSend()
+                                ComposerAction.Stop -> onStop()
+                                ComposerAction.Steer -> onSubmitMode(BusyInputMode.Steer)
+                                ComposerAction.Interrupt -> onSubmitMode(BusyInputMode.Interrupt)
+                                ComposerAction.Queue -> onSubmitMode(BusyInputMode.Queue)
+                                ComposerAction.Unavailable -> Unit
                             }
                         },
+                        onPickChoice = onPickChoice,
                     )
-                    RoundComposerControl(
-                        icon = Icons.Filled.Mic,
-                        contentDescription = "Dictate",
-                        tint = ConduitColors.TextSecondary,
-                        onClick = { comingSoon() },
-                    )
-                    Spacer(Modifier.width(2.dp))
-                    if (action != ComposerAction.Unavailable) {
-                        ComposerActionButton(
-                            action = action,
-                            isSlashCommand = isSlashCommand,
-                            onTap = {
-                                when (action) {
-                                    ComposerAction.Send -> onSend()
-                                    ComposerAction.Stop -> onStop()
-                                    ComposerAction.Steer -> onSubmitMode(BusyInputMode.Steer)
-                                    ComposerAction.Interrupt -> onSubmitMode(BusyInputMode.Interrupt)
-                                    ComposerAction.Queue -> onSubmitMode(BusyInputMode.Queue)
-                                    ComposerAction.Unavailable -> Unit
-                                }
-                            },
-                            onPickChoice = onPickChoice,
-                        )
-                    }
                 }
             }
         }
-        Spacer(Modifier.width(12.dp))
-        VoiceButton(onClick = { comingSoon() })
+    }
+        VoiceButton(
+            onClick = { comingSoon() },
+            modifier = Modifier.align(Alignment.BottomEnd),
+        )
     }
 }
 
@@ -180,7 +185,7 @@ private fun AttachButton() {
             modifier = Modifier
                 .size(32.dp)
                 .background(ConduitColors.Accent.copy(alpha = 0.08f), CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+                .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -220,13 +225,14 @@ private fun RoundComposerControl(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     tint: Color,
+    background: Color = Color.White.copy(alpha = 0.04f),
     onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
             .size(32.dp)
-            .background(Color.White.copy(alpha = 0.04f), CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.10f), CircleShape)
+            .background(background, CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -376,9 +382,9 @@ fun ReplyReferenceChip(
  * beside the composer as on iOS (V2VoiceButton.swift:840-870).
  */
 @Composable
-fun VoiceButton(onClick: () -> Unit) {
+fun VoiceButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(56.dp)
             .background(ConduitColors.Accent, CircleShape)
             .combinedClickable(

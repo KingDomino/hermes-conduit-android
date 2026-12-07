@@ -2,6 +2,7 @@ package app.conduit.android.ui
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
@@ -27,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -233,13 +235,14 @@ private fun AssistantMessage(
     var menuOpen by remember { mutableStateOf(false) }
     var pickerOpen by remember { mutableStateOf(false) }
     val mine = message.reactions.firstOrNull { it.isFromUser }?.emoji
-    Column(modifier = modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+    Column(modifier = modifier.fillMaxWidth().padding(vertical = 0.dp)) {
         Box {
             Column(
                 modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
             ) {
-                // iOS draw: a 30 pt face, the agent's name, and the time once
-                // here — the footer row does not repeat it (ChatView.swift:3013-3023).
+                // iOS draw: the agent's 30 pt face, its name, and the time,
+                // caption semibold and caption2 medium in the accent
+                // (ChatView.swift:3017-3022, 3975-3988).
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
                     Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(30.dp)) {
                         Box(contentAlignment = Alignment.Center) {
@@ -261,8 +264,9 @@ private fun AssistantMessage(
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = formatMessageTime(message.timestamp),
-                        color = ConduitColors.Accent.copy(alpha = 0.9f),
-                        fontSize = 12.sp,
+                        color = ConduitColors.Accent.copy(alpha = 0.70f),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium,
                     )
                 }
                 message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
@@ -325,21 +329,38 @@ private fun CollapsibleRow(label: String, body: String, monospace: Boolean) {
     var expanded by remember { mutableStateOf(false) }
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Row(
-            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded }.padding(vertical = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(22.dp))
+                .border(0.5.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp))
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = label, style = MaterialTheme.typography.labelMedium, color = ConduitColors.TextSecondary)
-            Spacer(Modifier.width(4.dp))
-            Text(text = if (expanded) "v" else ">", style = MaterialTheme.typography.labelSmall, color = ConduitColors.TextSecondary)
+            Text(
+                text = label,
+                color = ConduitColors.TextSecondary,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Spacer(Modifier.weight(1f))
+            Icon(
+                ConduitIcons.ChevronDown,
+                contentDescription = null,
+                tint = ConduitColors.TextTertiary,
+                modifier = Modifier
+                    .size(11.dp)
+                    .rotate(if (expanded) 180f else 0f),
+            )
         }
         AnimatedVisibility(visible = expanded) {
-            Surface(shape = RoundedCornerShape(8.dp), color = ConduitColors.SurfaceVariant, modifier = Modifier.fillMaxWidth().padding(top = 2.dp)) {
+            Surface(shape = RoundedCornerShape(16.dp), color = ConduitColors.SurfaceVariant, modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
                 Text(
                     text = body.ifEmpty { "…" },
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = if (monospace) FontFamily.Monospace else null,
                     color = ConduitColors.TextSecondary,
-                    modifier = Modifier.padding(8.dp),
+                    modifier = Modifier.padding(12.dp),
                 )
             }
         }

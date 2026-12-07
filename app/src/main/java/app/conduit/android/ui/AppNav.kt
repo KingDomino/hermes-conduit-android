@@ -46,7 +46,7 @@ fun AppNav(
             val vm: SignInViewModel = viewModel(
                 key = "signin",
                 factory = viewModelFactory {
-                    initializer { SignInViewModel(connection, OkHttpDashboardAuthSource(app.httpClient)) }
+                    initializer { SignInViewModel(connection, OkHttpDashboardAuthSource(app.httpClient), app.credentialStore) }
                 },
             )
             val pending by ConnectLinkBus.pending.collectAsStateWithLifecycle()

@@ -28,7 +28,8 @@ object ConduitColors {
     val TextSecondary = Color(0xFF8E8E93)
     val TextTertiary = Color(0xFF48484A)
 
-    // User bubble gradient stops
-    val UserBubble = Color(0xFFC98929)        // accent bubbleColor (light-mode shade)
-    val UserBubbleShade = Color(0xFFA16E21)   // *0.8
+    // User bubble gradient stops: the light-mode accent, in dark mode too
+    // (Theme.swift bubbleColor 0.55,0.37,0.13; the shade is *0.8).
+    val UserBubble = Color(0xFF8C5E21)        // accent bubbleColor
+    val UserBubbleShade = Color(0xFF704A1A)   // *0.8
 }

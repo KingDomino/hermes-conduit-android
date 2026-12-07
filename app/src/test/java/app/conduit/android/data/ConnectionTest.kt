@@ -410,6 +410,8 @@ class ConnectionTest {
         assertEquals(SocketState.Closed, conn.state.value)
         // no stored creds after sign out
         assertNull(store.load())
+        // but the dashboard's address stays for the next sign-in (iOS Sign Out)
+        assertEquals(tokenCreds().baseUrl, store.rememberedDashboard()?.baseUrl)
     }
 
     // --- lastError (CHANGE C) ---

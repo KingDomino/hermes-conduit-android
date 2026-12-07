@@ -78,12 +78,12 @@ private fun RenderSegment(
                 tableBackground = if (usesAccentSurface) Color.Black.copy(alpha = 0.18f) else ConduitColors.SurfaceVariant,
             ),
             typography = markdownTypography(
-                text = TextStyle(color = textColor, fontSize = 16.sp),
-                paragraph = TextStyle(color = textColor, fontSize = 16.sp),
+                text = TextStyle(color = textColor, fontSize = 17.sp, lineHeight = 22.sp),
+                paragraph = TextStyle(color = textColor, fontSize = 17.sp, lineHeight = 22.sp),
                 inlineCode = TextStyle(
                     color = textColor,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                 ),
                 code = TextStyle(
                     color = textColor,

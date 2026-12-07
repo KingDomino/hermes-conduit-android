@@ -7,6 +7,8 @@ import app.conduit.android.data.Credentials
 import app.conduit.android.data.SessionManagement
 import app.conduit.android.data.SessionsFilter
 import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.RpcSocketClosedException
+import app.conduit.android.net.SocketState
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.FlowPreview
@@ -73,6 +75,11 @@ class SessionsViewModel(
     private var rows: List<SessionSummary> = emptyList()
 
     init {
+        // Reopening the app resumes the saved sign-in before its socket is
+        // open; a listing then would throw "socket is not open". Say the list
+        // is loading until the first answer, and load it once the saved
+        // sign-in's socket reopens (as ChatViewModel does).
+        _state.update { it.copy(loading = true) }
         // reload on StreamEvent.SessionsChanged, debounced 500 ms
         viewModelScope.launch {
             connection.events
@@ -84,7 +91,11 @@ class SessionsViewModel(
                 .debounce(RELOAD_DEBOUNCE_MS)
                 .collect { reload() }
         }
-        reload()
+        viewModelScope.launch {
+            connection.reconnected.collect { reloadInternal() }
+        }
+        // An already open socket (a sign-in just made) lists at once.
+        if (connection.state.value == SocketState.Open) reload()
     }
 
     /** Current selected profile. */
@@ -127,7 +138,14 @@ class SessionsViewModel(
             }
             publish(order = order, done = done)
         } catch (t: Throwable) {
-            _state.update { it.copy(loading = false, error = t.message ?: "Couldn't load sessions.") }
+            if (t is RpcSocketClosedException && connection.state.value != SocketState.Open) {
+                // The saved sign-in is still opening its socket: keep saying
+                // the list is loading (no error, no "No Sessions"); the
+                // reconnect lists it.
+                _state.update { it.copy(loading = true, error = null) }
+            } else {
+                _state.update { it.copy(loading = false, error = t.message ?: "Couldn't load sessions.") }
+            }
         }
     }
 

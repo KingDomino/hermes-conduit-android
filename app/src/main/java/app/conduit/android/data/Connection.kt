@@ -151,7 +151,7 @@ class Connection(
         ensureReconnectCollector()
     }
 
-    /** Stop reconnecting, close the socket, forget saved credentials. */
+    /** Stop reconnecting, close the socket, end the saved sign-in (its address and username stay). */
     fun signOut() {
         log("signOut")
         manualClose = true

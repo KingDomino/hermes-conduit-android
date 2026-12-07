@@ -2,7 +2,9 @@ package app.conduit.android.ui
 
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.Credentials
+import app.conduit.android.data.InMemoryCredentialStore
 import app.conduit.android.data.Resumed
+import app.conduit.android.net.AuthMode
 import app.conduit.android.net.AuthError
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
@@ -168,6 +170,82 @@ class SignInViewModelTest {
         val vm = SignInViewModel(conn, FakeAuthSource(authRequired = true, password = false))
         vm.onUrlChange("https://dash.example"); vm.checkUrl(); advanceUntilIdle()
         assertEquals(SignInStep.Token, vm.state.value.step)
+    }
+
+    // --- the saved dashboard (iOS SavedDashboard / Sign Out) ---
+
+    @Test
+    fun `sign out keeps the address and username, but not the password`() {
+        val store = InMemoryCredentialStore().apply {
+            save(Credentials("https://dash.example", AuthMode.Password("owner", "secret")))
+            clear() // Connection.signOut
+        }
+        val vm = SignInViewModel(FakeConnection(), FakeAuthSource(), store)
+
+        assertEquals("https://dash.example", vm.state.value.url)
+        assertEquals("owner", vm.state.value.username)
+        assertEquals("", vm.state.value.password)
+        assertTrue(vm.state.value.hasRememberedDashboard)
+        assertNull(store.load())
+    }
+
+    @Test
+    fun `sent back to sign-in still has the saved password and token to use`() {
+        val store = InMemoryCredentialStore().apply {
+            save(Credentials("https://dash.example", AuthMode.Password("owner", "secret")))
+        }
+        val vm = SignInViewModel(FakeConnection(), FakeAuthSource(), store)
+        assertEquals("secret", vm.state.value.password)
+
+        val tokenStore = InMemoryCredentialStore().apply {
+            save(Credentials("https://dash.example", AuthMode.Token("tok")))
+        }
+        val tokenVm = SignInViewModel(FakeConnection(), FakeAuthSource(), tokenStore)
+        assertEquals("tok", tokenVm.state.value.token)
+    }
+
+    @Test
+    fun `remove dashboard forgets the address and username`() {
+        val store = InMemoryCredentialStore().apply {
+            save(Credentials("https://dash.example", AuthMode.Password("owner", "secret")))
+            clear()
+        }
+        val vm = SignInViewModel(FakeConnection(), FakeAuthSource(), store)
+        assertTrue(vm.state.value.hasRememberedDashboard)
+
+        vm.forgetDashboard()
+
+        assertEquals("", vm.state.value.url)
+        assertEquals("", vm.state.value.username)
+        assertEquals("", vm.state.value.password)
+        assertFalse(vm.state.value.hasRememberedDashboard)
+        assertNull(store.rememberedDashboard())
+    }
+
+    @Test
+    fun `a dashboard just signed in to fills the next sign-in`() = runTest {
+        val conn = FakeConnection()
+        val store = InMemoryCredentialStore()
+        val vm = SignInViewModel(conn, FakeAuthSource(authRequired = true, password = true), store)
+        assertEquals("", vm.state.value.url)
+
+        vm.onUrlChange("https://dash.example")
+        vm.onUsernameChange("owner"); vm.onPasswordChange("secret")
+        vm.checkUrl(); advanceUntilIdle()
+        vm.signInWithPassword(); advanceUntilIdle()
+        assertTrue(vm.state.value.signedIn)
+
+        // Connection.signIn persisted these; the next sign-in screen reads them.
+        assertEquals(
+            Credentials("https://dash.example", AuthMode.Password("owner", "secret")),
+            conn.lastCredentials,
+        )
+        InMemoryCredentialStore().apply { save(conn.lastCredentials!!) }.let { saved ->
+            val next = SignInViewModel(FakeConnection(), FakeAuthSource(), saved)
+            assertEquals("https://dash.example", next.state.value.url)
+            assertEquals("owner", next.state.value.username)
+            assertEquals("secret", next.state.value.password)
+        }
     }
 
     // --- helpers ---

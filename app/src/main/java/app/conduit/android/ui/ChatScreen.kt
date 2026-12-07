@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -129,11 +130,12 @@ fun ChatScreen(
                             state = listState,
                             modifier = Modifier.fillMaxSize().fadeTopEdge(statusTop + 56.dp),
                             contentPadding = PaddingValues(
-                                start = 16.dp,
-                                end = 16.dp,
+                                start = 18.dp,
+                                end = 18.dp,
                                 top = statusTop + 56.dp,
-                                bottom = 8.dp,
+                                bottom = 18.dp,
                             ),
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
                         ) {
                             items(items = state.messages, key = { it.id }) { msg ->
                                 MessageItem(
@@ -266,7 +268,7 @@ private fun ChatHeader(
             modifier = Modifier.align(Alignment.CenterStart),
         ) {
             Icon(
-                ConduitIcons.ArrowBack,
+                ConduitIcons.ChevronBack,
                 contentDescription = null,
                 tint = ConduitColors.TextPrimary,
                 modifier = Modifier.size(18.dp),
@@ -275,8 +277,8 @@ private fun ChatHeader(
 
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = ConduitColors.Background.copy(alpha = 0.55f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, ConduitColors.Accent.copy(alpha = 0.65f)),
+            color = ConduitColors.Accent.copy(alpha = 0.06f),
+            border = androidx.compose.foundation.BorderStroke(1.dp, ConduitColors.Accent.copy(alpha = 0.35f)),
             modifier = Modifier
                 .align(Alignment.Center)
                 .padding(horizontal = 8.dp)
@@ -355,8 +357,15 @@ private fun ChatHeader(
                     onClick = { onMenuOpenChange(false); onDelete() },
                 )
                 HorizontalDivider()
+                // iOS's section header for the gateway row (V2ConversationScreen.swift:1394).
+                Text(
+                    text = if (connected) "Connected" else "Disconnected",
+                    color = ConduitColors.TextSecondary,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                )
                 DropdownMenuItem(
-                    text = { Text(if (connected) "Gateway · Connected" else "Gateway · Disconnected") },
+                    text = { Text("Gateway") },
                     onClick = { onMenuOpenChange(false); comingSoon() },
                 )
             }
@@ -375,8 +384,8 @@ fun GlassCircleButton(
     Box(
         modifier = modifier
             .size(40.dp)
-            .background(Color.White.copy(alpha = 0.08f), CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+            .background(ConduitColors.Surface.copy(alpha = 0.55f), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,

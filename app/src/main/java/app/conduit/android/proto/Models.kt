@@ -10,6 +10,8 @@ data class SessionSummary(
     val archived: Boolean,
     /** Hermes' `pinned` flag on the row (a host older than the flag reports none). */
     val pinned: Boolean = false,
+    /** The session's model, the row's second line when it has no preview (iOS `v2RowPreview`). */
+    val model: String? = null,
 )
 
 /** The identity a session PATCH/DELETE carries (`GET …/mutation-snapshot`). */

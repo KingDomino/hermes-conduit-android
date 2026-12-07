@@ -5,6 +5,8 @@ import app.conduit.android.data.InMemoryCredentialStore
 import app.conduit.android.data.SessionsFilter
 import app.conduit.android.net.AuthMode
 import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.RpcSocketClosedException
+import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Parse
 import app.conduit.android.proto.SessionSummary
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +21,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -288,6 +291,85 @@ class SessionsViewModelTest {
 
         assertEquals(row.id to "default", conn.deleteCalls.single())
         assertFalse(vm.state.value.sessions.any { it.id == row.id })
+    }
+
+    // --- reconnecting before the first listing ---
+
+    @Test
+    fun `a saved sign-in waits for its socket, then lists sessions profiles and Done marks`() = runTest {
+        val rows = fixtureSessions()
+        val done = setOf(rows[0].id)
+        val conn = connection(rows).apply {
+            // Reopening the app: resumeSaved has not opened the socket yet.
+            state.value = SocketState.Closed
+            sessionsError = RpcSocketClosedException("socket is not open")
+            doneIdsResult = done
+        }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+
+        // Still connecting: no listing attempted, no error, no "No Sessions".
+        assertEquals(0, conn.sessionsCalls)
+        assertNull(vm.state.value.error)
+        assertTrue(vm.state.value.loading)
+        assertEquals(emptyList<SessionSummary>(), vm.state.value.sessions)
+
+        // The reconnect opens the socket and announces itself.
+        conn.sessionsError = null
+        conn.state.value = SocketState.Open
+        conn.emitReconnected()
+        advanceUntilIdle()
+
+        assertEquals(rows.size, vm.state.value.sessions.size)
+        assertEquals(listOf("default"), vm.state.value.profiles)
+        assertEquals(done, vm.state.value.doneIds)
+        assertEquals(listOf("default"), conn.doneIdsCalls)
+        assertFalse(vm.state.value.loading)
+        assertNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `a reconnect refreshes the list with the Done marks`() = runTest {
+        val rows = fixtureSessions()
+        val conn = connection(rows)
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+        assertEquals(rows.size, vm.state.value.sessions.size)
+
+        val after = rows.take(2)
+        conn.sessionsResult = after
+        conn.doneIdsResult = setOf(after[0].id)
+        conn.emitReconnected()
+        advanceUntilIdle()
+
+        assertEquals(after, vm.state.value.sessions)
+        assertEquals(setOf(after[0].id), vm.state.value.doneIds)
+        assertEquals(2, conn.doneIdsCalls.size)
+    }
+
+    @Test
+    fun `a refresh while the socket is still closed is not shown as an error`() = runTest {
+        val rows = fixtureSessions()
+        val conn = connection(rows).apply {
+            state.value = SocketState.Closed
+            sessionsError = RpcSocketClosedException("socket is not open")
+        }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+
+        vm.refresh()
+        advanceUntilIdle()
+
+        assertNull(vm.state.value.error)
+        assertTrue(vm.state.value.loading)
+        assertFalse(vm.state.value.refreshing)
+
+        conn.sessionsError = null
+        conn.state.value = SocketState.Open
+        conn.emitReconnected()
+        advanceUntilIdle()
+        assertEquals(rows.size, vm.state.value.sessions.size)
+        assertFalse(vm.state.value.loading)
     }
 
     // --- Review Focus 2 ---
