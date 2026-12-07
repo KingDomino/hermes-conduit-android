@@ -6,6 +6,8 @@ import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ChatState
 import app.conduit.android.data.Resumed
+import app.conduit.android.data.SessionManagement
+import app.conduit.android.net.DashboardHttpException
 import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
@@ -88,6 +90,31 @@ class ChatViewModel(
     /** true while [ChatSource] is being resolved (resume / createSession). */
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
 
+    // --- chat management (plan 2, task 2.2) ---
+
+    private val _title = MutableStateFlow<String?>(null)
+
+    /** The chat's title as the list knows it, once read, and after a rename. */
+    val title: StateFlow<String?> = _title.asStateFlow()
+
+    private val _pinned = MutableStateFlow(false)
+
+    /** Whether the chat is pinned (its `session.list` row, then this phone's writes). */
+    val pinned: StateFlow<Boolean> = _pinned.asStateFlow()
+
+    private val _done = MutableStateFlow(false)
+
+    /** Whether the chat is marked Done through the plugin. */
+    val done: StateFlow<Boolean> = _done.asStateFlow()
+
+    private val _closed = MutableStateFlow(false)
+
+    /** true once the chat was archived or deleted: the screen leaves it. */
+    val closed: StateFlow<Boolean> = _closed.asStateFlow()
+
+    /** The profile the dashboard runs as, for the REST mutations. */
+    val profile: String get() = connection.savedCredentials()?.profile ?: "default"
+
     init {
         // when a nav source is supplied, the VM calls resume / createSession itself
         source?.let { src -> viewModelScope.launch { load(src) } }
@@ -102,6 +129,8 @@ class ChatViewModel(
         viewModelScope.launch { loadSlashCommands() }
         // Held sends outlive the screen: show them again when the chat reopens.
         restoreHeldRows()
+        // The title, pin and Done mark come from the list's row for this chat.
+        viewModelScope.launch { loadSessionRow() }
     }
 
     private suspend fun load(src: ChatSource) {
@@ -124,6 +153,7 @@ class ChatViewModel(
             restoreHeldRows()
             _loading.value = false
         }
+        loadSessionRow()
     }
 
     // --- slash commands ---
@@ -427,6 +457,142 @@ class ChatViewModel(
 
     /** Clear the current error. */
     fun clearError() = applyImmediate { it.copy(error = null) }
+
+    // --- chat management (plan 2, task 2.2) ---
+
+    /**
+     * Read this chat's row from `session.list`: its title, whether it is
+     * pinned, and the plugin's Done marks. A failed read leaves what is
+     * known (iOS reads the same row from the list's catalog).
+     */
+    private suspend fun loadSessionRow() {
+        val stored = ids.stored.takeIf { it.isNotBlank() } ?: return
+        try {
+            val row = connection.sessions().firstOrNull { it.id == stored || it.id == ids.live }
+            if (row != null) {
+                _title.value = row.title
+                _pinned.value = row.pinned
+            }
+        } catch (_: Throwable) {
+            // The menu keeps its defaults; the chat still opens.
+        }
+        try {
+            val marks = connection.doneIds(profile)
+            _done.value = markIds().any { it in marks }
+        } catch (_: Throwable) {
+            // A host without the plugin: the mark stays as this screen has it.
+        }
+    }
+
+    /** The ids a Done mark answers to: the chat's stored and live id. */
+    private fun markIds(): List<String> = listOfNotNull(
+        ids.stored.takeIf { it.isNotBlank() },
+        ids.live?.takeIf { it.isNotBlank() },
+    ).distinct()
+
+    /**
+     * `session.title` from the chat's ⋯ menu (iOS `SessionActionMenuItems`
+     * Rename…). The current title, when the list has told it, is what an
+     * unchanged draft is compared with.
+     */
+    fun rename(title: String) {
+        val normalized = SessionManagement.normalizedTitle(title, _title.value) ?: return
+        val target = ids.live ?: ids.stored
+        viewModelScope.launch {
+            try {
+                _title.value = connection.renameSession(target, normalized)
+            } catch (t: Throwable) {
+                applyImmediate { it.copy(error = "Could not rename this conversation: ${reason(t)}") }
+            }
+        }
+    }
+
+    /**
+     * Pin or unpin the chat (`PATCH /api/sessions/{id} {pinned}`). As iOS,
+     * the pin stays on the phone when Hermes refuses it, and the notice says
+     * so.
+     */
+    fun togglePin() {
+        val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return
+        val pinned = !_pinned.value
+        _pinned.value = pinned
+        viewModelScope.launch {
+            try {
+                connection.setPinned(target, pinned, profile)
+            } catch (t: Throwable) {
+                val where = if (pinned) "Pinned on this phone only." else "Unpinned on this phone only."
+                applyImmediate { it.copy(error = "$where ${reason(t)}") }
+            }
+        }
+    }
+
+    /** Mark the chat Done, or open again, through the plugin (`/chats/done`). */
+    fun toggleDone() {
+        val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return
+        val done = !_done.value
+        _done.value = done
+        viewModelScope.launch {
+            try {
+                val marks = connection.setDone(listOf(target), done, profile)
+                if (marks != null) _done.value = markIds().any { it in marks }
+            } catch (_: Throwable) {
+                // As iOS: a refused mark is put back by the next read, silently.
+                _done.value = !done
+            }
+        }
+    }
+
+    /** Archive the chat (`PATCH … {archived:true}`); the screen then leaves it. */
+    fun archive() {
+        val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return
+        val wasPinned = _pinned.value
+        viewModelScope.launch {
+            try {
+                connection.setArchived(target, archived = true, profile = profile)
+                if (wasPinned) {
+                    runCatching { connection.setPinned(target, pinned = false, profile = profile) }
+                }
+                _closed.value = true
+            } catch (t: Throwable) {
+                applyImmediate { it.copy(error = "Could not archive this conversation: ${reason(t)}") }
+            }
+        }
+    }
+
+    /** Delete the chat for good (`DELETE /api/sessions/{id}`); the caller asks first. */
+    fun delete() {
+        val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return
+        viewModelScope.launch {
+            try {
+                connection.deleteSession(target, profile)
+                _closed.value = true
+            } catch (t: Throwable) {
+                applyImmediate { it.copy(error = "Could not delete this conversation: ${reason(t)}") }
+            }
+        }
+    }
+
+    /** Refresh conversation (iOS): resume again and replace the transcript. */
+    fun refresh() {
+        if (connection.state.value != SocketState.Open) return
+        viewModelScope.launch {
+            try {
+                val resumed = connection.resume(ids.stored)
+                ids = resumed.ids
+                applyImmediate {
+                    it.copy(messages = resumed.messages, busy = resumed.running, streaming = false, error = null)
+                }
+                restoreHeldRows()
+            } catch (t: Throwable) {
+                applyImmediate { it.copy(error = t.message ?: "Couldn't refresh the conversation.") }
+            }
+        }
+    }
+
+    private fun reason(t: Throwable): String = when (t) {
+        is DashboardHttpException -> t.userMessage
+        else -> t.message ?: "Hermes didn't answer."
+    }
 
     // --- internals ---
 

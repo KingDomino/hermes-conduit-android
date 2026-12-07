@@ -1,0 +1,200 @@
+package app.conduit.android.net
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import okhttp3.Cookie
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.io.IOException
+
+/**
+ * A dashboard REST call that answered with a non-2xx status. [userMessage]
+ * maps it to the words iOS shows under a failed dashboard request
+ * (`DashboardTicketBridge.describe`, `Conduit/Services/DashboardTicketBridge.swift:561`).
+ */
+class DashboardHttpException(val status: Int, val detail: String) : IOException(detail) {
+
+    val userMessage: String
+        get() {
+            val trimmed = detail.trim()
+            val meaningful = trimmed.isNotEmpty() && trimmed.lowercase() !in GENERIC_DETAILS
+            return when {
+                status == 0 -> NETWORK_MESSAGE
+                status == 403 && trimmed.contains("profile_mismatch", ignoreCase = true) ->
+                    "Hermes says this chat belongs to another profile. Switch to that profile, then try again."
+                status == 403 && (trimmed.contains("permission_denied", ignoreCase = true)) ->
+                    "Hermes only lets the computer it runs on change this older chat. Change it there instead."
+                status == 401 || status == 403 ->
+                    "Hermes turned this down because the dashboard sign-in expired or doesn't allow it. Sign in again, then try once more."
+                status == 404 || status == 405 || status == 501 ->
+                    if (meaningful) trimmed else "Your Hermes server doesn't support this yet. Update Hermes, then try again."
+                status == 409 ->
+                    "Hermes is busy right now. Wait a moment, then try again."
+                status == 429 ->
+                    if (meaningful) trimmed else "Hermes is busy right now. Wait a moment, then try again."
+                status in 500..599 ->
+                    if (meaningful) "Hermes ran into a problem: $trimmed. Check the Hermes logs, then try again."
+                    else "Hermes ran into a problem on the server. Check the Hermes logs, then try again."
+                else ->
+                    if (meaningful) trimmed else "Hermes didn't accept this request. Updating Hermes and Conduit usually fixes this."
+            }
+        }
+
+    companion object {
+        /** iOS `HermesError`'s reach failure (`DashboardTicketBridge.describe`, status 0). */
+        const val NETWORK_MESSAGE =
+            "Conduit couldn't reach your Hermes dashboard. Check this device's network connection and that the dashboard is running."
+
+        /** Bare HTTP reason phrases, which say nothing a person can act on (iOS `genericDetails`). */
+        private val GENERIC_DETAILS = setOf(
+            "not found", "method not allowed", "bad request", "internal server error",
+            "internal error", "service unavailable", "bad gateway", "gateway timeout",
+            "request timeout", "too many requests", "forbidden", "unauthorized",
+            "failed to fetch", "load failed",
+        )
+    }
+}
+
+/**
+ * REST calls to the dashboard with the sign-in the socket uses: the session
+ * token for token/loopback mode, login cookies for a username and password.
+ * Used by the session mutations Plan 2 keeps on HTTP (`PATCH`/`DELETE
+ * /api/sessions/{id}`) and the plugin's Done marks; no Android classes.
+ */
+class DashboardHttp(
+    baseUrl: String,
+    private val mode: AuthMode?,
+    client: OkHttpClient,
+) {
+    private val base: String = DashboardUrl.normalize(baseUrl)
+
+    private val client: OkHttpClient = client.newBuilder()
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .addInterceptor(SameOriginRedirectInterceptor)
+        .build()
+
+    private val auth = DashboardAuth(base, client)
+
+    @Volatile private var cookies: List<Cookie> = emptyList()
+
+    @Volatile private var scrapedToken: String? = null
+
+    /**
+     * One JSON request. [query] is added to the path; [body] is sent as JSON
+     * for PATCH/POST. A 401 on a password sign-in is retried once with fresh
+     * cookies (the dashboard session expired).
+     *
+     * @throws DashboardHttpException on a non-2xx answer.
+     * @throws IOException on a transport failure.
+     */
+    suspend fun json(
+        method: String,
+        path: String,
+        query: List<Pair<String, String>> = emptyList(),
+        body: JsonObject? = null,
+    ): JsonObject {
+        return try {
+            send(method, path, query, body)
+        } catch (e: DashboardHttpException) {
+            if (e.status == 401 && mode is AuthMode.Password) {
+                cookies = emptyList()
+                send(method, path, query, body)
+            } else {
+                throw e
+            }
+        }
+    }
+
+    private suspend fun send(
+        method: String,
+        path: String,
+        query: List<Pair<String, String>>,
+        body: JsonObject?,
+    ): JsonObject = withContext(Dispatchers.IO) {
+        var url = DashboardUrl.endpoint(base, path)
+        if (query.isNotEmpty()) {
+            url = url.newBuilder().apply {
+                query.forEach { (name, value) -> addQueryParameter(name, value) }
+            }.build()
+        }
+        val builder = Request.Builder().url(url)
+        authHeader()?.let { (name, value) -> builder.header(name, value) }
+        when (method.uppercase()) {
+            "GET" -> builder.get()
+            "DELETE" -> builder.delete()
+            else -> builder.method(
+                method.uppercase(),
+                (body?.toString() ?: "").toRequestBody(JSON_MEDIA_TYPE),
+            )
+        }
+        val response = try {
+            client.newCall(builder.build()).execute()
+        } catch (e: IOException) {
+            throw DashboardHttpException(0, e.message ?: "")
+        }
+        response.use {
+            val text = it.body?.string().orEmpty()
+            if (!it.isSuccessful) {
+                throw DashboardHttpException(it.code, detailOf(text, it))
+            }
+            parseObject(text)
+        }
+    }
+
+    private suspend fun authHeader(): Pair<String, String>? = when (val m = mode) {
+        is AuthMode.Token -> HEADER_SESSION_TOKEN to m.token
+        is AuthMode.Password -> {
+            if (cookies.isEmpty()) cookies = auth.login(m.user, m.pass)
+            "Cookie" to cookies.joinToString("; ") { "${it.name}=${it.value}" }
+        }
+        null -> {
+            val token = scrapedToken ?: auth.loopbackToken()
+            if (token.isNullOrBlank()) throw DashboardHttpException(401, "")
+            scrapedToken = token
+            HEADER_SESSION_TOKEN to token
+        }
+    }
+
+    /** Hermes' `detail` (or `error`) from a failed answer, else its words. */
+    private fun detailOf(text: String, response: Response): String {
+        val obj = parseObjectOrNull(text)
+        val detail = obj?.get("detail") ?: obj?.get("error")
+        val words = when (detail) {
+            is JsonPrimitive -> detail.contentOrNull
+            null -> null
+            else -> detail.toString()
+        }
+        return words?.takeIf { it.isNotBlank() }
+            ?: text.trim().take(MAX_DETAIL).ifBlank { response.message }
+    }
+
+    private fun parseObject(text: String): JsonObject = parseObjectOrNull(text) ?: JsonObject(emptyMap())
+
+    private fun parseObjectOrNull(text: String): JsonObject? {
+        if (text.isBlank()) return null
+        return try {
+            Json.parseToJsonElement(text) as? JsonObject
+        } catch (e: SerializationException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
+
+    companion object {
+        /** Hermes' REST session token header (the page's `window.__HERMES_SESSION_TOKEN__`). */
+        const val HEADER_SESSION_TOKEN = "X-Hermes-Session-Token"
+
+        private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
+        private const val MAX_DETAIL = 300
+    }
+}

@@ -8,6 +8,22 @@ data class SessionSummary(
     val updatedAt: Double?,
     val profile: String?,
     val archived: Boolean,
+    /** Hermes' `pinned` flag on the row (a host older than the flag reports none). */
+    val pinned: Boolean = false,
+)
+
+/** The identity a session PATCH/DELETE carries (`GET …/mutation-snapshot`). */
+data class MutationIdentity(
+    val revision: Long,
+    val generation: Long?,
+    val requestId: String,
+)
+
+/** What a session mutation answered. */
+data class SessionMutationResult(
+    val revision: Long?,
+    val pinned: Boolean?,
+    val archived: Boolean?,
 )
 
 /** One transcript message role. */

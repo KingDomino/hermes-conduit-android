@@ -71,6 +71,26 @@ interface ConduitConnection {
 
     /** `approval.respond {session_id, request_id, choice}`. */
     suspend fun answerApproval(a: Approval, choice: String)
+
+    // --- chat management (plan 2, task 2.2) ---
+
+    /** `session.title {session_id, title}` -> the title kept. */
+    suspend fun renameSession(sessionId: String, title: String): String
+
+    /** `PATCH /api/sessions/{id} {pinned}`. */
+    suspend fun setPinned(sessionId: String, pinned: Boolean, profile: String)
+
+    /** `PATCH /api/sessions/{id} {archived}`. */
+    suspend fun setArchived(sessionId: String, archived: Boolean, profile: String)
+
+    /** `DELETE /api/sessions/{id}` with the mutation identity. */
+    suspend fun deleteSession(sessionId: String, profile: String)
+
+    /** The Done plugin's marks for one profile. */
+    suspend fun doneIds(profile: String): Set<String>
+
+    /** Marks a chat done (or open again); the marks the plugin answers, when it does. */
+    suspend fun setDone(sessionIds: List<String>, done: Boolean, profile: String): Set<String>?
 }
 
 /** Adapts the real [Connection] to [ConduitConnection]. */
@@ -98,4 +118,21 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun slashExec(id: String, command: String): String? = inner.slashExec(id, command)
     override suspend fun interrupt(id: String) = inner.interrupt(id)
     override suspend fun answerApproval(a: Approval, choice: String) = inner.answerApproval(a, choice)
+
+    override suspend fun renameSession(sessionId: String, title: String): String =
+        inner.renameSession(sessionId, title)
+
+    override suspend fun setPinned(sessionId: String, pinned: Boolean, profile: String) =
+        inner.setPinned(sessionId, pinned, profile)
+
+    override suspend fun setArchived(sessionId: String, archived: Boolean, profile: String) =
+        inner.setArchived(sessionId, archived, profile)
+
+    override suspend fun deleteSession(sessionId: String, profile: String) =
+        inner.deleteSession(sessionId, profile)
+
+    override suspend fun doneIds(profile: String): Set<String> = inner.doneIds(profile)
+
+    override suspend fun setDone(sessionIds: List<String>, done: Boolean, profile: String): Set<String>? =
+        inner.setDone(sessionIds, done, profile)
 }

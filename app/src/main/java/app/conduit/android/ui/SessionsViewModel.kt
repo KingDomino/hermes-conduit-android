@@ -4,6 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.conduit.android.data.CredentialStore
 import app.conduit.android.data.Credentials
+import app.conduit.android.data.SessionManagement
+import app.conduit.android.data.SessionsFilter
+import app.conduit.android.net.DashboardHttpException
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.FlowPreview
@@ -18,7 +21,19 @@ import kotlinx.coroutines.launch
 
 /** UI state for [SessionsViewModel]. */
 data class SessionsUiState(
+    /** Rows the filter lists (archived and deleted ones left out), in the list's order. */
     val sessions: List<SessionSummary> = emptyList(),
+    /** The Pinned section, top first, in the order the person set. */
+    val pinned: List<SessionSummary> = emptyList(),
+    /** Every pinned chat, top first, whatever the filter: what Reorder pinned chats lists. */
+    val pinnedAll: List<SessionSummary> = emptyList(),
+    /** Rows under Pinned, newest first. */
+    val recent: List<SessionSummary> = emptyList(),
+    /** Pinned chats' ids, top first: the Pinned order. */
+    val pinnedIds: List<String> = emptyList(),
+    /** Chats marked Done through the plugin. */
+    val doneIds: Set<String> = emptySet(),
+    val filter: SessionsFilter = SessionsFilter.All,
     val profiles: List<String> = emptyList(),
     val currentProfile: String = "default",
     val refreshing: Boolean = false,
@@ -27,9 +42,15 @@ data class SessionsUiState(
 )
 
 /**
- * Sessions list: loads `sessions()` + `profiles()`, reloads on
- * [StreamEvent.SessionsChanged] debounced 500 ms, profile switch saves
- * `Credentials.copy(profile=…)` and signs in again.
+ * Sessions list: loads `sessions()` + `profiles()` and the Done marks,
+ * reloads on [StreamEvent.SessionsChanged] debounced 500 ms, profile switch
+ * saves `Credentials.copy(profile=…)` and signs in again.
+ *
+ * Chat management (Plan 2, task 2.2): rename (`session.title`), Pin/Unpin,
+ * Archive and Delete (`PATCH`/`DELETE /api/sessions/{id}`), Mark Done (the
+ * plugin route), and the In progress / Done filters. A chat changed
+ * elsewhere makes its write fail: the error is shown and the list reloads
+ * (Review Focus 2).
  *
  * No Android Context; dependencies come through the constructor.
  */
@@ -43,6 +64,13 @@ class SessionsViewModel(
     val state: StateFlow<SessionsUiState> = _state.asStateFlow()
 
     private val sessionsChanged = MutableSharedFlow<Unit>(extraBufferCapacity = 64)
+
+    /** Chats archived or deleted from this screen, kept out of later listings that still carry them. */
+    private val archivedIds = mutableSetOf<String>()
+    private val deletedIds = mutableSetOf<String>()
+
+    /** Every row the last listing carried, before the filter: the sections are worked out from these. */
+    private var rows: List<SessionSummary> = emptyList()
 
     init {
         // reload on StreamEvent.SessionsChanged, debounced 500 ms
@@ -62,7 +90,7 @@ class SessionsViewModel(
     /** Current selected profile. */
     val currentProfile: String get() = _state.value.currentProfile
 
-    /** Reload `session.list` + `profiles.list`. */
+    /** Reload `session.list` + `profiles.list` + the Done marks. */
     fun reload() {
         viewModelScope.launch { reloadInternal() }
     }
@@ -76,23 +104,187 @@ class SessionsViewModel(
         }
     }
 
-    private suspend fun reloadInternal() {
-        _state.update { it.copy(loading = true, error = null) }
+    private suspend fun reloadInternal(clearError: Boolean = true) {
+        _state.update { it.copy(loading = true, error = if (clearError) null else it.error) }
         try {
             val sessions = connection.sessions()
             val profiles = connection.profiles()
             val current = connection.savedCredentials()?.profile ?: _state.value.currentProfile
+            val done = try {
+                connection.doneIds(current)
+            } catch (t: Throwable) {
+                // A host without the plugin keeps the marks this screen has.
+                _state.value.doneIds
+            }
+            val order = SessionManagement.reconcilingPins(sessions, _state.value.pinnedIds)
+            rows = sessions
             _state.update {
                 it.copy(
-                    sessions = sessions,
                     profiles = profiles.ifEmpty { listOf("default") },
                     currentProfile = current,
                     loading = false,
                 )
             }
+            publish(order = order, done = done)
         } catch (t: Throwable) {
             _state.update { it.copy(loading = false, error = t.message ?: "Couldn't load sessions.") }
         }
+    }
+
+    /** Work out the Pinned and Recent sections from the rows and the filter. */
+    private fun publish(
+        order: List<String> = _state.value.pinnedIds,
+        done: Set<String> = _state.value.doneIds,
+    ) {
+        val visible = SessionManagement.visible(rows, archivedIds, deletedIds)
+        val filtered = SessionManagement.filter(visible, done, _state.value.filter)
+        _state.update {
+            it.copy(
+                sessions = filtered,
+                pinnedIds = order,
+                pinned = SessionManagement.pinned(filtered, order),
+                pinnedAll = SessionManagement.pinned(visible, order),
+                recent = SessionManagement.recent(filtered, order),
+                doneIds = done,
+            )
+        }
+    }
+
+    /** The current rows with one changed, then the sections worked out again. */
+    private fun replaceRow(id: String, change: (SessionSummary) -> SessionSummary) {
+        rows = rows.map { if (it.id == id) change(it) else it }
+        publish()
+    }
+
+    private fun dropRow(id: String) {
+        rows = rows.filterNot { it.id == id }
+        publish(order = _state.value.pinnedIds.filterNot { it == id })
+    }
+
+    // --- rename ---
+
+    /** Rename a chat: `session.title`. An unchanged or empty title does nothing. */
+    fun rename(session: SessionSummary, title: String) {
+        val normalized = SessionManagement.normalizedTitle(title, session.title) ?: return
+        viewModelScope.launch {
+            try {
+                val kept = connection.renameSession(session.id, normalized)
+                replaceRow(session.id) { it.copy(title = kept) }
+            } catch (t: Throwable) {
+                fail("Could not rename this conversation: ${reason(t)}")
+            }
+        }
+    }
+
+    // --- pin ---
+
+    /**
+     * Pin or unpin a chat. The Pinned section moves at once, as iOS keeps a
+     * pin on the phone until Hermes takes it; a refused write says why and
+     * reloads the list.
+     */
+    fun togglePin(session: SessionSummary) {
+        val pinned = session.id !in _state.value.pinnedIds
+        val order = SessionManagement.withPin(_state.value.pinnedIds, session.id, pinned)
+        publish(order = order)
+        viewModelScope.launch {
+            try {
+                connection.setPinned(session.id, pinned, _state.value.currentProfile)
+                reloadInternal(clearError = false)
+            } catch (t: Throwable) {
+                val where = if (pinned) "Pinned on this phone only." else "Unpinned on this phone only."
+                fail("$where ${reason(t)}")
+            }
+        }
+    }
+
+    /** A drag in the Reorder pinned chats sheet: [from] and [to] are places in the Pinned section. */
+    fun movePinned(from: Int, to: Int) {
+        val order = SessionManagement.moved(_state.value.pinnedIds, from, to)
+        if (order == _state.value.pinnedIds) return
+        publish(order = order)
+    }
+
+    // --- archive / delete ---
+
+    /** Archive a chat: it leaves the list, and its pin (iOS `removePinnedState(unpinOnHost: true)`). */
+    fun archive(session: SessionSummary) {
+        val wasPinned = session.id in _state.value.pinnedIds
+        viewModelScope.launch {
+            try {
+                val profile = _state.value.currentProfile
+                connection.setArchived(session.id, archived = true, profile = profile)
+                if (wasPinned) {
+                    // The archived chat's pin goes too; a refusal here does not
+                    // undo the archive.
+                    runCatching { connection.setPinned(session.id, pinned = false, profile = profile) }
+                }
+                archivedIds += session.id
+                dropRow(session.id)
+                reloadInternal(clearError = false)
+            } catch (t: Throwable) {
+                fail("Could not archive this conversation: ${reason(t)}")
+            }
+        }
+    }
+
+    /** Delete a chat for good (the caller asks first). */
+    fun delete(session: SessionSummary) {
+        viewModelScope.launch {
+            try {
+                connection.deleteSession(session.id, _state.value.currentProfile)
+                deletedIds += session.id
+                dropRow(session.id)
+                reloadInternal(clearError = false)
+            } catch (t: Throwable) {
+                fail("Could not delete this conversation: ${reason(t)}")
+            }
+        }
+    }
+
+    // --- done ---
+
+    /**
+     * Mark a chat Done or open again through the plugin. The mark shows at
+     * once (dimmed with a check); a refused write puts it back and the list
+     * reloads, as iOS re-reads the marks without a notice.
+     */
+    fun setDone(session: SessionSummary, done: Boolean) {
+        val previous = _state.value.doneIds
+        val next = if (done) previous + session.id else previous - session.id
+        publish(done = next)
+        viewModelScope.launch {
+            try {
+                val marks = connection.setDone(listOf(session.id), done, _state.value.currentProfile)
+                if (marks != null) publish(done = marks) else reloadInternal(clearError = false)
+            } catch (t: Throwable) {
+                publish(done = previous)
+                reloadInternal(clearError = false)
+            }
+        }
+    }
+
+    // --- filters ---
+
+    /** All / In progress / Done (iOS `V2SessionFilter`). */
+    fun setFilter(filter: SessionsFilter) {
+        if (filter == _state.value.filter) return
+        _state.update { it.copy(filter = filter) }
+        publish()
+    }
+
+    /** Clear the error shown over the list. */
+    fun clearError() = _state.update { it.copy(error = null) }
+
+    private suspend fun fail(message: String) {
+        _state.update { it.copy(error = message) }
+        reloadInternal(clearError = false)
+    }
+
+    /** What a failed mutation says: the dashboard's own words when it has them. */
+    private fun reason(t: Throwable): String = when (t) {
+        is DashboardHttpException -> t.userMessage
+        else -> t.message ?: "Hermes didn't answer."
     }
 
     /** Switch profile: save `Credentials.copy(profile=…)` and sign in again. */
@@ -108,7 +300,9 @@ class SessionsViewModel(
                 _state.update { it.copy(error = t.message ?: "Couldn't switch profile.") }
                 return@launch
             }
-            _state.update { it.copy(currentProfile = profile) }
+            _state.update { it.copy(currentProfile = profile, pinnedIds = emptyList()) }
+            archivedIds.clear()
+            deletedIds.clear()
             reloadInternal()
         }
     }

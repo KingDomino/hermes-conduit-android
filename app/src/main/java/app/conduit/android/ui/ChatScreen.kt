@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,8 +64,19 @@ fun ChatScreen(
     val composer by viewModel.composer.collectAsStateWithLifecycle()
     val socketState by viewModel.socketState.collectAsStateWithLifecycle()
     val slashSuggestions by viewModel.slashSuggestions.collectAsStateWithLifecycle()
+    val chatTitle by viewModel.title.collectAsStateWithLifecycle()
+    val pinned by viewModel.pinned.collectAsStateWithLifecycle()
+    val done by viewModel.done.collectAsStateWithLifecycle()
+    val closed by viewModel.closed.collectAsStateWithLifecycle()
 
     var menuOpen by remember { mutableStateOf(false) }
+    var renameOpen by remember { mutableStateOf(false) }
+    var deleteOpen by remember { mutableStateOf(false) }
+
+    // Archived or deleted: the chat is gone, back to the list.
+    LaunchedEffect(closed) { if (closed) onBack() }
+
+    val shownTitle = chatTitle?.takeIf { it.isNotBlank() } ?: title
 
     ConduitBackdrop {
         Scaffold(
@@ -85,7 +97,7 @@ fun ChatScreen(
                                     modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                                 ) {
                                     Text(
-                                        text = title,
+                                        text = shownTitle,
                                         color = ConduitColors.TextPrimary,
                                         style = MaterialTheme.typography.titleSmall,
                                         maxLines = 1,
@@ -129,7 +141,52 @@ fun ChatScreen(
                                     .padding(top = 6.dp, end = 6.dp),
                             ) {}
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                DropdownMenuItem(text = { Text("Refresh") }, onClick = { menuOpen = false })
+                                // iOS V2ConversationScreen's ⋯ menu: Refresh conversation,
+                                // then the chat's own actions (SessionActionMenuItems).
+                                DropdownMenuItem(
+                                    text = { Text("Refresh conversation") },
+                                    enabled = socketState == SocketState.Open,
+                                    onClick = {
+                                        menuOpen = false
+                                        viewModel.refresh()
+                                    },
+                                )
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text("Rename…") },
+                                    onClick = {
+                                        menuOpen = false
+                                        renameOpen = true
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(if (pinned) "Unpin" else "Pin") },
+                                    onClick = {
+                                        menuOpen = false
+                                        viewModel.togglePin()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text(if (done) "Mark as Not Done" else "Mark as Done") },
+                                    onClick = {
+                                        menuOpen = false
+                                        viewModel.toggleDone()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Archive") },
+                                    onClick = {
+                                        menuOpen = false
+                                        viewModel.archive()
+                                    },
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Delete", color = Color(0xFFFF453A)) },
+                                    onClick = {
+                                        menuOpen = false
+                                        deleteOpen = true
+                                    },
+                                )
                             }
                         }
                     },
@@ -213,6 +270,27 @@ fun ChatScreen(
                 )
             }
         }
+    }
+
+    if (renameOpen) {
+        RenameSessionDialog(
+            initialTitle = chatTitle.orEmpty(),
+            onDismiss = { renameOpen = false },
+            onRename = { title ->
+                renameOpen = false
+                viewModel.rename(title)
+            },
+        )
+    }
+
+    if (deleteOpen) {
+        DeleteSessionDialog(
+            onDismiss = { deleteOpen = false },
+            onDelete = {
+                deleteOpen = false
+                viewModel.delete()
+            },
+        )
     }
 }
 

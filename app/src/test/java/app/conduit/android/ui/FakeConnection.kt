@@ -69,6 +69,33 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     // sessions / profiles
     var sessionsResult: List<SessionSummary> = emptyList()
     var profilesResult: List<String> = listOf("default")
+    var sessionsError: Throwable? = null
+    var sessionsCalls = 0
+
+    // chat management (plan 2, task 2.2)
+    var renameResult: String? = null
+    var renameError: Throwable? = null
+    val renameCalls = mutableListOf<Pair<String, String>>()   // (id, title)
+
+    data class PinCall(val id: String, val pinned: Boolean, val profile: String)
+    var pinError: Throwable? = null
+    val pinCalls = mutableListOf<PinCall>()
+
+    data class ArchiveCall(val id: String, val archived: Boolean, val profile: String)
+    var archiveError: Throwable? = null
+    val archiveCalls = mutableListOf<ArchiveCall>()
+
+    var deleteError: Throwable? = null
+    val deleteCalls = mutableListOf<Pair<String, String>>()   // (id, profile)
+
+    var doneIdsResult: Set<String> = emptySet()
+    var doneIdsError: Throwable? = null
+    val doneIdsCalls = mutableListOf<String>()
+
+    data class DoneCall(val ids: List<String>, val done: Boolean, val profile: String)
+    var doneWriteError: Throwable? = null
+    var doneWriteResult: Set<String>? = null
+    val doneWriteCalls = mutableListOf<DoneCall>()
 
     override fun resumeSaved(c: Credentials) { saved = c }
     override suspend fun signIn(c: Credentials) {
@@ -79,7 +106,11 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
 
     override fun signOut() { saved = null }
     override fun savedCredentials(): Credentials? = saved
-    override suspend fun sessions(): List<SessionSummary> = sessionsResult
+    override suspend fun sessions(): List<SessionSummary> {
+        sessionsCalls++
+        sessionsError?.let { throw it }
+        return sessionsResult
+    }
     override suspend fun profiles(): List<String> = profilesResult
     override suspend fun createSession(): ChatIds = ChatIds(live = "live-new", stored = "stored-new")
 
@@ -126,6 +157,39 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
 
     override suspend fun interrupt(id: String) { interruptCalls += id }
     override suspend fun answerApproval(a: Approval, choice: String) { approvalCalls += a to choice }
+
+    override suspend fun renameSession(sessionId: String, title: String): String {
+        renameCalls += sessionId to title
+        renameError?.let { throw it }
+        return renameResult ?: title
+    }
+
+    override suspend fun setPinned(sessionId: String, pinned: Boolean, profile: String) {
+        pinCalls += PinCall(sessionId, pinned, profile)
+        pinError?.let { throw it }
+    }
+
+    override suspend fun setArchived(sessionId: String, archived: Boolean, profile: String) {
+        archiveCalls += ArchiveCall(sessionId, archived, profile)
+        archiveError?.let { throw it }
+    }
+
+    override suspend fun deleteSession(sessionId: String, profile: String) {
+        deleteCalls += sessionId to profile
+        deleteError?.let { throw it }
+    }
+
+    override suspend fun doneIds(profile: String): Set<String> {
+        doneIdsCalls += profile
+        doneIdsError?.let { throw it }
+        return doneIdsResult
+    }
+
+    override suspend fun setDone(sessionIds: List<String>, done: Boolean, profile: String): Set<String>? {
+        doneWriteCalls += DoneCall(sessionIds, done, profile)
+        doneWriteError?.let { throw it }
+        return doneWriteResult
+    }
 
     // test helpers
     fun tryEmitEvent(e: StreamEvent): Boolean = events.tryEmit(e)

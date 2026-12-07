@@ -626,6 +626,22 @@ class ConnectionTest {
         assertEquals("status", execParams["command"]?.jsonPrimitive?.contentOrNull)
     }
 
+    @Test
+    fun `rename session calls session title and reads the title kept`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond(fixture("session_title.json")))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val kept = conn.renameSession("20261201_144719_e8aa35", "Plan2TestChat")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "session.title" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("20261201_144719_e8aa35", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("Plan2TestChat", params["title"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("Plan2TestChat", kept)
+    }
+
     companion object {
         const val GATEWAY_READY = """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready"}}"""
     }

@@ -2,6 +2,7 @@ package app.conduit.android.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -48,6 +50,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.data.SessionsFilter
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.ui.theme.ConduitBackdrop
@@ -56,13 +59,11 @@ import java.util.Calendar
 
 // Icon mappings (iOS SF Symbols → Material Symbols, material-icons-extended):
 // - magnifyingglass → Icons.Filled.Search
-// - bubble.left.and.bubble.right → ConduitIcons.Chat (hand-drawn) / could use Icons.AutoMirrored.Filled.ChatBubbleOutline
-// - gearshape/slider.horizontal.3 → ConduitIcons.Settings (hand-drawn) / Icons.Filled.Settings or Icons.Filled.Tune
+// - bubble.left.and.bubble.right → ConduitIcons.Chat (hand-drawn)
+// - gearshape/slider.horizontal.3 → ConduitIcons.Settings
 // - square.and.pencil → Icons.Filled.EditNote (New chat button)
-// - folder → Icons.Filled.Folder (not used yet)
-// - square.grid.2x2 → Icons.Filled.GridView (not used yet)
-// - line.3.horizontal.decrease → Icons.Filled.FilterList (not used yet)
-// - doc.on.doc → Icons.Filled.ContentCopy (used in MessageItem)
+// - line.3.horizontal.decrease → Icons.Filled.FilterList (Filter menu)
+// - archivebox/trash/pencil/pin/checkmark.circle → SessionActionsMenu's icons
 
 /** Sessions list, laid out like iOS V2ChatsView + V2SessionRow. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,6 +82,23 @@ fun SessionsScreen(
     var profileSheetOpen by remember { mutableStateOf(false) }
     val collapsedSections = remember { mutableStateOf(setOf("lastSevenDays", "older")) }
     val profileSheetState = rememberModalBottomSheetState()
+
+    // Chat management (Plan 2, task 2.2)
+    var renameTarget by remember { mutableStateOf<SessionSummary?>(null) }
+    var deleteTarget by remember { mutableStateOf<SessionSummary?>(null) }
+    var reorderOpen by remember { mutableStateOf(false) }
+
+    fun perform(session: SessionSummary, action: SessionAction) {
+        when (action) {
+            SessionAction.Rename -> renameTarget = session
+            SessionAction.Pin, SessionAction.Unpin -> viewModel.togglePin(session)
+            SessionAction.ReorderPinned -> reorderOpen = true
+            SessionAction.MarkDone -> viewModel.setDone(session, done = true)
+            SessionAction.MarkNotDone -> viewModel.setDone(session, done = false)
+            SessionAction.Archive -> viewModel.archive(session)
+            SessionAction.Delete -> deleteTarget = session
+        }
+    }
 
     ConduitBackdrop {
         Scaffold(
@@ -203,12 +221,16 @@ fun SessionsScreen(
                 Column(modifier = Modifier.fillMaxSize()) {
                     if (socketState != SocketState.Open) ConnectionBanner()
                     if (selectedTab == 0) {
-                        // Search field: rounded filled capsule with magnifier icon, placeholder "Search chats"
+                        // Search field: rounded filled capsule with magnifier icon,
+                        // placeholder "Search chats"; the filter menu sits at its end.
                         OutlinedTextField(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
                             placeholder = { Text("Search chats", color = ConduitColors.TextSecondary) },
                             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = ConduitColors.TextSecondary) },
+                            trailingIcon = {
+                                SessionsFilterButton(filter = state.filter, onPick = viewModel::setFilter)
+                            },
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -224,44 +246,88 @@ fun SessionsScreen(
                                 unfocusedTextColor = ConduitColors.TextPrimary,
                             ),
                         )
+                        // A chat change that failed (deleted or archived elsewhere) says so here.
+                        state.error?.let { message ->
+                            Text(
+                                text = message,
+                                color = ConduitColors.Attention,
+                                style = MaterialTheme.typography.bodySmall,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.clearError() }
+                                    .padding(horizontal = 20.dp, vertical = 4.dp),
+                            )
+                        }
                         PullToRefreshBox(
                             isRefreshing = state.refreshing,
                             onRefresh = viewModel::refresh,
                             modifier = Modifier.fillMaxSize(),
                         ) {
-                            val filtered = state.sessions.filter { s ->
+                            val matches: (SessionSummary) -> Boolean = { s ->
                                 if (searchQuery.isBlank()) true
                                 else (s.title.contains(searchQuery, ignoreCase = true) ||
                                     (s.preview?.contains(searchQuery, ignoreCase = true) == true))
                             }
-                            if (filtered.isEmpty()) {
-                                EmptyState(if (state.loading) "Loading…" else "No Sessions\nSessions will appear here once created.")
+                            val pinnedRows = state.pinned.filter(matches)
+                            val recentRows = state.recent.filter(matches)
+                            if (pinnedRows.isEmpty() && recentRows.isEmpty()) {
+                                EmptyState(
+                                    if (state.loading) "Loading…"
+                                    else filterEmptyState(state.filter, searchQuery.isNotBlank()),
+                                )
                             } else {
-                                val grouped = groupByDay(filtered)
                                 LazyColumn(modifier = Modifier.fillMaxSize()) {
-                                    grouped.forEach { (section, sessions) ->
+                                    if (pinnedRows.isNotEmpty()) {
                                         item {
-                                            // Section header: "Today ▾" style
-                                            Row(
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .clickable {
-                                                        val cur = collapsedSections.value
-                                                        collapsedSections.value = if (cur.contains(sectionKey(section))) cur - sectionKey(section) else cur + sectionKey(section)
-                                                    }
-                                                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                                            ) {
-                                                Text(
-                                                    text = if (collapsedSections.value.contains(sectionKey(section))) "$section ▸" else "$section ▾",
-                                                    color = ConduitColors.TextSecondary,
-                                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+                                            SectionHeader(
+                                                title = "Pinned",
+                                                collapsed = collapsedSections.value.contains("pinned"),
+                                                onClick = { collapsedSections.value = collapseToggle(collapsedSections.value, "pinned") },
+                                            )
+                                        }
+                                        if (!collapsedSections.value.contains("pinned")) {
+                                            items(items = pinnedRows, key = { it.id }) { session ->
+                                                SessionRowWithMenu(
+                                                    session = session,
+                                                    pinned = true,
+                                                    done = session.id in state.doneIds,
+                                                    onOpen = { onOpenChat(session.id) },
+                                                    onAction = { perform(session, it) },
                                                 )
                                             }
                                         }
-                                        if (!collapsedSections.value.contains(sectionKey(section))) {
-                                            items(items = sessions, key = { it.id }) { session ->
-                                                SessionRow(session, onClick = { onOpenChat(session.id) })
+                                    }
+                                    if (state.filter.isProgress) {
+                                        // A progress filter lists its rows flat, as iOS flattens the list.
+                                        items(items = recentRows, key = { it.id }) { session ->
+                                            SessionRowWithMenu(
+                                                session = session,
+                                                pinned = false,
+                                                done = session.id in state.doneIds,
+                                                onOpen = { onOpenChat(session.id) },
+                                                onAction = { perform(session, it) },
+                                            )
+                                        }
+                                    } else {
+                                        val grouped = groupByDay(recentRows)
+                                        grouped.forEach { (section, sessions) ->
+                                            item {
+                                                SectionHeader(
+                                                    title = section,
+                                                    collapsed = collapsedSections.value.contains(sectionKey(section)),
+                                                    onClick = { collapsedSections.value = collapseToggle(collapsedSections.value, sectionKey(section)) },
+                                                )
+                                            }
+                                            if (!collapsedSections.value.contains(sectionKey(section))) {
+                                                items(items = sessions, key = { it.id }) { session ->
+                                                    SessionRowWithMenu(
+                                                        session = session,
+                                                        pinned = false,
+                                                        done = session.id in state.doneIds,
+                                                        onOpen = { onOpenChat(session.id) },
+                                                        onAction = { perform(session, it) },
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -332,15 +398,101 @@ fun SessionsScreen(
             }
         }
     }
+
+    // Rename (iOS RenameSheet.conversation)
+    renameTarget?.let { session ->
+        RenameSessionDialog(
+            initialTitle = session.title,
+            onDismiss = { renameTarget = null },
+            onRename = { title ->
+                renameTarget = null
+                viewModel.rename(session, title)
+            },
+        )
+    }
+
+    // Delete confirmation (iOS "Delete conversation?")
+    deleteTarget?.let { session ->
+        DeleteSessionDialog(
+            onDismiss = { deleteTarget = null },
+            onDelete = {
+                deleteTarget = null
+                viewModel.delete(session)
+            },
+        )
+    }
+
+    if (reorderOpen) {
+        ReorderPinnedSheet(
+            pinned = state.pinnedAll,
+            onMove = viewModel::movePinned,
+            onDismiss = { reorderOpen = false },
+        )
+    }
 }
 
+/** A row, with its touch-and-hold menu (iOS V2SessionActions). */
 @Composable
-private fun SessionRow(session: SessionSummary, onClick: () -> Unit) {
-    // iOS V2SessionRow style: leading round chat bubble icon, bold title + time right, preview line, thin separators inset
+private fun SessionRowWithMenu(
+    session: SessionSummary,
+    pinned: Boolean,
+    done: Boolean,
+    onOpen: () -> Unit,
+    onAction: (SessionAction) -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
+        SessionRow(
+            session = session,
+            done = done,
+            onClick = onOpen,
+            onLongClick = { menuOpen = true },
+        )
+        SessionActionsMenu(
+            expanded = menuOpen,
+            onDismiss = { menuOpen = false },
+            pinned = pinned,
+            done = done,
+            onAction = onAction,
+        )
+    }
+}
+
+/** A collapsible section header ("Today ▾" style, iOS `sectionHeader`). */
+@Composable
+private fun SectionHeader(title: String, collapsed: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Text(
+            text = if (collapsed) "$title ▸" else "$title ▾",
+            color = ConduitColors.TextSecondary,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold),
+        )
+    }
+}
+
+private fun collapseToggle(current: Set<String>, key: String): Set<String> =
+    if (current.contains(key)) current - key else current + key
+
+@Composable
+private fun SessionRow(
+    session: SessionSummary,
+    done: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+) {
+    // iOS V2SessionRow style: leading round chat bubble icon, bold title + time right,
+    // preview line, thin separators inset. A Done chat is dimmed, with a check before
+    // the time (`Conduit/Views/V2/V2SessionRow.swift:259-266`).
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Row(
             modifier = Modifier
@@ -348,9 +500,18 @@ private fun SessionRow(session: SessionSummary, onClick: () -> Unit) {
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Surface(shape = CircleShape, color = ConduitColors.Accent.copy(alpha = 0.16f), modifier = Modifier.size(38.dp)) {
+            Surface(
+                shape = CircleShape,
+                color = ConduitColors.Accent.copy(alpha = 0.16f),
+                modifier = Modifier.size(38.dp),
+            ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(ConduitIcons.Chat, contentDescription = null, tint = ConduitColors.Accent, modifier = Modifier.size(20.dp))
+                    Icon(
+                        ConduitIcons.Chat,
+                        contentDescription = null,
+                        tint = ConduitColors.Accent.copy(alpha = if (done) 0.5f else 1f),
+                        modifier = Modifier.size(20.dp),
+                    )
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -359,17 +520,32 @@ private fun SessionRow(session: SessionSummary, onClick: () -> Unit) {
                     Text(
                         text = session.title.ifBlank { "Untitled" },
                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                        color = ConduitColors.TextPrimary,
+                        color = ConduitColors.TextPrimary.copy(alpha = if (done) 0.5f else 1f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
+                    if (done) {
+                        Icon(
+                            Icons.Filled.CheckCircle,
+                            contentDescription = null,
+                            tint = ConduitColors.Success,
+                            modifier = Modifier.size(14.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                    }
                     session.updatedAt?.let {
                         Text(text = relativeTime(it), style = MaterialTheme.typography.labelSmall, color = ConduitColors.TextSecondary)
                     }
                 }
                 session.preview?.takeIf { it.isNotBlank() }?.let {
-                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = ConduitColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ConduitColors.TextSecondary.copy(alpha = if (done) 0.35f else 1f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
             }
         }
@@ -383,8 +559,6 @@ private fun SessionRow(session: SessionSummary, onClick: () -> Unit) {
         )
     }
 }
-
-// ... (rest of helper functions: dateSectionLabel, groupByDay, sectionKey, relativeTime unchanged)
 
 fun daySectionLabel(epochSeconds: Double, nowMillis: Long): String {
     val cal = Calendar.getInstance()

@@ -38,6 +38,10 @@ object Parse {
                     ?: boolOf(obj["is_archived"])
                     ?: boolOf(obj["isArchived"])
                     ?: false,
+                pinned = boolOf(obj["pinned"])
+                    ?: boolOf(obj["is_pinned"])
+                    ?: boolOf(obj["isPinned"])
+                    ?: false,
             )
         }
     }
@@ -452,6 +456,66 @@ object Parse {
             "queued" -> RedirectOutcome.Queued
             else -> RedirectOutcome.Rejected
         }
+    }
+
+    // ------------------------------------------------------------------
+    // session management (plan 2, task 2.2)
+    // ------------------------------------------------------------------
+
+    /**
+     * `session.title` result `{ pending, title }` -> the title Hermes kept
+     * (`Conduit/Services/HermesClient.swift:3682`, fixture `session_title.json`).
+     */
+    fun keptTitle(result: JsonElement): String? {
+        val obj = result as? JsonObject ?: return null
+        return stringOf(obj["title"])?.trim()?.takeIf { it.isNotEmpty() }
+    }
+
+    /**
+     * `GET /api/sessions/{id}/mutation-snapshot` -> the identity a PATCH or
+     * DELETE carries (iOS `SessionMutationIdentity.fields`,
+     * `Conduit/Services/SessionMutationIdentity.swift:18`; fixture
+     * `mutation_snapshot.json`). Null when the host reports no revision (an
+     * older host takes the bare write).
+     */
+    fun mutationIdentity(snapshot: JsonElement): MutationIdentity? {
+        val obj = snapshot as? JsonObject ?: return null
+        val revision = longOf(obj["runtime_revision"])?.takeIf { it >= 0 } ?: return null
+        val generation = longOf(obj["runtime_generation"])?.takeIf { it >= 0 }
+        return MutationIdentity(
+            revision = revision,
+            generation = generation,
+            requestId = java.util.UUID.randomUUID().toString().lowercase(),
+        )
+    }
+
+    /** A session PATCH's answer (`http_pin.json`, `http_archive.json`, `http_unpin.json`). */
+    fun sessionMutation(result: JsonElement): SessionMutationResult {
+        val obj = result as? JsonObject ?: return SessionMutationResult(null, null, null)
+        return SessionMutationResult(
+            revision = longOf(obj["revision"]),
+            pinned = boolOf(obj["pinned"]),
+            archived = boolOf(obj["archived"]),
+        )
+    }
+
+    /**
+     * The Done plugin's answer -> every id it marks done: `{ done: [{ ids,
+     * at, by }] }` (iOS `ChatDoneMarks.marks`,
+     * `Conduit/Models/ChatDoneMarks.swift:105`). Null when the answer isn't
+     * one, so a caller keeps what it had instead of clearing the marks.
+     */
+    fun doneMarks(answer: JsonElement): Set<String>? {
+        val obj = answer as? JsonObject ?: return null
+        val rows = (obj["done"] ?: obj["marks"]) as? JsonArray ?: return null
+        val ids = LinkedHashSet<String>()
+        rows.forEach { row ->
+            val mark = row as? JsonObject ?: return@forEach
+            (mark["ids"] as? JsonArray)?.forEach { id ->
+                stringOf(id)?.takeIf { it.isNotBlank() }?.let { ids += it }
+            }
+        }
+        return ids
     }
 
     // ------------------------------------------------------------------

@@ -3,10 +3,13 @@ package app.conduit.android.data
 import app.conduit.android.net.AuthError
 import app.conduit.android.net.AuthMode
 import app.conduit.android.net.DashboardAuth
+import app.conduit.android.net.DashboardHttp
+import app.conduit.android.net.DashboardHttpException
 import app.conduit.android.net.RpcSocket
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.MutationIdentity
 import app.conduit.android.proto.Parse
 import app.conduit.android.proto.ReactionResult
 import app.conduit.android.proto.ReactionTarget
@@ -29,6 +32,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -98,6 +102,9 @@ class Connection(
     /** known chats keyed by both stored and live id -> ChatIds. */
     private val knownChats = ConcurrentHashMap<String, ChatIds>()
 
+    /** REST client for the session mutations that live on HTTP; rebuilt on sign-in. */
+    @Volatile private var rest: DashboardHttp? = null
+
     // ------------------------------------------------------------------
     // sign in / out
     // ------------------------------------------------------------------
@@ -110,6 +117,7 @@ class Connection(
     suspend fun signIn(c: Credentials) {
         log("signIn")
         manualClose = false
+        rest = null
         _lastError.value = null
         try {
             connect(c)
@@ -135,6 +143,7 @@ class Connection(
     fun resumeSaved(c: Credentials) {
         log("resumeSaved")
         manualClose = false
+        rest = null
         _lastError.value = null
         signedIn = true
         credentials = c
@@ -152,6 +161,7 @@ class Connection(
         reconnectJob = null
         socket.close()
         store.clear()
+        rest = null
         _lastError.value = null
     }
 
@@ -304,6 +314,154 @@ class Connection(
     }
 
     // ------------------------------------------------------------------
+    // chat management (plan 2, task 2.2)
+    // ------------------------------------------------------------------
+
+    /**
+     * `session.title {session_id, title}` -> the title Hermes kept. The
+     * dashboard path for a rename (`docs/protocol/plan2.md` §6, iOS
+     * `Conduit/Services/HermesClient.swift:3682`); its PATCH of a title is
+     * refused here (`http_rename.json`).
+     */
+    suspend fun renameSession(sessionId: String, title: String): String {
+        val result = socket.call(
+            METHOD_SESSION_TITLE,
+            buildJsonObject {
+                put("session_id", sessionId)
+                put("title", title)
+            },
+        )
+        return Parse.keptTitle(result) ?: title
+    }
+
+    /**
+     * `PATCH /api/sessions/{id} {pinned}` (iOS `sendSessionMutation` +
+     * `["pinned": pinned]`, `Conduit/Services/AppState+PinSync.swift:298`;
+     * fixture `http_pin.json`).
+     */
+    suspend fun setPinned(sessionId: String, pinned: Boolean, profile: String) {
+        mutateSession(
+            sessionId = sessionId,
+            profile = profile,
+            change = buildJsonObject { put("pinned", pinned) },
+        )
+    }
+
+    /**
+     * `PATCH /api/sessions/{id} {archived}` (iOS
+     * `Conduit/Services/AppState+OneChatTwoDevices.swift:853`; fixtures
+     * `http_archive.json`, `http_restore.json`).
+     */
+    suspend fun setArchived(sessionId: String, archived: Boolean, profile: String) {
+        mutateSession(
+            sessionId = sessionId,
+            profile = profile,
+            change = buildJsonObject { put("archived", archived) },
+        )
+    }
+
+    /** `DELETE /api/sessions/{id}` with the mutation identity in its query (fixture `http_delete.json`). */
+    suspend fun deleteSession(sessionId: String, profile: String) {
+        mutateSession(sessionId = sessionId, profile = profile, change = null)
+    }
+
+    /**
+     * The Done plugin's marks for one profile: `{ done: [{ ids, at, by }] }`.
+     * iOS `ChatDoneMarks.readPath` (`Conduit/Models/ChatDoneMarks.swift:56`,
+     * `/api/plugins/conduit_push/chats/done`).
+     */
+    suspend fun doneIds(profile: String): Set<String> {
+        val http = restClient()
+        val answer = http.json("GET", DONE_PATH, profileQuery(profile))
+        return Parse.doneMarks(answer) ?: emptySet()
+    }
+
+    /**
+     * Marks [sessionIds] done (or open again) through the plugin, returning
+     * the marks it answers with (null when its answer isn't one).
+     */
+    suspend fun setDone(sessionIds: List<String>, done: Boolean, profile: String): Set<String>? {
+        if (sessionIds.isEmpty()) return null
+        val http = restClient()
+        val body = buildJsonObject {
+            put("ids", JsonArray(sessionIds.map { JsonPrimitive(it) }))
+            put("done", done)
+        }
+        val answer = http.json("POST", DONE_PATH, profileQuery(profile), body)
+        return Parse.doneMarks(answer)
+    }
+
+    /**
+     * A session write with Hermes' mutation identity: a snapshot read, then
+     * the write with its `request_id` and expected revision/generation. A
+     * write that lost a race (409 `revision_conflict` / `stale_generation` /
+     * `mutation_identity_required`) gets one retry with a fresh snapshot,
+     * as iOS `sendSessionMutation` (`Conduit/Services/AppState+OneChatTwoDevices.swift:1241`).
+     */
+    private suspend fun mutateSession(sessionId: String, profile: String, change: JsonObject?) {
+        val http = restClient()
+        suspend fun attempt() {
+            val identity = snapshotIdentity(http, sessionId, profile)
+            if (change == null) {
+                val query = mutableListOf<Pair<String, String>>()
+                if (profile != DEFAULT_PROFILE) query += "profile" to profile
+                if (identity != null) {
+                    query += "request_id" to identity.requestId
+                    query += "expected_revision" to identity.revision.toString()
+                    identity.generation?.let { query += "expected_generation" to it.toString() }
+                }
+                http.json("DELETE", sessionPath(sessionId), query)
+            } else {
+                val body = buildJsonObject {
+                    change.forEach { (key, value) -> put(key, value) }
+                    if (identity != null) {
+                        put("request_id", identity.requestId)
+                        put("expected_revision", identity.revision)
+                        identity.generation?.let { put("expected_generation", it) }
+                    }
+                    if (profile != DEFAULT_PROFILE) put("profile", profile)
+                }
+                http.json("PATCH", sessionPath(sessionId), emptyList(), body)
+            }
+        }
+        try {
+            attempt()
+        } catch (e: DashboardHttpException) {
+            val retryable = e.status == 409 &&
+                MUTATION_CONFLICTS.any { e.detail.contains(it, ignoreCase = true) }
+            if (retryable) attempt() else throw e
+        }
+    }
+
+    /** The identity a write carries, or null when the host has no snapshot route / no revision. */
+    private suspend fun snapshotIdentity(
+        http: DashboardHttp,
+        sessionId: String,
+        profile: String,
+    ): MutationIdentity? = try {
+        Parse.mutationIdentity(
+            http.json("GET", "${sessionPath(sessionId)}/mutation-snapshot", profileQuery(profile)),
+        )
+    } catch (e: DashboardHttpException) {
+        // An older host has no snapshot route; a failed read sends the bare
+        // write, which a refusal retries with a fresh one (iOS
+        // `sendSessionMutation`).
+        null
+    }
+
+    private fun restClient(): DashboardHttp {
+        rest?.let { return it }
+        val c = credentials ?: store.load()
+            ?: throw IllegalStateException(RECONNECT_NOTICE)
+        return DashboardHttp(c.baseUrl, c.mode, http).also { rest = it }
+    }
+
+    private fun sessionPath(sessionId: String): String = "/api/sessions/$sessionId"
+
+    private fun profileQuery(profile: String): List<Pair<String, String>> =
+        if (profile == DEFAULT_PROFILE) emptyList() else listOf("profile" to profile)
+
+    // ------------------------------------------------------------------
     // reconnect (CHANGE C)
     // ------------------------------------------------------------------
 
@@ -431,5 +589,20 @@ class Connection(
         private const val METHOD_COMMANDS_CATALOG = "commands.catalog"
         private const val METHOD_SLASH_EXEC = "slash.exec"
         private const val METHOD_APPROVAL_RESPOND = "approval.respond"
+        private const val METHOD_SESSION_TITLE = "session.title"
+
+        /** The Done marks plugin route (iOS `ChatDoneMarks.path`). */
+        private const val DONE_PATH = "/api/plugins/conduit_push/chats/done"
+
+        /** The profile the dashboard runs as; its routes take no `profile` parameter. */
+        private const val DEFAULT_PROFILE = "default"
+
+        /** iOS's words when a chat cannot be changed without a live dashboard. */
+        const val RECONNECT_NOTICE = "Reconnect to Hermes to change this conversation."
+
+        /** Hermes' session-write conflicts, retried once with a fresh snapshot. */
+        private val MUTATION_CONFLICTS = listOf(
+            "revision_conflict", "stale_generation", "mutation_identity_required",
+        )
     }
 }
