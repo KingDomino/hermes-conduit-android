@@ -1,12 +1,15 @@
 package app.conduit.android.ui
 
 import app.conduit.android.data.ChatIds
+import app.conduit.android.data.Resumed
 import app.conduit.android.net.RpcSocketClosedException
+import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.ClarifyActivity
 import app.conduit.android.proto.ClarifyChoice
 import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.ClarifyQuestion
 import app.conduit.android.proto.ClarifyStatus
+import app.conduit.android.proto.Role
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -75,6 +78,26 @@ class ClarifyViewModelTest {
     }
 
     // --- one tap ---
+
+    @Test
+    fun `a resumed pending question is a row after the turn that asked it`() = runTest {
+        val conn = FakeConnection()
+        conn.resumeResult = Resumed(
+            ids = ids,
+            messages = listOf(
+                ChatMessage(id = "u", role = Role.User, text = "Deploy it"),
+                ChatMessage(id = "a", role = Role.Assistant, text = "Let me ask first."),
+            ),
+            running = true,
+            pendingClarify = activity(question()),
+        )
+        val vm = ChatViewModel.forStored(conn, stored)
+        advanceUntilIdle()
+
+        assertEquals(listOf(Role.User, Role.Assistant, Role.Clarify), vm.state.value.messages.map { it.role })
+        assertEquals("srq-1", vm.state.value.clarifies.single().requestId)
+        assertEquals("Let me ask first.", vm.state.value.messages[1].text)
+    }
 
     @Test
     fun `a single choice answers with one tap and locks the card`() = runTest {

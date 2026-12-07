@@ -227,6 +227,17 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
         return doneWriteResult
     }
 
+    // preview pages (`::preview`)
+    var previewHtml: String? = null
+    var previewError: Throwable? = null
+    val previewCalls = mutableListOf<String>()
+
+    override suspend fun readPreview(path: String): String? {
+        previewCalls += path
+        previewError?.let { throw it }
+        return previewHtml
+    }
+
     // test helpers
     fun tryEmitEvent(e: StreamEvent): Boolean = events.tryEmit(e)
     suspend fun emitEvent(e: StreamEvent) = events.emit(e)

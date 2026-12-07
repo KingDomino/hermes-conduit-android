@@ -37,8 +37,6 @@ data class ChatState(
     val approval: Approval? = null,
     val error: String? = null,
     val streaming: Boolean = false,
-    /** Questions Hermes waits on in this chat, in the order it asked them. */
-    val clarifies: List<ClarifyActivity> = emptyList(),
     /**
      * The agent turn the live assistant message belongs to (`message.start`'s
      * `turn_id`). Hermes sends one id for every segment of a turn, so a tool
@@ -48,6 +46,15 @@ data class ChatState(
     /** Where the current segment's streamed words begin in the turn's message. */
     val segmentBase: Int = 0,
 ) {
+    /**
+     * Questions Hermes asked in this chat, in the order it asked them and
+     * where in the transcript they sit: a card is its own transcript row (iOS'
+     * `.clarify` message, `AppState+Clarify.swift:808-814`), never a panel
+     * pinned under the newest reply.
+     */
+    val clarifies: List<ClarifyActivity>
+        get() = messages.mapNotNull { it.clarify }
+
     companion object {
         val EMPTY = ChatState()
     }
@@ -237,17 +244,32 @@ object ChatReducer {
     // --- clarify (plan 2, task 2.4) ---
 
     /**
-     * A clarify request arrives (or is replayed): upsert its card. Local
-     * answered/submitting/expired state is strictly newer than a replayed
-     * pending event, so a re-delivery never re-arms a question
+     * A clarify request arrives (or is replayed): upsert its card where it was
+     * asked. Local answered/submitting/expired state is strictly newer than a
+     * replayed pending event, so a re-delivery never re-arms a question
      * (iOS `applyClarifyActivity`, `AppState+Clarify.swift:725`).
      */
     fun upsertClarify(s: ChatState, activity: ClarifyActivity): ChatState {
-        val index = s.clarifies.indexOfFirst { it.requestId == activity.requestId }
-        val merged = if (index < 0) activity else mergeClarify(s.clarifies[index], activity)
-        val list = s.clarifies.toMutableList()
-        if (index < 0) list += merged else list[index] = merged
-        return s.copy(clarifies = list)
+        val index = s.messages.indexOfFirst { it.clarify?.requestId == activity.requestId }
+        if (index >= 0) {
+            val existing = s.messages[index].clarify ?: activity
+            val merged = mergeClarify(existing, activity)
+            val list = s.messages.toMutableList()
+            list[index] = s.messages[index].copy(text = merged.displayQuestion, clarify = merged)
+            return s.copy(messages = list)
+        }
+        // The row lands below the words streamed before the question. The
+        // segment ends here, so the reply after it is a message of its own
+        // below the card rather than text that carries the card down with it
+        // (iOS flushes the streaming partial first, AppState+Clarify.swift:800-807).
+        val row = ChatMessage(
+            id = "clarify-" + activity.requestId,
+            role = Role.Clarify,
+            text = activity.displayQuestion,
+            timestamp = System.currentTimeMillis() / 1000.0,
+            clarify = activity,
+        )
+        return s.copy(messages = s.messages + row, streaming = false, segmentBase = 0)
     }
 
     private fun mergeClarify(existing: ClarifyActivity, incoming: ClarifyActivity): ClarifyActivity {
@@ -273,9 +295,9 @@ object ChatReducer {
      * the request read as answered. `resolved` is an answer, never an expiry.
      */
     fun expireClarify(s: ChatState, requestId: String, reason: String?): ChatState {
-        val index = s.clarifies.indexOfFirst { it.requestId == requestId }
+        val index = s.messages.indexOfFirst { it.clarify?.requestId == requestId }
         if (index < 0) return s
-        val activity = s.clarifies[index]
+        val activity = s.messages[index].clarify ?: return s
         if (activity.isExpired) return s
         if (reason == "resolved") {
             if (activity.questions.any { it.status == ClarifyStatus.Submitting }) return s
@@ -285,7 +307,9 @@ object ChatReducer {
             isExpired = true,
             error = ClarifyActivity.expiredNotice(activity.questions.size, reason),
         )
-        return replaceClarify(s, index, markExpired(expired))
+        val list = s.messages.toMutableList()
+        list[index] = s.messages[index].copy(clarify = markExpired(expired))
+        return s.copy(messages = list)
     }
 
     /** Marks an in-flight answer; unchanged when the question wasn't answerable (so a tap can't send twice). */
@@ -359,9 +383,14 @@ object ChatReducer {
         requestId: String,
         f: (ClarifyActivity) -> ClarifyActivity,
     ): ChatState {
-        val index = s.clarifies.indexOfFirst { it.requestId == requestId }
+        val index = s.messages.indexOfFirst { it.clarify?.requestId == requestId }
         if (index < 0) return s
-        return replaceClarify(s, index, f(s.clarifies[index]))
+        val row = s.messages[index]
+        val activity = row.clarify ?: return s
+        val next = f(activity)
+        val list = s.messages.toMutableList()
+        list[index] = row.copy(text = next.displayQuestion, clarify = next)
+        return s.copy(messages = list)
     }
 
     private fun updateClarifyQuestion(
@@ -371,12 +400,6 @@ object ChatReducer {
         f: (ClarifyQuestion) -> ClarifyQuestion,
     ): ChatState = updateClarify(s, requestId) { activity ->
         activity.copy(questions = activity.questions.map { if (it.id == questionId) f(it) else it })
-    }
-
-    private fun replaceClarify(s: ChatState, index: Int, activity: ClarifyActivity): ChatState {
-        val list = s.clarifies.toMutableList()
-        list[index] = activity
-        return s.copy(clarifies = list)
     }
 
     // --- event matching ---
@@ -424,11 +447,12 @@ object ChatReducer {
 
     /**
      * The message the segment writes into, appending one when it starts
-     * outside a known turn. A turn's segment after its tool steps continues
-     * the same message (the steps stay on it), rather than a bubble of its own.
+     * outside a known turn, or after a question row that ended the segment. A
+     * turn's segment after its tool steps continues the same message (the
+     * steps stay on it), rather than a bubble of its own.
      */
     private fun ensureStreaming(s: ChatState, turnId: String?): ChatState = when {
-        s.streaming -> s
+        s.streaming && s.messages.lastOrNull()?.role == Role.Assistant -> s
         continuesTurn(s, turnId) && s.messages.lastOrNull()?.role == Role.Assistant -> s.copy(
             streaming = true,
             segmentBase = s.messages.last().text.length,
@@ -455,7 +479,7 @@ object ChatReducer {
     private fun messageComplete(s: ChatState, e: StreamEvent.MessageComplete): ChatState {
         var msgs = s.messages
         val last = msgs.lastOrNull()
-        if (s.streaming) {
+        if (s.streaming && last?.role == Role.Assistant) {
             // A segment's final words replace what it streamed; words from an
             // earlier segment of the same turn stay above them.
             val idx = msgs.lastIndex

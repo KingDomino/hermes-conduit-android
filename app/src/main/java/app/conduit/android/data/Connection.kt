@@ -5,11 +5,13 @@ import app.conduit.android.net.AuthMode
 import app.conduit.android.net.DashboardAuth
 import app.conduit.android.net.DashboardHttp
 import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.DashboardResponseTooLargeException
 import app.conduit.android.net.RpcSocket
 import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.ClarifyActivity
 import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.MutationIdentity
 import app.conduit.android.proto.Parse
@@ -73,6 +75,12 @@ data class Resumed(
     val running: Boolean,
     /** An approval Hermes still waits on (`pending_approval`), if any. */
     val approval: Approval? = null,
+    /**
+     * A question Hermes still waits on (`pending_clarify`), if any. iOS
+     * applies this authoritative snapshot before the live stream
+     * (`AppState+StreamEvents.swift:779-781`).
+     */
+    val pendingClarify: ClarifyActivity? = null,
 )
 
 class Connection(
@@ -372,8 +380,9 @@ class Connection(
         val running = (obj["running"] as? JsonPrimitive)?.booleanOrNull ?: false
         val messages = Parse.transcript(result)
         val approval = Parse.pendingApproval(result)
-        log("resume ids=${ids.live}/${ids.stored} messages=${messages.size} running=$running approval=${approval?.requestId}")
-        return Resumed(ids = ids, messages = messages, running = running, approval = approval)
+        val pendingClarify = Parse.pendingClarify(result)
+        log("resume ids=${ids.live}/${ids.stored} messages=${messages.size} running=$running approval=${approval?.requestId} clarify=${pendingClarify?.requestId}")
+        return Resumed(ids = ids, messages = messages, running = running, approval = approval, pendingClarify = pendingClarify)
     }
 
     /** `prompt.submit {session_id (LIVE), text}`. */
@@ -681,6 +690,61 @@ class Connection(
     }
 
     /**
+     * A `::preview` page's host file as a data URL, or why there's none:
+     * Hermes answered that it can't give the file ([PreviewRead.Gone]), or it
+     * couldn't be asked just now ([PreviewRead.Failed]: no connection, a
+     * cancelled or timed-out ask, a gateway in trouble), which a later ask
+     * may get past (iOS `gatewayMediaRead`, `AppState+ChatSupport.swift:133-140`).
+     */
+    suspend fun readPreviewDataUrl(path: String): PreviewRead {
+        credentials ?: store.load() ?: return PreviewRead.Failed
+        val http = try {
+            restClient()
+        } catch (t: Throwable) {
+            return PreviewRead.Failed
+        }
+        return try {
+            val query = listOf("path" to path) + profileQuery(profileName())
+            val answer = http.json(
+                "GET",
+                PREVIEW_DATA_URL_PATH,
+                query,
+                maxResponseBytes = DashboardHttp.MAX_RESPONSE_BYTES,
+            )
+            val dataUrl = (answer["dataUrl"] as? JsonPrimitive)?.contentOrNull
+            if (dataUrl != null && HtmlPreviewDocument.isBoundedBase64DataUrl(dataUrl)) {
+                PreviewRead.DataUrl(dataUrl)
+            } else {
+                PreviewRead.Gone
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: DashboardResponseTooLargeException) {
+            PreviewRead.Gone
+        } catch (e: DashboardHttpException) {
+            if (isPreviewRefusal(e.status)) PreviewRead.Gone else PreviewRead.Failed
+        } catch (t: Throwable) {
+            PreviewRead.Failed
+        }
+    }
+
+    /**
+     * The file's text from [readPreviewDataUrl]'s data URL, or nil. Port of
+     * iOS `HTMLPreviewDocuments.read` (`HTMLPreviewBlock.swift:568-598`):
+     * a kept page this young is answered locally, and a file that couldn't be
+     * read isn't asked again at once.
+     */
+    suspend fun readPreview(path: String): String? {
+        val trimmed = path.trim()
+        if (trimmed.isEmpty()) return null
+        val c = credentials ?: store.load() ?: return null
+        val key = c.baseUrl + "|" + c.profile + "|" + trimmed
+        return PreviewDocuments.shared.read(key) { readPreviewDataUrl(trimmed) }
+    }
+
+    private fun profileName(): String = credentials?.profile ?: store.load()?.profile ?: DEFAULT_PROFILE
+
+    /**
      * A session write with Hermes' mutation identity: a snapshot read, then
      * the write with its `request_id` and expected revision/generation. A
      * write that lost a race (409 `revision_conflict` / `stale_generation` /
@@ -749,6 +813,14 @@ class Connection(
 
     private fun profileQuery(profile: String): List<Pair<String, String>> =
         if (profile == DEFAULT_PROFILE) emptyList() else listOf("profile" to profile)
+
+    /**
+     * An HTTP status saying the file itself can't be given, rather than that
+     * the gateway is in trouble (408, 429 and 5xx): iOS
+     * `GatewayMediaRead.isRefusal` (`GatewayMediaDataURLResolver.swift:37-39`).
+     */
+    private fun isPreviewRefusal(status: Int): Boolean =
+        status in 400..499 && status != 408 && status != 429
 
     // ------------------------------------------------------------------
     // reconnect (CHANGE C)
@@ -937,6 +1009,9 @@ class Connection(
 
         /** The Done marks plugin route (iOS `ChatDoneMarks.path`). */
         private const val DONE_PATH = "/api/plugins/conduit_push/chats/done"
+
+        /** A `::preview` page's file, as a data URL (iOS `AppState+ChatSupport.swift:137`). */
+        private const val PREVIEW_DATA_URL_PATH = "/api/fs/read-data-url"
 
         /** The profile the dashboard runs as; its routes take no `profile` parameter. */
         private const val DEFAULT_PROFILE = "default"

@@ -90,6 +90,21 @@ object Parse {
             // assistant row before it starts the turn's message.
             if (rawRole == "tool" || rawRole.contains("tool_result") || rawRole.contains("tool-result")) {
                 val step = toolStepFromToolRow(obj)
+                val rowID = nonBlank(stringOf(obj["row_id"])) ?: index.toString()
+                // A finished clarify is its answered card here, where the
+                // question was asked, not a step and not a card under the
+                // reply that follows (iOS `ClarifyHistoryRecord.swift:24`).
+                val clarify = ClarifyHistory.record(step, rowID)
+                if (clarify != null) {
+                    out += ChatMessage(
+                        id = "clarify-" + clarify.requestId,
+                        role = Role.Clarify,
+                        text = clarify.displayQuestion,
+                        timestamp = numberOf(obj["timestamp"]),
+                        clarify = clarify,
+                    )
+                    return@forEachIndexed
+                }
                 val last = out.lastOrNull()
                 if (last != null && last.role == Role.Assistant) {
                     out[out.lastIndex] = last.copy(tools = last.tools + step)
@@ -402,6 +417,24 @@ object Parse {
             }
             ?.let { nonBlank(stringOf(it["id"]))?.trim() }
         return if (serverRequestId != null) approval.copy(serverRequestId = serverRequestId) else approval
+    }
+
+    /**
+     * The clarification a `session.resume` result says Hermes still waits on
+     * (`pending_clarify`). The snapshot is the gateway's current truth: its
+     * questions and locked answers outrank local presentation state (iOS
+     * `ClarifyActivitySource.authoritativeSnapshot`, `AppState+Clarify.swift:698-774`).
+     */
+    fun pendingClarify(resumeResult: JsonElement): ClarifyActivity? {
+        val obj = resumeResult as? JsonObject ?: return null
+        val payload = obj["pending_clarify"] as? JsonObject ?: return null
+        val requestId = firstNonBlank(
+            stringOf(payload["request_id"]),
+            stringOf(payload["prompt_id"]),
+            stringOf(payload["requestId"]),
+            stringOf(payload["id"]),
+        )?.trim() ?: return null
+        return clarify(payload, requestId)
     }
 
     // ------------------------------------------------------------------

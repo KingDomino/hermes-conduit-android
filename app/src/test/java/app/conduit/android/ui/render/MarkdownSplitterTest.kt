@@ -30,6 +30,19 @@ class MarkdownSplitterTest {
     fun preview() {
         val segs = splitMarkdown("::preview{file=\"x.html\"}")
         assertTrue(segs.any { it is PreviewSegment })
+        assertEquals("x.html", (segs.first { it is PreviewSegment } as PreviewSegment).path)
+    }
+
+    @Test
+    fun previewSingleQuotes() {
+        val segs = splitMarkdown("::preview{file='x.html'}")
+        assertEquals("x.html", (segs.first { it is PreviewSegment } as PreviewSegment).path)
+    }
+
+    @Test
+    fun previewWithoutAFileStaysText() {
+        val segs = splitMarkdown("::preview{}")
+        assertTrue(segs.none { it is PreviewSegment })
     }
 
     @Test

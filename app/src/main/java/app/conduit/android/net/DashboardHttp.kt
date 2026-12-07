@@ -13,7 +13,15 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.Buffer
 import java.io.IOException
+
+/**
+ * A dashboard answer larger than the caller can take. iOS' bridge throws
+ * `DashboardTicketBridgeError.oversizedResponse` at the same bound
+ * (`AppState+ChatSupport.swift:159-160`).
+ */
+class DashboardResponseTooLargeException : IOException("response too large")
 
 /**
  * A dashboard REST call that answered with a non-2xx status. [userMessage]
@@ -91,9 +99,11 @@ class DashboardHttp(
     /**
      * One JSON request. [query] is added to the path; [body] is sent as JSON
      * for PATCH/POST. A 401 on a password sign-in is retried once with fresh
-     * cookies (the dashboard session expired).
+     * cookies (the dashboard session expired). [maxResponseBytes] bounds what
+     * is read, as iOS' `requestJSON(maxResponseBytes:)` does.
      *
      * @throws DashboardHttpException on a non-2xx answer.
+     * @throws DashboardResponseTooLargeException when the answer exceeds [maxResponseBytes].
      * @throws IOException on a transport failure.
      */
     suspend fun json(
@@ -101,13 +111,14 @@ class DashboardHttp(
         path: String,
         query: List<Pair<String, String>> = emptyList(),
         body: JsonObject? = null,
+        maxResponseBytes: Int = MAX_RESPONSE_BYTES,
     ): JsonObject {
         return try {
-            send(method, path, query, body)
+            send(method, path, query, body, maxResponseBytes)
         } catch (e: DashboardHttpException) {
             if (e.status == 401 && mode is AuthMode.Password) {
                 cookies = emptyList()
-                send(method, path, query, body)
+                send(method, path, query, body, maxResponseBytes)
             } else {
                 throw e
             }
@@ -119,6 +130,7 @@ class DashboardHttp(
         path: String,
         query: List<Pair<String, String>>,
         body: JsonObject?,
+        maxResponseBytes: Int,
     ): JsonObject = withContext(Dispatchers.IO) {
         var url = DashboardUrl.endpoint(base, path)
         if (query.isNotEmpty()) {
@@ -142,12 +154,24 @@ class DashboardHttp(
             throw DashboardHttpException(0, e.message ?: "")
         }
         response.use {
-            val text = it.body?.string().orEmpty()
+            val text = readBody(it, maxResponseBytes)
             if (!it.isSuccessful) {
                 throw DashboardHttpException(it.code, detailOf(text, it))
             }
             parseObject(text)
         }
+    }
+
+    /** The answer's text, refusing one longer than [limit] without buffering all of it. */
+    private fun readBody(response: Response, limit: Int): String {
+        val source = response.body?.source() ?: return ""
+        val buffer = Buffer()
+        while (buffer.size <= limit) {
+            val read = source.read(buffer, limit.toLong() + 1 - buffer.size)
+            if (read == -1L) break
+        }
+        if (buffer.size > limit) throw DashboardResponseTooLargeException()
+        return buffer.readUtf8()
     }
 
     private suspend fun authHeader(): Pair<String, String>? = when (val m = mode) {
@@ -196,5 +220,8 @@ class DashboardHttp(
 
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         private const val MAX_DETAIL = 300
+
+        /** The largest JSON answer a route is read up to: iOS `DataURLLimits.maxJSONResponseBytes` (24 MB). */
+        const val MAX_RESPONSE_BYTES = 24 * 1024 * 1024
     }
 }

@@ -29,7 +29,7 @@ data class SessionMutationResult(
 )
 
 /** One transcript message role. */
-enum class Role { User, Assistant, System }
+enum class Role { User, Assistant, System, Clarify }
 
 /** One tool invocation inside an assistant message. */
 data class ToolStep(
@@ -89,6 +89,11 @@ data class ChatMessage(
     val reactions: List<MessageReaction> = emptyList(),
     /** A message held locally until the connection is back ("Sends when connected"). */
     val pending: Boolean = false,
+    /**
+     * A clarification row: Hermes' question, drawn in the transcript where it
+     * was asked (iOS' `.clarify` row, `AppState+Clarify.swift:808-814`).
+     */
+    val clarify: ClarifyActivity? = null,
 )
 
 /** Where a reaction is addressed: a durable row, else the newest row of a role. */

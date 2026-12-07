@@ -60,6 +60,8 @@ fun MessageItem(
     onQuote: (String) -> Unit = {},
     onReply: (String) -> Unit = {},
     onReact: (String) -> Unit = {},
+    readPreview: (suspend (String) -> String?)? = null,
+    isComplete: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     when (message.role) {
@@ -68,6 +70,8 @@ fun MessageItem(
             canReact = canReact,
             onQuote = onQuote,
             onReact = onReact,
+            readPreview = readPreview,
+            isComplete = isComplete,
             modifier = modifier,
         )
         Role.Assistant -> AssistantMessage(
@@ -75,9 +79,14 @@ fun MessageItem(
             canReact = canReact,
             onReply = onReply,
             onReact = onReact,
+            readPreview = readPreview,
+            isComplete = isComplete,
             modifier = modifier,
         )
         Role.System -> SystemMessage(message.text, modifier)
+        // A clarify row is drawn by the transcript with its answer actions
+        // (`ClarifyCard`, ChatScreen), not as an ordinary bubble.
+        Role.Clarify -> Unit
     }
 }
 
@@ -93,6 +102,8 @@ private fun UserBubble(
     canReact: Boolean,
     onQuote: (String) -> Unit,
     onReact: (String) -> Unit,
+    readPreview: (suspend (String) -> String?)?,
+    isComplete: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboardManager.current
@@ -133,6 +144,8 @@ private fun UserBubble(
                             modifier = Modifier.fillMaxWidth(),
                             textColor = Color.White,
                             usesAccentSurface = true,
+                            readPreview = readPreview,
+                            isComplete = isComplete,
                         )
                     }
                 }
@@ -229,6 +242,8 @@ private fun AssistantMessage(
     canReact: Boolean,
     onReply: (String) -> Unit,
     onReact: (String) -> Unit,
+    readPreview: (suspend (String) -> String?)?,
+    isComplete: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboardManager.current
@@ -278,7 +293,12 @@ private fun AssistantMessage(
                     CollapsibleRow(label = "${message.tools.size} steps", body = message.tools.joinToString("\n") { it.name }, monospace = true)
                 }
                 if (message.text.isNotEmpty()) {
-                    MarkdownContent(content = message.text, modifier = Modifier.fillMaxWidth())
+                    MarkdownContent(
+                        content = message.text,
+                        modifier = Modifier.fillMaxWidth(),
+                        readPreview = readPreview,
+                        isComplete = isComplete,
+                    )
                 }
             }
             MessageLongPressMenu(

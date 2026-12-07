@@ -118,6 +118,12 @@ interface ConduitConnection {
 
     /** Marks a chat done (or open again); the marks the plugin answers, when it does. */
     suspend fun setDone(sessionIds: List<String>, done: Boolean, profile: String): Set<String>?
+
+    /**
+     * A `::preview` page's HTML from the host, decoded and size-checked; null
+     * when it can't be read and the file card shows instead.
+     */
+    suspend fun readPreview(path: String): String?
 }
 
 /** Adapts the real [Connection] to [ConduitConnection]. */
@@ -168,4 +174,6 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override suspend fun setDone(sessionIds: List<String>, done: Boolean, profile: String): Set<String>? =
         inner.setDone(sessionIds, done, profile)
+
+    override suspend fun readPreview(path: String): String? = inner.readPreview(path)
 }

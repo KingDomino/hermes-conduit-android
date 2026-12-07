@@ -169,12 +169,15 @@ class ChatViewModel(
                     val resumed = connection.resume(src.stored)   // session.resume
                     ids = resumed.ids
                     applyImmediate {
-                        it.copy(
+                        val seeded = it.copy(
                             messages = resumed.messages,
                             busy = resumed.running,
                             streaming = false,
                             approval = resumed.approval,
                         )
+                        // A question still waiting is a row after the turn that
+                        // asked it, as the live request would have put it.
+                        resumed.pendingClarify?.let { card -> ChatReducer.upsertClarify(seeded, card) } ?: seeded
                     }
                 }
                 ChatSource.New -> {
@@ -685,6 +688,15 @@ class ChatViewModel(
             "Hermes did not accept that decision."
         }
 
+    // --- preview pages (`::preview`) ---
+
+    /**
+     * A `::preview{file="…"}` page's HTML from the host, or null when the
+     * file can't be read and its card should show instead (iOS
+     * `HTMLPreviewBlock.loadDocument`, `HTMLPreviewBlock.swift:308-373`).
+     */
+    suspend fun readPreview(path: String): String? = connection.readPreview(path)
+
     /** Clear the current error. */
     fun clearError() = applyImmediate { it.copy(error = null) }
 
@@ -919,7 +931,7 @@ class ChatViewModel(
                 val resumed = connection.resume(ids.stored)
                 ids = resumed.ids
                 applyImmediate {
-                    it.copy(
+                    val seeded = it.copy(
                         messages = resumed.messages,
                         busy = resumed.running,
                         streaming = false,
@@ -928,6 +940,7 @@ class ChatViewModel(
                         turnId = null,
                         segmentBase = 0,
                     )
+                    resumed.pendingClarify?.let { card -> ChatReducer.upsertClarify(seeded, card) } ?: seeded
                 }
                 restoreHeldRows()
             } catch (t: Throwable) {
@@ -963,13 +976,18 @@ class ChatViewModel(
                 delivered.forEach { HeldSends.remove(key, it.id) }
                 val stillHeld = HeldSends.all(key)
                 val prev = _source.value
-                val lastIsAssistant = resumed.messages.lastOrNull()?.role == Role.Assistant
+                // A question still waiting goes after the turn that asked it,
+                // before this phone's held rows.
+                val seededMessages = resumed.pendingClarify?.let { card ->
+                    ChatReducer.upsertClarify(ChatState(messages = resumed.messages), card).messages
+                } ?: resumed.messages
+                val lastIsAssistant = seededMessages.lastOrNull()?.role == Role.Assistant
                 // busy if resumed running OR previous state was streaming/busy
                 val busy = resumed.running || prev.streaming || prev.busy || stillHeld.isNotEmpty()
                 // continue an in-flight assistant message instead of a duplicate
                 val streaming = resumed.running && lastIsAssistant
                 // REPLACE messages (no duplicates), then the held sends wait below them
-                val messages = resumed.messages + stillHeld.map { pending ->
+                val messages = seededMessages + stillHeld.map { pending ->
                     ChatMessage(
                         id = pending.id,
                         role = Role.User,
@@ -985,7 +1003,7 @@ class ChatViewModel(
                         streaming = streaming,
                         // A resumed reply's later segment completes with only
                         // its own words; keep the text already saved above them.
-                        segmentBase = if (streaming) resumed.messages.lastOrNull()?.text?.length ?: 0 else 0,
+                        segmentBase = if (streaming) seededMessages.lastOrNull()?.text?.length ?: 0 else 0,
                         turnId = null,
                         // The resume is the whole truth: a card it no longer
                         // lists was answered, timed out or ended while away.

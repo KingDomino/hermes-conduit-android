@@ -58,6 +58,7 @@ import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ConnectionStatus
 import app.conduit.android.data.composerAction
 import app.conduit.android.net.SocketState
+import app.conduit.android.proto.Role
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
 
@@ -124,6 +125,13 @@ fun ChatScreen(
                 // pushed a browsing reader back up the list.
                 var followsNewest by remember { mutableStateOf(true) }
                 val dragged by listState.interactionSource.collectIsDraggedAsState()
+                // Which message may still be writing a `::preview` line; its
+                // page is read once the line is complete (iOS isComplete,
+                // HTMLPreviewBlock.swift:31-33).
+                val streamingId = if (state.streaming) state.messages.lastOrNull()?.id else null
+                val readPreview: suspend (String) -> String? = remember(viewModel) {
+                    { path: String -> viewModel.readPreview(path) }
+                }
                 LaunchedEffect(dragged) {
                     // The reader's own drag leaves following at once, so a
                     // streaming row can't pull the list out of their hands;
@@ -132,15 +140,14 @@ fun ChatScreen(
                     // growing taller never counts as the reader leaving.
                     followsNewest = if (dragged) false else atBottom
                 }
-                LaunchedEffect(state.messages.size, state.messages.lastOrNull()?.text, state.clarifies.size) {
-                    if (state.messages.isEmpty() && state.clarifies.isEmpty()) return@LaunchedEffect
+                LaunchedEffect(state.messages.size, state.messages.lastOrNull()?.text) {
+                    if (state.messages.isEmpty()) return@LaunchedEffect
                     if (!followsNewest) return@LaunchedEffect
-                    val total = state.messages.size + state.clarifies.size
-                    listState.scrollToItem(total - 1, scrollOffset = Int.MAX_VALUE)
+                    listState.scrollToItem(state.messages.size - 1, scrollOffset = Int.MAX_VALUE)
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    if (state.messages.isEmpty() && state.clarifies.isEmpty()) {
+                    if (state.messages.isEmpty()) {
                         EmptyState("No messages yet. Say hello.")
                     } else {
                         LazyColumn(
@@ -155,26 +162,32 @@ fun ChatScreen(
                             verticalArrangement = Arrangement.spacedBy(18.dp),
                         ) {
                             items(items = state.messages, key = { it.id }) { msg ->
-                                MessageItem(
-                                    message = msg,
-                                    canReact = ChatReducer.canReact(state, msg),
-                                    onQuote = viewModel::quote,
-                                    onReply = viewModel::replyTo,
-                                    onReact = { emoji -> viewModel.react(msg.id, emoji) },
-                                )
-                            }
-                            // Hermes' questions are transcript rows, as on iOS
-                            // (`ClarifyCard` in `ChatView.swift`).
-                            items(items = state.clarifies, key = { "clarify-" + it.requestId }) { clarify ->
-                                ClarifyCard(
-                                    clarify = clarify,
-                                    onAnswer = { questionId, answer ->
-                                        viewModel.answerClarify(clarify.requestId, questionId, answer)
-                                    },
-                                    onSkip = { questionId -> viewModel.skipClarify(clarify.requestId, questionId) },
-                                    onSendForm = { answers -> viewModel.submitClarifyForm(clarify.requestId, answers) },
-                                    onSkipAll = { viewModel.skipRemainingClarify(clarify.requestId) },
-                                )
+                                if (msg.role == Role.Clarify) {
+                                    // Hermes' question is a transcript row where
+                                    // it was asked (iOS `ChatView.swift:1693-1699`,
+                                    // `AppState+Clarify.swift:808-814`).
+                                    msg.clarify?.let { clarify ->
+                                        ClarifyCard(
+                                            clarify = clarify,
+                                            onAnswer = { questionId, answer ->
+                                                viewModel.answerClarify(clarify.requestId, questionId, answer)
+                                            },
+                                            onSkip = { questionId -> viewModel.skipClarify(clarify.requestId, questionId) },
+                                            onSendForm = { answers -> viewModel.submitClarifyForm(clarify.requestId, answers) },
+                                            onSkipAll = { viewModel.skipRemainingClarify(clarify.requestId) },
+                                        )
+                                    }
+                                } else {
+                                    MessageItem(
+                                        message = msg,
+                                        canReact = ChatReducer.canReact(state, msg),
+                                        onQuote = viewModel::quote,
+                                        onReply = viewModel::replyTo,
+                                        onReact = { emoji -> viewModel.react(msg.id, emoji) },
+                                        readPreview = readPreview,
+                                        isComplete = msg.id != streamingId,
+                                    )
+                                }
                             }
                         }
                     }

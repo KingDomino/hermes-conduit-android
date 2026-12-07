@@ -49,11 +49,21 @@ fun MarkdownContent(
     modifier: Modifier = Modifier,
     textColor: Color = ConduitColors.TextPrimary,
     usesAccentSurface: Boolean = false,
+    /** Reads a `::preview` page's host file; null draws its file card. */
+    readPreview: (suspend (String) -> String?)? = null,
+    /** False while the streaming reply may still be writing the line. */
+    isComplete: Boolean = true,
 ) {
     val segments = remember(content) { splitMarkdown(content) }
     Column(modifier = modifier.fillMaxWidth()) {
         segments.forEach { seg ->
-            RenderSegment(seg, textColor = textColor, usesAccentSurface = usesAccentSurface)
+            RenderSegment(
+                seg,
+                textColor = textColor,
+                usesAccentSurface = usesAccentSurface,
+                readPreview = readPreview,
+                isComplete = isComplete,
+            )
         }
     }
 }
@@ -63,6 +73,8 @@ private fun RenderSegment(
     seg: MarkdownSegment,
     textColor: Color,
     usesAccentSurface: Boolean,
+    readPreview: (suspend (String) -> String?)?,
+    isComplete: Boolean,
 ) {
     when (seg) {
         is TextSegment -> Markdown(
@@ -139,19 +151,31 @@ private fun RenderSegment(
             )
         }
         is PreviewSegment -> {
-            val density = LocalDensity.current
-            var heightDp by remember(seg) { mutableStateOf(280.dp) }
-            val html = seg.html ?: ""
-            WebRender(
-                html = if (html.isNotBlank()) wrapHtml(html) else "<html><body>Preview: ${seg.path}</body></html>",
-                modifier = Modifier.fillMaxWidth().height(heightDp).heightIn(max = 900.dp),
-                javascript = true,
-                onHeight = { px ->
-                    heightDp = with(density) { px.toDp() }
-                    if (heightDp < 60.dp) heightDp = 60.dp
-                    if (heightDp > 900.dp) heightDp = 900.dp
-                },
-            )
+            val written = seg.html
+            if (written != null) {
+                // HTML the reply wrote itself (ReplyHTML), drawn in place.
+                val density = LocalDensity.current
+                var heightDp by remember(seg) { mutableStateOf(280.dp) }
+                WebRender(
+                    html = wrapHtml(written),
+                    modifier = Modifier.fillMaxWidth().height(heightDp).heightIn(max = 900.dp),
+                    javascript = true,
+                    onHeight = { px ->
+                        heightDp = with(density) { px.toDp() }
+                        if (heightDp < 60.dp) heightDp = 60.dp
+                        if (heightDp > 900.dp) heightDp = 900.dp
+                    },
+                )
+            } else {
+                // `::preview{file="…"}`: the host file read and drawn, or its
+                // file card (iOS HTMLPreviewBlock, HTMLPreviewBlock.swift:126-152).
+                HTMLPreviewBlock(
+                    path = seg.path.orEmpty(),
+                    read = readPreview,
+                    isComplete = isComplete,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }

@@ -122,6 +122,10 @@ data class ClarifyActivity(
     val needsAnswer: Boolean
         get() = !isExpired && questions.any { it.isAnswerable }
 
+    /** Visible question text for the transcript row (iOS `displayQuestion`, `Models.swift:603`). */
+    val displayQuestion: String
+        get() = questions.joinToString("\n") { it.text }
+
     /** Whether the card is unresolved: a sending question must stay until its result is known. */
     val hasPendingDecision: Boolean
         get() = !isExpired && questions.any { it.isAnswerable || it.status == ClarifyStatus.Submitting }

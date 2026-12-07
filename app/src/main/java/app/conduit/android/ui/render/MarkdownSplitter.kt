@@ -215,19 +215,26 @@ private fun fenceLanguage(line: String): String {
 }
 
 private fun parsePreview(line: String): PreviewSegment? {
-    // ::preview{file="...", height?} or ::preview{html="..."}
+    // ::preview{file="..."} or ::preview{html="..."}; attributes are
+    // key="value" or key='value' (iOS TranscriptDirectives.swift:37-39).
     val regex = Regex("""^::preview\{(.*)\}\s*$""")
     val m = regex.find(line) ?: return null
     val attrs = m.groupValues[1]
     var path: String? = null
     var html: String? = null
-    // file="..."
-    Regex("""file\s*=\s*"([^"]*)"""").find(attrs)?.groupValues?.get(1)?.let { path = it }
-    Regex("""html\s*=\s*"([^"]*)"""").find(attrs)?.groupValues?.get(1)?.let { html = it }
+    Regex("""file\s*=\s*(?:"([^"]*)"|'([^']*)')""").find(attrs)?.let { match ->
+        path = (match.groupValues[2].ifEmpty { match.groupValues[1] }).trim()
+    }
+    Regex("""html\s*=\s*(?:"([^"]*)"|'([^']*)')""").find(attrs)?.let { match ->
+        html = (match.groupValues[2].ifEmpty { match.groupValues[1] }).trim()
+    }
     if (path == null && html == null) {
         // maybe path=...
-        Regex("""path\s*=\s*"([^"]*)"""").find(attrs)?.groupValues?.get(1)?.let { path = it }
+        Regex("""path\s*=\s*(?:"([^"]*)"|'([^']*)')""").find(attrs)?.let { match ->
+            path = (match.groupValues[2].ifEmpty { match.groupValues[1] }).trim()
+        }
     }
+    if (path.isNullOrEmpty() && html.isNullOrEmpty()) return null
     return PreviewSegment(path = path, html = html)
 }
 
