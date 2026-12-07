@@ -1,6 +1,7 @@
 package app.conduit.android.ui
 
 import app.conduit.android.data.ChatIds
+import app.conduit.android.data.BusyInputMode
 import app.conduit.android.data.Connection
 import app.conduit.android.data.Credentials
 import app.conduit.android.data.Resumed
@@ -57,6 +58,9 @@ interface ConduitConnection {
     /** `session.redirect {session_id, text}`: steer the running turn. */
     suspend fun redirect(id: String, text: String): RedirectOutcome
 
+    /** The profile's busy input mode (`config.set {key:"busy", value:"status"}`). */
+    suspend fun busyInputMode(): BusyInputMode
+
     /** `message.react {session_id, author, emoji | null, row_id | newest_role}`. */
     suspend fun react(id: String, target: ReactionTarget, emoji: String?): ReactionResult
 
@@ -112,6 +116,7 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun send(id: String, text: String) = inner.send(id, text)
     override suspend fun sendQueued(id: String, text: String) = inner.sendQueued(id, text)
     override suspend fun redirect(id: String, text: String): RedirectOutcome = inner.redirect(id, text)
+    override suspend fun busyInputMode(): BusyInputMode = inner.busyInputMode()
     override suspend fun react(id: String, target: ReactionTarget, emoji: String?): ReactionResult =
         inner.react(id, target, emoji)
     override suspend fun slashCatalog(id: String?): SlashCatalog = inner.slashCatalog(id)

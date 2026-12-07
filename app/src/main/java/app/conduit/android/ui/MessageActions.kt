@@ -3,6 +3,8 @@ package app.conduit.android.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -14,8 +16,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountTree
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.outlined.InsertEmoticon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -37,7 +44,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.conduit.android.proto.MessageReaction
 import app.conduit.android.proto.Role
 import app.conduit.android.ui.theme.ConduitColors
@@ -60,6 +69,19 @@ object MessageActionIcons {
     /** iOS `ellipsis`. */
     val More: ImageVector = buildIcon("More") {
         dot(5f, 12f); dot(12f, 12f); dot(19f, 12f)
+    }
+
+    /** iOS `hand.raised.fill` (Interrupt). */
+    val Interrupt: ImageVector = buildIcon("Interrupt") {
+        // Palm.
+        moveTo(5f, 11f); lineTo(5f, 16f); arcTo(7f, 7f, 0f, false, true, 19f, 16f)
+        lineTo(19f, 11f); lineTo(17f, 11f); lineTo(17f, 16f); arcTo(5f, 5f, 0f, false, true, 7f, 16f)
+        lineTo(7f, 11f); close()
+        // Fingers.
+        moveTo(7f, 4f); lineTo(9f, 4f); lineTo(9f, 12f); lineTo(7f, 12f); close()
+        moveTo(10f, 2f); lineTo(12f, 2f); lineTo(12f, 12f); lineTo(10f, 12f); close()
+        moveTo(13f, 3f); lineTo(15f, 3f); lineTo(15f, 12f); lineTo(13f, 12f); close()
+        moveTo(16f, 5f); lineTo(18f, 5f); lineTo(18f, 12f); lineTo(16f, 12f); close()
     }
 
     /** iOS `quote.bubble` / `text.quote`. */
@@ -232,8 +254,11 @@ fun MessageLongPressMenu(
 }
 
 /**
- * The row under a message, in iOS order (`ChatView.swift:3438-3481`): the time,
- * then React, Copy and the ⋯ menu (Quote). Branch and Read Aloud are hidden.
+ * The row under a message, copied from iOS `AssistantBubble`'s footer
+ * (`ChatView.swift:3428-3462`): React, Copy, Quote, Branch and Read Aloud,
+ * then the ⋯ menu; a sent message's row is its time, Copy and ⋯
+ * (`ChatView.swift:1780-1788`). Each glyph is small and muted, as iOS draws
+ * them `.scaledFont(.subheadline.weight(.semibold))` in `.secondary`.
  */
 @Composable
 fun MessageActionsRow(
@@ -245,62 +270,132 @@ fun MessageActionsRow(
     onCopy: () -> Unit,
     onQuote: () -> Unit,
     modifier: Modifier = Modifier,
+    onBranch: () -> Unit = { comingSoon() },
+    onReadAloud: () -> Unit = { comingSoon() },
+    onPinReply: () -> Unit = { comingSoon() },
+    onRetry: () -> Unit = { comingSoon() },
 ) {
     Row(
         modifier = modifier.fillMaxWidth().padding(top = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = if (role == Role.User) Arrangement.End else Arrangement.Start,
     ) {
-        if (role != Role.User) {
-            Text(
-                text = timestamp,
-                style = MaterialTheme.typography.labelSmall,
-                color = ConduitColors.Accent,
-                modifier = Modifier.padding(start = 4.dp),
-            )
-            Spacer(Modifier.weight(1f))
-        }
-        if (role == Role.Assistant) {
-            IconButton(onClick = onReact, enabled = canReact) {
-                Icon(
-                    imageVector = MessageActionIcons.React,
-                    contentDescription = if (mine == null) "React to this response" else "Change your reaction",
-                    tint = if (mine != null) ConduitColors.Accent else ConduitColors.TextSecondary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
         if (role == Role.User) {
             Text(
                 text = timestamp,
-                style = MaterialTheme.typography.labelSmall,
-                color = ConduitColors.TextSecondary,
+                color = ConduitColors.Accent.copy(alpha = 0.70f),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(end = 4.dp),
             )
-        }
-        IconButton(onClick = onCopy) {
-            Icon(
-                imageVector = Icons.Filled.ContentCopy,
-                contentDescription = "Copy",
-                tint = ConduitColors.TextSecondary,
-                modifier = Modifier.size(20.dp),
+            SmallActionButton("Copy", Icons.Filled.ContentCopy, onCopy)
+            MessageMoreMenu(
+                role = role,
+                onQuote = onQuote,
+                onBranch = onBranch,
+                onPinReply = onPinReply,
+                onRetry = onRetry,
             )
+            return@Row
         }
-        var moreOpen by remember { mutableStateOf(false) }
-        Box {
-            IconButton(onClick = { moreOpen = true }) {
-                Icon(
-                    imageVector = MessageActionIcons.More,
-                    contentDescription = "More",
-                    tint = ConduitColors.TextSecondary,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-            DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+
+        // A reply's row, in iOS order (ChatView.swift:3448-3460), at the
+        // reading column's trailing edge after a Spacer, as the HStack draws it.
+        Spacer(Modifier.weight(1f))
+        SmallActionButton(
+            contentDescription = if (mine == null) "React to this response" else "Change your reaction",
+            icon = MessageActionIcons.React,
+            onClick = onReact,
+            enabled = canReact,
+            tint = if (mine != null) ConduitColors.Accent else ConduitColors.TextSecondary.copy(alpha = 0.75f),
+        )
+        SmallActionButton("Copy response", Icons.Filled.ContentCopy, onCopy)
+        SmallActionButton("Quote", MessageActionIcons.Quote, onQuote)
+        SmallActionButton("Branch", Icons.Filled.AccountTree, onBranch)
+        SmallActionButton("Read response aloud", Icons.Filled.VolumeUp, onReadAloud)
+        MessageMoreMenu(
+            role = role,
+            onQuote = onQuote,
+            onBranch = onBranch,
+            onPinReply = onPinReply,
+            onRetry = onRetry,
+        )
+    }
+}
+
+/** One small muted footer glyph in its 40 pt touch target. */
+@Composable
+private fun SmallActionButton(
+    contentDescription: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+    tint: Color = ConduitColors.TextSecondary.copy(alpha = 0.75f),
+) {
+    Box(
+        modifier = Modifier
+            .size(40.dp)
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                enabled = enabled,
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = contentDescription,
+            tint = if (enabled) tint else tint.copy(alpha = 0.4f),
+            modifier = Modifier.size(18.dp),
+        )
+    }
+}
+
+/**
+ * The ⋯ at the end of a row (iOS `AssistantMessageMoreMenu`,
+ * ChatView.swift:3174; `UserMessageMoreMenu`, ChatView.swift:1999): Quote,
+ * Branch, Pin reply and Retry on a reply; Quote and Edit and resend on a sent
+ * message.
+ */
+@Composable
+private fun MessageMoreMenu(
+    role: Role,
+    onQuote: () -> Unit,
+    onBranch: () -> Unit,
+    onPinReply: () -> Unit,
+    onRetry: () -> Unit,
+) {
+    var moreOpen by remember { mutableStateOf(false) }
+    Box {
+        SmallActionButton("More", MessageActionIcons.More, onClick = { moreOpen = true })
+        DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
+            DropdownMenuItem(
+                text = { Text("Quote") },
+                leadingIcon = { Icon(MessageActionIcons.Quote, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                onClick = { moreOpen = false; onQuote() },
+            )
+            if (role == Role.Assistant) {
                 DropdownMenuItem(
-                    text = { Text("Quote") },
-                    leadingIcon = { Icon(MessageActionIcons.Quote, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    onClick = { moreOpen = false; onQuote() },
+                    text = { Text("Branch") },
+                    leadingIcon = { Icon(Icons.Filled.AccountTree, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    onClick = { moreOpen = false; onBranch() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Pin reply") },
+                    leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    onClick = { moreOpen = false; onPinReply() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Retry") },
+                    leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    onClick = { moreOpen = false; onRetry() },
+                )
+            } else {
+                DropdownMenuItem(
+                    text = { Text("Edit and resend") },
+                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    onClick = { moreOpen = false; comingSoon() },
                 )
             }
         }

@@ -1,39 +1,37 @@
 package app.conduit.android.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AddCircleOutline
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -43,17 +41,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.ChatReducer
+import app.conduit.android.data.composerAction
 import app.conduit.android.net.SocketState
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
 
-/** Chat screen, laid out like iOS V2TopBar + V2ConversationScreen. */
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Chat screen, copied from iOS `V2ConversationScreen` (`ChatTitleControl`,
+ * RootView.swift:953; the ⋯ menu, V2ConversationScreen.swift:1236) and V2's
+ * composer: the header floats over the transcript, which fades out under it.
+ */
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
@@ -61,13 +69,15 @@ fun ChatScreen(
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val composer by viewModel.composer.collectAsStateWithLifecycle()
+    val composerText by viewModel.composer.collectAsStateWithLifecycle()
     val socketState by viewModel.socketState.collectAsStateWithLifecycle()
     val slashSuggestions by viewModel.slashSuggestions.collectAsStateWithLifecycle()
     val chatTitle by viewModel.title.collectAsStateWithLifecycle()
     val pinned by viewModel.pinned.collectAsStateWithLifecycle()
     val done by viewModel.done.collectAsStateWithLifecycle()
     val closed by viewModel.closed.collectAsStateWithLifecycle()
+    val replyReference by viewModel.replyReference.collectAsStateWithLifecycle()
+    val busyInputMode by viewModel.busyInputMode.collectAsStateWithLifecycle()
 
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
@@ -77,131 +87,26 @@ fun ChatScreen(
     LaunchedEffect(closed) { if (closed) onBack() }
 
     val shownTitle = chatTitle?.takeIf { it.isNotBlank() } ?: title
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val action = composerAction(
+        hasText = composerText.isNotBlank(),
+        busy = state.busy,
+        busyInputMode = busyInputMode,
+    )
 
     ConduitBackdrop {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            containerColor = Color.Transparent,
-            topBar = {
-                TopAppBar(
-                    title = {
-                        // Centered title capsule
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Surface(
-                                shape = RoundedCornerShape(20.dp),
-                                color = ConduitColors.Surface.copy(alpha = 0.9f),
-                                modifier = Modifier.fillMaxWidth(0.7f),
-                            ) {
-                                Column(
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                                ) {
-                                    Text(
-                                        text = shownTitle,
-                                        color = ConduitColors.TextPrimary,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                    Text(
-                                        text = "Hermes",
-                                        color = ConduitColors.TextSecondary,
-                                        style = MaterialTheme.typography.labelSmall,
-                                    )
-                                }
-                            }
-                        }
-                    },
-                    navigationIcon = {
-                        // Back circle button
-                        IconButton(onClick = onBack) {
-                            Surface(shape = CircleShape, color = ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.size(36.dp)) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(ConduitIcons.ArrowBack, contentDescription = "Back", tint = ConduitColors.TextPrimary)
-                                }
-                            }
-                        }
-                    },
-                    actions = {
-                        // ⋯ circle button with green connection dot
-                        Box {
-                            IconButton(onClick = { menuOpen = true }) {
-                                Surface(shape = CircleShape, color = ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.size(36.dp)) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Icon(ConduitIcons.MoreVert, contentDescription = "Options", tint = ConduitColors.TextPrimary)
-                                    }
-                                }
-                            }
-                            Surface(
-                                shape = CircleShape,
-                                color = if (socketState == SocketState.Open) ConduitColors.Success else ConduitColors.Attention,
-                                modifier = Modifier
-                                    .size(10.dp)
-                                    .align(Alignment.TopEnd)
-                                    .padding(top = 6.dp, end = 6.dp),
-                            ) {}
-                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                                // iOS V2ConversationScreen's ⋯ menu: Refresh conversation,
-                                // then the chat's own actions (SessionActionMenuItems).
-                                DropdownMenuItem(
-                                    text = { Text("Refresh conversation") },
-                                    enabled = socketState == SocketState.Open,
-                                    onClick = {
-                                        menuOpen = false
-                                        viewModel.refresh()
-                                    },
-                                )
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = { Text("Rename…") },
-                                    onClick = {
-                                        menuOpen = false
-                                        renameOpen = true
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (pinned) "Unpin" else "Pin") },
-                                    onClick = {
-                                        menuOpen = false
-                                        viewModel.togglePin()
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text(if (done) "Mark as Not Done" else "Mark as Done") },
-                                    onClick = {
-                                        menuOpen = false
-                                        viewModel.toggleDone()
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Archive") },
-                                    onClick = {
-                                        menuOpen = false
-                                        viewModel.archive()
-                                    },
-                                )
-                                DropdownMenuItem(
-                                    text = { Text("Delete", color = Color(0xFFFF453A)) },
-                                    onClick = {
-                                        menuOpen = false
-                                        deleteOpen = true
-                                    },
-                                )
-                            }
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
-                )
-            },
-        ) { padding ->
-            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
-                if (socketState != SocketState.Open) ConnectionBanner()
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                if (socketState != SocketState.Open) {
+                    Box(Modifier.padding(top = 56.dp)) { ConnectionBanner() }
+                }
 
                 val listState = rememberLazyListState()
                 val atBottom by remember {
                     derivedStateOf {
                         val info = listState.layoutInfo
-                        info.totalItemsCount == 0 || (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - 1
+                        info.totalItemsCount == 0 ||
+                            (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - 1
                     }
                 }
                 var wasAtBottom by remember { mutableStateOf(true) }
@@ -222,14 +127,20 @@ fun ChatScreen(
                     } else {
                         LazyColumn(
                             state = listState,
-                            modifier = Modifier.fillMaxSize(),
-                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxSize().fadeTopEdge(statusTop + 56.dp),
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = statusTop + 56.dp,
+                                bottom = 8.dp,
+                            ),
                         ) {
                             items(items = state.messages, key = { it.id }) { msg ->
                                 MessageItem(
                                     message = msg,
                                     canReact = ChatReducer.canReact(state, msg),
                                     onQuote = viewModel::quote,
+                                    onReply = viewModel::replyTo,
                                     onReact = { emoji -> viewModel.react(msg.id, emoji) },
                                 )
                             }
@@ -238,7 +149,11 @@ fun ChatScreen(
                 }
 
                 state.approval?.let { approval ->
-                    ApprovalCard(approval = approval, onChoice = viewModel::answerApproval, modifier = Modifier.padding(horizontal = 12.dp))
+                    ApprovalCard(
+                        approval = approval,
+                        onChoice = viewModel::answerApproval,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
                 }
 
                 state.error?.let { err ->
@@ -246,7 +161,7 @@ fun ChatScreen(
                         text = err,
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     )
                 }
 
@@ -259,16 +174,38 @@ fun ChatScreen(
                 }
 
                 Composer(
-                    text = composer,
-                    busy = state.busy,
-                    placeholder = "Message $title…",
+                    text = composerText,
+                    placeholder = "Message ${ChatViewModel.AGENT_NAME}…",
+                    replyReference = replyReference,
+                    action = action,
+                    isSlashCommand = app.conduit.android.proto.Parse.parseSlashCommand(composerText) != null,
                     onTextChange = viewModel::onComposerChange,
                     onSend = { viewModel.sendComposer() },
                     onStop = viewModel::stop,
-                    onSteer = { viewModel.steer(composer) },
-                    onQueue = { viewModel.queue(composer) },
+                    onSubmitMode = { mode -> viewModel.submitInMode(composerText, mode) },
+                    onPickChoice = { choice -> viewModel.submitChoice(composerText, choice) },
+                    onRemoveReply = viewModel::clearReply,
                 )
             }
+
+            ChatHeader(
+                title = shownTitle,
+                connected = socketState == SocketState.Open,
+                menuOpen = menuOpen,
+                onMenuOpenChange = { menuOpen = it },
+                onBack = onBack,
+                pinned = pinned,
+                done = done,
+                canRefresh = socketState == SocketState.Open,
+                onRefresh = viewModel::refresh,
+                onRename = { renameOpen = true },
+                onTogglePin = viewModel::togglePin,
+                onToggleDone = viewModel::toggleDone,
+                onArchive = viewModel::archive,
+                onDelete = { deleteOpen = true },
+            )
+
+            ComingSoonHost()
         }
     }
 
@@ -276,9 +213,9 @@ fun ChatScreen(
         RenameSessionDialog(
             initialTitle = chatTitle.orEmpty(),
             onDismiss = { renameOpen = false },
-            onRename = { title ->
+            onRename = { newTitle ->
                 renameOpen = false
-                viewModel.rename(title)
+                viewModel.rename(newTitle)
             },
         )
     }
@@ -294,101 +231,185 @@ fun ChatScreen(
     }
 }
 
+/**
+ * The floating chat header: round glass back, the real chat title in a thin
+ * gold capsule, and the ⋯ glass control with the connection dot inside
+ * (iOS `V2ConversationScreen.swift:927-960, 1357-1440`;
+ * `ChatTitleControl`, RootView.swift:953).
+ */
 @Composable
-private fun Composer(
-    text: String,
-    busy: Boolean,
-    placeholder: String,
-    onTextChange: (String) -> Unit,
-    onSend: () -> Unit,
-    onStop: () -> Unit,
-    onSteer: () -> Unit,
-    onQueue: () -> Unit,
+private fun ChatHeader(
+    title: String,
+    connected: Boolean,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onBack: () -> Unit,
+    pinned: Boolean,
+    done: Boolean,
+    canRefresh: Boolean,
+    onRefresh: () -> Unit,
+    onRename: () -> Unit,
+    onTogglePin: () -> Unit,
+    onToggleDone: () -> Unit,
+    onArchive: () -> Unit,
+    onDelete: () -> Unit,
 ) {
-    // Composer capsule with circled + and placeholder "Message <name>…"
-    Surface(color = Color.Transparent, modifier = Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .imePadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.Bottom,
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .statusBarsPadding()
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+    ) {
+        GlassCircleButton(
+            contentDescription = "Back",
+            onClick = onBack,
+            modifier = Modifier.align(Alignment.CenterStart),
         ) {
-            // circled + (AddCircleOutline)
-            IconButton(onClick = { }) {
-                Icon(Icons.Filled.AddCircleOutline, contentDescription = "Add", tint = ConduitColors.TextPrimary, modifier = Modifier.size(28.dp))
-            }
-            Spacer(Modifier.width(4.dp))
-            Surface(shape = RoundedCornerShape(24.dp), color = ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.weight(1f)) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = onTextChange,
-                    placeholder = { Text(placeholder, color = ConduitColors.TextSecondary) },
-                    modifier = Modifier.fillMaxWidth(),
-                    maxLines = 6,
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent,
-                        unfocusedContainerColor = Color.Transparent,
-                        focusedBorderColor = Color.Transparent,
-                        unfocusedBorderColor = Color.Transparent,
-                        cursorColor = ConduitColors.Accent,
-                        focusedTextColor = ConduitColors.TextPrimary,
-                        unfocusedTextColor = ConduitColors.TextPrimary,
-                    ),
+            Icon(
+                ConduitIcons.ArrowBack,
+                contentDescription = null,
+                tint = ConduitColors.TextPrimary,
+                modifier = Modifier.size(18.dp),
+            )
+        }
+
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = ConduitColors.Background.copy(alpha = 0.55f),
+            border = androidx.compose.foundation.BorderStroke(1.dp, ConduitColors.Accent.copy(alpha = 0.65f)),
+            modifier = Modifier
+                .align(Alignment.Center)
+                .padding(horizontal = 8.dp)
+                .widthIn(max = 280.dp),
+        ) {
+            Text(
+                text = title,
+                color = ConduitColors.TextPrimary,
+                fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            )
+        }
+
+        Box(modifier = Modifier.align(Alignment.CenterEnd)) {
+            GlassCircleButton(
+                contentDescription = "Conversation options",
+                onClick = { onMenuOpenChange(true) },
+            ) {
+                Icon(
+                    MessageActionIcons.More,
+                    contentDescription = null,
+                    tint = ConduitColors.TextPrimary,
+                    modifier = Modifier.size(16.dp),
                 )
             }
-            Spacer(Modifier.width(4.dp))
-            if (busy) {
-                // iOS offers Steer and Queue while a turn runs (ComposerSendChoice);
-                // Stop stays (Models.swift:1744).
-                IconButton(onClick = onSteer, enabled = text.isNotBlank()) {
-                    Surface(shape = CircleShape, color = ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.size(40.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                MessageActionIcons.Steer,
-                                contentDescription = "Steer",
-                                tint = if (text.isNotBlank()) ConduitColors.Aura else ConduitColors.TextSecondary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                }
-                IconButton(onClick = onQueue, enabled = text.isNotBlank()) {
-                    Surface(shape = CircleShape, color = ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.size(40.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                MessageActionIcons.Queue,
-                                contentDescription = "Queue",
-                                tint = if (text.isNotBlank()) ConduitColors.Aura else ConduitColors.TextSecondary,
-                                modifier = Modifier.size(20.dp),
-                            )
-                        }
-                    }
-                }
-                IconButton(onClick = onStop) {
-                    Surface(shape = CircleShape, color = ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.size(40.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(ConduitIcons.Stop, contentDescription = "Stop", tint = ConduitColors.TextPrimary)
-                        }
-                    }
-                }
-            } else {
-                IconButton(onClick = onSend, enabled = text.isNotBlank()) {
-                    Surface(shape = CircleShape, color = if (text.isNotBlank()) ConduitColors.Accent.copy(alpha = 0.2f) else ConduitColors.Surface.copy(alpha = 0.9f), modifier = Modifier.size(40.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(ConduitIcons.Send, contentDescription = "Send", tint = if (text.isNotBlank()) ConduitColors.Accent else ConduitColors.TextSecondary)
-                        }
-                    }
-                }
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 6.dp, end = 7.dp)
+                    .size(7.dp)
+                    .background(
+                        if (connected) Color(0xFF34C759) else ConduitColors.Attention,
+                        CircleShape,
+                    ),
+            )
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
+                DropdownMenuItem(
+                    text = { Text("Refresh conversation") },
+                    enabled = canRefresh,
+                    onClick = { onMenuOpenChange(false); onRefresh() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Artifacts") },
+                    onClick = { onMenuOpenChange(false); comingSoon() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Change Folder…") },
+                    onClick = { onMenuOpenChange(false); comingSoon() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Bot's Screen") },
+                    onClick = { onMenuOpenChange(false); comingSoon() },
+                )
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text("Rename…") },
+                    onClick = { onMenuOpenChange(false); onRename() },
+                )
+                DropdownMenuItem(
+                    text = { Text(if (pinned) "Unpin" else "Pin") },
+                    onClick = { onMenuOpenChange(false); onTogglePin() },
+                )
+                DropdownMenuItem(
+                    text = { Text(if (done) "Mark as Not Done" else "Mark as Done") },
+                    onClick = { onMenuOpenChange(false); onToggleDone() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Archive") },
+                    onClick = { onMenuOpenChange(false); onArchive() },
+                )
+                DropdownMenuItem(
+                    text = { Text("Delete", color = Color(0xFFFF453A)) },
+                    onClick = { onMenuOpenChange(false); onDelete() },
+                )
+                HorizontalDivider()
+                DropdownMenuItem(
+                    text = { Text(if (connected) "Gateway · Connected" else "Gateway · Disconnected") },
+                    onClick = { onMenuOpenChange(false); comingSoon() },
+                )
             }
         }
     }
 }
 
+/** A 40 pt glass circle, as every V2 toolbar control (V2TopBar/`V2PreGlassToolbarControl`). */
+@Composable
+fun GlassCircleButton(
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .size(40.dp)
+            .background(Color.White.copy(alpha = 0.08f), CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape)
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+                onLongClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+/** Content fades out over [height] at the top, as it scrolls under V2's bar. */
+private fun Modifier.fadeTopEdge(height: Dp): Modifier = drawWithContent {
+    drawContent()
+    val h = height.toPx()
+    if (h > 0f && size.height > 0f) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Transparent,
+                (h / size.height).coerceIn(0f, 1f) to Color.Black,
+            ),
+            blendMode = BlendMode.DstIn,
+        )
+    }
+}
+
 @Composable
 fun ConnectionBanner() {
-    Box(modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+    Box(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = ConduitColors.Attention.copy(alpha = 0.25f),

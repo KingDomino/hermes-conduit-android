@@ -259,6 +259,30 @@ class Connection(
     }
 
     /**
+     * The profile's busy input mode (`display.busy_input_mode`), read the way
+     * iOS does (`HermesClient.swift:3650`): `config.set {key:"busy",
+     * value:"status"}` asks without changing it. Unset or unknown is
+     * Interrupt; a host that refuses keeps Interrupt.
+     */
+    suspend fun busyInputMode(): BusyInputMode {
+        return try {
+            val result = socket.call(
+                METHOD_CONFIG_SET,
+                buildJsonObject {
+                    put("key", "busy")
+                    put("value", "status")
+                },
+            )
+            val value = (result as? JsonObject)
+                ?.get("value")
+                ?.let { (it as? JsonPrimitive)?.contentOrNull }
+            BusyInputMode.fromGatewayValue(value)
+        } catch (_: Throwable) {
+            BusyInputMode.Interrupt
+        }
+    }
+
+    /**
      * `message.react {session_id, author, emoji | null, row_id | newest_role}`.
      * A null [emoji] retracts the user's reaction.
      */
@@ -589,6 +613,7 @@ class Connection(
         private const val METHOD_COMMANDS_CATALOG = "commands.catalog"
         private const val METHOD_SLASH_EXEC = "slash.exec"
         private const val METHOD_APPROVAL_RESPOND = "approval.respond"
+        private const val METHOD_CONFIG_SET = "config.set"
         private const val METHOD_SESSION_TITLE = "session.title"
 
         /** The Done marks plugin route (iOS `ChatDoneMarks.path`). */

@@ -20,7 +20,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -31,9 +33,12 @@ import app.conduit.android.ui.render.MermaidSegment
 import app.conduit.android.ui.render.PreviewSegment
 import app.conduit.android.ui.render.TextSegment
 import app.conduit.android.ui.render.splitMarkdown
+import app.conduit.android.ui.theme.ConduitColors
 import com.mikepenz.markdown.compose.components.MarkdownComponentModel
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.m3.Markdown
+import com.mikepenz.markdown.m3.markdownColor
+import com.mikepenz.markdown.m3.markdownTypography
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
@@ -42,21 +47,50 @@ import org.intellij.markdown.ast.ASTNode
 fun MarkdownContent(
     content: String,
     modifier: Modifier = Modifier,
+    textColor: Color = ConduitColors.TextPrimary,
+    usesAccentSurface: Boolean = false,
 ) {
     val segments = remember(content) { splitMarkdown(content) }
     Column(modifier = modifier.fillMaxWidth()) {
         segments.forEach { seg ->
-            RenderSegment(seg)
+            RenderSegment(seg, textColor = textColor, usesAccentSurface = usesAccentSurface)
         }
     }
 }
 
 @Composable
-private fun RenderSegment(seg: MarkdownSegment) {
+private fun RenderSegment(
+    seg: MarkdownSegment,
+    textColor: Color,
+    usesAccentSurface: Boolean,
+) {
     when (seg) {
         is TextSegment -> Markdown(
             content = seg.text,
             modifier = Modifier.fillMaxWidth(),
+            colors = markdownColor(
+                text = textColor,
+                codeBackground = if (usesAccentSurface) Color.Black.copy(alpha = 0.24f) else ConduitColors.SurfaceVariant,
+                // iOS draws inline code as the body's monospace only: no box,
+                // no fill (SelectableTextView.swift:795).
+                inlineCodeBackground = Color.Transparent,
+                dividerColor = if (usesAccentSurface) Color.White.copy(alpha = 0.2f) else ConduitColors.TextTertiary,
+                tableBackground = if (usesAccentSurface) Color.Black.copy(alpha = 0.18f) else ConduitColors.SurfaceVariant,
+            ),
+            typography = markdownTypography(
+                text = TextStyle(color = textColor, fontSize = 16.sp),
+                paragraph = TextStyle(color = textColor, fontSize = 16.sp),
+                inlineCode = TextStyle(
+                    color = textColor,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 16.sp,
+                ),
+                code = TextStyle(
+                    color = textColor,
+                    fontFamily = FontFamily.Monospace,
+                    fontSize = 13.sp,
+                ),
+            ),
             components = markdownComponents(
                 codeFence = { model -> ConduitCodeBlock(model) },
                 codeBlock = { model -> ConduitCodeBlock(model) },

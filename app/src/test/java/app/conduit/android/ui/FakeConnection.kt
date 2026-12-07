@@ -40,6 +40,11 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     var redirectError: Throwable? = null
     val redirectCalls = mutableListOf<Pair<String, String>>()   // (id, text)
 
+    // busy input mode
+    var busyInputModeResult: app.conduit.android.data.BusyInputMode = app.conduit.android.data.BusyInputMode.Interrupt
+    var busyInputModeError: Throwable? = null
+    var busyInputModeCalls = 0
+
     // reactions
     data class ReactCall(val id: String, val target: ReactionTarget, val emoji: String?)
     var reactResult: ReactionResult = ReactionResult(rowId = 1, reactions = emptyList())
@@ -135,6 +140,12 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
         redirectCalls += id to text
         redirectError?.let { throw it }
         return redirectOutcome
+    }
+
+    override suspend fun busyInputMode(): app.conduit.android.data.BusyInputMode {
+        busyInputModeCalls++
+        busyInputModeError?.let { throw it }
+        return busyInputModeResult
     }
 
     override suspend fun react(id: String, target: ReactionTarget, emoji: String?): ReactionResult {

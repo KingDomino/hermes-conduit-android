@@ -42,6 +42,12 @@ object ConduitIcons {
         lineTo(15f, 12f); lineTo(2f, 14f); close()
     }
 
+    val ArrowUp: ImageVector = build("ArrowUp") {
+        moveTo(12f, 4f); lineTo(19f, 11f); lineTo(17.6f, 12.4f)
+        lineTo(13f, 7.8f); verticalLineTo(20f); horizontalLineTo(11f)
+        verticalLineTo(7.8f); lineTo(6.4f, 12.4f); lineTo(5f, 11f); close()
+    }
+
     val Stop: ImageVector = build("Stop") {
         moveTo(6f, 6f); horizontalLineTo(18f); verticalLineTo(18f); horizontalLineTo(6f); close()
     }

@@ -2,6 +2,8 @@ package app.conduit.android.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.conduit.android.data.BusyInputMode
+import app.conduit.android.data.ComposerSendChoice
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ChatState
@@ -63,6 +65,18 @@ class ChatViewModel(
 
     /** Text in the composer. Cleared on send; restored on send failure. */
     val composer: StateFlow<String> = _composer.asStateFlow()
+
+    // the whole reply attached to the next message (the "Replying to…" chip)
+    private val _replyReference = MutableStateFlow<ComposerReplyReference?>(null)
+
+    /** The reply waiting to travel with the next message, or null. */
+    val replyReference: StateFlow<ComposerReplyReference?> = _replyReference.asStateFlow()
+
+    // the profile's busy input mode (display.busy_input_mode), read from the gateway
+    private val _busyInputMode = MutableStateFlow(BusyInputMode.Interrupt)
+
+    /** Steer, Interrupt or Queue: what a typed message does while a turn runs. */
+    val busyInputMode: StateFlow<BusyInputMode> = _busyInputMode.asStateFlow()
 
     // slash commands (built-ins until the catalog answers)
     private val _slashCommands = MutableStateFlow(Parse.builtInSlashCommands)
@@ -127,6 +141,7 @@ class ChatViewModel(
             connection.reconnected.collect { onReconnected() }
         }
         viewModelScope.launch { loadSlashCommands() }
+        viewModelScope.launch { loadBusyInputMode() }
         // Held sends outlive the screen: show them again when the chat reopens.
         restoreHeldRows()
         // The title, pin and Done mark come from the list's row for this chat.
@@ -177,6 +192,16 @@ class ChatViewModel(
         setComposer("/${command.name} ")
     }
 
+    /** The profile's busy mode: `config.set {key:"busy", value:"status"}`, as iOS (HermesClient.swift:3650). */
+    private suspend fun loadBusyInputMode() {
+        _busyInputMode.value = try {
+            connection.busyInputMode()
+        } catch (_: Throwable) {
+            // A host that can't answer keeps Interrupt, Hermes' own default.
+            BusyInputMode.Interrupt
+        }
+    }
+
     // --- composer ---
 
     fun onComposerChange(text: String) = setComposer(text)
@@ -195,6 +220,7 @@ class ChatViewModel(
     /**
      * Quote puts the message's words in the composer as a Markdown blockquote
      * (iOS `ChatQuote.blockquote` + `inserting`), ready for a reply underneath.
+     * iOS uses this for selected text and for Quote on your own message.
      */
     fun quote(text: String) {
         val quote = ChatQuote.blockquote(text)
@@ -202,11 +228,30 @@ class ChatViewModel(
         setComposer(ChatQuote.inserting(quote, _composer.value))
     }
 
+    /**
+     * Quote under a reply (iOS `replyInComposer`, AppState+Composer.swift:48):
+     * the whole reply is attached to the next message, shown as a removable
+     * "Replying to…" chip instead of pasting `> ` lines.
+     */
+    fun replyTo(text: String) {
+        if (text.isBlank()) return
+        _replyReference.value = ComposerReplyReference(authorName = AGENT_NAME, text = text)
+    }
+
+    /** The chip's ×: the reply no longer travels with the next message. */
+    fun clearReply() {
+        _replyReference.value = null
+    }
+
+    private fun referenceFor(draft: String): ComposerReplyReference? =
+        _replyReference.value?.takeIf { ComposerReplyReference.appliesToDraft(draft, hasAttachments = false) }
+
     // --- send / queue / steer / stop / approval ---
 
     /**
      * A typed message. A slash command runs on Hermes (`slash.exec`); any
-     * other text is sent, or held locally while the socket is down.
+     * other text is sent, or held locally while the socket is down, carrying
+     * the attached reply when there is one.
      *
      * `ChatReducer.userSent`, clear composer immediately, then
      * `connection.send(ids.live ?: ids.stored, text)`. On failure set
@@ -216,10 +261,13 @@ class ChatViewModel(
         if (text.isBlank()) return
         val slash = Parse.parseSlashCommand(text)
         if (slash != null) {
+            // A slash command runs as typed: the reply stays attached.
             runSlash(text, slash.cleaned)
             return
         }
-        sendOrHold(text, HeldSendMode.Send)
+        val reference = referenceFor(text)
+        val outbound = reference?.outboundText(text) ?: text
+        sendOrHold(text, outbound, HeldSendMode.Send, reference)
     }
 
     /** Convenience: send current composer text. */
@@ -228,7 +276,9 @@ class ChatViewModel(
     /** Queue while a turn runs: `prompt.submit` with `queued: true` (the next turn). */
     fun queue(text: String) {
         if (text.isBlank()) return
-        sendOrHold(text, HeldSendMode.Queue)
+        val reference = referenceFor(text)
+        val outbound = reference?.outboundText(text) ?: text
+        sendOrHold(text, outbound, HeldSendMode.Queue, reference)
     }
 
     /**
@@ -239,65 +289,175 @@ class ChatViewModel(
      */
     fun steer(text: String) {
         if (text.isBlank()) return
+        val reference = referenceFor(text)
+        val outbound = reference?.outboundText(text) ?: text
         if (connection.state.value != SocketState.Open) {
-            hold(text, HeldSendMode.Steer)
+            hold(outbound, HeldSendMode.Steer, draftText = text, reference = reference)
             return
         }
         _composer.value = ""
+        _replyReference.value = null
         refreshSuggestions("")
         val target = ids.live ?: ids.stored
         viewModelScope.launch {
             try {
-                val outcome = connection.redirect(target, text)
+                val outcome = connection.redirect(target, outbound)
                 if (outcome == RedirectOutcome.Rejected) {
                     try {
-                        connection.send(target, text)
+                        connection.send(target, outbound)
                     } catch (t: Throwable) {
                         if (t is RpcSocketClosedException) {
-                            hold(text, HeldSendMode.Send, possiblySent = !certainlyNotSent(t))
+                            hold(
+                                outbound,
+                                HeldSendMode.Send,
+                                possiblySent = !certainlyNotSent(t),
+                                draftText = text,
+                                reference = reference,
+                            )
                             return@launch
                         }
                         throw t
                     }
                 }
-                applyImmediate { ChatReducer.userSent(it, text) }
+                applyImmediate { ChatReducer.userSent(it, outbound) }
             } catch (t: Throwable) {
                 if (t is RpcSocketClosedException) {
-                    hold(text, HeldSendMode.Steer, possiblySent = !certainlyNotSent(t))
+                    hold(
+                        outbound,
+                        HeldSendMode.Steer,
+                        possiblySent = !certainlyNotSent(t),
+                        draftText = text,
+                        reference = reference,
+                    )
                     return@launch
                 }
                 applyImmediate { it.copy(error = t.message ?: "Couldn't steer.") }
                 _composer.value = text                       // keep the text in the composer
+                _replyReference.value = reference
                 refreshSuggestions(text)
             }
         }
     }
 
-    private fun sendOrHold(text: String, mode: HeldSendMode) {
-        if (connection.state.value != SocketState.Open) {
-            hold(text, mode)
+    /**
+     * Steer the running turn by one of the busy modes (the action button's
+     * long-press choice): Steer redirects, Queue waits as the next turn,
+     * Interrupt stops the turn and sends the words as a new one.
+     */
+    fun submitInMode(text: String, mode: BusyInputMode) {
+        when (mode) {
+            BusyInputMode.Steer -> steer(text)
+            BusyInputMode.Queue -> queue(text)
+            BusyInputMode.Interrupt -> interruptAndSend(text)
+        }
+    }
+
+    /**
+     * A long-press choice on the action button (iOS `submit(_ choice:)`,
+     * ComposerBar.swift:2038): a busy mode, or a side agent that takes the
+     * message, quote and all, as its slash command.
+     */
+    fun submitChoice(text: String, choice: ComposerSendChoice) {
+        if (choice is ComposerSendChoice.Mode) {
+            submitInMode(text, choice.mode)
             return
         }
-        applyImmediate { ChatReducer.userSent(it, text) }   // append user message immediately
-        val localId = _source.value.messages.last().id
-        _composer.value = ""                                 // clear composer immediately
+        if (text.isBlank()) return
+        val slashCommand = choice.slashCommand ?: return
+        val reference = referenceFor(text)
+        val outbound = reference?.outboundText(text) ?: text
+        val command = "/$slashCommand $outbound"
+        val slash = Parse.parseSlashCommand(command) ?: return
+        _composer.value = ""
+        _replyReference.value = null
+        refreshSuggestions("")
+        runSlash(command, slash.cleaned)
+    }
+
+    /** iOS Interrupt (`AppState+Steering.swift:91`): stop the running turn, then send. */
+    private fun interruptAndSend(text: String) {
+        if (text.isBlank()) return
+        val reference = referenceFor(text)
+        val outbound = reference?.outboundText(text) ?: text
+        if (connection.state.value != SocketState.Open) {
+            hold(outbound, HeldSendMode.Interrupt, draftText = text, reference = reference)
+            return
+        }
+        _composer.value = ""
+        _replyReference.value = null
         refreshSuggestions("")
         val target = ids.live ?: ids.stored
         viewModelScope.launch {
             try {
-                deliver(target, mode, text)
+                connection.interrupt(target)
+                try {
+                    connection.send(target, outbound)
+                } catch (t: Throwable) {
+                    if (t is RpcSocketClosedException) {
+                        hold(
+                            outbound,
+                            HeldSendMode.Send,
+                            possiblySent = !certainlyNotSent(t),
+                            draftText = text,
+                            reference = reference,
+                        )
+                        return@launch
+                    }
+                    throw t
+                }
+                applyImmediate { ChatReducer.userSent(it, outbound) }
+            } catch (t: Throwable) {
+                if (t is RpcSocketClosedException) {
+                    hold(outbound, HeldSendMode.Interrupt, possiblySent = !certainlyNotSent(t), draftText = text, reference = reference)
+                    return@launch
+                }
+                applyImmediate { it.copy(error = t.message ?: "Couldn't interrupt.") }
+                _composer.value = text
+                _replyReference.value = reference
+                refreshSuggestions(text)
+            }
+        }
+    }
+
+    private fun sendOrHold(
+        draft: String,
+        outbound: String,
+        mode: HeldSendMode,
+        reference: ComposerReplyReference?,
+    ) {
+        if (connection.state.value != SocketState.Open) {
+            hold(outbound, mode, draftText = draft, reference = reference)
+            return
+        }
+        applyImmediate { ChatReducer.userSent(it, outbound) }   // append user message immediately
+        val localId = _source.value.messages.last().id
+        _composer.value = ""                                 // clear composer immediately
+        _replyReference.value = null
+        refreshSuggestions("")
+        val target = ids.live ?: ids.stored
+        viewModelScope.launch {
+            try {
+                deliver(target, mode, outbound)
             } catch (t: Throwable) {
                 if (t is RpcSocketClosedException) {
                     // The socket went down under the send: the row stays, held until
                     // a reconnect can say whether Hermes has it (certainlyNotSent).
-                    hold(text, mode, possiblySent = !certainlyNotSent(t), existingId = localId)
+                    hold(
+                        outbound,
+                        mode,
+                        possiblySent = !certainlyNotSent(t),
+                        existingId = localId,
+                        draftText = draft,
+                        reference = reference,
+                    )
                     return@launch
                 }
                 applyImmediate {
                     it.copy(error = failureMessage(mode, t), busy = false)
                 }
-                _composer.value = text                       // keep the text in the composer
-                refreshSuggestions(text)
+                _composer.value = draft                      // keep the text in the composer
+                _replyReference.value = reference
+                refreshSuggestions(draft)
             }
         }
     }
@@ -312,6 +472,10 @@ class ChatViewModel(
                     connection.send(target, text)
                 }
             }
+            HeldSendMode.Interrupt -> {
+                connection.interrupt(target)
+                connection.send(target, text)
+            }
         }
     }
 
@@ -324,6 +488,7 @@ class ChatViewModel(
         return t.message ?: when (mode) {
             HeldSendMode.Queue -> "Couldn't queue message."
             HeldSendMode.Steer -> "Couldn't steer."
+            HeldSendMode.Interrupt -> "Couldn't interrupt."
             HeldSendMode.Send -> "Couldn't send message."
         }
     }
@@ -338,16 +503,21 @@ class ChatViewModel(
         mode: HeldSendMode,
         possiblySent: Boolean = false,
         existingId: String? = null,
+        draftText: String? = null,
+        reference: ComposerReplyReference? = null,
     ) {
         val held = HeldSends.Held(
             id = existingId ?: "pending-" + UUID.randomUUID(),
             text = text,
             mode = mode,
             possiblySent = possiblySent,
+            draftText = draftText,
+            replyQuote = reference?.text,
         )
         HeldSends.add(heldKey, held)
         showHeldRow(held, clearBusy = true)
         _composer.value = ""
+        _replyReference.value = null
         refreshSuggestions("")
     }
 
@@ -633,6 +803,7 @@ class ChatViewModel(
                 }
                 applyImmediate { it.copy(messages = messages, busy = busy, streaming = streaming) }
                 deliverHeld(stillHeld, ids.live ?: ids.stored)
+                loadBusyInputMode()
             } catch (t: Throwable) {
                 applyImmediate { it.copy(error = t.message ?: "Couldn't reconnect.") }
             }
@@ -685,9 +856,10 @@ class ChatViewModel(
                 // come back to the composer and the row goes.
                 HeldSends.remove(key, held.id)
                 dropHeldRow(held.id)
-                _composer.value = listOf(held.text, _composer.value.takeIf { it.isNotBlank() })
-                    .filterNotNull()
-                    .joinToString("\n\n")
+                _composer.value = held.draftText ?: held.text
+                _replyReference.value = held.replyQuote?.let {
+                    ComposerReplyReference(authorName = AGENT_NAME, text = it)
+                }
                 refreshSuggestions(_composer.value)
                 applyImmediate { it.copy(error = failureMessage(held.mode, t), busy = false) }
                 return
@@ -726,6 +898,9 @@ class ChatViewModel(
     companion object {
         /** Coalescing window: at most one state emission per 50 ms while streaming. */
         const val COALESCE_MS = 50L
+
+        /** The agent's name in this app, as the transcript's header shows it. */
+        const val AGENT_NAME = "Hermes"
 
         /** iOS `QueueUnsupportedError` wording (HermesClient.swift:4220). */
         const val QUEUE_UNSUPPORTED =
@@ -789,6 +964,10 @@ object HeldSends {
         val mode: HeldSendMode,
         /** The frame may already have been written: Hermes may have it. */
         val possiblySent: Boolean = false,
+        /** What the composer held, for a failure that puts the words back. */
+        val draftText: String? = null,
+        /** The whole reply the message quotes, for putting the chip back too. */
+        val replyQuote: String? = null,
     )
 
     private val bySession = mutableMapOf<String, MutableList<Held>>()
@@ -824,7 +1003,7 @@ object HeldSends {
 }
 
 /** How a held message goes out once the connection is back. */
-enum class HeldSendMode { Send, Queue, Steer }
+enum class HeldSendMode { Send, Queue, Steer, Interrupt }
 
 /**
  * Whether a closed-socket failure happened before the frame was written.
@@ -847,30 +1026,4 @@ sealed interface ChatSource {
 
     /** New chat; `session.create`. */
     data object New : ChatSource
-}
-
-/**
- * Quoting chat text into the composer (iOS `ChatQuote.swift`): every line
- * gets `> `, blank lines a bare `>` so the quote stays one block.
- */
-object ChatQuote {
-    fun blockquote(text: String): String {
-        val lines = text
-            .replace("\r\n", "\n")
-            .split("\n")
-            .map { it.trimEnd() }
-        val first = lines.indexOfFirst { it.isNotEmpty() }
-        val last = lines.indexOfLast { it.isNotEmpty() }
-        if (first < 0 || last < first) return ""
-        return lines.subList(first, last + 1)
-            .map { if (it.isEmpty()) ">" else "> $it" }
-            .joinToString("\n")
-    }
-
-    /** The draft with `quote` added after whatever is already typed, then an empty line. */
-    fun inserting(quote: String, into: String): String {
-        if (quote.isEmpty()) return into
-        val kept = into.trimEnd()
-        return if (kept.isEmpty()) "$quote\n\n" else "$kept\n\n$quote\n\n"
-    }
 }

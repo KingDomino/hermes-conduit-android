@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -26,12 +27,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.Role
 import app.conduit.android.ui.theme.ConduitColors
@@ -41,14 +46,17 @@ import java.util.Locale
 
 /**
  * One transcript row with the iOS action row under it:
- * `ChatView.swift:1754` (user bubble: time, Copy, ⋯) and
- * `ChatView.swift:3384` (reply: time, React, Copy, ⋯ — Read Aloud hidden).
+ * `ChatView.swift:1754` (user bubble) and `ChatView.swift:3384` (reply).
+ * A sent message whose text is a whole-reply envelope shows the compact
+ * "Replying to" card instead of the raw `> ` quote
+ * (`UserMessageContent`, ChatView.swift:2240).
  */
 @Composable
 fun MessageItem(
     message: ChatMessage,
     canReact: Boolean = false,
     onQuote: (String) -> Unit = {},
+    onReply: (String) -> Unit = {},
     onReact: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
@@ -63,7 +71,7 @@ fun MessageItem(
         Role.Assistant -> AssistantMessage(
             message = message,
             canReact = canReact,
-            onQuote = onQuote,
+            onReply = onReply,
             onReact = onReact,
             modifier = modifier,
         )
@@ -71,7 +79,12 @@ fun MessageItem(
     }
 }
 
-/** User bubble: right-aligned, amber gradient, time + Copy + ⋯ below (iOS `UserBubble`). */
+/**
+ * User bubble, copied from iOS `UserMessageContent` (ChatView.swift:2240):
+ * amber gradient, corner 21, a 1 pt white 20% rim and the accent's own glow;
+ * a whole-reply envelope heads it with a compact "Replying to" card; the
+ * footer is the time, Copy and ⋯ (ChatView.swift:1754-1791).
+ */
 @Composable
 private fun UserBubble(
     message: ChatMessage,
@@ -82,29 +95,44 @@ private fun UserBubble(
 ) {
     val clipboard = LocalClipboardManager.current
     var menuOpen by remember { mutableStateOf(false) }
+    val reply = remember(message.text) { ReplyQuoteEnvelope.parse(message.text) }
+    val displayText = reply?.message ?: message.text
     Column(modifier = modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
         Box {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Color.Transparent,
+            Box(
                 modifier = Modifier
                     .widthIn(max = 320.dp)
                     .padding(vertical = 4.dp)
-                    .combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
-            ) {
-                Box(
-                    modifier = Modifier.background(
+                    .shadow(
+                        elevation = 10.dp,
+                        shape = RoundedCornerShape(21.dp),
+                        ambientColor = ConduitColors.Accent.copy(alpha = 0.16f),
+                        spotColor = ConduitColors.Accent.copy(alpha = 0.16f),
+                    )
+                    .background(
                         Brush.linearGradient(
                             colors = listOf(ConduitColors.UserBubble, ConduitColors.UserBubbleShade),
                         ),
-                        shape = RoundedCornerShape(18.dp),
-                    ),
-                ) {
-                    Text(
-                        text = message.text,
-                        color = Color.White,
-                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        shape = RoundedCornerShape(21.dp),
                     )
+                    .combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 17.dp, vertical = 11.dp),
+                ) {
+                    reply?.let {
+                        ReplyReferenceQuoteCard(quote = it.quote)
+                        Spacer(Modifier.size(9.dp))
+                    }
+                    if (displayText.isNotEmpty()) {
+                        MarkdownContent(
+                            content = displayText,
+                            modifier = Modifier.fillMaxWidth(),
+                            textColor = Color.White,
+                            usesAccentSurface = true,
+                        )
+                    }
                 }
             }
             MessageLongPressMenu(
@@ -113,8 +141,8 @@ private fun UserBubble(
                 canReact = canReact,
                 selectedEmoji = message.reactions.firstOrNull { it.isFromUser }?.emoji,
                 onDismiss = { menuOpen = false },
-                onCopy = { clipboard.setText(AnnotatedString(message.text)) },
-                onQuote = { onQuote(message.text) },
+                onCopy = { clipboard.setText(AnnotatedString(displayText)) },
+                onQuote = { onQuote(displayText) },
                 onReact = onReact,
             )
         }
@@ -138,9 +166,57 @@ private fun UserBubble(
             canReact = canReact,
             mine = message.reactions.firstOrNull { it.isFromUser }?.emoji,
             onReact = {},
-            onCopy = { clipboard.setText(AnnotatedString(message.text)) },
-            onQuote = { onQuote(message.text) },
+            onCopy = { clipboard.setText(AnnotatedString(displayText)) },
+            onQuote = { onQuote(displayText) },
         )
+    }
+}
+
+/**
+ * The compact "Replying to" card at the top of a quoted message
+ * (`ReplyReferenceQuoteCard`, ChatQuote.swift:276): a white 3 pt bar, the
+ * label and a two-line excerpt, on a white 12% rounded card.
+ */
+@Composable
+fun ReplyReferenceQuoteCard(quote: String, modifier: Modifier = Modifier) {
+    val excerpt = remember(quote) { ChatQuote.excerpt(markdown = quote) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Box(
+            modifier = Modifier
+                .size(width = 3.dp, height = 34.dp)
+                .background(Color.White.copy(alpha = 0.7f), RoundedCornerShape(1.5.dp)),
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    MessageActionIcons.Quote,
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.9f),
+                    modifier = Modifier.size(11.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "Replying to",
+                    color = Color.White,
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            Text(
+                text = excerpt,
+                color = Color.White.copy(alpha = 0.82f),
+                fontSize = 13.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -149,7 +225,7 @@ private fun UserBubble(
 private fun AssistantMessage(
     message: ChatMessage,
     canReact: Boolean,
-    onQuote: (String) -> Unit,
+    onReply: (String) -> Unit,
     onReact: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -162,20 +238,31 @@ private fun AssistantMessage(
             Column(
                 modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
             ) {
-                // iOS: message header (avatar, name, time in amber small text)
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 4.dp)) {
-                    Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(28.dp)) {
+                // iOS draw: a 30 pt face, the agent's name, and the time once
+                // here — the footer row does not repeat it (ChatView.swift:3013-3023).
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                    Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(30.dp)) {
                         Box(contentAlignment = Alignment.Center) {
-                            Text("H", color = ConduitColors.Background, style = MaterialTheme.typography.labelMedium)
+                            Text(
+                                ChatViewModel.AGENT_NAME.take(1),
+                                color = ConduitColors.Background,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text(text = "Hermes", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
-                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = ChatViewModel.AGENT_NAME,
+                        color = ConduitColors.TextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         text = formatMessageTime(message.timestamp),
-                        color = ConduitColors.Accent,
-                        style = MaterialTheme.typography.labelSmall,
+                        color = ConduitColors.Accent.copy(alpha = 0.9f),
+                        fontSize = 12.sp,
                     )
                 }
                 message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
@@ -193,7 +280,7 @@ private fun AssistantMessage(
                 selectedEmoji = mine,
                 onDismiss = { menuOpen = false },
                 onCopy = { clipboard.setText(AnnotatedString(message.text)) },
-                onQuote = { onQuote(message.text) },
+                onQuote = { onReply(message.text) },
                 onReact = onReact,
             )
         }
@@ -211,7 +298,7 @@ private fun AssistantMessage(
             mine = mine,
             onReact = { pickerOpen = true },
             onCopy = { clipboard.setText(AnnotatedString(message.text)) },
-            onQuote = { onQuote(message.text) },
+            onQuote = { onReply(message.text) },
         )
         // The tapback bar for the row's React button and for tapping a chip.
         DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {

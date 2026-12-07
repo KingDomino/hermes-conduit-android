@@ -603,4 +603,174 @@ class ChatViewModelTest {
         assertEquals(2, conn.sendCalls.size)
         assertFalse(vm.state.value.messages.last().pending)
     }
+
+    // --- Plan 3: the composer's reply chip and one action button ---
+
+    @Test
+    fun `the reply chip travels with the next message as an envelope`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.replyTo("the earlier reply\nline by line")
+        assertEquals("Hermes", vm.replyReference.value?.authorName)
+        assertEquals("the earlier reply line by line", vm.replyReference.value?.excerpt)
+
+        vm.onComposerChange("thanks")
+        vm.sendComposer()
+        assertNull("the chip is spent by the send", vm.replyReference.value)
+        assertEquals("", vm.composer.value)
+
+        val outbound = ReplyQuoteEnvelope.outboundText(
+            reply = "the earlier reply\nline by line",
+            message = "thanks",
+        )
+        assertEquals(outbound, vm.state.value.messages.last().text)
+        advanceUntilIdle()
+        assertEquals(listOf(live to outbound), conn.sendCalls)
+
+        // After a resume Hermes returns the stored envelope: the bubble parses
+        // it back into the compact "Replying to" card (ChatQuote.swift:119).
+        assertEquals("the earlier reply\nline by line", ReplyQuoteEnvelope.parse(outbound)?.quote)
+        assertEquals("thanks", ReplyQuoteEnvelope.parse(outbound)?.message)
+    }
+
+    @Test
+    fun `a queue carries the reply envelope too`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.replyTo("earlier")
+        vm.queue("later")
+        advanceUntilIdle()
+
+        val outbound = ReplyQuoteEnvelope.outboundText(reply = "earlier", message = "later")
+        assertEquals(listOf(live to outbound), conn.queuedSendCalls)
+        assertNull(vm.replyReference.value)
+    }
+
+    @Test
+    fun `a failed send puts the reply chip back with the words`() = runTest {
+        val conn = FakeConnection()
+        conn.sendError = RuntimeException("boom")
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.replyTo("earlier")
+        vm.send("hello")
+        advanceUntilIdle()
+
+        assertEquals("hello", vm.composer.value)
+        assertEquals("earlier", vm.replyReference.value?.text)
+    }
+
+    @Test
+    fun `a held send keeps the envelope and shows the chip back after resume`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        conn.state.value = SocketState.Closed
+        vm.replyTo("earlier")
+        vm.send("send me later")
+        assertEquals("", vm.composer.value)
+
+        val held = vm.state.value.messages.last()
+        val outbound = ReplyQuoteEnvelope.outboundText(reply = "earlier", message = "send me later")
+        assertEquals(outbound, held.text)
+        assertTrue(held.pending)
+        assertEquals("earlier", ReplyQuoteEnvelope.parse(held.text)?.quote)
+
+        conn.state.value = SocketState.Open
+        conn.resumeResult = app.conduit.android.data.Resumed(ids = ids, messages = emptyList(), running = false)
+        conn.emitReconnected()
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to outbound), conn.sendCalls)
+        assertFalse(vm.state.value.messages.last().pending)
+        assertEquals("send me later", ReplyQuoteEnvelope.parse(vm.state.value.messages.last().text)?.message)
+    }
+
+    @Test
+    fun `the busy input mode comes from the gateway and drives the action`() = runTest {
+        val conn = FakeConnection()
+        conn.busyInputModeResult = app.conduit.android.data.BusyInputMode.Queue
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        assertEquals(app.conduit.android.data.BusyInputMode.Queue, vm.busyInputMode.value)
+        assertEquals(
+            app.conduit.android.data.ComposerAction.Queue,
+            app.conduit.android.data.composerAction(hasText = true, busy = true, busyInputMode = vm.busyInputMode.value),
+        )
+        assertEquals(
+            app.conduit.android.data.ComposerAction.Stop,
+            app.conduit.android.data.composerAction(hasText = false, busy = true, busyInputMode = vm.busyInputMode.value),
+        )
+    }
+
+    @Test
+    fun `an unavailable busy mode read keeps interrupt`() = runTest {
+        val conn = FakeConnection()
+        conn.busyInputModeError = RuntimeException("unknown method: config.set")
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        assertEquals(app.conduit.android.data.BusyInputMode.Interrupt, vm.busyInputMode.value)
+    }
+
+    @Test
+    fun `the interrupt choice stops the running turn then sends`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids, initialBusy = true)
+        advanceUntilIdle()
+
+        vm.submitInMode("new turn", app.conduit.android.data.BusyInputMode.Interrupt)
+        advanceUntilIdle()
+
+        assertEquals(listOf(live), conn.interruptCalls)
+        assertEquals(listOf(live to "new turn"), conn.sendCalls)
+        assertEquals("new turn", vm.state.value.messages.last().text)
+    }
+
+    @Test
+    fun `a side-question choice sends the message as its slash command`() = runTest {
+        val conn = FakeConnection()
+        conn.slashExecResult = "answer"
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.replyTo("earlier")
+        vm.submitChoice("what about it?", app.conduit.android.data.ComposerSendChoice.Btw)
+        advanceUntilIdle()
+
+        val outbound = ReplyQuoteEnvelope.outboundText(reply = "earlier", message = "what about it?")
+        assertEquals(listOf(live to "btw $outbound"), conn.slashExecCalls)
+        assertNull(vm.replyReference.value)
+        assertEquals(Role.System, vm.state.value.messages.last().role)
+    }
+
+    @Test
+    fun `the action button offers the other modes and both side agents`() {
+        assertEquals(
+            listOf(
+                app.conduit.android.data.ComposerSendChoice.Background,
+                app.conduit.android.data.ComposerSendChoice.Btw,
+            ),
+            app.conduit.android.data.composerSendChoices(app.conduit.android.data.ComposerAction.Send),
+        )
+        assertEquals(
+            listOf("Queue", "Interrupt", "Background", "Side question"),
+            app.conduit.android.data
+                .composerSendChoices(app.conduit.android.data.ComposerAction.Steer)
+                .map { it.title },
+        )
+        assertTrue(
+            app.conduit.android.data.composerSendChoices(
+                app.conduit.android.data.ComposerAction.Steer,
+                isSlashCommand = true,
+            ).isEmpty(),
+        )
+    }
 }
