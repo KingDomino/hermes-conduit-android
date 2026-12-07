@@ -4,6 +4,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +20,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -28,10 +34,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -39,9 +47,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.conduit.android.data.Attachment
+import app.conduit.android.data.AttachmentKind
+import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.Role
 import app.conduit.android.ui.theme.ConduitColors
+import coil3.compose.AsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,6 +74,12 @@ fun MessageItem(
     onReact: (String) -> Unit = {},
     readPreview: (suspend (String) -> String?)? = null,
     isComplete: Boolean = true,
+    /** Signs the dashboard's pictures; the platform loader when null. */
+    imageLoader: coil3.ImageLoader? = null,
+    /** Resolves a reply picture against the dashboard. */
+    resolvePicture: (String) -> String? = { it },
+    /** A tap on any picture opens the full-screen viewer at it. */
+    onOpenPicture: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     when (message.role) {
@@ -72,6 +90,9 @@ fun MessageItem(
             onReact = onReact,
             readPreview = readPreview,
             isComplete = isComplete,
+            imageLoader = imageLoader,
+            resolvePicture = resolvePicture,
+            onOpenPicture = onOpenPicture,
             modifier = modifier,
         )
         Role.Assistant -> AssistantMessage(
@@ -81,6 +102,9 @@ fun MessageItem(
             onReact = onReact,
             readPreview = readPreview,
             isComplete = isComplete,
+            imageLoader = imageLoader,
+            resolvePicture = resolvePicture,
+            onOpenPicture = onOpenPicture,
             modifier = modifier,
         )
         Role.System -> SystemMessage(message.text, modifier)
@@ -104,6 +128,9 @@ private fun UserBubble(
     onReact: (String) -> Unit,
     readPreview: (suspend (String) -> String?)?,
     isComplete: Boolean,
+    imageLoader: coil3.ImageLoader?,
+    resolvePicture: (String) -> String?,
+    onOpenPicture: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboardManager.current
@@ -146,6 +173,17 @@ private fun UserBubble(
                             usesAccentSurface = true,
                             readPreview = readPreview,
                             isComplete = isComplete,
+                            imageLoader = imageLoader,
+                            resolvePicture = resolvePicture,
+                            onOpenPicture = onOpenPicture,
+                        )
+                        if (message.attachments.isNotEmpty()) Spacer(Modifier.size(9.dp))
+                    }
+                    if (message.attachments.isNotEmpty()) {
+                        UserAttachmentPreviews(
+                            attachments = message.attachments,
+                            imageLoader = imageLoader,
+                            onOpenPicture = onOpenPicture,
                         )
                     }
                 }
@@ -244,6 +282,9 @@ private fun AssistantMessage(
     onReact: (String) -> Unit,
     readPreview: (suspend (String) -> String?)?,
     isComplete: Boolean,
+    imageLoader: coil3.ImageLoader?,
+    resolvePicture: (String) -> String?,
+    onOpenPicture: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboardManager.current
@@ -298,6 +339,9 @@ private fun AssistantMessage(
                         modifier = Modifier.fillMaxWidth(),
                         readPreview = readPreview,
                         isComplete = isComplete,
+                        imageLoader = imageLoader,
+                        resolvePicture = resolvePicture,
+                        onOpenPicture = onOpenPicture,
                     )
                 }
             }
@@ -398,4 +442,147 @@ private fun CollapsibleRow(label: String, body: String, monospace: Boolean) {
 private fun formatMessageTime(timestamp: Double?): String {
     val epochMs = timestamp?.let { (if (it > 1e12) it else it * 1000).toLong() } ?: System.currentTimeMillis()
     return SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(epochMs))
+}
+
+/**
+ * A sent message's pictures and files, under its words (iOS
+ * `UserAttachmentPreviews`, ChatView.swift:2330-2375): one picture shows
+ * whole; two or more go as a mosaic of at most four tiles, the fourth
+ * saying "+N" past four (`PictureGrid`, PictureGrid.swift:1-70). A tap opens
+ * the picture viewer there.
+ */
+@Composable
+private fun UserAttachmentPreviews(
+    attachments: List<Attachment>,
+    imageLoader: coil3.ImageLoader?,
+    onOpenPicture: (String) -> Unit,
+) {
+    val pictures = attachments.filter { it.kind == AttachmentKind.Image }
+    if (pictures.isNotEmpty()) {
+        val shown = pictures.take(4)
+        val more = if (pictures.size > 4) pictures.size - 4 + 1 else null
+        if (shown.size == 1) {
+            val picture = shown.first()
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { onOpenPicture(picture.uri) },
+            ) {
+                LocalAsyncImage(
+                    model = picture.uri,
+                    contentDescription = picture.displayName,
+                    imageLoader = imageLoader,
+                    contentScale = ContentScale.Fit,
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
+                )
+            }
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                shown.chunked(2).forEachIndexed { rowIndex, row ->
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        row.forEachIndexed { columnIndex, picture ->
+                            val index = rowIndex * 2 + columnIndex
+                            val isLast = index == shown.lastIndex
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(110.dp)
+                                    .clip(RoundedCornerShape(if (shown.size == 2) 14.dp else 6.dp))
+                                    .clickable { onOpenPicture(picture.uri) },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                LocalAsyncImage(
+                                    model = picture.uri,
+                                    contentDescription = picture.displayName,
+                                    imageLoader = imageLoader,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                                if (isLast && more != null) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(Color.Black.copy(alpha = 0.5f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = "+$more",
+                                            color = Color.White,
+                                            fontSize = 18.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    attachments.filter { it.kind != AttachmentKind.Image }.forEach { attachment ->
+        Row(
+            modifier = Modifier
+                .padding(top = 6.dp)
+                .fillMaxWidth()
+                .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                .padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                Icons.Filled.Description,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.size(16.dp),
+            )
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = AttachmentTypePolicy.displayName(attachment),
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = AttachmentTypePolicy.detailLabel(attachment),
+                    color = Color.White.copy(alpha = 0.75f),
+                    fontSize = 11.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+/** A picture with the loader when one is given, else the platform's. */
+@Composable
+private fun LocalAsyncImage(
+    model: Any?,
+    contentDescription: String?,
+    imageLoader: coil3.ImageLoader?,
+    contentScale: ContentScale,
+    modifier: Modifier,
+) {
+    if (imageLoader != null) {
+        AsyncImage(
+            model = model,
+            contentDescription = contentDescription,
+            imageLoader = imageLoader,
+            contentScale = contentScale,
+            modifier = modifier,
+        )
+    } else {
+        AsyncImage(
+            model = model,
+            contentDescription = contentDescription,
+            contentScale = contentScale,
+            modifier = modifier,
+        )
+    }
 }

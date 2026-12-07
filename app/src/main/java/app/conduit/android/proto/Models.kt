@@ -1,5 +1,7 @@
 package app.conduit.android.proto
 
+import app.conduit.android.data.Attachment
+
 /** One chat row from `session.list`. */
 data class SessionSummary(
     val id: String,
@@ -96,6 +98,12 @@ data class ChatMessage(
      * was asked (iOS' `.clarify` row, `AppState+Clarify.swift:808-814`).
      */
     val clarify: ClarifyActivity? = null,
+    /**
+     * The files this message carried when it was sent from this phone. iOS
+     * `ChatMessage.attachments` (`Models.swift`), drawn under the bubble's
+     * words (`UserAttachmentPreviews`, ChatView.swift:2330-2375).
+     */
+    val attachments: List<Attachment> = emptyList(),
 )
 
 /** Where a reaction is addressed: a durable row, else the newest row of a role. */

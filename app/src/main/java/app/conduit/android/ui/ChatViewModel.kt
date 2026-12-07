@@ -2,15 +2,23 @@ package app.conduit.android.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.conduit.android.data.Attachment
+import app.conduit.android.data.AttachmentKind
+import app.conduit.android.data.AttachmentSizeLimit
+import app.conduit.android.data.AttachmentStaging
+import app.conduit.android.data.AttachmentText
+import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.data.BusyInputMode
 import app.conduit.android.data.ComposerSendChoice
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ChatState
 import app.conduit.android.data.ConnectionStatus
+import app.conduit.android.data.ReplyPictures
 import app.conduit.android.data.Resumed
 import app.conduit.android.data.SessionManagement
 import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.RpcError
 import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
@@ -27,13 +35,18 @@ import app.conduit.android.proto.Role
 import app.conduit.android.proto.SlashCommand
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.util.Base64
 import java.util.UUID
+import okhttp3.OkHttpClient
 
 /**
  * One open chat. Holds [ids] (live + stored), seeds [ChatState] from
@@ -50,6 +63,8 @@ class ChatViewModel(
     initialMessages: List<ChatMessage> = emptyList(),
     initialBusy: Boolean = false,
     private val source: ChatSource? = null,
+    /** Disk and bitmap work's dispatcher; tests pass their own. */
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
 ) : ViewModel() {
 
     /** Live + stored ids for this chat. `send`/`interrupt` use `live ?: stored`. */
@@ -72,6 +87,15 @@ class ChatViewModel(
 
     /** Text in the composer. Cleared on send; restored on send failure. */
     val composer: StateFlow<String> = _composer.asStateFlow()
+
+    // the files staged for the next send (the composer's attachment strip)
+    private val _attachments = MutableStateFlow<List<Attachment>>(emptyList())
+
+    /** Files staged in the composer, previewed as chips above the field. */
+    val attachments: StateFlow<List<Attachment>> = _attachments.asStateFlow()
+
+    /** The dashboard's address, for a reply picture's relative path. */
+    private val baseUrl: String? = connection.savedCredentials()?.baseUrl
 
     // the whole reply attached to the next message (the "Replying to…" chip)
     private val _replyReference = MutableStateFlow<ComposerReplyReference?>(null)
@@ -267,8 +291,29 @@ class ChatViewModel(
         _replyReference.value = null
     }
 
-    private fun referenceFor(draft: String): ComposerReplyReference? =
-        _replyReference.value?.takeIf { ComposerReplyReference.appliesToDraft(draft, hasAttachments = false) }
+    /** A picked, captured or pasted file joins the composer's strip. */
+    fun addAttachment(attachment: Attachment) {
+        _attachments.value = _attachments.value + attachment
+        applyImmediate { it.copy(error = null) }
+    }
+
+    /** The chip's ×: the file leaves the strip and its staged copy goes. */
+    fun removeAttachment(id: String) {
+        val attachment = _attachments.value.firstOrNull { it.id == id } ?: return
+        AttachmentStaging.delete(attachment)
+        _attachments.value = _attachments.value.filterNot { it.id == id }
+    }
+
+    /** A file that couldn't be staged says why in the composer's error line. */
+    fun attachmentFailed(message: String) {
+        applyImmediate { it.copy(error = message) }
+    }
+
+    private fun referenceFor(
+        draft: String,
+        hasAttachments: Boolean = _attachments.value.isNotEmpty(),
+    ): ComposerReplyReference? =
+        _replyReference.value?.takeIf { ComposerReplyReference.appliesToDraft(draft, hasAttachments) }
 
     // --- send / queue / steer / stop / approval ---
 
@@ -282,15 +327,23 @@ class ChatViewModel(
      * `state.error` and keep the text in the composer.
      */
     fun send(text: String) {
-        if (text.isBlank()) return
+        val attachments = _attachments.value
+        if (text.isBlank() && attachments.isEmpty()) return
         val slash = Parse.parseSlashCommand(text)
         if (slash != null) {
-            // A slash command runs as typed: the reply stays attached.
+            // A slash command runs as typed: the reply stays attached. As iOS,
+            // a submitted draft's staged files do not go with it.
+            _attachments.value.forEach { AttachmentStaging.delete(it) }
+            _attachments.value = emptyList()
             runSlash(text, slash.cleaned)
             return
         }
         val reference = referenceFor(text)
-        val outbound = reference?.outboundText(text) ?: text
+        val outbound = reference?.outboundText(text, attachments.isNotEmpty()) ?: text
+        if (attachments.isNotEmpty()) {
+            sendWithAttachments(text, outbound, HeldSendMode.Send, reference, attachments)
+            return
+        }
         sendOrHold(text, outbound, HeldSendMode.Send, reference)
     }
 
@@ -299,9 +352,14 @@ class ChatViewModel(
 
     /** Queue while a turn runs: `prompt.submit` with `queued: true` (the next turn). */
     fun queue(text: String) {
-        if (text.isBlank()) return
+        val attachments = _attachments.value
+        if (text.isBlank() && attachments.isEmpty()) return
         val reference = referenceFor(text)
-        val outbound = reference?.outboundText(text) ?: text
+        val outbound = reference?.outboundText(text, attachments.isNotEmpty()) ?: text
+        if (attachments.isNotEmpty()) {
+            sendWithAttachments(text, outbound, HeldSendMode.Queue, reference, attachments)
+            return
+        }
         sendOrHold(text, outbound, HeldSendMode.Queue, reference)
     }
 
@@ -313,6 +371,13 @@ class ChatViewModel(
      */
     fun steer(text: String) {
         if (text.isBlank()) return
+        val attachments = _attachments.value
+        if (attachments.isNotEmpty()) {
+            val reference = referenceFor(text)
+            val outbound = reference?.outboundText(text, true) ?: text
+            sendWithAttachments(text, outbound, HeldSendMode.Steer, reference, attachments)
+            return
+        }
         val reference = referenceFor(text)
         val outbound = reference?.outboundText(text) ?: text
         if (connection.state.value != SocketState.Open) {
@@ -401,6 +466,13 @@ class ChatViewModel(
     /** iOS Interrupt (`AppState+Steering.swift:91`): stop the running turn, then send. */
     private fun interruptAndSend(text: String) {
         if (text.isBlank()) return
+        val attachments = _attachments.value
+        if (attachments.isNotEmpty()) {
+            val reference = referenceFor(text)
+            val outbound = reference?.outboundText(text, true) ?: text
+            sendWithAttachments(text, outbound, HeldSendMode.Interrupt, reference, attachments)
+            return
+        }
         val reference = referenceFor(text)
         val outbound = reference?.outboundText(text) ?: text
         if (connection.state.value != SocketState.Open) {
@@ -441,6 +513,111 @@ class ChatViewModel(
                 refreshSuggestions(text)
             }
         }
+    }
+
+    /**
+     * A message with files. Each picture stages with `image.attach_bytes`
+     * (the dashboard holds it for this chat's next prompt); every other file
+     * stages with `file.attach`, and its `@file:` reference goes ahead of the
+     * words. Port of iOS `stageAttachments` (`AppState+SendMessage.swift:1140-1230`).
+     *
+     * The bubble shows the typed words and the files at once; a failed stage
+     * takes back the pictures it staged, removes the row and puts the draft
+     * and its files back in the composer.
+     */
+    private fun sendWithAttachments(
+        draft: String,
+        outbound: String,
+        mode: HeldSendMode,
+        reference: ComposerReplyReference?,
+        attachments: List<Attachment>,
+    ) {
+        if (connection.state.value != SocketState.Open) {
+            applyImmediate {
+                it.copy(error = "Attachment failed: Gateway connection is unavailable.")
+            }
+            return
+        }
+        val wasBusy = _source.value.busy
+        applyImmediate {
+            ChatReducer.userSent(it, outbound, attachments = attachments)
+        }
+        val localId = _source.value.messages.last().id
+        _composer.value = ""
+        _replyReference.value = null
+        _attachments.value = emptyList()
+        refreshSuggestions("")
+        val target = ids.live ?: ids.stored
+        viewModelScope.launch {
+            var stagedImages: List<String> = emptyList()
+            try {
+                // Reading and re-encoding a file is disk and bitmap work, not
+                // the main thread's (iOS does the same detached).
+                val staged = withContext(ioDispatcher) { stageUploads(target, attachments) }
+                stagedImages = staged.imagePaths
+                deliver(target, mode, AttachmentText.promptText(outbound, staged.fileReferences))
+            } catch (t: Throwable) {
+                stagedImages.forEach { path -> runCatching { connection.detachImage(target, path) } }
+                applyImmediate { s ->
+                    s.copy(
+                        messages = s.messages.filterNot { it.id == localId },
+                        error = if (t is AttachmentTooLarge) t.message.orEmpty()
+                        else "Attachment failed: " + reason(t),
+                        busy = wasBusy,
+                    )
+                }
+                _composer.value = draft
+                _replyReference.value = reference
+                _attachments.value = attachments
+                refreshSuggestions(draft)
+            }
+        }
+    }
+
+    private data class StagedUploads(val fileReferences: List<String>, val imagePaths: List<String>)
+
+    /**
+     * Uploads every attachment for one send, in order. A picture Hermes
+     * refuses as an image (an extension it doesn't list, or past its image
+     * cap) still goes, as a file. Throws on the first file that fails, after
+     * taking back the pictures already staged.
+     */
+    private suspend fun stageUploads(target: String, attachments: List<Attachment>): StagedUploads {
+        val references = mutableListOf<String>()
+        val images = mutableListOf<String>()
+        try {
+            for (attachment in attachments) {
+                // A file that grew past the limit since it was staged is
+                // refused with the iOS words, before anything is read.
+                val size = attachment.byteCount
+                    ?: AttachmentStaging.fileOf(attachment)?.length() ?: 0L
+                if (!AttachmentSizeLimit.allows(size)) {
+                    throw AttachmentTooLarge(AttachmentSizeLimit.tooLargeMessage(listOf(attachment.name)))
+                }
+                if (attachment.kind == AttachmentKind.Image) {
+                    val prepared = AttachmentStaging.preparePicture(attachment)
+                        ?: throw IllegalStateException(AttachmentSizeLimit.unreadableMessage(attachment.name))
+                    val base64 = Base64.getEncoder().encodeToString(prepared.bytes)
+                    try {
+                        connection.attachImage(target, base64, prepared.name)?.let { images += it }
+                    } catch (e: RpcError) {
+                        if (e.code != 4016 && e.code != 4018) throw e
+                        val dataUrl = "data:" + prepared.mimeType + ";base64," + base64
+                        connection.attachFile(target, dataUrl, prepared.name)?.let { references += it }
+                    }
+                } else {
+                    val bytes = AttachmentStaging.readBytes(attachment)
+                        ?: throw IllegalStateException(AttachmentSizeLimit.unreadableMessage(attachment.name))
+                    val dataUrl = "data:" + AttachmentTypePolicy.mimeType(attachment.mimeType) +
+                        ";base64," + Base64.getEncoder().encodeToString(bytes)
+                    connection.attachFile(target, dataUrl, attachment.name)?.let { references += it }
+                }
+            }
+        } catch (t: Throwable) {
+            images.forEach { path -> runCatching { connection.detachImage(target, path) } }
+            throw t
+        }
+        return StagedUploads(references, images)
     }
 
     private fun sendOrHold(
@@ -699,6 +876,24 @@ class ChatViewModel(
 
     /** Clear the current error. */
     fun clearError() = applyImmediate { it.copy(error = null) }
+
+    // --- pictures in replies (plan 2, task 2.3) ---
+
+    /**
+     * A reply picture's URL, resolved against the dashboard it came from:
+     * an absolute http(s) URL, a bounded `data:` URL, or a path on the
+     * dashboard (iOS `BoundedRemoteImage` / gateway media).
+     */
+    fun pictureUrl(raw: String?): String? {
+        if (raw.isNullOrBlank()) return null
+        return ReplyPictures.resolve(raw, baseUrl)
+    }
+
+    /** An OkHttp client that signs this dashboard's pictures; null without one. */
+    suspend fun pictureClient(): OkHttpClient? = connection.pictureClient()
+
+    /** A picture's bounded bytes, for the viewer's Share and Save. */
+    suspend fun pictureBytes(url: String): ByteArray? = connection.readPicture(url)
 
     // --- clarify (plan 2, task 2.4) ---
 
@@ -1209,6 +1404,9 @@ object HeldSends {
     @Synchronized
     fun clear() = bySession.clear()
 }
+
+/** A file past the attachment limit, refused with iOS' own words. */
+class AttachmentTooLarge(message: String) : Exception(message)
 
 /** How a held message goes out once the connection is back. */
 enum class HeldSendMode { Send, Queue, Steer, Interrupt }

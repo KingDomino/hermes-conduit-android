@@ -49,6 +49,8 @@ dependencies {
     implementation(libs.security.crypto)
     implementation(libs.multiplatform.markdown.renderer.m3)
     implementation(libs.webkit)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

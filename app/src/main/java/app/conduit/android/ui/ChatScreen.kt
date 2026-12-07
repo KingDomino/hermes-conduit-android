@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,13 +55,18 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.data.AttachmentKind
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ConnectionStatus
+import app.conduit.android.data.ReplyPictures
 import app.conduit.android.data.composerAction
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Role
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
+import coil3.ImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import okhttp3.OkHttpClient
 
 /**
  * Chat screen, copied from iOS `V2ConversationScreen` (`ChatTitleControl`,
@@ -84,6 +90,7 @@ fun ChatScreen(
     val closed by viewModel.closed.collectAsStateWithLifecycle()
     val replyReference by viewModel.replyReference.collectAsStateWithLifecycle()
     val busyInputMode by viewModel.busyInputMode.collectAsStateWithLifecycle()
+    val attachments by viewModel.attachments.collectAsStateWithLifecycle()
 
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
@@ -95,10 +102,52 @@ fun ChatScreen(
     val shownTitle = chatTitle?.takeIf { it.isNotBlank() } ?: title
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val action = composerAction(
-        hasText = composerText.isNotBlank(),
+        hasText = composerText.isNotBlank() || attachments.isNotEmpty(),
         busy = state.busy,
         busyInputMode = busyInputMode,
     )
+
+    // Pictures in this chat, in transcript order: the files a send carried
+    // and the pictures the replies name (iOS `ImageGallerySource`).
+    val pictures = remember(state.messages) {
+        state.messages.flatMap { message ->
+            val local = message.attachments
+                .filter { it.kind == AttachmentKind.Image }
+                .map { Picture(it.uri, it.displayName) }
+            val replies = if (message.role == Role.Assistant) {
+                ReplyPictures.pictures(message.text).mapNotNull { (raw, alt) ->
+                    viewModel.pictureUrl(raw)?.let { Picture(it, alt.ifBlank { "Picture" }) }
+                }
+            } else {
+                emptyList()
+            }
+            local + replies
+        }
+    }
+    var viewer by remember { mutableStateOf<ViewerRequest?>(null) }
+    val openViewer: (String) -> Unit = { url ->
+        val index = pictures.indexOfFirst { it.url == url }
+        viewer = if (index >= 0) {
+            ViewerRequest(pictures, index)
+        } else {
+            ViewerRequest(listOf(Picture(url, "Picture")), 0)
+        }
+    }
+
+    // A reply's pictures load through a client that signs the dashboard's
+    // own origin (never anyone else's).
+    val context = LocalContext.current
+    var pictureClient by remember { mutableStateOf<OkHttpClient?>(null) }
+    LaunchedEffect(viewModel) { pictureClient = viewModel.pictureClient() }
+    val pictureLoader = remember(pictureClient) {
+        ImageLoader.Builder(context)
+            .components {
+                pictureClient?.let { client ->
+                    add(OkHttpNetworkFetcherFactory(callFactory = { client }))
+                }
+            }
+            .build()
+    }
 
     ConduitBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -186,6 +235,9 @@ fun ChatScreen(
                                         onReact = { emoji -> viewModel.react(msg.id, emoji) },
                                         readPreview = readPreview,
                                         isComplete = msg.id != streamingId,
+                                        imageLoader = pictureLoader,
+                                        resolvePicture = viewModel::pictureUrl,
+                                        onOpenPicture = openViewer,
                                     )
                                 }
                             }
@@ -224,12 +276,24 @@ fun ChatScreen(
                     replyReference = replyReference,
                     action = action,
                     isSlashCommand = app.conduit.android.proto.Parse.parseSlashCommand(composerText) != null,
+                    attachments = attachments,
                     onTextChange = viewModel::onComposerChange,
                     onSend = { viewModel.sendComposer() },
                     onStop = viewModel::stop,
                     onSubmitMode = { mode -> viewModel.submitInMode(composerText, mode) },
                     onPickChoice = { choice -> viewModel.submitChoice(composerText, choice) },
                     onRemoveReply = viewModel::clearReply,
+                    onAttachmentAdded = viewModel::addAttachment,
+                    onAttachmentRemoved = viewModel::removeAttachment,
+                    onAttachmentFailed = viewModel::attachmentFailed,
+                    onOpenAttachment = { attachment ->
+                        val index = pictures.indexOfFirst { it.url == attachment.uri }
+                        viewer = if (index >= 0) {
+                            ViewerRequest(pictures, index)
+                        } else {
+                            ViewerRequest(listOf(Picture(attachment.uri, attachment.displayName)), 0)
+                        }
+                    },
                 )
             }
 
@@ -274,7 +338,20 @@ fun ChatScreen(
             },
         )
     }
+
+    viewer?.let { request ->
+        PictureViewer(
+            pictures = request.pictures,
+            startIndex = request.index,
+            imageLoader = pictureLoader,
+            onBytes = { url -> viewModel.pictureBytes(url) },
+            onClose = { viewer = null },
+        )
+    }
 }
+
+/** What the viewer shows, and which of its pictures was tapped. */
+private data class ViewerRequest(val pictures: List<Picture>, val index: Int)
 
 /**
  * The floating chat header: round glass back, the real chat title in a thin

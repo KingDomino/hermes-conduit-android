@@ -1,0 +1,899 @@
+package app.conduit.android.data
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.core.content.FileProvider
+import java.io.File
+import java.io.InputStream
+import java.io.OutputStream
+import java.util.Base64
+import java.util.Locale
+import java.util.UUID
+import kotlin.math.max
+
+/**
+ * Attachments a chat message carries, and the composer's rules for staging
+ * them. Port of iOS `ComposerAttachments.swift`, `DataURLLimits.swift`,
+ * `PastedTextAttachment.swift` and `AttachmentHelper.swift`.
+ *
+ * The policy here is pure (no Android framework classes) so it is unit
+ * tested on the JVM; [AttachmentStaging] is the only part that touches
+ * Android's content provider and files.
+ */
+enum class AttachmentKind { Image, Video, Document }
+
+/**
+ * One staged attachment: a file on this phone that a send uploads.
+ * iOS `Attachment` (`Models.swift`); [uri] is an absolute `file://` URL.
+ */
+data class Attachment(
+    val id: String,
+    val name: String,
+    val uri: String,
+    val mimeType: String,
+    val kind: AttachmentKind,
+    val byteCount: Long? = null,
+    /** A long paste's first words, for its chip (`PastedText.chipPreview`). */
+    val preview: String? = null,
+) {
+    /** What the chip calls it: a long paste reads "Pasted text". */
+    val displayName: String get() = AttachmentTypePolicy.displayName(this)
+
+    /** The chip's second line, e.g. "JPG · 1.2 MB". */
+    val detail: String get() = AttachmentTypePolicy.detailLabel(this)
+}
+
+/**
+ * The largest file Conduit stages for upload. Device-only preference, like
+ * Hermes Desktop's: 16 MB by default, raisable up to what the Hermes host
+ * accepts (`ComposerAttachments.swift:16-31`).
+ */
+object AttachmentSizeLimit {
+    const val DEFAULT_MEGABYTES = 16
+    const val HOST_MAXIMUM_MEGABYTES = 256
+    val CHOICES = listOf(8, 16, 32, 64, 128, 256)
+
+    fun clampedMegabytes(value: Int): Int =
+        if (value <= 0) DEFAULT_MEGABYTES else minOf(value, HOST_MAXIMUM_MEGABYTES)
+
+    fun byteLimit(megabytes: Int = DEFAULT_MEGABYTES): Long =
+        clampedMegabytes(megabytes).toLong() * 1024L * 1024L
+
+    fun allows(byteCount: Long, megabytes: Int = DEFAULT_MEGABYTES): Boolean =
+        byteCount <= byteLimit(megabytes)
+
+    /** Above Desktop's default the settings screen warns about memory. */
+    fun isRisky(megabytes: Int): Boolean = clampedMegabytes(megabytes) > DEFAULT_MEGABYTES
+
+    /** Binary, like the limit, so a file at exactly 16 MB reads "16 MB". */
+    fun formattedSize(byteCount: Long): String {
+        if (byteCount < 0) return "0 bytes"
+        val kilobyte = 1024.0
+        val megabyte = kilobyte * 1024
+        val gigabyte = megabyte * 1024
+        return when {
+            byteCount >= gigabyte -> oneDecimal(byteCount / gigabyte) + " GB"
+            byteCount >= megabyte -> oneDecimal(byteCount / megabyte) + " MB"
+            byteCount >= kilobyte -> Math.round(byteCount / kilobyte).toString() + " KB"
+            byteCount == 1L -> "1 byte"
+            else -> "$byteCount bytes"
+        }
+    }
+
+    private fun oneDecimal(value: Double): String {
+        val rounded = Math.round(value * 10.0) / 10.0
+        return if (rounded == Math.floor(rounded)) rounded.toInt().toString()
+        else String.format(Locale.US, "%.1f", rounded)
+    }
+
+    /**
+     * iOS' words for a refused file (`tooLargeMessage`, ComposerAttachments.swift:51-60).
+     * The English strings are copied verbatim, including the Settings › Chat
+     * pointer, whose screen Conduit's Settings already lists.
+     */
+    fun tooLargeMessage(names: List<String>, megabytes: Int = DEFAULT_MEGABYTES): String {
+        val limit = clampedMegabytes(megabytes).toString()
+        if (names.size == 1) {
+            val name = names.first()
+            return "$name is larger than the $limit MB attachment limit. You can raise the limit in Settings › Chat."
+        }
+        val list = names.joinToString(", ")
+        return "These files are larger than the $limit MB attachment limit: $list. You can raise the limit in Settings › Chat."
+    }
+
+    /** iOS `AttachmentError.unreadableFile` (`AttachmentHelper.swift:76-83`). */
+    fun unreadableMessage(name: String): String = "Could not read $name."
+}
+
+/**
+ * How a picked or imported file is named, typed and sent, from iOS
+ * `AttachmentTypePolicy` (`ComposerAttachments.swift:70-190`).
+ */
+object AttachmentTypePolicy {
+    /** Image formats every model provider reads. Anything else is re-encoded. */
+    val PROVIDER_IMAGE_TYPES = setOf("image/jpeg", "image/png", "image/gif", "image/webp")
+
+    fun kindFor(mime: String?): AttachmentKind {
+        val type = mime?.substringBefore(';')?.trim()?.lowercase() ?: return AttachmentKind.Document
+        return when {
+            type.startsWith("video/") -> AttachmentKind.Video
+            type.startsWith("image/") -> AttachmentKind.Image
+            else -> AttachmentKind.Document
+        }
+    }
+
+    fun needsJpegTranscode(mime: String?): Boolean {
+        val type = normalized(mime) ?: return false
+        if (!type.startsWith("image/")) return false
+        return type !in PROVIDER_IMAGE_TYPES
+    }
+
+    /** The type sent with the bytes; a wildcard or absent type is octets. */
+    fun mimeType(mime: String?): String {
+        val type = normalized(mime)
+        if (type == null || type.contains("*")) return "application/octet-stream"
+        return type
+    }
+
+    private fun normalized(mime: String?): String? =
+        mime?.substringBefore(';')?.trim()?.lowercase()?.takeIf { it.isNotEmpty() }
+
+    /** A name from the system, else "photo"/"video"/"file" plus an extension. */
+    fun filename(suggested: String?, mime: String?, ordinal: Int = 1): String {
+        var trimmed = (suggested ?: "").trim()
+        while (trimmed.endsWith(".")) trimmed = trimmed.dropLast(1)
+        val preferred = preferredExtension(mime)
+        if (trimmed.isNotEmpty()) {
+            if (preferred != null && !hasKnownExtension(trimmed, mime)) return "$trimmed.$preferred"
+            return trimmed
+        }
+        val stem = when (kindFor(mime)) {
+            AttachmentKind.Image -> "photo"
+            AttachmentKind.Video -> "video"
+            AttachmentKind.Document -> "file"
+        }
+        val numbered = if (ordinal > 1) "$stem-$ordinal" else stem
+        return if (preferred == null) numbered else "$numbered.$preferred"
+    }
+
+    /**
+     * A picture's name with an extension that says what its bytes are, from
+     * iOS `pictureFilename` (`ComposerAttachments.swift:148-176`).
+     */
+    fun pictureFilename(name: String, mime: String?): String {
+        val preferred = preferredExtension(mime) ?: return name
+        if (kindFor(mime) != AttachmentKind.Image) return name
+        val ext = name.substringAfterLast('.', "").lowercase()
+        if (ext.isNotEmpty() && imageExtension(ext)) return name
+        return pictureFilenameWithExtension(name, preferred)
+    }
+
+    /** `name` with the picture extension [ext]: a picture extension it has is replaced. */
+    fun pictureFilenameWithExtension(name: String, ext: String): String {
+        var trimmed = name
+        while (trimmed.endsWith(".")) trimmed = trimmed.dropLast(1)
+        val current = trimmed.substringAfterLast('.', "").lowercase()
+        val stem = if (current.isNotEmpty() && imageExtension(current)) {
+            trimmed.dropLast(current.length + 1)
+        } else {
+            trimmed
+        }
+        return "${stem.ifEmpty { "photo" }}.$ext"
+    }
+
+    fun jpegFilename(name: String): String = pictureFilenameWithExtension(name, "jpg")
+
+    private fun imageExtension(ext: String): Boolean =
+        when (ext.lowercase()) {
+            "jpg", "jpeg", "png", "gif", "webp", "heic", "heif", "tif", "tiff", "bmp", "dng",
+            "raw", "svg", "avif" -> true
+            else -> false
+        }
+
+    private fun preferredExtension(mime: String?): String? = when (normalized(mime)) {
+        "image/jpeg" -> "jpg"
+        "image/png" -> "png"
+        "image/gif" -> "gif"
+        "image/webp" -> "webp"
+        "image/heic", "image/heif" -> "heic"
+        "image/svg+xml" -> "svg"
+        "video/mp4" -> "mp4"
+        "video/quicktime" -> "mov"
+        "application/pdf" -> "pdf"
+        "text/plain" -> "txt"
+        else -> null
+    }
+
+    /**
+     * iOS `ShareDraftNames.hasKnownExtension` (`ShareDraftEnvelope.swift:265-275`):
+     * a picture or video keeps a picture's or video's own kind of ending, and
+     * any other file keeps whatever extension it has.
+     */
+    private fun hasKnownExtension(name: String, mime: String?): Boolean {
+        val ext = name.substringAfterLast('.', "").lowercase()
+        if (ext.isEmpty()) return false
+        val kind = kindFor(mime)
+        if (kind != AttachmentKind.Image && kind != AttachmentKind.Video) return true
+        val preferred = preferredExtension(mime)
+        if (preferred != null && preferred == ext) return true
+        return if (kind == AttachmentKind.Image) imageExtension(ext) else videoExtension(ext)
+    }
+
+    private fun videoExtension(ext: String): Boolean =
+        ext in setOf("mp4", "m4v", "mov", "webm", "mkv", "avi", "3gp")
+
+    /** "MP4 · 21 MB"; a paste's first words stand in for its type. */
+    fun detailLabel(attachment: Attachment): String {
+        if (PastedText.isPastedText(attachment.name)) {
+            attachment.preview?.takeIf { it.isNotBlank() }?.let { return it }
+        }
+        val ext = attachment.name.substringAfterLast('.', "").uppercase()
+        val typeLabel = if (ext.isNotEmpty()) {
+            ext
+        } else {
+            when (attachment.kind) {
+                AttachmentKind.Image -> "Image"
+                AttachmentKind.Video -> "Video"
+                AttachmentKind.Document -> "File"
+            }
+        }
+        val byteCount = attachment.byteCount ?: return typeLabel
+        return "$typeLabel · ${AttachmentSizeLimit.formattedSize(byteCount)}"
+    }
+
+    /** What a file is called on screen: a long paste reads "Pasted text". */
+    fun displayName(attachment: Attachment): String =
+        if (PastedText.isPastedText(attachment.name)) PastedText.DISPLAY_NAME else attachment.name
+}
+
+/**
+ * A long paste becomes a removable text attachment, staged as a plain .txt
+ * file so Hermes receives an `@file:` reference and a reopened chat shows
+ * pasted content. Port of iOS `PastedTextAttachment.swift:14-150`.
+ */
+object PastedText {
+    /**
+     * Past this many characters a paste becomes an attachment, as Hermes
+     * Desktop does (iOS `PastedText.characterThreshold`,
+     * PastedTextAttachment.swift:18-22).
+     */
+    const val CHARACTER_THRESHOLD = 3_000
+
+    const val DISPLAY_NAME = "Pasted text"
+
+    private val PASTE_NAME = Regex(
+        """.*pasted_content_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-\d{3}_[0-9a-f]{6}(?:-\d+)?\.txt""",
+    )
+
+    fun becomesAttachment(text: String): Boolean = text.length > CHARACTER_THRESHOLD
+
+    /**
+     * The run [newText] inserts into [oldText] — what a paste puts in the
+     * field, as opposed to typing a character at the cursor.
+     */
+    fun inserted(oldText: String, newText: String): String? {
+        if (newText.length <= oldText.length) return null
+        var prefix = 0
+        val maxPrefix = minOf(oldText.length, newText.length)
+        while (prefix < maxPrefix && oldText[prefix] == newText[prefix]) prefix++
+        var suffix = 0
+        while (suffix < oldText.length - prefix &&
+            suffix < newText.length - prefix &&
+            oldText[oldText.length - 1 - suffix] == newText[newText.length - 1 - suffix]
+        ) {
+            suffix++
+        }
+        val end = newText.length - suffix
+        if (end <= prefix) return null
+        return newText.substring(prefix, end)
+    }
+
+    /** Desktop's name for a saved paste: `pasted_content_<stamp>_<hex>.txt`. */
+    fun filename(now: Long = System.currentTimeMillis()): String {
+        val formatter = java.text.SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS", Locale.US)
+        formatter.timeZone = java.util.TimeZone.getTimeZone("UTC")
+        val stamp = formatter.format(java.util.Date(now))
+        val random = String.format(Locale.US, "%06x", (now xor (now ushr 16)) and 0xFFFFFF)
+        return "pasted_content_${stamp}_$random.txt"
+    }
+
+    /** Whether a name is a paste, so a picked file of the same name isn't. */
+    fun isPastedText(name: String): Boolean {
+        val last = name.substringAfterLast('/').substringAfterLast('\\')
+        return PASTE_NAME.matches(last)
+    }
+
+    /** The first words of a paste, for its chip. */
+    fun preview(text: String, limit: Int = 80): String {
+        val firstLine = text.lineSequence()
+            .map { it.trim() }
+            .firstOrNull { it.isNotEmpty() }
+            ?: return ""
+        return if (firstLine.length <= limit) firstLine else firstLine.take(limit) + "…"
+    }
+
+    /** A short enough preview of the staged file for the chip. */
+    fun chipPreview(file: File): String? {
+        val text = try {
+            file.inputStream().use { input ->
+                val buffer = ByteArray(8 * 1024)
+                val read = input.read(buffer)
+                if (read <= 0) "" else String(buffer, 0, read, Charsets.UTF_8)
+            }
+        } catch (_: Throwable) {
+            return null
+        }
+        return preview(text).takeIf { it.isNotEmpty() }
+    }
+}
+
+/**
+ * The bounds on base64 data URLs and their decoded bytes. Port of iOS
+ * `DataURLLimits.swift`: a picture or page past 16 MB is refused before
+ * anything is decoded, so a reply can never OOM the phone.
+ */
+object DataURLLimits {
+    const val MAX_DECODED_BYTES = 16 * 1024 * 1024
+    const val MAX_BASE64_CHARACTERS = ((MAX_DECODED_BYTES + 2) / 3) * 4
+
+    fun isBase64CharacterCountWithinLimit(count: Int): Boolean =
+        count in 0..MAX_BASE64_CHARACTERS
+
+    fun isBoundedBase64DataUrl(value: String, prefix: String? = null): Boolean {
+        val comma = value.indexOf(',')
+        if (comma < 0) return false
+        val header = value.substring(0, comma)
+        if (!header.lowercase().startsWith("data:")) return false
+        if (!header.contains(";base64", ignoreCase = true)) return false
+        if (prefix != null && !value.lowercase().startsWith(prefix.lowercase())) return false
+        val encoded = value.substring(comma + 1)
+        return isBase64CharacterCountWithinLimit(encoded.length)
+    }
+
+    fun decodeBase64DataUrl(value: String, prefix: String? = null): ByteArray? {
+        if (!isBoundedBase64DataUrl(value, prefix)) return null
+        val comma = value.indexOf(',')
+        val encoded = value.substring(comma + 1).filterNot { it == '\n' || it == '\r' }
+        val bytes = try {
+            Base64.getDecoder().decode(encoded)
+        } catch (_: IllegalArgumentException) {
+            return null
+        }
+        if (bytes.isEmpty() || bytes.size > MAX_DECODED_BYTES) return null
+        return bytes
+    }
+}
+
+/**
+ * How a picture a message sends is prepared (iOS `PictureUpload.swift:12-80`):
+ * models take about 2,000 px per picture, so a larger one goes as a JPEG of
+ * that size rather than several megabytes in one socket frame.
+ */
+object PictureUpload {
+    const val MAX_PIXEL_SIZE = 2048
+    const val JPEG_QUALITY = 85
+
+    fun shouldResize(width: Int, height: Int): Boolean =
+        max(width, height) > MAX_PIXEL_SIZE
+
+    /** A picture with see-through pixels stays a PNG; anything else is a JPEG. */
+    fun outputMimeType(seeThrough: Boolean): String =
+        if (seeThrough) "image/png" else "image/jpeg"
+
+    fun outputExtension(seeThrough: Boolean): String = if (seeThrough) "png" else "jpg"
+
+    /** Two minutes, or about 1 s per 64 KB of request if longer (iOS `uploadTimeout`). */
+    fun uploadTimeoutMs(payloadCharacters: Int): Long =
+        max(120_000L, payloadCharacters.toLong() * 1000L / 64_000L)
+}
+
+/**
+ * The prompt text a send builds and how its bubble reads, from iOS
+ * `AppState+ChatTakeover.promptText` and
+ * `HermesClient.splitUserAttachmentReferences`.
+ */
+object AttachmentText {
+    /** The files' `@file:` references ahead of the typed words, blank line between. */
+    fun promptText(text: String, fileReferences: List<String>): String {
+        val references = fileReferences.joinToString("\n")
+        if (references.isEmpty()) return text
+        if (text.trim().isEmpty()) return references
+        return "$references\n\n$text"
+    }
+
+    private val FILE_REFERENCE_LINE = Regex(
+        """^@file:(?:`([^`\r\n]+)`|"([^"\r\n]+)"|'([^'\r\n]+)'|(\S+))$""",
+    )
+
+    /**
+     * What a stored user prompt's bubble shows: leading `@file:` lines and
+     * Hermes' attached-context footer are not the user's words.
+     */
+    fun visibleUserText(source: String): String {
+        val withoutFooter = removeContextFooter(source)
+        val lines = withoutFooter.split("\n").toMutableList()
+        while (lines.isNotEmpty()) {
+            val line = lines.first().trimEnd()
+            if (!FILE_REFERENCE_LINE.matches(line)) break
+            lines.removeAt(0)
+        }
+        val content = lines.joinToString("\n").trim()
+        return content
+    }
+
+    /** Hermes' expansion notes below the typed text ("--- Attached Context ---"). */
+    private val CONTEXT_FOOTER = Regex("""(?:^|\n)--- (?:Context Warnings|Attached Context) ---[ \t]*(?:\r?\n|$)""")
+
+    private val REFERENCE_SHAPE = Regex("""(?<![\w/])@(?:diff\b|staged\b|[A-Za-z][A-Za-z0-9_-]*:\S)""")
+
+    /** Only a prompt that actually carries a reference gets the footer removed. */
+    private fun removeContextFooter(text: String): String {
+        val match = CONTEXT_FOOTER.find(text) ?: return text
+        val visible = text.substring(0, match.range.first)
+        if (!REFERENCE_SHAPE.containsMatchIn(visible)) return text
+        return visible.trim()
+    }
+}
+
+/** What copying a file under a byte limit came to. */
+sealed interface CopyOutcome {
+    data object Copied : CopyOutcome
+    data object TooLarge : CopyOutcome
+    data object Failed : CopyOutcome
+}
+
+/**
+ * Streams [input] into [output], stopping at [limitBytes] + 1. The file is
+ * never held in memory whole: a 40 MB video is refused after reading at most
+ * one chunk past the cap, not after allocating 40 MB.
+ */
+object AttachmentCopy {
+    private const val CHUNK = 64 * 1024
+
+    fun copyBounded(input: InputStream, output: OutputStream, limitBytes: Long): CopyOutcome {
+        if (limitBytes < 0) return CopyOutcome.Failed
+        val buffer = ByteArray(CHUNK)
+        var written = 0L
+        return try {
+            while (true) {
+                val read = input.read(buffer)
+                if (read < 0) break
+                if (written + read > limitBytes) return CopyOutcome.TooLarge
+                output.write(buffer, 0, read)
+                written += read
+            }
+            output.flush()
+            CopyOutcome.Copied
+        } catch (_: Throwable) {
+            CopyOutcome.Failed
+        }
+    }
+}
+
+/** Finds the pictures a reply's Markdown names. */
+object ReplyPictures {
+    /** `![alt](destination "title")`, destination possibly in angle brackets. */
+    private val IMAGE = Regex("""!\[([^\]]*)]\(\s*(<[^>]*>|[^)\s]+)(?:\s+"[^"]*")?\s*\)""")
+
+    /** The picture destinations in [markdown], in order. */
+    fun urls(markdown: String): List<String> = pictures(markdown).map { it.first }
+
+    fun pictures(markdown: String): List<Pair<String, String>> {
+        val withoutCode = stripCode(markdown)
+        return IMAGE.findAll(withoutCode).mapNotNull { match ->
+            val alt = match.groupValues[1]
+            val destination = match.groupValues[2].removeSurrounding("<", ">").trim()
+            if (destination.isEmpty()) null else destination to alt
+        }.toList()
+    }
+
+    /** Code fences and inline code are shown as code, never fetched. */
+    private fun stripCode(markdown: String): String {
+        val withoutFences = StringBuilder()
+        var inFence = false
+        markdown.lineSequence().forEach { line ->
+            if (line.trimStart().startsWith("```") || line.trimStart().startsWith("~~~")) {
+                inFence = !inFence
+                withoutFences.append('\n')
+            } else if (inFence) {
+                withoutFences.append('\n')
+            } else {
+                withoutFences.append(line).append('\n')
+            }
+        }
+        return withoutFences.toString().replace(Regex("""`[^`\n]*`"""), "")
+    }
+
+    /**
+     * The URL a picture is loaded and saved from: a bounded `data:` URL, an
+     * absolute http(s) URL, or a path on the dashboard ([baseUrl]).
+     */
+    fun resolve(raw: String, baseUrl: String?): String? {
+        val trimmed = raw.trim().removeSurrounding("<", ">")
+        if (trimmed.isEmpty()) return null
+        return when {
+            trimmed.startsWith("data:", ignoreCase = true) ->
+                trimmed.takeIf { DataURLLimits.isBoundedBase64DataUrl(it) }
+            trimmed.startsWith("https://", ignoreCase = true) ||
+                trimmed.startsWith("http://", ignoreCase = true) -> trimmed
+            trimmed.startsWith("/") && !baseUrl.isNullOrBlank() ->
+                baseUrl.trimEnd('/') + trimmed
+            else -> null
+        }
+    }
+}
+
+/** What staging a picked file or paste came to. */
+sealed interface StageResult {
+    data class Staged(val attachment: Attachment) : StageResult
+    data class TooLarge(val message: String) : StageResult
+    data class Failed(val message: String) : StageResult
+}
+
+/**
+ * Copies a picked, captured or pasted file into the app's staging cache,
+ * size-checked while streaming. Port of iOS `AttachmentStaging`
+ * (`ComposerAttachments.swift:246-450`) and `AttachmentHelper`.
+ */
+object AttachmentStaging {
+    private const val DIR = "attachments"
+    private const val CAMERA_DIR = "camera"
+
+    fun directory(context: Context): File =
+        File(context.cacheDir, DIR).apply { mkdirs() }
+
+    /** A destination for a camera shot, before the camera app writes it. */
+    fun cameraFile(context: Context): File {
+        val folder = File(context.cacheDir, CAMERA_DIR).apply { mkdirs() }
+        return File(folder, "photo-" + System.currentTimeMillis() + ".jpg")
+    }
+
+    fun contentUri(context: Context, file: File): Uri =
+        FileProvider.getUriForFile(context, context.packageName + ".fileprovider", file)
+
+    /**
+     * Lets the camera app write the shot's file: the system camera receives
+     * the FileProvider URI in `EXTRA_OUTPUT`, and a private cache file is
+     * readable only with this grant.
+     */
+    fun grantCameraWrite(context: Context, uri: Uri) {
+        val intent = android.content.Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE)
+        val flags = android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+            android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+        context.packageManager.queryIntentActivities(intent, 0).forEach { resolved ->
+            context.grantUriPermission(resolved.activityInfo.packageName, uri, flags)
+        }
+    }
+
+    /** Stages a file the picker handed back (a content:// URI). */
+    fun stage(
+        context: Context,
+        uri: Uri,
+        limitMegabytes: Int = AttachmentSizeLimit.DEFAULT_MEGABYTES,
+    ): StageResult {
+        val resolver = context.contentResolver
+        var name = "file"
+        var size: Long? = null
+        try {
+            resolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (nameIndex >= 0) name = cursor.getString(nameIndex) ?: name
+                    val sizeIndex = cursor.getColumnIndex(OpenableColumns.SIZE)
+                    if (sizeIndex >= 0 && !cursor.isNull(sizeIndex)) size = cursor.getLong(sizeIndex)
+                }
+            }
+        } catch (_: Throwable) {
+            // A provider without a name or size: the stream decides.
+        }
+        val mime = try {
+            resolver.getType(uri)
+        } catch (_: Throwable) {
+            null
+        }
+        val fileName = AttachmentTypePolicy.filename(name, mime)
+        val limit = AttachmentSizeLimit.byteLimit(limitMegabytes)
+        // A provider may report no size (-1): the stream's own cap decides.
+        if (size != null && size > limit) {
+            return StageResult.TooLarge(AttachmentSizeLimit.tooLargeMessage(listOf(fileName), limitMegabytes))
+        }
+        val destination = destination(context, fileName)
+        val outcome = try {
+            resolver.openInputStream(uri)?.use { input ->
+                destination.outputStream().use { output ->
+                    AttachmentCopy.copyBounded(input, output, limit)
+                }
+            } ?: CopyOutcome.Failed
+        } catch (_: Throwable) {
+            CopyOutcome.Failed
+        }
+        if (outcome != CopyOutcome.Copied) {
+            destination.delete()
+            return when (outcome) {
+                CopyOutcome.TooLarge ->
+                    StageResult.TooLarge(AttachmentSizeLimit.tooLargeMessage(listOf(fileName), limitMegabytes))
+                else -> StageResult.Failed(AttachmentSizeLimit.unreadableMessage(fileName))
+            }
+        }
+        return finishStaging(destination, fileName, mime, limitMegabytes)
+    }
+
+    /** A camera shot already written into the app's cache. */
+    fun stageCameraShot(
+        context: Context,
+        file: File,
+        limitMegabytes: Int = AttachmentSizeLimit.DEFAULT_MEGABYTES,
+    ): StageResult {
+        if (!file.exists()) return StageResult.Failed(AttachmentSizeLimit.unreadableMessage("photo"))
+        if (file.length() > AttachmentSizeLimit.byteLimit(limitMegabytes)) {
+            file.delete()
+            return StageResult.TooLarge(
+                AttachmentSizeLimit.tooLargeMessage(listOf("photo"), limitMegabytes),
+            )
+        }
+        return finishStaging(file, "photo.jpg", "image/jpeg", limitMegabytes)
+    }
+
+    /**
+     * A long paste written to its own `.txt` file, checked against the
+     * attachment limit like a picked file (iOS `PastedText.stage`).
+     */
+    fun stageText(
+        context: Context,
+        text: String,
+        limitMegabytes: Int = AttachmentSizeLimit.DEFAULT_MEGABYTES,
+    ): StageResult {
+        val name = PastedText.filename()
+        val bytes = text.toByteArray(Charsets.UTF_8)
+        if (!AttachmentSizeLimit.allows(bytes.size.toLong(), limitMegabytes)) {
+            return StageResult.TooLarge(
+                AttachmentSizeLimit.tooLargeMessage(listOf(PastedText.DISPLAY_NAME), limitMegabytes),
+            )
+        }
+        val destination = destination(context, name)
+        return try {
+            destination.writeBytes(bytes)
+            finishStaging(destination, name, "text/plain", limitMegabytes)
+        } catch (_: Throwable) {
+            destination.delete()
+            StageResult.Failed(AttachmentSizeLimit.unreadableMessage(PastedText.DISPLAY_NAME))
+        }
+    }
+
+    private fun destination(context: Context, name: String): File {
+        val safeName = name.replace("/", "_")
+        return File(directory(context), UUID.randomUUID().toString() + "-" + safeName)
+    }
+
+    /**
+     * The composer's rules for a copied file: the limit checked before
+     * anything is decoded, a JPEG re-encode for image formats providers
+     * can't read, a picture's name typed by its bytes, and a "picture"
+     * nothing can read sent as a file.
+     */
+    private fun finishStaging(file: File, name: String, mime: String?, limitMegabytes: Int): StageResult {
+        var current = file
+        var fileName = name
+        var type = mime
+        val limit = AttachmentSizeLimit.byteLimit(limitMegabytes)
+        if (current.length() > limit) {
+            current.delete()
+            return StageResult.TooLarge(AttachmentSizeLimit.tooLargeMessage(listOf(fileName), limitMegabytes))
+        }
+
+        var sniffed = sniffImage(current)
+        if (sniffed != null) type = sniffed
+        if (sniffed != null && AttachmentTypePolicy.needsJpegTranscode(type)) {
+            val jpegName = AttachmentTypePolicy.jpegFilename(fileName)
+            val jpegFile = destination(current.parentFile!!, jpegName)
+            val jpegMime = writeResized(current, jpegFile, PictureUpload.MAX_PIXEL_SIZE, force = true)
+            if (jpegMime == null) {
+                // Not a picture this phone can decode: it goes as a file.
+                sniffed = null
+                type = mime ?: "application/octet-stream"
+            } else {
+                current.delete()
+                current = jpegFile
+                fileName = jpegName
+                type = jpegMime
+                sniffed = jpegMime
+            }
+        }
+
+        var kind = AttachmentTypePolicy.kindFor(type)
+        if (kind == AttachmentKind.Image && sniffed == null) {
+            // Bytes nothing can decode (an SVG) go as a file: sent as an
+            // image, a provider refuses the whole message (iOS issue 3331).
+            kind = AttachmentKind.Document
+        } else if (kind == AttachmentKind.Image) {
+            val typedName = AttachmentTypePolicy.pictureFilename(fileName, type)
+            if (typedName != fileName) {
+                val renamed = destination(current.parentFile!!, typedName)
+                if (current.renameTo(renamed)) {
+                    current = renamed
+                    fileName = typedName
+                }
+            }
+        }
+        if (current.length() == 0L) {
+            current.delete()
+            return StageResult.Failed(AttachmentSizeLimit.unreadableMessage(fileName))
+        }
+        if (current.length() > limit) {
+            current.delete()
+            return StageResult.TooLarge(AttachmentSizeLimit.tooLargeMessage(listOf(fileName), limitMegabytes))
+        }
+        return StageResult.Staged(
+            Attachment(
+                id = UUID.randomUUID().toString(),
+                name = fileName,
+                uri = Uri.fromFile(current).toString(),
+                mimeType = AttachmentTypePolicy.mimeType(type),
+                kind = kind,
+                byteCount = current.length(),
+                preview = if (AttachmentTypePolicy.kindFor(type) == AttachmentKind.Document &&
+                    PastedText.isPastedText(fileName)
+                ) {
+                    PastedText.chipPreview(current)
+                } else {
+                    null
+                },
+            ),
+        )
+    }
+
+    private fun destination(parent: File, name: String): File =
+        File(parent, UUID.randomUUID().toString() + "-" + name.replace("/", "_"))
+
+    /** The image format the bytes actually hold, if this phone can decode it. */
+    private fun sniffImage(file: File): String? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, options)
+        val mime = options.outMimeType ?: return null
+        return mime.takeIf { it.startsWith("image/") }
+    }
+
+    /**
+     * Decodes a picture sampled to [maxPixelSize] and writes it out. Nil when
+     * the bytes aren't a picture this phone can read.
+     */
+    fun writeResized(
+        source: File,
+        destination: File,
+        maxPixelSize: Int,
+        force: Boolean = false,
+    ): String? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(source.absolutePath, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+        if (!force && !PictureUpload.shouldResize(bounds.outWidth, bounds.outHeight)) return null
+        // Sample down while the decode would still be well over the target,
+        // so a 12 MP photo never lands in memory at full size.
+        var sample = 1
+        while (max(bounds.outWidth, bounds.outHeight) / sample > maxPixelSize * 3 / 2) sample *= 2
+        val options = BitmapFactory.Options().apply {
+            inSampleSize = sample
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        val bitmap = try {
+            BitmapFactory.decodeFile(source.absolutePath, options)
+        } catch (_: OutOfMemoryError) {
+            null
+        } ?: return null
+        val target = if (max(bitmap.width, bitmap.height) > maxPixelSize) {
+            val scale = maxPixelSize.toFloat() / max(bitmap.width, bitmap.height)
+            try {
+                Bitmap.createScaledBitmap(
+                    bitmap,
+                    max(1, (bitmap.width * scale).toInt()),
+                    max(1, (bitmap.height * scale).toInt()),
+                    true,
+                )
+            } catch (_: OutOfMemoryError) {
+                bitmap.recycle()
+                return null
+            }
+        } else {
+            bitmap
+        }
+        val seeThrough = target.hasAlpha()
+        val mime = PictureUpload.outputMimeType(seeThrough)
+        val format = if (seeThrough) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+        val ok = try {
+            destination.outputStream().use { out ->
+                target.compress(format, PictureUpload.JPEG_QUALITY, out)
+            }
+            true
+        } catch (_: Throwable) {
+            false
+        }
+        if (target !== bitmap) target.recycle()
+        bitmap.recycle()
+        if (!ok) {
+            destination.delete()
+            return null
+        }
+        return mime
+    }
+
+    /**
+     * A picture prepared for its upload: resized to at most 2048 px when it is
+     * larger (iOS `PictureUpload.resized`, PictureUpload.swift:12-50), its name
+     * typed by the bytes it now holds.
+     */
+    data class UploadFile(val bytes: ByteArray, val name: String, val mimeType: String)
+
+    fun preparePicture(attachment: Attachment): UploadFile? {
+        val file = fileOf(attachment) ?: return null
+        if (!file.exists()) return null
+        // An animation (a GIF) goes as it is: re-encoding would keep one frame.
+        if (attachment.mimeType.equals("image/gif", ignoreCase = true)) {
+            val bytes = readBytes(attachment) ?: return null
+            return UploadFile(bytes, attachment.name, "image/gif")
+        }
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(file.absolutePath, bounds)
+        val needsWork = bounds.outWidth <= 0 || bounds.outHeight <= 0 ||
+            PictureUpload.shouldResize(bounds.outWidth, bounds.outHeight)
+        if (!needsWork) {
+            val bytes = readBytes(attachment) ?: return null
+            return UploadFile(bytes, attachment.name, AttachmentTypePolicy.mimeType(attachment.mimeType))
+        }
+        val temp = File(file.parentFile ?: return null, "upload-" + UUID.randomUUID())
+        val mime = writeResized(file, temp, PictureUpload.MAX_PIXEL_SIZE, force = true) ?: return null
+        val bytes = try {
+            if (temp.length() > DataURLLimits.MAX_DECODED_BYTES) null else temp.readBytes()
+        } catch (_: Throwable) {
+            null
+        } finally {
+            temp.delete()
+        }
+        if (bytes == null) return null
+        val name = AttachmentTypePolicy.pictureFilename(attachment.name, mime)
+        return UploadFile(bytes, name, mime)
+    }
+
+    /** Staged files outlive their drafts (the bubble previews from them), so old ones go at launch. */
+    fun sweepStaleFiles(context: Context, ageMs: Long = 3L * 24 * 60 * 60 * 1000) {
+        val now = System.currentTimeMillis()
+        for (dir in listOf(directory(context), File(context.cacheDir, CAMERA_DIR))) {
+            dir.listFiles()?.forEach { file ->
+                if (now - file.lastModified() > ageMs) file.delete()
+            }
+        }
+    }
+
+    /** The bytes a send uploads: the file itself, bounded by the limit. */
+    fun readBytes(attachment: Attachment, limitMegabytes: Int = AttachmentSizeLimit.DEFAULT_MEGABYTES): ByteArray? {
+        val file = fileOf(attachment) ?: return null
+        val limit = AttachmentSizeLimit.byteLimit(limitMegabytes)
+        if (file.length() > limit) return null
+        return try {
+            file.readBytes()
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    fun fileOf(attachment: Attachment): File? {
+        val uri = attachment.uri
+        val path = when {
+            uri.startsWith("file://", ignoreCase = true) -> try {
+                java.net.URI(uri).path
+            } catch (_: Throwable) {
+                null
+            }
+            uri.startsWith("file:", ignoreCase = true) -> uri.substring("file:".length)
+            uri.startsWith("/") -> uri
+            else -> null
+        }
+        return path?.takeIf { it.isNotEmpty() }?.let(::File)
+    }
+
+    fun delete(attachment: Attachment) {
+        fileOf(attachment)?.delete()
+    }
+}

@@ -124,6 +124,23 @@ interface ConduitConnection {
      * when it can't be read and the file card shows instead.
      */
     suspend fun readPreview(path: String): String?
+
+    // --- attachments and pictures (plan 2, task 2.3) ---
+
+    /** `image.attach_bytes {session_id, content_base64, filename}` -> staged path. */
+    suspend fun attachImage(id: String, base64: String, filename: String): String?
+
+    /** `image.detach {session_id, path}`: takes a staged picture back. */
+    suspend fun detachImage(id: String, path: String)
+
+    /** `file.attach {session_id, data_url, name}` -> the prompt's `@file:` reference. */
+    suspend fun attachFile(id: String, dataUrl: String, name: String): String?
+
+    /** An OkHttp client that signs the dashboard's pictures; null without one. */
+    suspend fun pictureClient(): okhttp3.OkHttpClient?
+
+    /** A picture's bounded bytes, for the viewer's Share and Save. */
+    suspend fun readPicture(url: String): ByteArray?
 }
 
 /** Adapts the real [Connection] to [ConduitConnection]. */
@@ -176,4 +193,16 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
         inner.setDone(sessionIds, done, profile)
 
     override suspend fun readPreview(path: String): String? = inner.readPreview(path)
+
+    override suspend fun attachImage(id: String, base64: String, filename: String): String? =
+        inner.attachImage(id, base64, filename)
+
+    override suspend fun detachImage(id: String, path: String) = inner.detachImage(id, path)
+
+    override suspend fun attachFile(id: String, dataUrl: String, name: String): String? =
+        inner.attachFile(id, dataUrl, name)
+
+    override suspend fun pictureClient(): okhttp3.OkHttpClient? = inner.pictureClient()
+
+    override suspend fun readPicture(url: String): ByteArray? = inner.readPicture(url)
 }

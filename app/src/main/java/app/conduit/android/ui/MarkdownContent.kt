@@ -1,13 +1,15 @@
 package app.conduit.android.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -22,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -33,12 +36,14 @@ import app.conduit.android.ui.render.MermaidSegment
 import app.conduit.android.ui.render.PreviewSegment
 import app.conduit.android.ui.render.TextSegment
 import app.conduit.android.ui.render.splitMarkdown
+import app.conduit.android.data.ReplyPictures
 import app.conduit.android.ui.theme.ConduitColors
 import com.mikepenz.markdown.compose.components.MarkdownComponentModel
 import com.mikepenz.markdown.compose.components.markdownComponents
 import com.mikepenz.markdown.m3.Markdown
 import com.mikepenz.markdown.m3.markdownColor
 import com.mikepenz.markdown.m3.markdownTypography
+import coil3.compose.AsyncImage
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
@@ -53,6 +58,12 @@ fun MarkdownContent(
     readPreview: (suspend (String) -> String?)? = null,
     /** False while the streaming reply may still be writing the line. */
     isComplete: Boolean = true,
+    /** Signs the dashboard's own pictures; the platform loader when null. */
+    imageLoader: coil3.ImageLoader? = null,
+    /** Resolves a picture a reply names against the dashboard. */
+    resolvePicture: ((String) -> String?)? = null,
+    /** A tap on a reply's picture opens the full-screen viewer. */
+    onOpenPicture: ((String) -> Unit)? = null,
 ) {
     val segments = remember(content) { splitMarkdown(content) }
     Column(modifier = modifier.fillMaxWidth()) {
@@ -63,6 +74,9 @@ fun MarkdownContent(
                 usesAccentSurface = usesAccentSurface,
                 readPreview = readPreview,
                 isComplete = isComplete,
+                imageLoader = imageLoader,
+                resolvePicture = resolvePicture,
+                onOpenPicture = onOpenPicture,
             )
         }
     }
@@ -75,6 +89,9 @@ private fun RenderSegment(
     usesAccentSurface: Boolean,
     readPreview: (suspend (String) -> String?)?,
     isComplete: Boolean,
+    imageLoader: coil3.ImageLoader?,
+    resolvePicture: ((String) -> String?)?,
+    onOpenPicture: ((String) -> Unit)?,
 ) {
     when (seg) {
         is TextSegment -> Markdown(
@@ -106,6 +123,7 @@ private fun RenderSegment(
             components = markdownComponents(
                 codeFence = { model -> ConduitCodeBlock(model) },
                 codeBlock = { model -> ConduitCodeBlock(model) },
+                image = { model -> ReplyPictureImage(model, imageLoader, resolvePicture, onOpenPicture) },
             ),
         )
         is MathSegment -> {
@@ -225,6 +243,70 @@ private fun wrapHtml(html: String): String {
     } else {
         "<!DOCTYPE html><html><head><meta charset=\"utf-8\"></head><body>$html$bridge</body></html>"
     }
+}
+
+/**
+ * A picture a reply names (`![alt](url)`), drawn where its line puts it and
+ * opened full screen on a tap. A path on the dashboard loads with the signed
+ * client; anything else with the platform one. Port of iOS' Markdown image
+ * drawing through `BoundedRemoteImage` (`BoundedRemoteImage.swift:1-30`).
+ */
+@Composable
+private fun ReplyPictureImage(
+    model: MarkdownComponentModel,
+    imageLoader: coil3.ImageLoader?,
+    resolvePicture: ((String) -> String?)?,
+    onOpenPicture: ((String) -> Unit)?,
+) {
+    val raw = remember(model.content, model.node) { imageDestination(model) }
+    val url = remember(raw, resolvePicture) { raw?.let { resolvePicture?.invoke(it) ?: it } }
+    if (url == null) {
+        // A data URL past the bounds is never drawn as its base64 wall.
+        if (raw != null && raw.startsWith("data:", ignoreCase = true)) return
+        Text(model.content, color = ConduitColors.TextSecondary)
+        return
+    }
+    Box(
+        modifier = Modifier
+            .padding(vertical = 4.dp)
+            .widthIn(max = 300.dp)
+            .heightIn(max = 320.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(enabled = onOpenPicture != null) { onOpenPicture?.invoke(url) },
+    ) {
+        if (imageLoader != null) {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                imageLoader = imageLoader,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            AsyncImage(
+                model = url,
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** A picture's destination: from its Markdown, else from the image node itself. */
+private fun imageDestination(model: MarkdownComponentModel): String? {
+    ReplyPictures.urls(model.content).firstOrNull()?.let { return it }
+    val destination = findMarkdownNode(model.node, MarkdownElementTypes.LINK_DESTINATION) ?: return null
+    val raw = model.content.substring(destination.startOffset, destination.endOffset).trim()
+    return raw.removeSurrounding("<", ">").takeIf { it.isNotEmpty() }
+}
+
+private fun findMarkdownNode(node: ASTNode, type: org.intellij.markdown.IElementType): ASTNode? {
+    if (node.type == type) return node
+    for (child in node.children) {
+        findMarkdownNode(child, type)?.let { return it }
+    }
+    return null
 }
 
 @Composable

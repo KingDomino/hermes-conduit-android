@@ -105,7 +105,13 @@ object ChatReducer {
      * @param pending a message held locally until the connection is back: it
      *   shows "Sends when connected" and does not mark the chat busy.
      */
-    fun userSent(s: ChatState, text: String, pending: Boolean = false, localId: String? = null): ChatState {
+    fun userSent(
+        s: ChatState,
+        text: String,
+        pending: Boolean = false,
+        localId: String? = null,
+        attachments: List<Attachment> = emptyList(),
+    ): ChatState {
         val id = localId ?: if (pending) "pending-" + (s.messages.size + 1) else "user-" + (s.messages.size + 1)
         val msg = ChatMessage(
             id = id,
@@ -113,6 +119,7 @@ object ChatReducer {
             text = text,
             timestamp = System.currentTimeMillis() / 1000.0,
             pending = pending,
+            attachments = attachments,
         )
         // The user's words start the next turn: the segments that follow must
         // not fold into the reply above them.

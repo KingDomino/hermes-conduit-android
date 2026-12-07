@@ -238,6 +238,45 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
         return previewHtml
     }
 
+    // attachments and pictures (plan 2, task 2.3)
+    data class ImageAttachCall(val id: String, val base64: String, val filename: String)
+    var attachImageError: Throwable? = null
+    var attachImagePath: String? = "/staged/photo.png"
+    val attachImageCalls = mutableListOf<ImageAttachCall>()
+
+    data class FileAttachCall(val id: String, val dataUrl: String, val name: String)
+    var attachFileError: Throwable? = null
+    var attachFileReference: String? = "@file:/staged/file.txt"
+    val attachFileCalls = mutableListOf<FileAttachCall>()
+    val detachImageCalls = mutableListOf<Pair<String, String>>()   // (id, path)
+
+    var pictureClientValue: okhttp3.OkHttpClient? = null
+    var readPictureBytes: ByteArray? = null
+    val readPictureCalls = mutableListOf<String>()
+
+    override suspend fun attachImage(id: String, base64: String, filename: String): String? {
+        attachImageCalls += ImageAttachCall(id, base64, filename)
+        attachImageError?.let { throw it }
+        return attachImagePath
+    }
+
+    override suspend fun detachImage(id: String, path: String) {
+        detachImageCalls += id to path
+    }
+
+    override suspend fun attachFile(id: String, dataUrl: String, name: String): String? {
+        attachFileCalls += FileAttachCall(id, dataUrl, name)
+        attachFileError?.let { throw it }
+        return attachFileReference
+    }
+
+    override suspend fun pictureClient(): okhttp3.OkHttpClient? = pictureClientValue
+
+    override suspend fun readPicture(url: String): ByteArray? {
+        readPictureCalls += url
+        return readPictureBytes
+    }
+
     // test helpers
     fun tryEmitEvent(e: StreamEvent): Boolean = events.tryEmit(e)
     suspend fun emitEvent(e: StreamEvent) = events.emit(e)

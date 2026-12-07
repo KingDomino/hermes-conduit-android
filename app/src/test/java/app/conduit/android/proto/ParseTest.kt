@@ -66,6 +66,19 @@ class ParseTest {
     }
 
     @Test
+    fun transcriptHidesAUserPromptsFileReferencesAndContextFooter() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","row_id":9,
+                 "text":"@file:/tmp/report.pdf\n\nplease read this\n\n--- Attached Context ---\n[file] report.pdf"},
+                {"role":"assistant","text":"done","row_id":10}
+            ]}"""
+        )
+        val user = Parse.transcript(resume).first { it.role == Role.User }
+        assertEquals("please read this", user.text)
+    }
+
+    @Test
     fun transcriptReadsTimestamp() {
         val messages = Parse.transcript(json.parseToJsonElement(fixture("session_resume.json")))
         val user = messages.first { it.role == Role.User }

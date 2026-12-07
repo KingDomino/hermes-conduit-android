@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import okhttp3.Cookie
+import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -185,6 +186,63 @@ class DashboardHttp(
             if (token.isNullOrBlank()) throw DashboardHttpException(401, "")
             scrapedToken = token
             HEADER_SESSION_TOKEN to token
+        }
+    }
+
+    /**
+     * An OkHttp client that signs each request to the dashboard's own origin
+     * and leaves other hosts alone, for a chat's pictures (coil). The
+     * sign-in is read once, as a picture request cannot wait on a login
+     * inside OkHttp's interceptor.
+     */
+    suspend fun pictureClient(): OkHttpClient {
+        val header = authHeader() ?: throw DashboardHttpException(401, "")
+        val origin = base.toHttpUrl()
+        return client.newBuilder()
+            .addInterceptor { chain ->
+                val request = chain.request()
+                if (request.url.host == origin.host && request.url.port == origin.port) {
+                    chain.proceed(request.newBuilder().header(header.first, header.second).build())
+                } else {
+                    chain.proceed(request)
+                }
+            }
+            .build()
+    }
+
+    /**
+     * A picture's bytes from an absolute dashboard URL, bounded like iOS'
+     * `BoundedRemoteImage` so a reply can't hand the viewer a 300 MB file.
+     * [maxBytes] defaults to `DataURLLimits.maxDecodedBytes` (16 MB).
+     */
+    suspend fun bytes(url: String, maxBytes: Long): ByteArray? = withContext(Dispatchers.IO) {
+        val builder = try {
+            Request.Builder().url(url)
+        } catch (_: IllegalArgumentException) {
+            return@withContext null
+        }
+        authHeader()?.let { (name, value) -> builder.header(name, value) }
+        val response = try {
+            client.newCall(builder.get().build()).execute()
+        } catch (_: IOException) {
+            return@withContext null
+        }
+        response.use {
+            if (!it.isSuccessful) return@use null
+            val body = it.body ?: return@use null
+            if (body.contentLength() > maxBytes) return@use null
+            val input = body.byteStream()
+            val buffer = java.io.ByteArrayOutputStream()
+            val chunk = ByteArray(64 * 1024)
+            var total = 0L
+            while (true) {
+                val read = input.read(chunk)
+                if (read < 0) break
+                total += read
+                if (total > maxBytes) return@use null
+                buffer.write(chunk, 0, read)
+            }
+            buffer.toByteArray()
         }
     }
 

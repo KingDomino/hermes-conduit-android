@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
+import app.conduit.android.data.AttachmentStaging
 import app.conduit.android.data.Connection
 import app.conduit.android.data.EncryptedCredentialStore
 import app.conduit.android.ui.ConduitConnection
@@ -59,6 +60,10 @@ class ConduitApp : Application() {
         )
 
         conduitConnection = ConnectionAdapter(connection)
+
+        // Staged files outlive their drafts (a sent bubble previews from
+        // them), so the old ones go at launch (iOS `sweepStaleFiles`).
+        AttachmentStaging.sweepStaleFiles(this)
 
         // Whether a path exists now, so the status doesn't claim a reconnect
         // nobody can make (iOS `networkPathUsable`, AppState.swift:257).

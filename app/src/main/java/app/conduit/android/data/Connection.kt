@@ -22,11 +22,13 @@ import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -729,6 +731,136 @@ class Connection(
     }
 
     /**
+     * `image.attach_bytes {session_id, content_base64, filename}`: stages a
+     * picture for this chat's next prompt. The dashboard holds it until the
+     * submit consumes it; the returned path names the staged copy. iOS
+     * `attachImage` (`HermesClient.swift:5519-5534`).
+     *
+     * The upload budget scales with the payload, two minutes at the least
+     * (`uploadTimeout`, HermesClient.swift:1478-1482).
+     */
+    suspend fun attachImage(id: String, base64: String, filename: String): String? {
+        val result = socket.call(
+            METHOD_IMAGE_ATTACH_BYTES,
+            buildJsonObject {
+                put("session_id", liveIdFor(id))
+                put("content_base64", base64)
+                put("filename", filename)
+            },
+            timeoutMs = PictureUpload.uploadTimeoutMs(base64.length),
+        )
+        return stringOf((result as? JsonObject)?.get("path"))
+    }
+
+    /** `image.detach {session_id, path}`: takes back a staged picture. */
+    suspend fun detachImage(id: String, path: String) {
+        socket.call(
+            METHOD_IMAGE_DETACH,
+            buildJsonObject {
+                put("session_id", liveIdFor(id))
+                put("path", path)
+            },
+        )
+    }
+
+    /**
+     * `file.attach {session_id, data_url, name}`: stages any non-image file
+     * and returns the `@file:` reference the prompt must carry. iOS
+     * `attachFile` (`HermesClient.swift:5568-5576`).
+     */
+    suspend fun attachFile(id: String, dataUrl: String, name: String): String? {
+        val result = socket.call(
+            METHOD_FILE_ATTACH,
+            buildJsonObject {
+                put("session_id", liveIdFor(id))
+                put("data_url", dataUrl)
+                put("name", name)
+                put("path", "")
+            },
+            timeoutMs = PictureUpload.uploadTimeoutMs(dataUrl.length),
+        )
+        return Parse.fileAttachmentReference(result)
+    }
+
+    // --- pictures in replies (plan 2, task 2.3) ---
+
+    /**
+     * An OkHttp client that signs requests to the dashboard's own origin,
+     * for a reply's pictures (never anyone else's: a public image host must
+     * not see the session cookie). Nil when there is no sign-in yet.
+     */
+    suspend fun pictureClient(): OkHttpClient? = try {
+        restClient().pictureClient()
+    } catch (_: Throwable) {
+        null
+    }
+
+    /**
+     * A picture's bytes for the viewer's Share and Save, bounded like every
+     * downloaded picture (iOS `BoundedRemoteImage`/`DataURLLimits`). A
+     * `data:` URL is decoded within its bounds; a dashboard file is fetched
+     * with the sign-in; any other http(s) picture is fetched unsigned.
+     */
+    suspend fun readPicture(url: String): ByteArray? {
+        val trimmed = url.trim()
+        if (trimmed.isEmpty()) return null
+        return try {
+            when {
+                trimmed.startsWith("data:", ignoreCase = true) ->
+                    DataURLLimits.decodeBase64DataUrl(trimmed)
+                trimmed.startsWith("file:", ignoreCase = true) -> {
+                    val path = java.net.URI(trimmed).path ?: return null
+                    val file = java.io.File(path)
+                    if (file.length() > DataURLLimits.MAX_DECODED_BYTES) null else file.readBytes()
+                }
+                trimmed.startsWith("http://", ignoreCase = true) ||
+                    trimmed.startsWith("https://", ignoreCase = true) -> {
+                    val c = credentials ?: store.load() ?: return null
+                    if (sameOrigin(trimmed, c.baseUrl)) {
+                        restClient().bytes(trimmed, DataURLLimits.MAX_DECODED_BYTES.toLong())
+                    } else {
+                        withContext(Dispatchers.IO) {
+                            http.newCall(okhttp3.Request.Builder().url(trimmed).get().build()).execute().use { response ->
+                                if (!response.isSuccessful) return@use null
+                                response.body?.byteStream()?.let { boundedBytes(it) }
+                            }
+                        }
+                    }
+                }
+                else -> null
+            }
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
+    /** Whether two URLs share a scheme, host and port (the sign-in's own origin). */
+    private fun sameOrigin(url: String, base: String): Boolean = try {
+        val a = java.net.URI(url)
+        val b = java.net.URI(base)
+        a.scheme.equals(b.scheme, ignoreCase = true) &&
+            a.host.equals(b.host, ignoreCase = true) &&
+            a.port == b.port
+    } catch (_: Throwable) {
+        false
+    }
+
+    /** At most [limit] bytes read from [input]; nil past the bound. */
+    private fun boundedBytes(input: java.io.InputStream, limit: Long = DataURLLimits.MAX_DECODED_BYTES.toLong()): ByteArray? {
+        val buffer = java.io.ByteArrayOutputStream()
+        val chunk = ByteArray(64 * 1024)
+        var total = 0L
+        while (true) {
+            val read = input.read(chunk)
+            if (read < 0) break
+            total += read
+            if (total > limit) return null
+            buffer.write(chunk, 0, read)
+        }
+        return buffer.toByteArray()
+    }
+
+    /**
      * The file's text from [readPreviewDataUrl]'s data URL, or nil. Port of
      * iOS `HTMLPreviewDocuments.read` (`HTMLPreviewBlock.swift:568-598`):
      * a kept page this young is answered locally, and a file that couldn't be
@@ -1000,6 +1132,9 @@ class Connection(
         private const val METHOD_SESSION_TITLE = "session.title"
         private const val METHOD_CLARIFY_LOCK = "clarify.lock"
         private const val METHOD_CLIENT_CAPABILITIES = "client.capabilities"
+        private const val METHOD_IMAGE_ATTACH_BYTES = "image.attach_bytes"
+        private const val METHOD_IMAGE_DETACH = "image.detach"
+        private const val METHOD_FILE_ATTACH = "file.attach"
 
         /** The server→client request method a clarification arrives as. */
         private const val CLARIFY_METHOD = "clarify"

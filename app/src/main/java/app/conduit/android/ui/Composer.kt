@@ -1,9 +1,16 @@
 package app.conduit.android.ui
 
+import android.content.Context
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,19 +26,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Layers
-import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.Photo
 import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.outlined.AlternateEmail
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -42,23 +49,38 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.conduit.android.data.Attachment
+import app.conduit.android.data.AttachmentKind
+import app.conduit.android.data.AttachmentStaging
+import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.data.BusyInputMode
 import app.conduit.android.data.ComposerAction
 import app.conduit.android.data.ComposerSendChoice
+import app.conduit.android.data.PastedText
+import app.conduit.android.data.StageResult
 import app.conduit.android.data.composerSendChoices
 import app.conduit.android.ui.theme.ConduitColors
+import coil3.compose.AsyncImage
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** iOS's composer foundation on dark (`ComposerBar.swift:1310`). */
 private val ComposerFoundation = Color(0xFF12141B)
@@ -79,8 +101,9 @@ internal object ComposerLayoutPolicy {
     /**
      * iOS V2 `rests` (`ComposerBar.swift:1155-1158`) with its
      * `composerInUse` rule (`ComposerBar.swift:1146-1153`): a focus, a
-     * draft, a quoted reply, or a steer/queue/interrupt action expands the
-     * composer; Send, Stop and Unavailable rest (`turnControlExpandsComposer`,
+     * draft, a staged attachment, a quoted reply, or a
+     * steer/queue/interrupt action expands the composer; Send, Stop and
+     * Unavailable rest (`turnControlExpandsComposer`,
      * ComposerBar.swift:1174-1178).
      */
     fun rests(
@@ -88,8 +111,9 @@ internal object ComposerLayoutPolicy {
         hasFocus: Boolean,
         hasReply: Boolean,
         action: ComposerAction,
+        hasAttachments: Boolean = false,
     ): Boolean =
-        !hasText && !hasFocus && !hasReply &&
+        !hasText && !hasFocus && !hasReply && !hasAttachments &&
             action != ComposerAction.Steer &&
             action != ComposerAction.Interrupt &&
             action != ComposerAction.Queue
@@ -101,6 +125,10 @@ internal object ComposerLayoutPolicy {
  * one round action button, then the gold voice circle beside it
  * (`V2VoiceButton.diameter`, V2VoiceButton.swift:77). While in use the field
  * takes the card's width and the controls move to a row below.
+ *
+ * Photos, camera shots, documents and long pastes stage as chips above the
+ * field (iOS `attachmentStrip`, ComposerBar.swift:1590-1625): a thumbnail or
+ * type icon, the name, its type and size, and a remove ×.
  */
 @Composable
 fun Composer(
@@ -109,20 +137,38 @@ fun Composer(
     replyReference: ComposerReplyReference?,
     action: ComposerAction,
     isSlashCommand: Boolean = false,
+    attachments: List<Attachment> = emptyList(),
     onTextChange: (String) -> Unit,
     onSend: () -> Unit,
     onStop: () -> Unit,
     onSubmitMode: (BusyInputMode) -> Unit,
     onPickChoice: (ComposerSendChoice) -> Unit = {},
     onRemoveReply: () -> Unit,
+    onAttachmentAdded: (Attachment) -> Unit = {},
+    onAttachmentRemoved: (String) -> Unit = {},
+    onAttachmentFailed: (String) -> Unit = {},
+    onOpenAttachment: (Attachment) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val stagePaste: (String) -> Unit = { pasted ->
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { AttachmentStaging.stageText(context, pasted) }
+            when (result) {
+                is StageResult.Staged -> onAttachmentAdded(result.attachment)
+                is StageResult.TooLarge -> onAttachmentFailed(result.message)
+                is StageResult.Failed -> onAttachmentFailed(result.message)
+            }
+        }
+    }
     val rests = ComposerLayoutPolicy.rests(
-        hasText = text.isNotBlank(),
+        hasText = text.isNotBlank() || attachments.isNotEmpty(),
         hasFocus = focused,
         hasReply = replyReference != null,
         action = action,
+        hasAttachments = attachments.isNotEmpty(),
     )
 
     // The field keeps one fixed slot in the tree so it never detaches: the
@@ -131,7 +177,14 @@ fun Composer(
     val field: @Composable (Modifier) -> Unit = { fieldModifier ->
         BasicTextField(
             value = text,
-            onValueChange = onTextChange,
+            onValueChange = { new ->
+                val inserted = PastedText.inserted(text, new)
+                if (inserted != null && PastedText.becomesAttachment(inserted)) {
+                    stagePaste(inserted)
+                } else {
+                    onTextChange(new)
+                }
+            },
             modifier = fieldModifier.onFocusChanged { focused = it.isFocused },
             textStyle = TextStyle(
                 color = ConduitColors.TextPrimary,
@@ -157,6 +210,11 @@ fun Composer(
         )
     }
 
+    val pickers = rememberAttachmentPickers(
+        onAttachmentAdded = onAttachmentAdded,
+        onAttachmentFailed = onAttachmentFailed,
+    )
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -175,12 +233,24 @@ fun Composer(
                 .border(1.dp, ComposerStroke, RoundedCornerShape(30.dp)),
         ) {
             Column {
-                if (replyReference != null) {
-                    ReplyReferenceChip(
-                        reference = replyReference,
-                        onRemove = onRemoveReply,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                    )
+                // The reply chip and the attachment strip share one always
+                // present slot, so the field below never moves between
+                // parents when they appear or go (it lost focus before).
+                Column {
+                    if (replyReference != null) {
+                        ReplyReferenceChip(
+                            reference = replyReference,
+                            onRemove = onRemoveReply,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                        )
+                    }
+                    if (attachments.isNotEmpty()) {
+                        AttachmentStrip(
+                            attachments = attachments,
+                            onRemove = onAttachmentRemoved,
+                            onOpen = onOpenAttachment,
+                        )
+                    }
                 }
                 // iOS' resting row (ComposerBar.swift:906-944): attach, the
                 // field, then its trailing controls. In use, the same row keeps
@@ -198,8 +268,16 @@ fun Composer(
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (rests) {
-                        AttachButton()
+                    // Leading and trailing slots are always emitted, empty
+                    // when in use: the field's index in the row never changes.
+                    Box {
+                        if (rests) {
+                            AttachButton(
+                                onCamera = pickers.takePhoto,
+                                onPhotoLibrary = pickers.pickPhotos,
+                                onDocument = pickers.pickDocument,
+                            )
+                        }
                     }
                     field(
                         Modifier
@@ -212,15 +290,17 @@ fun Composer(
                                 },
                             ),
                     )
-                    if (rests) {
-                        TrailingControls(
-                            action = action,
-                            isSlashCommand = isSlashCommand,
-                            onSend = onSend,
-                            onStop = onStop,
-                            onSubmitMode = onSubmitMode,
-                            onPickChoice = onPickChoice,
-                        )
+                    Box {
+                        if (rests) {
+                            TrailingControls(
+                                action = action,
+                                isSlashCommand = isSlashCommand,
+                                onSend = onSend,
+                                onStop = onStop,
+                                onSubmitMode = onSubmitMode,
+                                onPickChoice = onPickChoice,
+                            )
+                        }
                     }
                 }
                 if (!rests) {
@@ -231,7 +311,11 @@ fun Composer(
                             .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AttachButton()
+                        AttachButton(
+                            onCamera = pickers.takePhoto,
+                            onPhotoLibrary = pickers.pickPhotos,
+                            onDocument = pickers.pickDocument,
+                        )
                         Spacer(Modifier.weight(1f))
                         TrailingControls(
                             action = action,
@@ -251,6 +335,203 @@ fun Composer(
             VoiceButton(
                 onClick = { comingSoon() },
                 modifier = Modifier.align(Alignment.BottomEnd),
+            )
+        }
+    }
+}
+
+/** The picker launchers one composer keeps across its resting/in-use layouts. */
+private class AttachmentPickers(
+    val pickPhotos: () -> Unit,
+    val takePhoto: () -> Unit,
+    val pickDocument: () -> Unit,
+)
+
+/**
+ * One photo picker for both attach buttons (iOS `photosPicker`,
+ * ComposerBar.swift:615-625: ten at most, pictures and videos), the system
+ * camera writing into the app's cache through its FileProvider, and the
+ * document picker for any file.
+ */
+@Composable
+private fun rememberAttachmentPickers(
+    onAttachmentAdded: (Attachment) -> Unit,
+    onAttachmentFailed: (String) -> Unit,
+): AttachmentPickers {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var cameraOutput by remember { mutableStateOf<File?>(null) }
+
+    fun report(result: StageResult) {
+        when (result) {
+            is StageResult.Staged -> onAttachmentAdded(result.attachment)
+            is StageResult.TooLarge -> onAttachmentFailed(result.message)
+            is StageResult.Failed -> onAttachmentFailed(result.message)
+        }
+    }
+
+    fun stageUri(uri: android.net.Uri) {
+        scope.launch {
+            val result = withContext(Dispatchers.IO) { AttachmentStaging.stage(context, uri) }
+            report(result)
+        }
+    }
+
+    val photoPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickMultipleVisualMedia(10),
+    ) { uris ->
+        scope.launch {
+            val results = withContext(Dispatchers.IO) {
+                uris.map { uri -> AttachmentStaging.stage(context, uri) }
+            }
+            results.forEach(::report)
+        }
+    }
+    val documentPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri -> if (uri != null) stageUri(uri) }
+    val camera = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture(),
+    ) { saved ->
+        val file = cameraOutput
+        cameraOutput = null
+        if (saved && file != null) {
+            scope.launch {
+                val result = withContext(Dispatchers.IO) {
+                    AttachmentStaging.stageCameraShot(context, file)
+                }
+                report(result)
+            }
+        } else {
+            file?.delete()
+        }
+    }
+
+    return AttachmentPickers(
+        pickPhotos = {
+            photoPicker.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo),
+            )
+        },
+        takePhoto = {
+            val file = AttachmentStaging.cameraFile(context)
+            cameraOutput = file
+            val uri = AttachmentStaging.contentUri(context, file)
+            AttachmentStaging.grantCameraWrite(context, uri)
+            camera.launch(uri)
+        },
+        pickDocument = { documentPicker.launch(arrayOf("*/*")) },
+    )
+}
+
+/** The staged files' chip strip (iOS `attachmentStrip`, ComposerBar.swift:1590-1625). */
+@Composable
+private fun AttachmentStrip(
+    attachments: List<Attachment>,
+    onRemove: (String) -> Unit,
+    onOpen: (Attachment) -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(30.dp))) {
+        Row(
+            modifier = Modifier
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 7.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            attachments.forEach { attachment ->
+                ComposerAttachmentChip(
+                    attachment = attachment,
+                    onRemove = { onRemove(attachment.id) },
+                    onOpen = { onOpen(attachment) },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * One staged attachment: a thumbnail (or type icon), the real file name or
+ * "Pasted text", its type and size, and × (iOS `ComposerAttachmentChip`,
+ * ComposerAttachments.swift:468-670).
+ */
+@Composable
+fun ComposerAttachmentChip(
+    attachment: Attachment,
+    onRemove: () -> Unit,
+    onOpen: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .background(ConduitColors.Accent.copy(alpha = 0.09f), RoundedCornerShape(14.dp))
+            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+            .padding(start = 5.dp, end = 2.dp, top = 5.dp, bottom = 5.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.clickable(onClick = onOpen),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(Color.White.copy(alpha = 0.06f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                when (attachment.kind) {
+                    AttachmentKind.Image -> AsyncImage(
+                        model = attachment.uri,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.size(40.dp),
+                    )
+                    AttachmentKind.Video -> Icon(
+                        Icons.Filled.PlayArrow,
+                        contentDescription = null,
+                        tint = ConduitColors.TextSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    AttachmentKind.Document -> Icon(
+                        Icons.Filled.Description,
+                        contentDescription = null,
+                        tint = ConduitColors.TextSecondary,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Column(modifier = Modifier.widthIn(max = 140.dp)) {
+                Text(
+                    text = AttachmentTypePolicy.displayName(attachment),
+                    color = ConduitColors.TextPrimary,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = AttachmentTypePolicy.detailLabel(attachment),
+                    color = ConduitColors.TextSecondary,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+        Box(
+            modifier = Modifier
+                .size(36.dp)
+                .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onRemove,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                Icons.Filled.Close,
+                contentDescription = "Remove " + AttachmentTypePolicy.displayName(attachment),
+                tint = ConduitColors.TextSecondary,
+                modifier = Modifier.size(15.dp),
             )
         }
     }
@@ -294,10 +575,23 @@ private fun TrailingControls(
     }
 }
 
-/** The "+" inside the capsule (`attachmentButton`, ComposerBar.swift:1636). */
+/**
+ * The "+" inside the capsule (`attachmentButton`, ComposerBar.swift:1636):
+ * Camera (where the device has one), Photo Library and Document. iOS lists
+ * Mention a Bot only when there are other bots to name, so it is absent
+ * here.
+ */
 @Composable
-private fun AttachButton() {
+private fun AttachButton(
+    onCamera: () -> Unit,
+    onPhotoLibrary: () -> Unit,
+    onDocument: () -> Unit,
+) {
     var open by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val hasCamera = remember(context) {
+        context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+    }
     Box {
         Box(
             modifier = Modifier
@@ -321,18 +615,23 @@ private fun AttachButton() {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             // iOS V2's attach menu (ComposerBar.swift:1638-1686).
-            listOf(
-                Triple("Camera", Icons.Filled.PhotoCamera, "camera"),
-                Triple("Photo Library", Icons.Filled.Photo, "photo"),
-                Triple("Document", Icons.Filled.Description, "document"),
-                Triple("Mention a Bot", Icons.Outlined.AlternateEmail, "mention"),
-            ).forEach { (label, icon, _) ->
+            if (hasCamera) {
                 DropdownMenuItem(
-                    text = { Text(label) },
-                    leadingIcon = { Icon(icon, contentDescription = null) },
-                    onClick = { open = false; comingSoon() },
+                    text = { Text("Camera") },
+                    leadingIcon = { Icon(Icons.Filled.PhotoCamera, contentDescription = null) },
+                    onClick = { open = false; onCamera() },
                 )
             }
+            DropdownMenuItem(
+                text = { Text("Photo Library") },
+                leadingIcon = { Icon(Icons.Filled.Photo, contentDescription = null) },
+                onClick = { open = false; onPhotoLibrary() },
+            )
+            DropdownMenuItem(
+                text = { Text("Document") },
+                leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
+                onClick = { open = false; onDocument() },
+            )
         }
     }
 }

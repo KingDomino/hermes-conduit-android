@@ -1094,6 +1094,67 @@ class ConnectionTest {
         assertFalse(conn.status.value.recovering)
     }
 
+    // --- attachments (plan 2, task 2.3) ---
+
+    @Test
+    fun `attach image stages the bytes for the live session`() = runBlocking {
+        val listener = FakeServer(
+            respond = autoRespond("""{"attached":true,"path":"/home/USER/.hermes/images/upload.png","mime":"image/png"}"""),
+        )
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val path = conn.attachImage("e7d5f071", "aGVsbG8=", "photo.png")
+
+        assertEquals("/home/USER/.hermes/images/upload.png", path)
+        val frame = listener.jsonFrames.first {
+            it["method"]?.jsonPrimitive?.contentOrNull == "image.attach_bytes"
+        }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("e7d5f071", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("aGVsbG8=", params["content_base64"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("photo.png", params["filename"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `detach image names the staged path`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"detached":true,"count":0}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        conn.detachImage("e7d5f071", "/staged/photo.png")
+
+        val frame = listener.jsonFrames.first {
+            it["method"]?.jsonPrimitive?.contentOrNull == "image.detach"
+        }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("e7d5f071", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("/staged/photo.png", params["path"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `attach file sends its data url and returns the at file reference`() = runBlocking {
+        val listener = FakeServer(
+            respond = autoRespond("""{"attached":true,"path":"/ws/a.pdf","ref_text":"@file:/ws/a.pdf"}"""),
+        )
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val reference = conn.attachFile("e7d5f071", "data:application/pdf;base64,aGVsbG8=", "a.pdf")
+
+        assertEquals("@file:/ws/a.pdf", reference)
+        val frame = listener.jsonFrames.first {
+            it["method"]?.jsonPrimitive?.contentOrNull == "file.attach"
+        }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("e7d5f071", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("data:application/pdf;base64,aGVsbG8=", params["data_url"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("a.pdf", params["name"]?.jsonPrimitive?.contentOrNull)
+    }
+
     companion object {
         const val GATEWAY_READY = """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready"}}"""
     }

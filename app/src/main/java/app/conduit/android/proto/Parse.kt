@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import app.conduit.android.data.AttachmentText
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
@@ -128,13 +129,17 @@ object Parse {
                 else -> return@forEachIndexed
             }
 
+            val rawText = stringOf(obj["text"]) ?: stringOf(obj["content"]) ?: ""
             val incoming = ChatMessage(
                 id = nonBlank(stringOf(obj["row_id"]))
                     ?: nonBlank(stringOf(obj["id"]))
                     ?: nonBlank(stringOf(obj["message_id"]))
                     ?: index.toString(),
                 role = role,
-                text = stringOf(obj["text"]) ?: stringOf(obj["content"]) ?: "",
+                // A user prompt's files and Hermes' context footer are not
+                // the user's words (iOS `visibleUserText`,
+                // HermesClient.swift:7457-7474).
+                text = if (role == Role.User) AttachmentText.visibleUserText(rawText) else rawText,
                 reasoning = stringOf(obj["reasoning"]) ?: stringOf(obj["reasoning_content"]),
                 timestamp = numberOf(obj["timestamp"]),
                 rowId = longOf(obj["row_id"]) ?: longOf(obj["id"]) ?: longOf(obj["message_id"]),
@@ -874,6 +879,42 @@ object Parse {
 
     private fun firstNonBlank(vararg values: String?): String? =
         values.firstNotNullOfOrNull { nonBlank(it) }
+
+    // ------------------------------------------------------------------
+    // file.attach
+    // ------------------------------------------------------------------
+
+    /**
+     * The `@file:` reference a `file.attach` reply names: its `ref_text`,
+     * else one built from the staged path. iOS `fileAttachmentReference`
+     * (`HermesClient.swift:5578-5596`).
+     */
+    fun fileAttachmentReference(result: JsonElement?): String? {
+        val obj = result as? JsonObject ?: return null
+        val reference = stringOf(obj["ref_text"])?.trim()
+        if (reference != null && reference.startsWith("@file:") && reference.length > "@file:".length) {
+            return reference
+        }
+        val path = listOf("ref_path", "path")
+            .mapNotNull { stringOf(obj[it])?.trim()?.takeIf { value -> value.isNotEmpty() } }
+            .firstOrNull()
+            ?: return null
+        return "@file:" + formatReferenceValue(path)
+    }
+
+    /**
+     * Quotes a reference value that holds whitespace, brackets or quotes so
+     * Hermes reads it back whole (its `format_reference_value`). iOS
+     * `formatReferenceValue` (`HermesClient.swift:5600-5608`).
+     */
+    fun formatReferenceValue(value: String): String {
+        val specials = " \t\r\n()[]{}<>\"'`"
+        if (value.none { it in specials }) return value
+        for (quote in listOf("`", "\"", "'")) {
+            if (!value.contains(quote)) return "$quote$value$quote"
+        }
+        return value
+    }
 
     private fun nonBlank(value: String?): String? = value?.takeIf { it.isNotBlank() }
 
