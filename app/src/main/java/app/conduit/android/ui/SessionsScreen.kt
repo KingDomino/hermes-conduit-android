@@ -376,7 +376,7 @@ private fun HeaderIconButton(icon: ImageVector, label: String, onClick: () -> Un
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(icon, contentDescription = label, tint = ConduitColors.TextPrimary, modifier = Modifier.size(18.dp))
+        Icon(icon, contentDescription = label, tint = ConduitColors.TextPrimary, modifier = Modifier.size(16.dp))
     }
 }
 
@@ -398,7 +398,7 @@ private fun HeaderFilterButton(filter: SessionsFilter, onFilter: (SessionsFilter
                 ConduitIcons.Filter,
                 contentDescription = "Filter",
                 tint = if (filter == SessionsFilter.All) ConduitColors.TextPrimary else ConduitColors.Accent,
-                modifier = Modifier.size(18.dp),
+                modifier = Modifier.size(16.dp),
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
@@ -446,7 +446,7 @@ private fun ChatsTab(
                 ConduitIcons.Search,
                 contentDescription = null,
                 tint = ConduitColors.TextSecondary,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(15.dp),
             )
             Spacer(Modifier.width(8.dp))
             BasicTextField(
@@ -629,7 +629,7 @@ private fun SectionHeader(title: String, collapsed: Boolean, count: Int, onClick
             contentDescription = null,
             tint = ConduitColors.TextSecondary,
             modifier = Modifier
-                .size(10.dp)
+                .size(11.dp)
                 .rotate(if (collapsed) 0f else 90f),
         )
         Spacer(Modifier.weight(1f))
@@ -686,7 +686,7 @@ private fun SessionRow(
                     ConduitIcons.Chat,
                     contentDescription = null,
                     tint = ConduitColors.TextSecondary.copy(alpha = if (done) 0.5f else 1f),
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(16.dp),
                 )
             }
             Spacer(Modifier.width(12.dp))
@@ -722,17 +722,18 @@ private fun SessionRow(
                         )
                     }
                 }
-                if (preview != null) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = preview,
-                        color = ConduitColors.TextPrimary.copy(alpha = if (done) 0.35f else 0.5f),
-                        fontSize = 15.sp,
-                        lineHeight = 18.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                // iOS draws this line for every row (`Text(preview)` with an
+                // empty string when there is none, V2SessionRow.swift:286-302),
+                // so a row without a preview keeps the same height as one with.
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = preview.orEmpty(),
+                    color = ConduitColors.TextPrimary.copy(alpha = if (done) 0.35f else 0.5f),
+                    fontSize = 15.sp,
+                    lineHeight = 18.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
         Box(
@@ -793,7 +794,7 @@ private fun RowScope.TabItem(label: String, icon: ImageVector, selected: Boolean
             icon,
             contentDescription = label,
             tint = if (selected) ConduitColors.Accent else ConduitColors.TextSecondary,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(17.dp),
         )
         Spacer(Modifier.height(2.dp))
         Text(
@@ -926,7 +927,7 @@ private fun SettingsSearchField(query: String, onQuery: (String) -> Unit) {
             .padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(ConduitIcons.Search, contentDescription = null, tint = ConduitColors.TextSecondary, modifier = Modifier.size(16.dp))
+        Icon(ConduitIcons.Search, contentDescription = null, tint = ConduitColors.TextSecondary, modifier = Modifier.size(15.dp))
         Spacer(Modifier.width(8.dp))
         BasicTextField(
             value = query,
@@ -968,7 +969,7 @@ private fun SettingsGroupCard(group: SettingsGroup) {
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 16.dp),
         ) {
-            Icon(group.icon, contentDescription = null, tint = group.tint, modifier = Modifier.size(13.dp))
+            Icon(group.icon, contentDescription = null, tint = group.tint, modifier = Modifier.size(12.dp))
             Spacer(Modifier.width(6.dp))
             Text(
                 text = group.title,
@@ -1013,7 +1014,7 @@ private fun SettingsRowLabel(row: SettingsRow, first: Boolean) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 11.dp),
         ) {
             Box(modifier = Modifier.width(26.dp), contentAlignment = Alignment.CenterStart) {
-                Icon(row.icon, contentDescription = null, tint = row.tint, modifier = Modifier.size(18.dp))
+                Icon(row.icon, contentDescription = null, tint = row.tint, modifier = Modifier.size(17.dp))
             }
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
@@ -1044,7 +1045,7 @@ private fun SettingsRowLabel(row: SettingsRow, first: Boolean) {
                 ConduitIcons.ChevronRight,
                 contentDescription = null,
                 tint = ConduitColors.TextTertiary,
-                modifier = Modifier.size(12.dp),
+                modifier = Modifier.size(13.dp),
             )
         }
     }
