@@ -40,10 +40,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -127,40 +125,36 @@ fun Composer(
         action = action,
     )
 
-    // The field moves between the resting row and the full-width row; movable
-    // content keeps its text and focus across that change.
-    val currentText by rememberUpdatedState(text)
-    val currentPlaceholder by rememberUpdatedState(placeholder)
-    val currentOnTextChange by rememberUpdatedState(onTextChange)
-    val field = remember {
-        movableContentOf<Modifier> { fieldModifier ->
-            BasicTextField(
-                value = currentText,
-                onValueChange = currentOnTextChange,
-                modifier = fieldModifier.onFocusChanged { focused = it.isFocused },
-                textStyle = TextStyle(
-                    color = ConduitColors.TextPrimary,
-                    fontSize = 17.sp,
-                    lineHeight = 22.sp,
-                ),
-                maxLines = 6,
-                decorationBox = { inner ->
-                    Box(contentAlignment = Alignment.CenterStart) {
-                        if (currentText.isEmpty()) {
-                            Text(
-                                text = currentPlaceholder,
-                                color = ConduitColors.TextSecondary,
-                                fontSize = 17.sp,
-                                lineHeight = 22.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        inner()
+    // The field keeps one fixed slot in the tree so it never detaches: the
+    // resting and in-use layouts differ only in the padding around it and in
+    // which controls sit beside it, never in where the field itself lives.
+    val field: @Composable (Modifier) -> Unit = { fieldModifier ->
+        BasicTextField(
+            value = text,
+            onValueChange = onTextChange,
+            modifier = fieldModifier.onFocusChanged { focused = it.isFocused },
+            textStyle = TextStyle(
+                color = ConduitColors.TextPrimary,
+                fontSize = 17.sp,
+                lineHeight = 22.sp,
+            ),
+            maxLines = 6,
+            decorationBox = { inner ->
+                Box(contentAlignment = Alignment.CenterStart) {
+                    if (text.isEmpty()) {
+                        Text(
+                            text = placeholder,
+                            color = ConduitColors.TextSecondary,
+                            fontSize = 17.sp,
+                            lineHeight = 22.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
-                },
-            )
-        }
+                    inner()
+                }
+            },
+        )
     }
 
     Box(
@@ -188,21 +182,37 @@ fun Composer(
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     )
                 }
-                if (rests) {
-                    // iOS' resting row (ComposerBar.swift:906-944): attach,
-                    // the field, then its trailing controls.
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
+                // iOS' resting row (ComposerBar.swift:906-944): attach, the
+                // field, then its trailing controls. In use, the same row keeps
+                // only the full-width field and the controls drop below
+                // (ComposerBar.swift:894-948); the field itself never moves.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (rests) {
+                                Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp)
+                            } else {
+                                Modifier
+                            },
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    if (rests) {
                         AttachButton()
-                        field(
-                            Modifier
-                                .weight(1f)
-                                .padding(horizontal = 10.dp, vertical = 12.dp),
-                        )
+                    }
+                    field(
+                        Modifier
+                            .weight(1f)
+                            .then(
+                                if (rests) {
+                                    Modifier.padding(horizontal = 10.dp, vertical = 12.dp)
+                                } else {
+                                    Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 2.dp)
+                                },
+                            ),
+                    )
+                    if (rests) {
                         TrailingControls(
                             action = action,
                             isSlashCommand = isSlashCommand,
@@ -212,14 +222,9 @@ fun Composer(
                             onPickChoice = onPickChoice,
                         )
                     }
-                } else {
-                    // In use, the field spans the card and every control sits
-                    // in the row below it (ComposerBar.swift:894-948).
-                    field(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 2.dp),
-                    )
+                }
+                if (!rests) {
+                    // In use, every control sits in the row below the field.
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
