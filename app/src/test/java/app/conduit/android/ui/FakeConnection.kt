@@ -71,6 +71,7 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
 
     // approval
     val approvalCalls = mutableListOf<Pair<Approval, String>>()
+    var approvalError: Throwable? = null
 
     // clarify (plan 2, task 2.4)
     data class ClarifyCall(val requestId: String, val questionId: String?, val answer: String)
@@ -176,7 +177,10 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     }
 
     override suspend fun interrupt(id: String) { interruptCalls += id }
-    override suspend fun answerApproval(a: Approval, choice: String) { approvalCalls += a to choice }
+    override suspend fun answerApproval(a: Approval, choice: String) {
+        approvalCalls += a to choice
+        approvalError?.let { throw it }
+    }
 
     override suspend fun answerClarify(requestId: String, questionId: String?, answer: String): ClarifyOutcome {
         clarifyCalls += ClarifyCall(requestId, questionId, answer)

@@ -34,6 +34,17 @@ sealed interface StreamEvent {
     data class ApprovalRequest(override val sessionId: String, val approval: Approval) : StreamEvent
 
     /**
+     * Hermes withdrew an approval: `request.cancel {method:"approval"}` (it
+     * timed out, another surface answered it, or the turn ended). [requestId]
+     * is the server request the card arrived as.
+     */
+    data class ApprovalWithdrawn(
+        override val sessionId: String,
+        val requestId: String,
+        val reason: String? = null,
+    ) : StreamEvent
+
+    /**
      * Hermes asks the user a question mid-turn: a `clarify` server request
      * (or the legacy `clarify` / `clarify.request` event with the same payload).
      */

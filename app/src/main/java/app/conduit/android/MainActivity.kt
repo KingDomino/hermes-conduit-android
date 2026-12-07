@@ -37,6 +37,16 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
+    /**
+     * Back on screen: a socket that dropped while away is retried at once
+     * instead of at the end of the reconnect backoff (iOS
+     * `handleScenePhase(.active)` → `reconnectForRetry`).
+     */
+    override fun onResume() {
+        super.onResume()
+        (application as ConduitApp).connection.foregrounded()
+    }
+
     private fun handleIntent(intent: Intent?) {
         val uri = intent?.data?.toString() ?: return
         ConnectLink.parse(uri)?.let { ConnectLinkBus.set(it) }

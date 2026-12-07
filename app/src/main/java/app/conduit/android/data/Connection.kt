@@ -21,9 +21,10 @@ import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -62,7 +63,13 @@ import java.util.concurrent.ConcurrentHashMap
  *   30,… seconds. Tests inject e.g. `{ 10 }`.
  */
 /** Result of [Connection.resume]. */
-data class Resumed(val ids: ChatIds, val messages: List<ChatMessage>, val running: Boolean)
+data class Resumed(
+    val ids: ChatIds,
+    val messages: List<ChatMessage>,
+    val running: Boolean,
+    /** An approval Hermes still waits on (`pending_approval`), if any. */
+    val approval: Approval? = null,
+)
 
 class Connection(
     private val store: CredentialStore,
@@ -109,6 +116,12 @@ class Connection(
     private val reconnecting = AtomicBoolean(false)
     @Volatile private var credentials: Credentials? = null
     @Volatile private var reconnectJob: Job? = null
+
+    /** The running loop's backoff wait, which [foregrounded] cuts short. */
+    @Volatile private var backoffWake: CompletableDeferred<Unit>? = null
+
+    /** A foreground return asked for the retry now; the next backoff wait honours it. */
+    @Volatile private var retryNowRequested = false
 
     /** known chats keyed by both stored and live id -> ChatIds. */
     private val knownChats = ConcurrentHashMap<String, ChatIds>()
@@ -205,6 +218,26 @@ class Connection(
         socket.close()
     }
 
+    /**
+     * Called when the app returns to the foreground: retry at once instead of
+     * waiting out the backoff, as iOS cancels its scheduled reconnect and
+     * connects on `scenePhase == .active` (`AppState+Connection.swift:1501`,
+     * `handleScenePhase`). Signed out, or already open: nothing.
+     *
+     * Only one reconnect loop ever runs: a loop already waiting is woken, and
+     * one that isn't is started. [reconnecting] is the one owner of both.
+     */
+    fun foregrounded() {
+        if (manualClose || !signedIn) return
+        if (socket.state.value == SocketState.Open) return
+        log("foregrounded: retrying now")
+        // Set before the wake: a loop that has not reached its wait yet must
+        // still see the request, never miss it and sleep out the whole backoff.
+        retryNowRequested = true
+        backoffWake?.complete(Unit)
+        startReconnect(immediateFirst = true)
+    }
+
     /** Saved credentials, if any. */
     fun savedCredentials(): Credentials? = store.load()
 
@@ -246,8 +279,9 @@ class Connection(
         registerChat(ids)
         val running = (obj["running"] as? JsonPrimitive)?.booleanOrNull ?: false
         val messages = Parse.transcript(result)
-        log("resume ids=${ids.live}/${ids.stored} messages=${messages.size} running=$running")
-        return Resumed(ids = ids, messages = messages, running = running)
+        val approval = Parse.pendingApproval(result)
+        log("resume ids=${ids.live}/${ids.stored} messages=${messages.size} running=$running approval=${approval?.requestId}")
+        return Resumed(ids = ids, messages = messages, running = running, approval = approval)
     }
 
     /** `prompt.submit {session_id (LIVE), text}`. */
@@ -355,13 +389,34 @@ class Connection(
         socket.call(METHOD_SESSION_INTERRUPT, buildJsonObject { put("session_id", liveIdFor(id)) })
     }
 
-    /** `approval.respond {session_id (LIVE), request_id, choice}`. */
+    /**
+     * Answers an approval. A card that arrived as a live `approval` server
+     * request answers with that request's own result frame — the contract's
+     * `ApprovalResult {choice}` (`tui_gateway/contracts/server_requests.py:234`)
+     * — which settles the request it belongs to. A card restored from a
+     * resume's `pending_approval` has no open request to answer, so it goes
+     * through the queue: `approval.respond {session_id (LIVE), request_id,
+     * choice}` (iOS `HermesClient.swift:4593`, Desktop `answerApproval`).
+     *
+     * The frame is written at most once. When the socket refuses it (nothing
+     * was sent) the queue call answers instead, so a failed send can be
+     * retried; a frame that went out is never followed by a second answer.
+     */
     suspend fun answerApproval(a: Approval, choice: String) {
+        val serverRequestId = a.serverRequestId
+        if (serverRequestId != null) {
+            val written = socket.respondToServerRequest(
+                serverRequestId,
+                buildJsonObject { put("choice", choice) },
+            )
+            if (written) return
+        }
         socket.call(
             METHOD_APPROVAL_RESPOND,
             buildJsonObject {
                 put("session_id", liveIdFor(a.sessionId))
-                put("request_id", a.requestId)
+                // A legacy card names no request; the queue answers its oldest.
+                a.requestId.takeIf { it.isNotBlank() }?.let { put("request_id", it) }
                 put("choice", choice)
             },
         )
@@ -410,13 +465,31 @@ class Connection(
         return ClarifyOutcome.Accepted(remaining = remaining)
     }
 
-    /** A `clarify` server request -> the chat's event feed; false (→ -32601) for anything malformed. */
-    private fun onServerRequest(id: String, method: String, params: JsonObject): Boolean {
-        if (method != CLARIFY_METHOD) return false
-        val activity = Parse.clarify(params, id) ?: return false
-        val sessionId = (params["session_id"] as? JsonPrimitive)?.contentOrNull.orEmpty()
-        return serverEvents.tryEmit(StreamEvent.ClarifyRequest(sessionId = sessionId, activity = activity))
-    }
+    /**
+     * A server→client request -> the chat's event feed; false (→ -32601) for
+     * anything malformed, so a request no card can show is declined instead of
+     * half-presented or answered.
+     *
+     * `approval` becomes the existing approval card, keyed by the approval
+     * queue's own `request_id`; the request's own id rides along so the answer
+     * can be written as its result frame (iOS `HermesClient.swift:2321`).
+     */
+    private fun onServerRequest(id: String, method: String, params: JsonObject): Boolean =
+        when (method) {
+            CLARIFY_METHOD -> {
+                val activity = Parse.clarify(params, id) ?: return false
+                val sessionId = (params["session_id"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                serverEvents.tryEmit(StreamEvent.ClarifyRequest(sessionId = sessionId, activity = activity))
+            }
+            APPROVAL_METHOD -> {
+                val sessionId = (params["session_id"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+                val approval = Parse.approval(params, sessionId, serverRequestId = id) ?: return false
+                serverEvents.tryEmit(
+                    StreamEvent.ApprovalRequest(sessionId = approval.sessionId, approval = approval),
+                )
+            }
+            else -> false
+        }
 
     /** `client.capabilities {server_requests: true}`, once per connection (iOS `HermesClient.swift:2288`). */
     private suspend fun advertiseServerRequests() {
@@ -619,12 +692,19 @@ class Connection(
     }
 
     @Synchronized
-    private fun scheduleReconnect() {
-        if (reconnecting.get() || !signedIn || manualClose) return
+    private fun scheduleReconnect() = startReconnect(immediateFirst = false)
+
+    /**
+     * Starts THE reconnect loop unless one is already running. [immediateFirst]
+     * connects without the first backoff wait (a foreground return owes the
+     * retry now); later attempts keep the ordinary backoff.
+     */
+    private fun startReconnect(immediateFirst: Boolean) {
+        if (!signedIn || manualClose) return
         if (!reconnecting.compareAndSet(false, true)) return
         scope.launch {
             try {
-                reconnectLoop()
+                reconnectLoop(immediateFirst = immediateFirst)
             } finally {
                 reconnecting.set(false)
             }
@@ -636,18 +716,24 @@ class Connection(
      * the same connect (fresh token/ticket), emit [reconnected]. Backoff
      * 1,2,4,8,16,30,30… s by default. [AuthError.BadCredentials] stops the
      * loop and surfaces [lastError]; other errors are retried.
+     *
+     * The wait is cut short by [foregrounded], so a return to the app retries
+     * at once rather than at the end of a long backoff step.
      */
-    private suspend fun reconnectLoop() {
+    private suspend fun reconnectLoop(immediateFirst: Boolean = false) {
         val c = credentials ?: return
         var attempt = 0
         while (signedIn && !manualClose && socket.state.value != SocketState.Open) {
-            val delayMs = delays(attempt)
-            log("reconnect attempt=$attempt delayMs=$delayMs")
-            delay(delayMs)
+            if (!(immediateFirst && attempt == 0)) {
+                val delayMs = delays(attempt)
+                log("reconnect attempt=$attempt delayMs=$delayMs")
+                awaitRetryOrBackoff(delayMs)
+            }
             attempt++
             if (!signedIn || manualClose) return
             try {
                 connect(c)
+                retryNowRequested = false
                 _lastError.value = null
                 log("reconnect succeeded")
                 _reconnected.tryEmit(Unit)
@@ -671,6 +757,22 @@ class Connection(
                 // socket-level failure: retry with next backoff
             }
         }
+    }
+
+    /** Sleep [ms], or less when [foregrounded] asks for the retry now. */
+    private suspend fun awaitRetryOrBackoff(ms: Long) {
+        if (retryNowRequested) {
+            retryNowRequested = false
+            return
+        }
+        val wake = CompletableDeferred<Unit>()
+        backoffWake = wake
+        try {
+            withTimeoutOrNull(ms) { wake.await() }
+        } finally {
+            if (backoffWake === wake) backoffWake = null
+        }
+        if (retryNowRequested) retryNowRequested = false
     }
 
     // ------------------------------------------------------------------
@@ -725,6 +827,9 @@ class Connection(
 
         /** The server→client request method a clarification arrives as. */
         private const val CLARIFY_METHOD = "clarify"
+
+        /** The server→client request method an approval arrives as (`server.py:_emit_approval_request`). */
+        private const val APPROVAL_METHOD = "approval"
 
         /** The Done marks plugin route (iOS `ChatDoneMarks.path`). */
         private const val DONE_PATH = "/api/plugins/conduit_push/chats/done"

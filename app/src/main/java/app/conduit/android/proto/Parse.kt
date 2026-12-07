@@ -228,18 +228,18 @@ object Parse {
             }
 
             // The gateway withdraws a server→client request (timeout,
-            // interrupt, shutdown); a clarify card is keyed by that id.
+            // interrupt, shutdown); a clarify or approval card is keyed by
+            // that request id.
             "request.cancel" -> {
-                if (stringOf(payload["method"])?.trim() != "clarify") {
-                    null
-                } else {
-                    val requestId = stringOf(payload["id"])?.trim()
-                    if (requestId.isNullOrEmpty()) null
-                    else StreamEvent.ClarifyExpired(
-                        sessionId,
-                        requestId,
-                        reason = stringOf(payload["reason"])?.trim()?.takeIf { it.isNotEmpty() },
-                    )
+                val requestId = stringOf(payload["id"])?.trim()
+                val reason = stringOf(payload["reason"])?.trim()?.takeIf { it.isNotEmpty() }
+                when (stringOf(payload["method"])?.trim()) {
+                    null -> null
+                    "clarify" -> requestId?.takeIf { it.isNotEmpty() }
+                        ?.let { StreamEvent.ClarifyExpired(sessionId, it, reason = reason) }
+                    "approval" -> requestId?.takeIf { it.isNotEmpty() }
+                        ?.let { StreamEvent.ApprovalWithdrawn(sessionId, it, reason = reason) }
+                    else -> null
                 }
             }
 
@@ -278,6 +278,69 @@ object Parse {
 
             else -> null
         }
+    }
+
+    // ------------------------------------------------------------------
+    // approvals (approval fix)
+    // ------------------------------------------------------------------
+
+    /**
+     * An `approval` server request's params (plus the request's own id) ->
+     * [Approval] (iOS `MessageNormalizer.approvalActivity`,
+     * `HermesClient.swift:7395`). The queue's `request_id` is kept apart from
+     * the request id: `approval.respond` keys on the queue's. Null when the
+     * request names no session — no chat could show the card, so it is
+     * declined rather than shown or answered.
+     */
+    fun approval(params: JsonObject, sessionId: String, serverRequestId: String? = null): Approval? {
+        val session = sessionId.trim()
+        if (session.isEmpty()) return null
+        return Approval(
+            sessionId = session,
+            // `prompt_id` first: the session authority's approval prompt.
+            requestId = firstNonBlank(
+                stringOf(params["prompt_id"]),
+                stringOf(params["request_id"]),
+                stringOf(params["requestId"]),
+            )?.trim().orEmpty(),
+            command = firstNonBlank(
+                stringOf(params["command"]),
+                stringOf(params["code"]),
+                stringOf(params["text"]),
+            )?.trim() ?: "",
+            // The card's title already reads "Approval required", so a payload
+            // without its own words shows none.
+            description = firstNonBlank(
+                stringOf(params["description"]),
+                stringOf(params["message"]),
+                stringOf(params["prompt"]),
+            )?.trim(),
+            serverRequestId = serverRequestId,
+        )
+    }
+
+    /**
+     * The approval a `session.resume` result says Hermes still waits on
+     * (`pending_approval`, `server.py:_pending_approval_request_payload`), with
+     * the server request `open_requests` still lists for it, so a later
+     * `request.cancel` can find the card (iOS `HermesClient.swift:3542`).
+     */
+    fun pendingApproval(resumeResult: JsonElement): Approval? {
+        val obj = resumeResult as? JsonObject ?: return null
+        val payload = obj["pending_approval"] as? JsonObject ?: return null
+        val sessionId = nonBlank(stringOf(obj["session_id"]))?.trim()
+            ?: nonBlank(stringOf(obj["resumed"]))?.trim()
+            ?: return null
+        val approval = approval(payload, sessionId) ?: return null
+        if (approval.requestId.isEmpty()) return approval
+        val serverRequestId = (obj["open_requests"] as? JsonArray).orEmpty()
+            .mapNotNull { it as? JsonObject }
+            .firstOrNull { entry ->
+                stringOf(entry["method"])?.trim() == "approval" &&
+                    stringOf((entry["params"] as? JsonObject)?.get("request_id"))?.trim() == approval.requestId
+            }
+            ?.let { nonBlank(stringOf(it["id"]))?.trim() }
+        return if (serverRequestId != null) approval.copy(serverRequestId = serverRequestId) else approval
     }
 
     // ------------------------------------------------------------------

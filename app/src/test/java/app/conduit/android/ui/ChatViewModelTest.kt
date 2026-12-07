@@ -240,6 +240,118 @@ class ChatViewModelTest {
         assertNull(vm.state.value.error)
     }
 
+    // --- approvals as server requests (approval fix) ---
+
+    @Test
+    fun `a resume shows the approval Hermes still waits on`() = runTest {
+        val conn = FakeConnection()
+        val approval = Approval(
+            sessionId = live,
+            requestId = "req-9",
+            command = "rm -rf /tmp/x",
+            description = "dangerous command",
+            serverRequestId = "srq-0a1b2c",
+        )
+        conn.resumeResult = app.conduit.android.data.Resumed(
+            ids = ids,
+            messages = emptyList(),
+            running = true,
+            approval = approval,
+        )
+        val vm = ChatViewModel.forStored(conn, stored)
+        advanceUntilIdle()
+
+        assertEquals(approval, vm.state.value.approval)
+    }
+
+    @Test
+    fun `a reconnect drops a card the resume no longer lists`() = runTest {
+        val conn = FakeConnection()
+        val approval = Approval(
+            sessionId = live,
+            requestId = "req-9",
+            command = "ls",
+            description = null,
+            serverRequestId = "srq-0a1b2c",
+        )
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+        conn.tryEmitEvent(StreamEvent.ApprovalRequest(live, approval))
+        advanceTimeBy(60); advanceUntilIdle()
+        assertEquals(approval, vm.state.value.approval)
+
+        conn.resumeResult = app.conduit.android.data.Resumed(ids = ids, messages = emptyList(), running = false)
+        conn.emitReconnected(); advanceUntilIdle()
+
+        assertNull(vm.state.value.approval)
+    }
+
+    @Test
+    fun `a tap answers once and a second tap while sending sends nothing`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+        val approval = Approval(
+            sessionId = live,
+            requestId = "req-9",
+            command = "ls",
+            description = null,
+            serverRequestId = "srq-0a1b2c",
+        )
+        conn.tryEmitEvent(StreamEvent.ApprovalRequest(live, approval))
+        advanceTimeBy(60); advanceUntilIdle()
+
+        vm.answerApproval("once")
+        vm.answerApproval("deny")
+        advanceUntilIdle()
+
+        assertEquals(listOf(approval to "once"), conn.approvalCalls)
+        assertNull(vm.state.value.approval)
+    }
+
+    @Test
+    fun `an answer that was not sent leaves the card answerable and can be retried`() = runTest {
+        val conn = FakeConnection()
+        conn.approvalError = RpcSocketClosedException("socket is not open")
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+        val approval = Approval(
+            sessionId = live,
+            requestId = "req-9",
+            command = "ls",
+            description = null,
+            serverRequestId = "srq-0a1b2c",
+        )
+        conn.tryEmitEvent(StreamEvent.ApprovalRequest(live, approval))
+        advanceTimeBy(60); advanceUntilIdle()
+
+        vm.answerApproval("once")
+        advanceUntilIdle()
+
+        assertEquals(app.conduit.android.proto.ApprovalStatus.Pending, vm.state.value.approval?.status)
+        assertEquals("Gateway connection is unavailable.", vm.state.value.error)
+
+        // The socket is back: the tap goes again, once.
+        conn.approvalError = null
+        vm.answerApproval("once")
+        advanceUntilIdle()
+
+        assertEquals(2, conn.approvalCalls.size)
+        assertNull(vm.state.value.approval)
+    }
+
+    @Test
+    fun `an approval tap with no card sends nothing`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.answerApproval("once")
+        advanceUntilIdle()
+
+        assertTrue("nothing to answer, nothing sent", conn.approvalCalls.isEmpty())
+    }
+
     // --- Plan 2 Task 2.1: quote, reactions, steer, queue, slash commands, held sends ---
 
     private fun fixture(name: String): String =

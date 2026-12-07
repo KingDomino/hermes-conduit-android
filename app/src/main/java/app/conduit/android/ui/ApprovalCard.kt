@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ApprovalStatus
 
 /** Choice emitted by the approval buttons. */
 sealed interface ApprovalChoice {
@@ -38,6 +39,9 @@ sealed interface ApprovalChoice {
 /**
  * Pending command approval. Buttons:
  * Once / This session / Always / Deny → `"once"` / `"session"` / `"always"` / `"deny"`.
+ *
+ * A card Hermes withdrew keeps its place but loses its buttons and says why,
+ * as iOS' expired card does; one whose answer is on the wire takes no taps.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -64,15 +68,27 @@ fun ApprovalCard(
                     modifier = Modifier.padding(top = 4.dp),
                 )
             }
-            FlowRow(
-                modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilledTonalButton(onClick = { onChoice("once") }) { Text("Once") }
-                FilledTonalButton(onClick = { onChoice("session") }) { Text("This session") }
-                FilledTonalButton(onClick = { onChoice("always") }) { Text("Always") }
-                Button(onClick = { onChoice("deny") }) { Text("Deny") }
+            if (approval.status == ApprovalStatus.Expired) {
+                approval.notice?.takeIf { it.isNotBlank() }?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            } else {
+                val enabled = approval.status == ApprovalStatus.Pending
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(onClick = { onChoice("once") }, enabled = enabled) { Text("Once") }
+                    FilledTonalButton(onClick = { onChoice("session") }, enabled = enabled) { Text("This session") }
+                    FilledTonalButton(onClick = { onChoice("always") }, enabled = enabled) { Text("Always") }
+                    Button(onClick = { onChoice("deny") }, enabled = enabled) { Text("Deny") }
+                }
             }
         }
     }

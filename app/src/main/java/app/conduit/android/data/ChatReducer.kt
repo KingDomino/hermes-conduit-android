@@ -1,6 +1,7 @@
 package app.conduit.android.data
 
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ApprovalStatus
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.ClarifyActivity
 import app.conduit.android.proto.ClarifyQuestion
@@ -62,7 +63,17 @@ object ChatReducer {
             is StreamEvent.MessageComplete -> messageComplete(s, e)
             is StreamEvent.ToolStart -> toolStart(s, e)
             is StreamEvent.ToolComplete -> toolComplete(s, e)
-            is StreamEvent.ApprovalRequest -> s.copy(approval = e.approval)
+            is StreamEvent.ApprovalRequest ->
+                // A re-delivery of the card whose answer is already on the wire
+                // must not re-arm it; a different approval still shows.
+                if (s.approval?.status == ApprovalStatus.Submitting &&
+                    s.approval.asksSameAs(e.approval)
+                ) {
+                    s
+                } else {
+                    s.copy(approval = e.approval)
+                }
+            is StreamEvent.ApprovalWithdrawn -> withdrawApproval(s, e.requestId, e.reason)
             is StreamEvent.Busy -> s.copy(busy = e.busy)
             is StreamEvent.Interrupted -> s.copy(streaming = false, busy = false)
             is StreamEvent.Error -> s.copy(error = e.message)
@@ -170,6 +181,41 @@ object ChatReducer {
         val list = s.messages.toMutableList()
         list[idx] = message
         return s.copy(messages = list)
+    }
+
+    // --- approval (approval fix) ---
+
+    /**
+     * A tap: the card stops taking taps while its answer is on the wire, so a
+     * second tap can never send the same answer twice (iOS `.submitting`,
+     * `AppState+Clarify.swift:1679`).
+     */
+    fun beginApprovalAnswer(s: ChatState): ChatState {
+        val approval = s.approval ?: return s
+        if (approval.status != ApprovalStatus.Pending) return s
+        return s.copy(approval = approval.copy(status = ApprovalStatus.Submitting, notice = null))
+    }
+
+    /**
+     * `request.cancel {method:"approval"}`: Hermes withdrew the request (timeout,
+     * another surface answered it, or the turn ended). The card stays and says
+     * why, as iOS' expired card does (`AppState+Clarify.swift:1236`); only the
+     * card the withdrawn request asked is touched.
+     */
+    fun withdrawApproval(s: ChatState, requestId: String, reason: String?): ChatState {
+        val approval = s.approval ?: return s
+        if (approval.serverRequestId != requestId) return s
+        if (approval.status == ApprovalStatus.Expired) return s
+        return s.copy(
+            approval = approval.copy(status = ApprovalStatus.Expired, notice = withdrawnNotice(reason)),
+        )
+    }
+
+    /** iOS' words for a withdrawn approval card (`AppState+Clarify.swift:1242`). */
+    private fun withdrawnNotice(reason: String?): String = when (reason) {
+        "resolved" -> "This approval was answered elsewhere."
+        "timeout" -> "This approval is no longer active — Hermes timed it out and continued."
+        else -> "This approval is no longer active."
     }
 
     // --- clarify (plan 2, task 2.4) ---

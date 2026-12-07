@@ -13,6 +13,7 @@ import app.conduit.android.net.DashboardHttpException
 import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ApprovalStatus
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.ClarifyActivity
 import app.conduit.android.proto.ClarifyOutcome
@@ -159,7 +160,14 @@ class ChatViewModel(
                 is ChatSource.Stored -> {
                     val resumed = connection.resume(src.stored)   // session.resume
                     ids = resumed.ids
-                    applyImmediate { it.copy(messages = resumed.messages, busy = resumed.running, streaming = false) }
+                    applyImmediate {
+                        it.copy(
+                            messages = resumed.messages,
+                            busy = resumed.running,
+                            streaming = false,
+                            approval = resumed.approval,
+                        )
+                    }
                 }
                 ChatSource.New -> {
                     val newIds = connection.createSession()        // session.create -> ChatIds; empty transcript
@@ -617,18 +625,53 @@ class ChatViewModel(
         }
     }
 
-    /** Answer the pending approval. `choice` in once/session/always/deny. */
+    /**
+     * Answer the pending approval. `choice` in once/session/always/deny.
+     *
+     * A tap sends once: the card is marked sending before the frame goes, so a
+     * second tap can't answer it again. The card clears once Hermes has the
+     * answer; a failed send puts it back answerable with why (`HermesClient`
+     * `respondToApproval`/`AnswerNotSent`). Nothing is ever answered that the
+     * person did not tap.
+     */
     fun answerApproval(choice: String) {
         val approval = _source.value.approval ?: return
+        if (approval.status != ApprovalStatus.Pending) return
+        applyImmediate { ChatReducer.beginApprovalAnswer(it) }
         viewModelScope.launch {
             try {
                 connection.answerApproval(approval, choice)
-                applyImmediate { it.copy(approval = null) }
+                applyImmediate { s ->
+                    val shown = s.approval
+                    if (shown != null && shown.asksSameAs(approval)) {
+                        s.copy(approval = null)
+                    } else {
+                        s
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
             } catch (t: Throwable) {
-                applyImmediate { it.copy(error = t.message ?: "Couldn't answer approval.") }
+                applyImmediate { s ->
+                    val shown = s.approval
+                    val restored = if (shown != null && shown.asksSameAs(approval)) {
+                        shown.copy(status = ApprovalStatus.Pending)
+                    } else {
+                        shown
+                    }
+                    s.copy(approval = restored, error = approvalFailure(t))
+                }
             }
         }
     }
+
+    /** iOS' words for an answer that did not land (`AppState+Clarify.swift:1688, 1840`). */
+    private fun approvalFailure(t: Throwable): String =
+        if (t is RpcSocketClosedException) {
+            "Gateway connection is unavailable."
+        } else {
+            "Hermes did not accept that decision."
+        }
 
     /** Clear the current error. */
     fun clearError() = applyImmediate { it.copy(error = null) }
@@ -864,7 +907,13 @@ class ChatViewModel(
                 val resumed = connection.resume(ids.stored)
                 ids = resumed.ids
                 applyImmediate {
-                    it.copy(messages = resumed.messages, busy = resumed.running, streaming = false, error = null)
+                    it.copy(
+                        messages = resumed.messages,
+                        busy = resumed.running,
+                        streaming = false,
+                        error = null,
+                        approval = resumed.approval,
+                    )
                 }
                 restoreHeldRows()
             } catch (t: Throwable) {
@@ -915,7 +964,16 @@ class ChatViewModel(
                         pending = true,
                     )
                 }
-                applyImmediate { it.copy(messages = messages, busy = busy, streaming = streaming) }
+                applyImmediate {
+                    it.copy(
+                        messages = messages,
+                        busy = busy,
+                        streaming = streaming,
+                        // The resume is the whole truth: a card it no longer
+                        // lists was answered, timed out or ended while away.
+                        approval = resumed.approval,
+                    )
+                }
                 deliverHeld(stillHeld, ids.live ?: ids.stored)
                 loadBusyInputMode()
             } catch (t: Throwable) {

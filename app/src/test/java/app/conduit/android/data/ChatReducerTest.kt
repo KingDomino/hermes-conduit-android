@@ -1,6 +1,7 @@
 package app.conduit.android.data
 
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ApprovalStatus
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.MessageReaction
 import app.conduit.android.proto.Parse
@@ -168,6 +169,76 @@ class ChatReducerTest {
         assertEquals(approval, s.approval)
         s = reduce(s, StreamEvent.MessageComplete(LIVE, null, null))
         assertNull(s.approval)
+    }
+
+    // --- approvals withdrawn by the gateway (approval fix) ---
+
+    @Test
+    fun `a withdrawn approval keeps its card and says it was answered elsewhere`() {
+        val approval = Approval(
+            sessionId = LIVE,
+            requestId = "req-9",
+            command = "rm -rf /",
+            description = null,
+            serverRequestId = "srq-0a1b2c",
+        )
+        var s = reduce(empty, StreamEvent.ApprovalRequest(LIVE, approval))
+        s = reduce(s, StreamEvent.ApprovalWithdrawn(LIVE, "srq-0a1b2c", "resolved"))
+
+        assertEquals(ApprovalStatus.Expired, s.approval?.status)
+        assertEquals("This approval was answered elsewhere.", s.approval?.notice)
+        assertEquals("req-9", s.approval?.requestId)
+    }
+
+    @Test
+    fun `a timed out withdrawal says Hermes timed it out and continued`() {
+        val approval = Approval(
+            sessionId = LIVE,
+            requestId = "req-9",
+            command = "ls",
+            description = null,
+            serverRequestId = "srq-0a1b2c",
+        )
+        var s = reduce(empty, StreamEvent.ApprovalRequest(LIVE, approval))
+        s = reduce(s, StreamEvent.ApprovalWithdrawn(LIVE, "srq-0a1b2c", "timeout"))
+
+        assertEquals(ApprovalStatus.Expired, s.approval?.status)
+        assertEquals(
+            "This approval is no longer active — Hermes timed it out and continued.",
+            s.approval?.notice,
+        )
+    }
+
+    @Test
+    fun `a cancel for another request leaves the card answerable`() {
+        val approval = Approval(
+            sessionId = LIVE,
+            requestId = "req-9",
+            command = "ls",
+            description = null,
+            serverRequestId = "srq-0a1b2c",
+        )
+        var s = reduce(empty, StreamEvent.ApprovalRequest(LIVE, approval))
+        s = reduce(s, StreamEvent.ApprovalWithdrawn(LIVE, "srq-other", "timeout"))
+
+        assertEquals(approval, s.approval)
+    }
+
+    @Test
+    fun `a submitting approval keeps its tap in flight when the request is re-delivered`() {
+        val approval = Approval(
+            sessionId = LIVE,
+            requestId = "req-9",
+            command = "ls",
+            description = null,
+            serverRequestId = "srq-0a1b2c",
+        )
+        var s = reduce(empty, StreamEvent.ApprovalRequest(LIVE, approval))
+        s = ChatReducer.beginApprovalAnswer(s)
+        assertEquals(ApprovalStatus.Submitting, s.approval?.status)
+
+        s = reduce(s, StreamEvent.ApprovalRequest(LIVE, approval))
+        assertEquals(ApprovalStatus.Submitting, s.approval?.status)
     }
 
     // --- interrupted / error ---

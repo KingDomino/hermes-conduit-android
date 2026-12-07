@@ -44,6 +44,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicReference
 
 class ConnectionTest {
 
@@ -743,6 +744,239 @@ class ConnectionTest {
         val frame = listener.jsonFrames.first { it["id"]?.jsonPrimitive?.contentOrNull == "clarify-1234" }
         assertNull(frame["method"])
         assertEquals("yes", frame["result"]?.jsonObject?.get("answer")?.jsonPrimitive?.contentOrNull)
+    }
+
+    // --- approvals arrive as an `approval` server request (approval fix) ---
+
+    private val approvalRequestFrame = """
+        {"jsonrpc":"2.0","id":"srq-0a1b2c","method":"approval","params":{
+          "session_id":"e7d5f071","request_id":"req-9","command":"rm -rf /tmp/x",
+          "description":"dangerous command","choices":["once","session","always","deny"]
+        }}
+    """.trimIndent()
+
+    /** Sends [frame] and returns the first event [match] accepts. */
+    private suspend fun waitForEvent(
+        listener: FakeServer,
+        conn: Connection,
+        frame: String,
+        match: (StreamEvent) -> Boolean,
+    ): StreamEvent = withTimeout(5_000) {
+        val found = AtomicReference<StreamEvent?>(null)
+        val job = scope.launch {
+            conn.events.collect { event -> if (match(event) && found.get() == null) found.set(event) }
+        }
+        delay(200)  // subscription active before the frame goes out
+        listener.socket!!.send(frame)
+        while (found.get() == null) delay(10)
+        job.cancel()
+        found.get()!!
+    }
+
+    @Test
+    fun `an approval server request becomes the approval card and is not declined`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val event = waitForEvent(listener, conn, approvalRequestFrame) { it is StreamEvent.ApprovalRequest }
+            as StreamEvent.ApprovalRequest
+
+        assertEquals("e7d5f071", event.sessionId)
+        assertEquals("req-9", event.approval.requestId)
+        assertEquals("rm -rf /tmp/x", event.approval.command)
+        assertEquals("dangerous command", event.approval.description)
+        // The server request it arrived as: its answer goes back on that request.
+        assertEquals("srq-0a1b2c", event.approval.serverRequestId)
+        // -32601 is what made the gateway withdraw the approval; this client answers it.
+        assertTrue(listener.jsonFrames.none { it["error"] != null })
+    }
+
+    @Test
+    fun `answering a live approval writes the contract result frame not approval respond`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val event = waitForEvent(listener, conn, approvalRequestFrame) { it is StreamEvent.ApprovalRequest }
+            as StreamEvent.ApprovalRequest
+        conn.answerApproval(event.approval, "once")
+
+        withTimeout(5_000) {
+            while (listener.jsonFrames.none { it["id"]?.jsonPrimitive?.contentOrNull == "srq-0a1b2c" && it["method"] == null }) delay(10)
+        }
+        val reply = listener.jsonFrames.first { it["id"]?.jsonPrimitive?.contentOrNull == "srq-0a1b2c" && it["method"] == null }
+        // The contract's ApprovalResult: {choice} (contracts/server_requests.py:234).
+        assertEquals("once", reply["result"]?.jsonObject?.get("choice")?.jsonPrimitive?.contentOrNull)
+        assertNull(reply["error"])
+        // One answer only: the queue RPC would settle it a second time.
+        assertTrue(listener.jsonFrames.none { it["method"]?.jsonPrimitive?.contentOrNull == "approval.respond" })
+    }
+
+    @Test
+    fun `an approval request without a session is declined and never allowed`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val collected = CopyOnWriteArrayList<StreamEvent>()
+        val job = scope.launch { conn.events.collect { collected += it } }
+        delay(200)
+
+        listener.socket!!.send(
+            """{"jsonrpc":"2.0","id":"srq-bad","method":"approval","params":{"request_id":"req-1","command":"rm -rf /"}}""",
+        )
+
+        withTimeout(5_000) {
+            while (listener.jsonFrames.none { it["id"]?.jsonPrimitive?.contentOrNull == "srq-bad" && it["error"] != null }) delay(10)
+        }
+        job.cancel()
+
+        // Declined, not answered: a card nobody can place must never be allowed.
+        assertTrue(collected.none { it is StreamEvent.ApprovalRequest })
+        assertTrue(listener.jsonFrames.none { it["id"]?.jsonPrimitive?.contentOrNull == "srq-bad" && it["result"] != null })
+    }
+
+    @Test
+    fun `a request cancel for an approval becomes an approval withdrawal`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val event = waitForEvent(
+            listener,
+            conn,
+            """{"jsonrpc":"2.0","method":"event","params":{"type":"request.cancel","session_id":"e7d5f071","payload":{"id":"srq-0a1b2c","method":"approval","reason":"resolved"}}}""",
+        ) { it is StreamEvent.ApprovalWithdrawn } as StreamEvent.ApprovalWithdrawn
+
+        assertEquals("e7d5f071", event.sessionId)
+        assertEquals("srq-0a1b2c", event.requestId)
+        assertEquals("resolved", event.reason)
+    }
+
+    @Test
+    fun `resume restores the approval Hermes still waits on with its open server request`() = runBlocking {
+        val resumeResult = """
+            {"session_id":"e7d5f071","resumed":"20261201_102828_12a6b6","running":true,"messages":[],
+             "pending_approval":{"request_id":"req-9","command":"rm -rf /tmp/x","description":"dangerous command"},
+             "open_requests":[{"id":"srq-0a1b2c","method":"approval","params":{
+               "session_id":"e7d5f071","request_id":"req-9","command":"rm -rf /tmp/x"}}]}
+        """.trimIndent()
+        val listener = FakeServer(respond = autoRespond(resumeResult))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val approval = conn.resume("20261201_102828_12a6b6").approval!!
+
+        assertEquals("e7d5f071", approval.sessionId)
+        assertEquals("req-9", approval.requestId)
+        assertEquals("rm -rf /tmp/x", approval.command)
+        assertEquals("dangerous command", approval.description)
+        // The replay lists its request, so a later request.cancel can find the card.
+        assertEquals("srq-0a1b2c", approval.serverRequestId)
+    }
+
+    @Test
+    fun `an approval restored from a resume answers through approval respond`() = runBlocking {
+        val resumeResult = """
+            {"session_id":"e7d5f071","resumed":"20261201_102828_12a6b6","running":true,"messages":[],
+             "pending_approval":{"request_id":"req-9","command":"rm -rf /tmp/x","description":"dangerous command"}}
+        """.trimIndent()
+        val listener = FakeServer(respond = autoRespond(resumeResult))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val approval = conn.resume("20261201_102828_12a6b6").approval!!
+        assertNull("no open request came back: nothing to answer on the socket", approval.serverRequestId)
+
+        conn.answerApproval(approval, "deny")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "approval.respond" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("e7d5f071", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("req-9", params["request_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("deny", params["choice"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    // --- a foreground return retries at once (Task B) ---
+
+    @Test
+    fun `a foreground return retries at once instead of waiting out the backoff`() = runBlocking {
+        val firstWs = FakeServer(respond = autoRespond())
+        enqueueWs(firstWs)
+        // Longer than the test: only an immediate retry can reach Open in time.
+        val conn = connection(delays = { 30_000 })
+        conn.signIn(tokenCreds())
+        assertEquals(SocketState.Open, conn.state.value)
+
+        firstWs.closeServerSocket()
+        withTimeout(5_000) { while (conn.state.value != SocketState.Closed) delay(10) }
+
+        val secondWs = FakeServer(respond = autoRespond())
+        enqueueWs(secondWs)
+        conn.foregrounded()
+
+        withTimeout(5_000) { while (conn.state.value != SocketState.Open) delay(10) }
+        assertEquals(SocketState.Open, conn.state.value)
+    }
+
+    @Test
+    fun `a foreground return starts no second reconnect loop`() = runBlocking {
+        val firstWs = FakeServer(respond = autoRespond())
+        enqueueWs(firstWs)
+        val conn = connection(delays = { 30_000 })
+        conn.signIn(tokenCreds())
+
+        firstWs.closeServerSocket()
+        withTimeout(5_000) { while (conn.state.value != SocketState.Closed) delay(10) }
+
+        val secondWs = FakeServer(respond = autoRespond())
+        enqueueWs(secondWs)
+        conn.foregrounded()
+        conn.foregrounded()
+
+        withTimeout(5_000) { while (conn.state.value != SocketState.Open) delay(10) }
+        delay(300)
+        // The sign-in's upgrade and the retry's: a second loop would ask for a third.
+        assertEquals(2, server.requestCount)
+        assertEquals(SocketState.Open, conn.state.value)
+    }
+
+    @Test
+    fun `a foreground return with the socket open connects nothing`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection(delays = { 30_000 })
+        conn.signIn(tokenCreds())
+        val before = server.requestCount
+
+        conn.foregrounded()
+        delay(300)
+
+        assertEquals(before, server.requestCount)
+        assertEquals(SocketState.Open, conn.state.value)
+    }
+
+    @Test
+    fun `a foreground return while signed out connects nothing`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection(delays = { 30_000 })
+        conn.signIn(tokenCreds())
+        conn.signOut()
+        val before = server.requestCount
+
+        conn.foregrounded()
+        delay(300)
+
+        assertEquals(before, server.requestCount)
+        assertEquals(SocketState.Closed, conn.state.value)
     }
 
     companion object {

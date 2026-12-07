@@ -120,10 +120,34 @@ data class SlashCatalog(
 /** A typed slash command: `/title Rename` -> name "title", argument "Rename". */
 data class SlashInvocation(val name: String, val argument: String, val cleaned: String)
 
+/** Where an approval card is: answerable, its answer on the wire, or withdrawn by Hermes. */
+enum class ApprovalStatus { Pending, Submitting, Expired }
+
 /** A pending command approval. */
 data class Approval(
     val sessionId: String,
+    /** The approval queue's own id (`request_id`), which `approval.respond` keys on. */
     val requestId: String,
     val command: String,
     val description: String?,
-)
+    /**
+     * The server request (`srq-…`) the approval arrived as, while it is still
+     * open; null for one restored from a resume's `pending_approval`, which has
+     * no live request left to answer.
+     */
+    val serverRequestId: String? = null,
+    val status: ApprovalStatus = ApprovalStatus.Pending,
+    /** Why a withdrawn card can no longer be answered (`request.cancel`). */
+    val notice: String? = null,
+) {
+    /**
+     * Whether this card still asks what [other] asked — the same request, the
+     * same command and explanation (iOS `ApprovalActivity.asksSameAs`). Status
+     * and notice are progress, not the question.
+     */
+    fun asksSameAs(other: Approval): Boolean =
+        requestId == other.requestId &&
+            serverRequestId == other.serverRequestId &&
+            command == other.command &&
+            description == other.description
+}
