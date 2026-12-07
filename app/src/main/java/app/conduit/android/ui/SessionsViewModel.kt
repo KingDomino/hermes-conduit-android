@@ -40,6 +40,8 @@ data class SessionsUiState(
     val currentProfile: String = "default",
     val refreshing: Boolean = false,
     val loading: Boolean = false,
+    /** A listing read is in flight: the list says "Updating…" over its rows (iOS `isReadingStaleChatList`). */
+    val reading: Boolean = false,
     val error: String? = null,
 )
 
@@ -116,7 +118,7 @@ class SessionsViewModel(
     }
 
     private suspend fun reloadInternal(clearError: Boolean = true) {
-        _state.update { it.copy(loading = true, error = if (clearError) null else it.error) }
+        _state.update { it.copy(loading = true, reading = true, error = if (clearError) null else it.error) }
         try {
             val sessions = connection.sessions()
             val profiles = connection.profiles()
@@ -146,6 +148,10 @@ class SessionsViewModel(
             } else {
                 _state.update { it.copy(loading = false, error = t.message ?: "Couldn't load sessions.") }
             }
+        } finally {
+            // Only the read itself counts, not the loading state an offline
+            // list keeps until its reconnect (iOS `isReadingStaleChatList`).
+            _state.update { it.copy(reading = false) }
         }
     }
 

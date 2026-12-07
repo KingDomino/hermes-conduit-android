@@ -7,6 +7,7 @@ import app.conduit.android.data.ComposerSendChoice
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ChatState
+import app.conduit.android.data.ConnectionStatus
 import app.conduit.android.data.Resumed
 import app.conduit.android.data.SessionManagement
 import app.conduit.android.net.DashboardHttpException
@@ -92,8 +93,15 @@ class ChatViewModel(
     /** Rows the composer's slash list offers for its current text (empty when none). */
     val slashSuggestions: StateFlow<List<SlashCommand>> = _slashSuggestions.asStateFlow()
 
-    /** Connection lifecycle for the banner. */
+    /** Connection lifecycle, for the ⋯ menu's Refresh (an open socket). */
     val socketState: StateFlow<SocketState> get() = connection.state
+
+    /**
+     * What the header's dot and ⋯ menu say about the connection, after iOS
+     * `ConnectionStatusIndicator` (RootView.swift:1021-1060) and the menu's
+     * status word (V2ConversationScreen.swift:1287-1296).
+     */
+    val connectionStatus: StateFlow<ConnectionStatus> get() = connection.status
 
     /** Approval choices. */
     val approvalChoices: List<String> = ChatReducer.APPROVAL_CHOICES
@@ -528,6 +536,10 @@ class ChatViewModel(
             replyQuote = reference?.text,
         )
         HeldSends.add(heldKey, held)
+        // A message that waits says why: a reconnect kept quiet after coming
+        // back to the app shows from now (iOS `endQuietReturn`,
+        // AppState+PendingSend.swift:193).
+        connection.endQuietReturn()
         showHeldRow(held, clearBusy = true)
         _composer.value = ""
         _replyReference.value = null

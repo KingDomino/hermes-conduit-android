@@ -122,8 +122,11 @@ class ConnectionTest {
     private fun tokenCreds(mode: AuthMode? = AuthMode.Token("abc")) =
         Credentials(baseUrl = baseUrl(), mode = mode, profile = "default")
 
-    private fun connection(delays: (Int) -> Long = { 10 }): Connection =
-        Connection(store, client, scope, delays).also { connections += it }
+    private fun connection(
+        delays: (Int) -> Long = { 10 },
+        quietReturnWindowMs: Long = 10_000,
+    ): Connection =
+        Connection(store, client, scope, delays, quietReturnWindowMs = quietReturnWindowMs).also { connections += it }
 
     private fun enqueueWs(listener: WebSocketListener) {
         server.enqueue(MockResponse().withWebSocketUpgrade(listener))
@@ -977,6 +980,118 @@ class ConnectionTest {
 
         assertEquals(before, server.requestCount)
         assertEquals(SocketState.Closed, conn.state.value)
+    }
+
+    // --- connection status (iOS ConnectionStatusIndicator, RootView.swift:1021-1060) ---
+
+    @Test
+    fun `an open socket reads connected and a drop reads reconnecting`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection(delays = { 30_000 })
+        conn.signIn(tokenCreds())
+        assertTrue(conn.status.value.connected)
+        assertFalse(conn.status.value.recovering)
+
+        listener.closeServerSocket()
+        withTimeout(5_000) {
+            while (!(conn.status.value.recovering && !conn.status.value.connected)) delay(10)
+        }
+    }
+
+    @Test
+    fun `a reconnect back in the app is kept quiet for its window`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection(delays = { 30_000 }, quietReturnWindowMs = 150)
+        conn.signIn(tokenCreds())
+        listener.closeServerSocket()
+        withTimeout(5_000) { while (conn.status.value.connected) delay(10) }
+
+        // Back on screen while the reconnect is under way: grey, and no words.
+        conn.returnedFromBackground()
+        assertTrue(conn.status.value.hidesBriefReconnect)
+
+        // The window runs out on its own; the reconnect is still under way.
+        withTimeout(5_000) { while (conn.status.value.hidesBriefReconnect) delay(10) }
+        assertTrue(conn.status.value.recovering)
+        assertFalse("the dot is orange again", conn.status.value.hidesBriefReconnect)
+    }
+
+    @Test
+    fun `a message waiting ends the quiet return at once`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection(delays = { 30_000 })
+        conn.signIn(tokenCreds())
+        listener.closeServerSocket()
+        withTimeout(5_000) { while (conn.status.value.connected) delay(10) }
+
+        conn.returnedFromBackground()
+        assertTrue(conn.status.value.hidesBriefReconnect)
+
+        // iOS `endQuietReturn` when a send waits (AppState+PendingSend.swift:193).
+        conn.endQuietReturn()
+        assertFalse(conn.status.value.hidesBriefReconnect)
+        assertTrue(conn.status.value.recovering)
+    }
+
+    @Test
+    fun `leaving the app ends the quiet return`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection(delays = { 30_000 })
+        conn.signIn(tokenCreds())
+        listener.closeServerSocket()
+        withTimeout(5_000) { while (conn.status.value.connected) delay(10) }
+
+        conn.returnedFromBackground()
+        assertTrue(conn.status.value.hidesBriefReconnect)
+
+        conn.enteredBackground()
+        assertFalse(conn.status.value.hidesBriefReconnect)
+    }
+
+    @Test
+    fun `the status says disconnected once the quiet retries are spent`() = runBlocking {
+        repeat(8) { server.enqueue(MockResponse().setResponseCode(500)) }
+        val conn = connection(delays = { 200 })
+        conn.resumeSaved(tokenCreds())
+
+        withTimeout(5_000) { while (!conn.status.value.recovering) delay(10) }
+        // Three failed retries: the word is no longer "Reconnecting…"
+        // (AppState+Connection.swift:25-32).
+        withTimeout(5_000) { while (conn.status.value.recovering) delay(10) }
+        assertFalse(conn.status.value.connected)
+    }
+
+    @Test
+    fun `without a network the status says disconnected at once`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection(delays = { 30_000 })
+        conn.signIn(tokenCreds())
+
+        conn.networkChanged(available = false)
+        withTimeout(5_000) { while (conn.status.value.recovering) delay(10) }
+        assertFalse(conn.status.value.connected)
+
+        // The path back: the retries read as reconnecting again.
+        conn.networkChanged(available = true)
+        withTimeout(5_000) { while (!conn.status.value.recovering) delay(10) }
+    }
+
+    @Test
+    fun `signing out says disconnected`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        enqueueWs(listener)
+        val conn = connection(delays = { 30_000 })
+        conn.signIn(tokenCreds())
+
+        conn.signOut()
+
+        assertFalse(conn.status.value.connected)
+        assertFalse(conn.status.value.recovering)
     }
 
     companion object {

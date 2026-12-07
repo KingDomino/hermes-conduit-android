@@ -60,6 +60,11 @@ class ConduitApp : Application() {
 
         conduitConnection = ConnectionAdapter(connection)
 
+        // Whether a path exists now, so the status doesn't claim a reconnect
+        // nobody can make (iOS `networkPathUsable`, AppState.swift:257).
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        connection.networkChanged(available = cm.activeNetwork != null)
+
         // Resume saved credentials once per process (not per Activity/onCreate):
         // marks signed in + starts reconnect; offline at launch still retries.
         val saved = credentialStore.load()
@@ -68,14 +73,13 @@ class ConduitApp : Application() {
         }
 
         // Network change detection: drop the socket so the reconnect loop runs.
-        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                connection.networkChanged()
+                connection.networkChanged(available = true)
             }
 
             override fun onLost(network: Network) {
-                connection.networkChanged()
+                connection.networkChanged(available = false)
             }
         }
         cm.registerDefaultNetworkCallback(callback)

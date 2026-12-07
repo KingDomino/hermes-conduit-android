@@ -557,6 +557,33 @@ class ChatViewModelTest {
     }
 
     @Test
+    fun `a message waiting for the connection ends the quiet return`() = runTest {
+        // iOS ends the quiet window when a send waits, so the status says
+        // "Reconnecting…" and explains the wait (AppState+PendingSend.swift:193).
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        conn.state.value = SocketState.Closed
+        vm.queue("wait for me")
+
+        assertEquals(1, conn.endQuietReturnCalls)
+        assertTrue(vm.state.value.messages.last().pending)
+    }
+
+    @Test
+    fun `the chat shows the connection status the connection reports`() = runTest {
+        val conn = FakeConnection()
+        conn.status.value = app.conduit.android.data.ConnectionStatus(
+            recovering = true,
+            hidesBriefReconnect = true,
+        )
+        val vm = ChatViewModel(conn, ids)
+
+        assertTrue(vm.connectionStatus.value.hidesBriefReconnect)
+    }
+
+    @Test
     fun `a send dropped mid-flush stays held in order and goes out next reconnect`() = runTest {
         val conn = FakeConnection()
         val vm = ChatViewModel(conn, ids)

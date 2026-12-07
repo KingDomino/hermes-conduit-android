@@ -3,6 +3,7 @@ package app.conduit.android.ui
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.BusyInputMode
 import app.conduit.android.data.Connection
+import app.conduit.android.data.ConnectionStatus
 import app.conduit.android.data.Credentials
 import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
@@ -25,6 +26,12 @@ interface ConduitConnection {
     /** Connection lifecycle. */
     val state: StateFlow<SocketState>
 
+    /**
+     * What the chat header's dot and ⋯ menu say about the socket, after iOS
+     * `ConnectionStatusIndicator` (RootView.swift:1021-1060).
+     */
+    val status: StateFlow<ConnectionStatus>
+
     /** Parsed protocol events. */
     val events: SharedFlow<StreamEvent>
 
@@ -40,6 +47,13 @@ interface ConduitConnection {
     suspend fun signIn(c: Credentials)
     fun signOut()
     fun savedCredentials(): Credentials?
+
+    /**
+     * A message waits for the connection: the quiet return window ends, so
+     * the status explains the wait (iOS `endQuietReturn`,
+     * AppState+PendingSend.swift:193).
+     */
+    fun endQuietReturn()
 
     suspend fun sessions(): List<SessionSummary>
     suspend fun profiles(): List<String>
@@ -109,11 +123,13 @@ interface ConduitConnection {
 /** Adapts the real [Connection] to [ConduitConnection]. */
 class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override val state: StateFlow<SocketState> get() = inner.state
+    override val status: StateFlow<ConnectionStatus> get() = inner.status
     override val events: SharedFlow<StreamEvent> get() = inner.events
     override val reconnected: SharedFlow<Unit> get() = inner.reconnected
     override val lastError: StateFlow<app.conduit.android.net.AuthError?> get() = inner.lastError
 
     override fun resumeSaved(c: Credentials) = inner.resumeSaved(c)
+    override fun endQuietReturn() = inner.endQuietReturn()
     override suspend fun signIn(c: Credentials) = inner.signIn(c)
     override fun signOut() = inner.signOut()
     override fun savedCredentials(): Credentials? = inner.savedCredentials()

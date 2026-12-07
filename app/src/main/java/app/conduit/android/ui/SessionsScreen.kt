@@ -43,6 +43,7 @@ import androidx.compose.material.icons.outlined.Psychology
 import androidx.compose.material.icons.outlined.SettingsInputAntenna
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.VerifiedUser
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -55,6 +56,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,6 +78,7 @@ import app.conduit.android.net.SocketState
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
+import kotlinx.coroutines.delay
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
@@ -138,8 +141,6 @@ fun SessionsScreen(
                     else -> SimpleHeader(title = tabTitle(selectedTab))
                 }
 
-                if (socketState != SocketState.Open) ConnectionBanner()
-
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when (selectedTab) {
                         0 -> ChatsTab(
@@ -163,6 +164,12 @@ fun SessionsScreen(
                             onOpenProfiles = { profileSheetOpen = true },
                             onSignOut = onSignOut,
                         )
+                    }
+                    // Rows that may be out of date say they're being read
+                    // again, as iOS's Chats list does (issue 2706,
+                    // V2ChatsView.swift:708): not a connection banner.
+                    if (selectedTab == 0) {
+                        ChatListUpdatingPill(isUpdating = showsChatListUpdating(state, socketState))
                     }
                 }
 
@@ -1106,4 +1113,65 @@ private fun sessionTime(context: android.content.Context, epochSeconds: Double):
         java.text.SimpleDateFormat(pattern, Locale.getDefault())
     }
     return format.format(date)
+}
+
+/**
+ * Whether the Chats list says "Updating…" over its rows, after iOS
+ * `showsChatListUpdating(overProjects:hidesPulseHomeChat:)`
+ * (AppState+Session.swift:428-443): rows are on screen and a read or a
+ * connecting socket is on its way. A pull to refresh has its own spinner, and
+ * a list with no rows says "Loading…" itself.
+ */
+internal fun showsChatListUpdating(state: SessionsUiState, socketState: SocketState): Boolean =
+    !state.refreshing &&
+        (state.pinned.isNotEmpty() || state.recent.isNotEmpty()) &&
+        (state.reading || socketState == SocketState.Connecting)
+
+/** How long a read may take before the pill shows, and stays after it ends (iOS ChatListUpdatingPill). */
+private const val UPDATING_SHOW_DELAY_MS = 400L
+private const val UPDATING_HIDE_DELAY_MS = 300L
+
+/**
+ * "Updating…" over the Chats list while rows that may be out of date are read
+ * again (iOS `ChatListUpdatingPill`, Components/ChatListUpdatingPill.swift:32,
+ * overlaid from V2ChatsView.swift:708). It waits a moment before it shows so a
+ * quick read doesn't flash it, and stays a moment after so a connection
+ * handing over to its read doesn't blink it off and on. It floats over the
+ * rows at the bottom and takes no taps.
+ */
+@Composable
+fun ChatListUpdatingPill(isUpdating: Boolean) {
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(isUpdating) {
+        delay(if (isUpdating) UPDATING_SHOW_DELAY_MS else UPDATING_HIDE_DELAY_MS)
+        if (shown != isUpdating) shown = isUpdating
+    }
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
+        if (shown) {
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = ConduitColors.Surface.copy(alpha = 0.92f),
+                modifier = Modifier.padding(bottom = 8.dp),
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(12.dp),
+                        color = ConduitColors.TextSecondary,
+                        strokeWidth = 1.5.dp,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = "Updating…",
+                        color = ConduitColors.TextSecondary,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Medium,
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
+    }
 }

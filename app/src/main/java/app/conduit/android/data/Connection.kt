@@ -24,6 +24,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -61,6 +62,9 @@ import java.util.concurrent.ConcurrentHashMap
  * @param delays backoff schedule; `delays(attempt)` returns milliseconds to
  *   wait before reconnect attempt `attempt` (0-based). Default: 1,2,4,8,16,30,
  *   30,… seconds. Tests inject e.g. `{ 10 }`.
+ * @param quietReturnWindowMs how long a reconnect back in the app is kept
+ *   quiet before the status says so (iOS `quietReturnWindow`,
+ *   AppState+Lifecycle.swift:141).
  */
 /** Result of [Connection.resume]. */
 data class Resumed(
@@ -77,12 +81,22 @@ class Connection(
     private val scope: CoroutineScope,
     private val delays: (attempt: Int) -> Long = DEFAULT_BACKOFF,
     private val log: (String) -> Unit = {},
+    private val quietReturnWindowMs: Long = QUIET_RETURN_WINDOW_MS,
 ) {
 
     private val socket = RpcSocket(http, scope, log = log)
 
     /** Connection lifecycle. */
     val state: StateFlow<SocketState> get() = socket.state
+
+    private val _status = MutableStateFlow(ConnectionStatus())
+
+    /**
+     * What the chat header's dot and ⋯ menu say about the socket, after iOS
+     * `ConnectionStatusIndicator` (RootView.swift:1021-1060) and the
+     * conversation menu's status word (V2ConversationScreen.swift:1287-1296).
+     */
+    val status: StateFlow<ConnectionStatus> = _status.asStateFlow()
 
     /** Server→client requests (a clarify) join the same parsed feed as the socket's events. */
     private val serverEvents = MutableSharedFlow<StreamEvent>(
@@ -122,6 +136,24 @@ class Connection(
 
     /** A foreground return asked for the retry now; the next backoff wait honours it. */
     @Volatile private var retryNowRequested = false
+
+    /** Whether a path can reach the dashboard: iOS `networkPathUsable` (AppState.swift:257). */
+    @Volatile private var networkPathUsable = true
+
+    /**
+     * Reconnect cycles the current drop has run, counted as iOS counts them
+     * (`reconnectAttempts`, AppState+Connection.swift:1359): the first quiet
+     * retries still read as reconnecting.
+     */
+    @Volatile private var reconnectAttempts = 0
+
+    /**
+     * Just back in the app: the first seconds of its reconnect stay quiet
+     * (iOS `isReturningQuietly`, AppState.swift:3399). Only a return from the
+     * background arms it, never an inactive dip.
+     */
+    @Volatile private var returningQuietly = false
+    private var quietReturnJob: Job? = null
 
     /** known chats keyed by both stored and live id -> ChatIds. */
     private val knownChats = ConcurrentHashMap<String, ChatIds>()
@@ -172,7 +204,9 @@ class Connection(
         signedIn = true
         credentials = c
         store.save(c)
+        reconnectAttempts = 0
         ensureReconnectCollector()
+        publishStatus()
         log("signIn ok")
     }
 
@@ -191,7 +225,9 @@ class Connection(
         signedIn = true
         credentials = c
         store.save(c)
+        reconnectAttempts = 0
         ensureReconnectCollector()
+        publishStatus()
     }
 
     /** Stop reconnecting, close the socket, end the saved sign-in (its address and username stay). */
@@ -206,14 +242,23 @@ class Connection(
         store.clear()
         rest = null
         _lastError.value = null
+        endQuietReturn()
+        publishStatus()
     }
 
     /**
      * Called when the default network is lost/available: drop the socket WITHOUT
      * signing out, so the reconnect loop runs immediately (attempt 0).
+     *
+     * [available] is the path's state, as iOS's `networkPathUsable`
+     * (AppState.swift:3954): without it the status says Disconnected at once
+     * rather than claiming a reconnect nobody can make. Defaults to available,
+     * as the call sites before this did.
      */
-    fun networkChanged() {
-        log("networkChanged: dropping socket")
+    fun networkChanged(available: Boolean = true) {
+        log("networkChanged(available=$available): dropping socket")
+        networkPathUsable = available
+        publishStatus()
         if (manualClose) return
         socket.close()
     }
@@ -236,6 +281,53 @@ class Connection(
         retryNowRequested = true
         backoffWake?.complete(Unit)
         startReconnect(immediateFirst = true)
+    }
+
+    /**
+     * Back in the app after being away: the first [quietReturnWindowMs] of a
+     * reconnect stay quiet, as iOS `beginQuietReturn`
+     * (AppState+ConnectionTimeline.swift:611-620): the dot goes grey and the
+     * status words wait for a reconnect that usually lands before they could
+     * be read (#1624).
+     */
+    fun returnedFromBackground() {
+        quietReturnJob?.cancel()
+        returningQuietly = true
+        publishStatus()
+        quietReturnJob = scope.launch {
+            delay(quietReturnWindowMs)
+            returningQuietly = false
+            publishStatus()
+        }
+    }
+
+    /**
+     * The quiet window is over: back off screen, or a message waits for the
+     * connection, which must show so its wait is explained. iOS `endQuietReturn`
+     * (AppState+ConnectionTimeline.swift:626-630).
+     */
+    fun endQuietReturn() {
+        quietReturnJob?.cancel()
+        quietReturnJob = null
+        if (returningQuietly) {
+            returningQuietly = false
+            publishStatus()
+        }
+    }
+
+    /** Left the app: nothing is on screen to keep quiet (iOS :466). */
+    fun enteredBackground() = endQuietReturn()
+
+    /** Publish the status the socket, the path and the quiet window make up. */
+    private fun publishStatus() {
+        _status.value = connectionStatus(
+            socket = socket.state.value,
+            signedIn = signedIn,
+            manualClose = manualClose,
+            networkPathUsable = networkPathUsable,
+            reconnectAttempts = reconnectAttempts,
+            returningQuietly = returningQuietly,
+        )
     }
 
     /** Saved credentials, if any. */
@@ -686,6 +778,9 @@ class Connection(
         reconnectJob = scope.launch {
             socket.state.collect { st ->
                 log("socket state: $st")
+                // The header's dot follows every socket transition, the
+                // first quiet retries included (iOS `isRecoveringConnection`).
+                publishStatus()
                 if (st == SocketState.Closed && signedIn && !manualClose) scheduleReconnect()
             }
         }
@@ -728,13 +823,20 @@ class Connection(
                 val delayMs = delays(attempt)
                 log("reconnect attempt=$attempt delayMs=$delayMs")
                 awaitRetryOrBackoff(delayMs)
+                // A backed-off cycle that runs counts, as iOS counts one when
+                // it runs (AppState+Connection.swift:1359): after three the
+                // status stops saying "Reconnecting…" (:25-32).
+                reconnectAttempts += 1
+                publishStatus()
             }
             attempt++
             if (!signedIn || manualClose) return
             try {
                 connect(c)
+                reconnectAttempts = 0
                 retryNowRequested = false
                 _lastError.value = null
+                publishStatus()
                 log("reconnect succeeded")
                 _reconnected.tryEmit(Unit)
                 return
@@ -742,11 +844,13 @@ class Connection(
                 log("reconnect bad credentials")
                 signedIn = false
                 _lastError.value = AuthError.BadCredentials
+                publishStatus()
                 return
             } catch (e: AuthError.NotHermes) {
                 log("reconnect not a hermes dashboard")
                 signedIn = false
                 _lastError.value = AuthError.BadCredentials
+                publishStatus()
                 return
             } catch (e: AuthError) {
                 log("reconnect auth error: ${e::class.simpleName}")

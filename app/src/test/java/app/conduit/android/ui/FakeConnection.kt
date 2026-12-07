@@ -19,12 +19,16 @@ import kotlinx.coroutines.flow.MutableStateFlow
 /** Test fake for [ConduitConnection]. */
 class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     override val state = MutableStateFlow(SocketState.Open)
+    override val status = MutableStateFlow(app.conduit.android.data.ConnectionStatus())
     override val events = MutableSharedFlow<StreamEvent>(extraBufferCapacity = 8192)
     override val reconnected = MutableSharedFlow<Unit>(extraBufferCapacity = 8192)
     override val lastError = MutableStateFlow<app.conduit.android.net.AuthError?>(null)
 
     var lastCredentials: Credentials? = null
     var saved: Credentials? = null
+
+    /** How many times a waiting message ended the quiet return window. */
+    var endQuietReturnCalls = 0
 
     // send
     var sendError: Throwable? = null
@@ -121,6 +125,7 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
 
     override fun signOut() { saved = null }
     override fun savedCredentials(): Credentials? = saved
+    override fun endQuietReturn() { endQuietReturnCalls++ }
     override suspend fun sessions(): List<SessionSummary> {
         sessionsCalls++
         sessionsError?.let { throw it }

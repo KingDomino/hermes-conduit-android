@@ -37,14 +37,33 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
+    /** Set by a real stop: only a return from the background arms the quiet window. */
+    private var enteredBackground = false
+
     /**
      * Back on screen: a socket that dropped while away is retried at once
      * instead of at the end of the reconnect backoff (iOS
-     * `handleScenePhase(.active)` → `reconnectForRetry`).
+     * `handleScenePhase(.active)` → `reconnectForRetry`), and the first
+     * seconds of that reconnect stay quiet, as iOS `beginQuietReturn`
+     * (AppState+ConnectionTimeline.swift:611-620). A dip that never left the
+     * screen (a dialog, the notification shade) isn't a return.
      */
     override fun onResume() {
         super.onResume()
-        (application as ConduitApp).connection.foregrounded()
+        val connection = (application as ConduitApp).connection
+        if (enteredBackground) {
+            enteredBackground = false
+            connection.returnedFromBackground()
+        }
+        connection.foregrounded()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        enteredBackground = true
+        // Off screen, nothing keeps quiet (iOS `endQuietReturn`,
+        // AppState+ConnectionTimeline.swift:466).
+        (application as ConduitApp).connection.enteredBackground()
     }
 
     private fun handleIntent(intent: Intent?) {

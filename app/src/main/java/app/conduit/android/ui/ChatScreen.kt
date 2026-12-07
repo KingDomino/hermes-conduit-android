@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.ChatReducer
+import app.conduit.android.data.ConnectionStatus
 import app.conduit.android.data.composerAction
 import app.conduit.android.net.SocketState
 import app.conduit.android.ui.theme.ConduitBackdrop
@@ -72,6 +73,7 @@ fun ChatScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composerText by viewModel.composer.collectAsStateWithLifecycle()
     val socketState by viewModel.socketState.collectAsStateWithLifecycle()
+    val connectionStatus by viewModel.connectionStatus.collectAsStateWithLifecycle()
     val slashSuggestions by viewModel.slashSuggestions.collectAsStateWithLifecycle()
     val chatTitle by viewModel.title.collectAsStateWithLifecycle()
     val pinned by viewModel.pinned.collectAsStateWithLifecycle()
@@ -98,10 +100,6 @@ fun ChatScreen(
     ConduitBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (socketState != SocketState.Open) {
-                    Box(Modifier.padding(top = 56.dp)) { ConnectionBanner() }
-                }
-
                 val listState = rememberLazyListState()
                 val atBottom by remember {
                     derivedStateOf {
@@ -206,7 +204,7 @@ fun ChatScreen(
 
             ChatHeader(
                 title = shownTitle,
-                connected = socketState == SocketState.Open,
+                status = connectionStatus,
                 menuOpen = menuOpen,
                 onMenuOpenChange = { menuOpen = it },
                 onBack = onBack,
@@ -256,7 +254,7 @@ fun ChatScreen(
 @Composable
 private fun ChatHeader(
     title: String,
-    connected: Boolean,
+    status: ConnectionStatus,
     menuOpen: Boolean,
     onMenuOpenChange: (Boolean) -> Unit,
     onBack: () -> Unit,
@@ -326,10 +324,7 @@ private fun ChatHeader(
                     .align(Alignment.TopEnd)
                     .padding(top = 6.dp, end = 7.dp)
                     .size(7.dp)
-                    .background(
-                        if (connected) Color(0xFF34C759) else ConduitColors.Attention,
-                        CircleShape,
-                    ),
+                    .background(connectionDotColor(status), CircleShape),
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
                 DropdownMenuItem(
@@ -371,9 +366,10 @@ private fun ChatHeader(
                     onClick = { onMenuOpenChange(false); onDelete() },
                 )
                 HorizontalDivider()
-                // iOS's section header for the gateway row (V2ConversationScreen.swift:1394).
+                // iOS's section header for the gateway row
+                // (V2ConversationScreen.swift:1364-1371): its status word.
                 Text(
-                    text = if (connected) "Connected" else "Disconnected",
+                    text = connectionStatusWord(status),
                     color = ConduitColors.TextSecondary,
                     fontSize = 12.sp,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -427,24 +423,19 @@ private fun Modifier.fadeTopEdge(height: Dp): Modifier = drawWithContent {
     }
 }
 
-@Composable
-fun ConnectionBanner() {
-    Box(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Surface(
-            shape = RoundedCornerShape(16.dp),
-            color = ConduitColors.Attention.copy(alpha = 0.25f),
-        ) {
-            Text(
-                text = "Reconnecting…",
-                color = ConduitColors.TextPrimary,
-                style = MaterialTheme.typography.labelMedium,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-            )
-        }
-    }
+/** The dot on the ⋯ button, as iOS `statusColor` (V2ConversationScreen.swift:1287-1291). */
+internal fun connectionDotColor(status: ConnectionStatus): Color = when {
+    status.connected -> Color(0xFF34C759)                        // .green
+    status.hidesBriefReconnect -> ConduitColors.TextSecondary    // .secondary
+    status.recovering -> Color(0xFFFF9F0A)                       // .orange
+    else -> Color(0xFFFF453A)                                    // .red
+}
+
+/** The ⋯ menu's status word, as iOS `statusWord` (V2ConversationScreen.swift:1293-1296). */
+internal fun connectionStatusWord(status: ConnectionStatus): String = when {
+    status.connected -> "Connected"
+    status.recovering -> "Reconnecting…"
+    else -> "Disconnected"
 }
 
 @Composable
