@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -101,24 +103,40 @@ fun ChatScreen(
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
                 val listState = rememberLazyListState()
-                val atBottom by remember {
+                val density = LocalDensity.current
+                val atBottom by remember(density) {
+                    // iOS' near-bottom tolerance (TranscriptScroller.swift:205):
+                    // a last row still peeking in by this much is the end.
+                    val tolerance = with(density) { 40.dp.toPx() }
                     derivedStateOf {
                         val info = listState.layoutInfo
-                        info.totalItemsCount == 0 ||
-                            (info.visibleItemsInfo.lastOrNull()?.index ?: -1) >= info.totalItemsCount - 1
+                        if (info.totalItemsCount == 0) return@derivedStateOf true
+                        val last = info.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf true
+                        last.index >= info.totalItemsCount - 1 &&
+                            last.offset + last.size <= info.viewportEndOffset + tolerance
                     }
                 }
-                var wasAtBottom by remember { mutableStateOf(true) }
-                LaunchedEffect(atBottom) { wasAtBottom = atBottom }
-                LaunchedEffect(state.messages, state.clarifies) {
+                // iOS `TranscriptScroller` (TranscriptScroller.swift:133-148):
+                // following the newest row, or browsing. Only moving the list
+                // leaves following, and only the end brings the reader back;
+                // opening a row above doesn't move them. The old else-branch
+                // re-scrolled to the first visible row on every change, which
+                // pushed a browsing reader back up the list.
+                var followsNewest by remember { mutableStateOf(true) }
+                val dragged by listState.interactionSource.collectIsDraggedAsState()
+                LaunchedEffect(dragged) {
+                    // The reader's own drag leaves following at once, so a
+                    // streaming row can't pull the list out of their hands;
+                    // letting go at the end follows again, as iOS' scroller
+                    // reads the end (TranscriptScroller.swift:145-148). A row
+                    // growing taller never counts as the reader leaving.
+                    followsNewest = if (dragged) false else atBottom
+                }
+                LaunchedEffect(state.messages.size, state.messages.lastOrNull()?.text, state.clarifies.size) {
+                    if (state.messages.isEmpty() && state.clarifies.isEmpty()) return@LaunchedEffect
+                    if (!followsNewest) return@LaunchedEffect
                     val total = state.messages.size + state.clarifies.size
-                    if (total == 0) return@LaunchedEffect
-                    if (wasAtBottom) listState.scrollToItem(total - 1)
-                    else {
-                        val idx = listState.firstVisibleItemIndex
-                        listState.scrollToItem(idx.coerceAtLeast(0))
-                    }
-                    wasAtBottom = atBottom
+                    listState.scrollToItem(total - 1, scrollOffset = Int.MAX_VALUE)
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {

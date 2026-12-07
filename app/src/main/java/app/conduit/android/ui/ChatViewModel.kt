@@ -925,6 +925,8 @@ class ChatViewModel(
                         streaming = false,
                         error = null,
                         approval = resumed.approval,
+                        turnId = null,
+                        segmentBase = 0,
                     )
                 }
                 restoreHeldRows()
@@ -981,6 +983,10 @@ class ChatViewModel(
                         messages = messages,
                         busy = busy,
                         streaming = streaming,
+                        // A resumed reply's later segment completes with only
+                        // its own words; keep the text already saved above them.
+                        segmentBase = if (streaming) resumed.messages.lastOrNull()?.text?.length ?: 0 else 0,
+                        turnId = null,
                         // The resume is the whole truth: a card it no longer
                         // lists was answered, timed out or ended while away.
                         approval = resumed.approval,

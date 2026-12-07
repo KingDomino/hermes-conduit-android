@@ -242,32 +242,36 @@ private fun AssistantMessage(
             ) {
                 // iOS draw: the agent's 30 pt face, its name, and the time,
                 // caption semibold and caption2 medium in the accent
-                // (ChatView.swift:3017-3022, 3975-3988).
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
-                    Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(30.dp)) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                ChatViewModel.AGENT_NAME.take(1),
-                                color = ConduitColors.Background,
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            )
+                // (ChatView.swift:3017-3022, 3975-3988). A step with no words
+                // of its own draws no agent row at all (iOS keeps such a turn
+                // as its thinking and tool rows, HermesClient.swift:6883-6902).
+                if (message.text.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(bottom = 6.dp)) {
+                        Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(30.dp)) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Text(
+                                    ChatViewModel.AGENT_NAME.take(1),
+                                    color = ConduitColors.Background,
+                                    fontSize = 13.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
                         }
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = ChatViewModel.AGENT_NAME,
+                            color = ConduitColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = formatMessageTime(message.timestamp),
+                            color = ConduitColors.Accent.copy(alpha = 0.70f),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Medium,
+                        )
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = ChatViewModel.AGENT_NAME,
-                        color = ConduitColors.TextSecondary,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        text = formatMessageTime(message.timestamp),
-                        color = ConduitColors.Accent.copy(alpha = 0.70f),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.Medium,
-                    )
                 }
                 message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
                 if (message.tools.isNotEmpty()) {
@@ -295,15 +299,19 @@ private fun AssistantMessage(
                 onTap = if (canReact) ({ pickerOpen = true }) else null,
             )
         }
-        MessageActionsRow(
-            role = Role.Assistant,
-            timestamp = formatMessageTime(message.timestamp),
-            canReact = canReact,
-            mine = mine,
-            onReact = { pickerOpen = true },
-            onCopy = { clipboard.setText(AnnotatedString(message.text)) },
-            onQuote = { onReply(message.text) },
-        )
+        // A step with no words offers no reply actions either; iOS draws its
+        // step rows without the reply's action row (ChatView.swift:1649-1675).
+        if (message.text.isNotEmpty()) {
+            MessageActionsRow(
+                role = Role.Assistant,
+                timestamp = formatMessageTime(message.timestamp),
+                canReact = canReact,
+                mine = mine,
+                onReact = { pickerOpen = true },
+                onCopy = { clipboard.setText(AnnotatedString(message.text)) },
+                onQuote = { onReply(message.text) },
+            )
+        }
         // The tapback bar for the row's React button and for tapping a chip.
         DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
             TapbackPicker(selected = mine) { emoji ->

@@ -103,14 +103,51 @@ class ParseTest {
             ]}"""
         )
         val messages = Parse.transcript(resume)
-        assertEquals(listOf(Role.User, Role.Assistant, Role.Assistant), messages.map { it.role })
+        // One turn draws one assistant row, as iOS does (the saved steps fold
+        // into the reply, HermesClient.swift:6890-6902).
+        assertEquals(listOf(Role.User, Role.Assistant), messages.map { it.role })
         val assistant = messages[1]
-        assertEquals("working", assistant.text)
+        assertEquals("working\n\ndone", assistant.text)
         assertEquals(1, assistant.tools.size)
         val tool = assistant.tools.first()
         assertEquals("terminal", tool.name)
         assertEquals("ok", tool.output)
         assertTrue(tool.done)
+    }
+
+    @Test
+    fun transcriptFoldsAContentlessStepRowAndItsToolIntoTheReply() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","text":"check","row_id":1},
+                {"role":"assistant","text":"","row_id":2},
+                {"role":"tool","name":"terminal","output":"ok","row_id":3},
+                {"role":"assistant","text":"","row_id":4},
+                {"role":"tool","name":"read_file","output":"hi","row_id":5},
+                {"role":"assistant","text":"all good","row_id":6}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        assertEquals(2, messages.size)
+        val assistant = messages.last()
+        assertEquals(Role.Assistant, assistant.role)
+        assertEquals("all good", assistant.text)
+        assertEquals(listOf("terminal", "read_file"), assistant.tools.map { it.name })
+        assertEquals(6L, assistant.rowId)
+    }
+
+    @Test
+    fun transcriptDropsAnEmptyAssistantRowWithNoSteps() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","text":"hi","row_id":1},
+                {"role":"assistant","text":"","row_id":2},
+                {"role":"assistant","text":"hello","row_id":3}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        assertEquals(listOf(Role.User, Role.Assistant), messages.map { it.role })
+        assertEquals("hello", messages.last().text)
     }
 
     // ------------------------------------------------------------------
@@ -224,8 +261,16 @@ class ParseTest {
     @Test
     fun messageStart() {
         assertEquals(
-            StreamEvent.MessageStart(sessionId = "s1"),
+            StreamEvent.MessageStart(sessionId = "s1", turnId = "t"),
             Parse.event(event("message.start", payload = """{"turn_id":"t"}"""))
+        )
+    }
+
+    @Test
+    fun messageDeltaCarriesItsTurnId() {
+        assertEquals(
+            StreamEvent.MessageDelta(sessionId = "s1", text = "hi", turnId = "t"),
+            Parse.event(event("message.delta", payload = """{"text":"hi","turn_id":"t"}"""))
         )
     }
 

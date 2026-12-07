@@ -4,9 +4,21 @@ package app.conduit.android.proto
 sealed interface StreamEvent {
     val sessionId: String
 
-    data class MessageStart(override val sessionId: String) : StreamEvent
+    /**
+     * An assistant segment begins. [turnId] is Hermes' `turn_id`: every
+     * segment of one agent turn carries the same id, so a turn's segments
+     * group into one message instead of a bubble per tool.
+     */
+    data class MessageStart(
+        override val sessionId: String,
+        val turnId: String? = null,
+    ) : StreamEvent
 
-    data class MessageDelta(override val sessionId: String, val text: String) : StreamEvent
+    data class MessageDelta(
+        override val sessionId: String,
+        val text: String,
+        val turnId: String? = null,
+    ) : StreamEvent
 
     data class ReasoningDelta(override val sessionId: String, val text: String) : StreamEvent
 

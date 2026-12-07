@@ -460,6 +460,89 @@ class ChatReducerTest {
         assertFalse(ChatReducer.canReact(idle, ChatMessage(id = "a2", role = Role.Assistant, text = "  ")))
     }
 
+    // --- one turn draws one Hermes message (owner bug A) ---
+
+    @Test
+    fun `segments of one turn share one assistant message`() {
+        var s = reduce(empty, StreamEvent.MessageStart(LIVE, turnId = "turn-1"))
+        s = reduce(s, StreamEvent.ReasoningDelta(LIVE, "first thought"))
+        s = reduce(s, StreamEvent.ToolStart(LIVE, name = "terminal", input = "ls", toolId = "t1"))
+        s = reduce(s, StreamEvent.ToolComplete(LIVE, name = "terminal", output = "ok", toolId = "t1"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = null))
+        // The next step of the same turn: its own start/complete carries no words.
+        s = reduce(s, StreamEvent.MessageStart(LIVE, turnId = "turn-1"))
+        s = reduce(s, StreamEvent.ReasoningDelta(LIVE, " and second"))
+        s = reduce(s, StreamEvent.ToolStart(LIVE, name = "read_file", input = "a.txt", toolId = "t2"))
+        s = reduce(s, StreamEvent.ToolComplete(LIVE, name = "read_file", output = "hi", toolId = "t2"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = null))
+        // The turn's answer.
+        s = reduce(s, StreamEvent.MessageStart(LIVE, turnId = "turn-1"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "done", turnId = "turn-1"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = "done"))
+
+        assertEquals(1, s.messages.size)
+        val reply = s.messages.single()
+        assertEquals(Role.Assistant, reply.role)
+        assertEquals("done", reply.text)
+        assertEquals("first thought and second", reply.reasoning)
+        assertEquals(listOf("t1", "t2"), reply.tools.map { it.id })
+        assertFalse(s.busy)
+        assertFalse(s.streaming)
+    }
+
+    @Test
+    fun `a step after a worded segment keeps the turn's words and adds the next segment's`() {
+        var s = reduce(empty, StreamEvent.MessageStart(LIVE, turnId = "turn-2"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "First part.", turnId = "turn-2"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = "First part."))
+        s = reduce(s, StreamEvent.MessageStart(LIVE, turnId = "turn-2"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "Second part.", turnId = "turn-2"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = "Second part."))
+
+        assertEquals(1, s.messages.size)
+        assertEquals("First part.\n\nSecond part.", s.messages.single().text)
+    }
+
+    @Test
+    fun `a new user send begins a new reply rather than joining the one above`() {
+        var s = reduce(empty, StreamEvent.MessageStart(LIVE, turnId = "turn-3"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "one", turnId = "turn-3"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = "one"))
+        s = ChatReducer.userSent(s, "next")
+        // The next turn even reuses the gateway's id: the user's row splits it.
+        s = reduce(s, StreamEvent.MessageStart(LIVE, turnId = "turn-3"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "two", turnId = "turn-3"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = "two"))
+
+        assertEquals(3, s.messages.size)
+        assertEquals(Role.User, s.messages[1].role)
+        assertEquals("one", s.messages[0].text)
+        assertEquals("two", s.messages[2].text)
+    }
+
+    @Test
+    fun `a later start that omits the turn id still continues the known turn`() {
+        var s = reduce(empty, StreamEvent.MessageStart(LIVE, turnId = "turn-5"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = null))
+        s = reduce(s, StreamEvent.MessageStart(LIVE))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = "answer"))
+
+        assertEquals(1, s.messages.size)
+        assertEquals("answer", s.messages.single().text)
+    }
+
+    @Test
+    fun `a delta that names the turn continues it without another start`() {
+        var s = reduce(empty, StreamEvent.MessageStart(LIVE, turnId = "turn-4"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "aa", turnId = "turn-4"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = "aa"))
+        s = reduce(s, StreamEvent.MessageDelta(LIVE, "bb", turnId = "turn-4"))
+        s = reduce(s, StreamEvent.MessageComplete(LIVE, messageId = null, content = "bb"))
+
+        assertEquals(1, s.messages.size)
+        assertEquals("aa\n\nbb", s.messages.single().text)
+    }
+
     @Test
     fun `system note appends a slash output row`() {
         val s = ChatReducer.systemNote(empty, "runtime_coordination_required", "slash-1")

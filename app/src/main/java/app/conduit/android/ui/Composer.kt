@@ -40,11 +40,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -64,11 +67,42 @@ private val ComposerFoundation = Color(0xFF12141B)
 private val ComposerStroke = Color.White.copy(alpha = 0.14f)
 
 /**
- * The chat composer, copied from iOS V2's resting composer
- * (`Conduit/Views/Components/ComposerBar.swift:900-950`): one capsule with
- * the attach "+" inside it, the field, the dictation mic and the one round
- * action button, then the gold voice circle beside it
- * (`V2VoiceButton.diameter`, V2VoiceButton.swift:77).
+ * How the composer lays itself out, copied from iOS V2
+ * (`Conduit/Views/Components/ComposerBar.swift:900-950, 1155-1170,
+ * 1251-1268`): resting, the field and its controls share one row; in use,
+ * the field spans the card and the controls wait in a row below. The round
+ * controls keep iOS' 12 pt visual gap (`controlSpacing`,
+ * ComposerBar.swift:1245-1248).
+ */
+internal object ComposerLayoutPolicy {
+    /** The visual gap between two 32 pt round controls (`controlSpacing`, ComposerBar.swift:1247). */
+    val CONTROL_SPACING = 12.dp
+
+    /**
+     * iOS V2 `rests` (`ComposerBar.swift:1155-1158`) with its
+     * `composerInUse` rule (`ComposerBar.swift:1146-1153`): a focus, a
+     * draft, a quoted reply, or a steer/queue/interrupt action expands the
+     * composer; Send, Stop and Unavailable rest (`turnControlExpandsComposer`,
+     * ComposerBar.swift:1174-1178).
+     */
+    fun rests(
+        hasText: Boolean,
+        hasFocus: Boolean,
+        hasReply: Boolean,
+        action: ComposerAction,
+    ): Boolean =
+        !hasText && !hasFocus && !hasReply &&
+            action != ComposerAction.Steer &&
+            action != ComposerAction.Interrupt &&
+            action != ComposerAction.Queue
+}
+
+/**
+ * The chat composer, copied from iOS V2 (`ComposerBar.swift:900-950`): one
+ * capsule with the attach "+" inside it, the field, the dictation mic and the
+ * one round action button, then the gold voice circle beside it
+ * (`V2VoiceButton.diameter`, V2VoiceButton.swift:77). While in use the field
+ * takes the card's width and the controls move to a row below.
  */
 @Composable
 fun Composer(
@@ -85,6 +119,50 @@ fun Composer(
     onRemoveReply: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var focused by remember { mutableStateOf(false) }
+    val rests = ComposerLayoutPolicy.rests(
+        hasText = text.isNotBlank(),
+        hasFocus = focused,
+        hasReply = replyReference != null,
+        action = action,
+    )
+
+    // The field moves between the resting row and the full-width row; movable
+    // content keeps its text and focus across that change.
+    val currentText by rememberUpdatedState(text)
+    val currentPlaceholder by rememberUpdatedState(placeholder)
+    val currentOnTextChange by rememberUpdatedState(onTextChange)
+    val field = remember {
+        movableContentOf<Modifier> { fieldModifier ->
+            BasicTextField(
+                value = currentText,
+                onValueChange = currentOnTextChange,
+                modifier = fieldModifier.onFocusChanged { focused = it.isFocused },
+                textStyle = TextStyle(
+                    color = ConduitColors.TextPrimary,
+                    fontSize = 17.sp,
+                    lineHeight = 22.sp,
+                ),
+                maxLines = 6,
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (currentText.isEmpty()) {
+                            Text(
+                                text = currentPlaceholder,
+                                color = ConduitColors.TextSecondary,
+                                fontSize = 17.sp,
+                                lineHeight = 22.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        inner()
+                    }
+                },
+            )
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -92,87 +170,122 @@ fun Composer(
             .imePadding()
             .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
     ) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(end = 68.dp)
-            .background(ComposerFoundation, RoundedCornerShape(30.dp))
-            .border(1.dp, ComposerStroke, RoundedCornerShape(30.dp)),
-    ) {
-        Column {
-            if (replyReference != null) {
-                ReplyReferenceChip(
-                    reference = replyReference,
-                    onRemove = onRemoveReply,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                )
-            }
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                AttachButton()
-                BasicTextField(
-                    value = text,
-                    onValueChange = onTextChange,
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 10.dp, vertical = 12.dp),
-                    textStyle = TextStyle(
-                        color = ConduitColors.TextPrimary,
-                        fontSize = 17.sp,
-                        lineHeight = 22.sp,
-                    ),
-                    maxLines = 6,
-                    decorationBox = { inner ->
-                        Box(contentAlignment = Alignment.CenterStart) {
-                            if (text.isEmpty()) {
-                                Text(
-                                    text = placeholder,
-                                    color = ConduitColors.TextSecondary,
-                                    fontSize = 17.sp,
-                                    lineHeight = 22.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            inner()
-                        }
-                    },
-                )
-                RoundComposerControl(
-                    icon = Icons.Outlined.Mic,
-                    contentDescription = "Dictate",
-                    tint = ConduitColors.TextSecondary,
-                    background = ConduitColors.Aura.copy(alpha = 0.14f),
-                    onClick = { comingSoon() },
-                )
-                if (action != ComposerAction.Unavailable) {
-                    ComposerActionButton(
-                        action = action,
-                        isSlashCommand = isSlashCommand,
-                        onTap = {
-                            when (action) {
-                                ComposerAction.Send -> onSend()
-                                ComposerAction.Stop -> onStop()
-                                ComposerAction.Steer -> onSubmitMode(BusyInputMode.Steer)
-                                ComposerAction.Interrupt -> onSubmitMode(BusyInputMode.Interrupt)
-                                ComposerAction.Queue -> onSubmitMode(BusyInputMode.Queue)
-                                ComposerAction.Unavailable -> Unit
-                            }
-                        },
-                        onPickChoice = onPickChoice,
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                // iOS gives the gold voice button its spot only beside the
+                // resting bar (`trailingInset`, ComposerBar.swift:595-601,
+                // 1217-1221); an in-use composer takes the full width.
+                .then(if (rests) Modifier.padding(end = 68.dp) else Modifier)
+                .background(ComposerFoundation, RoundedCornerShape(30.dp))
+                .border(1.dp, ComposerStroke, RoundedCornerShape(30.dp)),
+        ) {
+            Column {
+                if (replyReference != null) {
+                    ReplyReferenceChip(
+                        reference = replyReference,
+                        onRemove = onRemoveReply,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
                     )
+                }
+                if (rests) {
+                    // iOS' resting row (ComposerBar.swift:906-944): attach,
+                    // the field, then its trailing controls.
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 6.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AttachButton()
+                        field(
+                            Modifier
+                                .weight(1f)
+                                .padding(horizontal = 10.dp, vertical = 12.dp),
+                        )
+                        TrailingControls(
+                            action = action,
+                            isSlashCommand = isSlashCommand,
+                            onSend = onSend,
+                            onStop = onStop,
+                            onSubmitMode = onSubmitMode,
+                            onPickChoice = onPickChoice,
+                        )
+                    }
+                } else {
+                    // In use, the field spans the card and every control sits
+                    // in the row below it (ComposerBar.swift:894-948).
+                    field(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 2.dp),
+                    )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AttachButton()
+                        Spacer(Modifier.weight(1f))
+                        TrailingControls(
+                            action = action,
+                            isSlashCommand = isSlashCommand,
+                            onSend = onSend,
+                            onStop = onStop,
+                            onSubmitMode = onSubmitMode,
+                            onPickChoice = onPickChoice,
+                        )
+                    }
                 }
             }
         }
+        // Beside the resting bar only, as V2 keeps it; the in-use composer's
+        // mic and action live in their own row below the field.
+        if (rests) {
+            VoiceButton(
+                onClick = { comingSoon() },
+                modifier = Modifier.align(Alignment.BottomEnd),
+            )
+        }
     }
-        VoiceButton(
+}
+
+/** The dictate mic and the one action button, 12 pt apart as iOS' round controls. */
+@Composable
+private fun TrailingControls(
+    action: ComposerAction,
+    isSlashCommand: Boolean,
+    onSend: () -> Unit,
+    onStop: () -> Unit,
+    onSubmitMode: (BusyInputMode) -> Unit,
+    onPickChoice: (ComposerSendChoice) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(ComposerLayoutPolicy.CONTROL_SPACING)) {
+        RoundComposerControl(
+            icon = Icons.Outlined.Mic,
+            contentDescription = "Dictate",
+            tint = ConduitColors.TextSecondary,
+            background = ConduitColors.Aura.copy(alpha = 0.14f),
             onClick = { comingSoon() },
-            modifier = Modifier.align(Alignment.BottomEnd),
         )
+        if (action != ComposerAction.Unavailable) {
+            ComposerActionButton(
+                action = action,
+                isSlashCommand = isSlashCommand,
+                onTap = {
+                    when (action) {
+                        ComposerAction.Send -> onSend()
+                        ComposerAction.Stop -> onStop()
+                        ComposerAction.Steer -> onSubmitMode(BusyInputMode.Steer)
+                        ComposerAction.Interrupt -> onSubmitMode(BusyInputMode.Interrupt)
+                        ComposerAction.Queue -> onSubmitMode(BusyInputMode.Queue)
+                        ComposerAction.Unavailable -> Unit
+                    }
+                },
+                onPickChoice = onPickChoice,
+            )
+        }
     }
 }
 

@@ -85,11 +85,22 @@ object Parse {
             val rawRole = (stringOf(obj["role"]) ?: stringOf(obj["type"]) ?: "")
                 .trim().lowercase()
 
-            // Tool result rows are folded into the preceding assistant message.
+            // Tool result rows are folded into the preceding assistant message
+            // (Android draws a turn's steps inside its reply); a step with no
+            // assistant row before it starts the turn's message.
             if (rawRole == "tool" || rawRole.contains("tool_result") || rawRole.contains("tool-result")) {
+                val step = toolStepFromToolRow(obj)
                 val last = out.lastOrNull()
                 if (last != null && last.role == Role.Assistant) {
-                    out[out.lastIndex] = last.copy(tools = last.tools + toolStepFromToolRow(obj))
+                    out[out.lastIndex] = last.copy(tools = last.tools + step)
+                } else {
+                    out += ChatMessage(
+                        id = "tool-$index",
+                        role = Role.Assistant,
+                        text = "",
+                        timestamp = numberOf(obj["timestamp"]),
+                        tools = listOf(step),
+                    )
                 }
                 return@forEachIndexed
             }
@@ -101,7 +112,7 @@ object Parse {
                 else -> return@forEachIndexed
             }
 
-            out += ChatMessage(
+            val incoming = ChatMessage(
                 id = nonBlank(stringOf(obj["row_id"]))
                     ?: nonBlank(stringOf(obj["id"]))
                     ?: nonBlank(stringOf(obj["message_id"]))
@@ -113,8 +124,50 @@ object Parse {
                 rowId = longOf(obj["row_id"]) ?: longOf(obj["id"]) ?: longOf(obj["message_id"]),
                 reactions = messageReactions(displayMetadata(obj["display_metadata"])?.get("reactions")),
             )
+
+            // Hermes stores a turn's steps as several assistant rows with the
+            // tool rows between them; iOS draws one reply per turn (the
+            // content-less step rows make no bubble of their own,
+            // `HermesClient.swift:6890-6902`). Fold them into the reply they
+            // belong to.
+            if (role == Role.Assistant && incoming.text.isBlank() &&
+                incoming.reasoning.isNullOrBlank() && incoming.tools.isEmpty()
+            ) {
+                return@forEachIndexed
+            }
+
+            val last = out.lastOrNull()
+            if (role == Role.Assistant && last?.role == Role.Assistant) {
+                out[out.lastIndex] = mergeAssistantSegments(last, incoming)
+            } else {
+                out += incoming
+            }
         }
         return out
+    }
+
+    /** One turn's assistant segments as one reply: its words, its trace, its newest row. */
+    private fun mergeAssistantSegments(earlier: ChatMessage, later: ChatMessage): ChatMessage =
+        earlier.copy(
+            text = joinSegments(earlier.text, later.text),
+            reasoning = joinReasoning(earlier.reasoning, later.reasoning),
+            timestamp = later.timestamp ?: earlier.timestamp,
+            rowId = later.rowId ?: earlier.rowId,
+            reactions = later.reactions.ifEmpty { earlier.reactions },
+        )
+
+    /** Two segments' words, a paragraph apart; one side empty keeps the other as it is. */
+    private fun joinSegments(earlier: String, later: String): String = when {
+        earlier.isEmpty() -> later
+        later.isEmpty() -> earlier
+        earlier.endsWith("\n") -> earlier + later
+        else -> earlier + "\n\n" + later
+    }
+
+    private fun joinReasoning(earlier: String?, later: String?): String? {
+        if (earlier.isNullOrBlank()) return later
+        if (later.isNullOrBlank()) return earlier
+        return joinSegments(earlier, later)
     }
 
     // ------------------------------------------------------------------
@@ -134,11 +187,19 @@ object Parse {
         val payload = obj["payload"] as? JsonObject ?: JsonObject(emptyMap())
 
         return when (type) {
-            "message.start" -> StreamEvent.MessageStart(sessionId = sessionId)
+            "message.start" -> StreamEvent.MessageStart(
+                sessionId = sessionId,
+                turnId = turnId(payload) ?: turnId(obj),
+            )
 
             "message.delta" -> {
                 val text = stringOf(payload["text"]) ?: stringOf(obj["text"]) ?: ""
-                if (text.isEmpty()) null else StreamEvent.MessageDelta(sessionId = sessionId, text = text)
+                if (text.isEmpty()) null
+                else StreamEvent.MessageDelta(
+                    sessionId = sessionId,
+                    text = text,
+                    turnId = turnId(payload) ?: turnId(obj),
+                )
             }
 
             "reasoning.delta", "thinking.delta" -> {
@@ -754,6 +815,12 @@ object Parse {
         ),
         done = true,
     )
+
+    /** A segment's `turn_id`: one id for every segment of one agent turn. */
+    private fun turnId(obj: JsonObject): String? = firstNonBlank(
+        stringOf(obj["turn_id"]),
+        stringOf(obj["turnId"]),
+    )?.trim()
 
     private fun toolId(payload: JsonObject): String? = firstNonBlank(
         stringOf(payload["tool_id"]),
