@@ -157,6 +157,8 @@ fun filterEmptyState(filter: SessionsFilter, searching: Boolean): String {
         SessionsFilter.All -> "No Sessions\nSessions will appear here once created."
         SessionsFilter.InProgress -> "No chats in progress\nEvery chat here is marked done."
         SessionsFilter.Done -> "No done chats\nSwipe a chat or touch and hold it to mark it done."
+        // iOS `.scheduled` falls through to the default wording (`V2ChatsView.swift:157-178`).
+        SessionsFilter.Scheduled -> "No Sessions\nSessions will appear here once created."
     }
 }
 

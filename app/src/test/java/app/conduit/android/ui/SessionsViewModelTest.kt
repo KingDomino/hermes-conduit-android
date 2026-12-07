@@ -2,6 +2,7 @@ package app.conduit.android.ui
 
 import app.conduit.android.data.Credentials
 import app.conduit.android.data.InMemoryCredentialStore
+import app.conduit.android.data.SessionManagement
 import app.conduit.android.data.SessionsFilter
 import app.conduit.android.net.AuthMode
 import app.conduit.android.net.DashboardHttpException
@@ -49,6 +50,9 @@ class SessionsViewModelTest {
         return Parse.sessions(Json.parseToJsonElement(text))
     }
 
+    /** The list's rows once the cron runs are split off (iOS `V2ChatsView.swift:242-289`). */
+    private fun chatCount(rows: List<SessionSummary>) = rows.count { !SessionManagement.isCron(it) }
+
     private fun connection(rows: List<SessionSummary> = fixtureSessions()): FakeConnection =
         FakeConnection().apply {
             sessionsResult = rows
@@ -64,9 +68,9 @@ class SessionsViewModelTest {
         val vm = SessionsViewModel(conn, store)
         advanceUntilIdle()
 
-        assertEquals(rows.size, vm.state.value.sessions.size)
+        assertEquals(chatCount(rows), vm.state.value.sessions.size)
         assertEquals(emptyList<SessionSummary>(), vm.state.value.pinned)
-        assertEquals(rows, vm.state.value.recent)
+        assertEquals(rows.filterNot { SessionManagement.isCron(it) }, vm.state.value.recent)
         assertEquals(SessionsFilter.All, vm.state.value.filter)
         assertEquals(listOf("default"), conn.doneIdsCalls)
     }
@@ -174,6 +178,35 @@ class SessionsViewModelTest {
     // --- filters ---
 
     @Test
+    fun `All lists the chats and leaves the cron runs to Scheduled`() = runTest {
+        val rows = fixtureSessions()
+        val vm = SessionsViewModel(connection(rows), store)
+        advanceUntilIdle()
+
+        assertEquals(chatCount(rows), vm.state.value.sessions.size)
+        assertTrue(vm.state.value.sessions.none { SessionManagement.isCron(it) })
+
+        vm.setFilter(SessionsFilter.Scheduled)
+        val runs = vm.state.value.sessions
+        assertEquals(rows.count { SessionManagement.isCron(it) }, runs.size)
+        assertTrue(runs.all { SessionManagement.isCron(it) })
+    }
+
+    @Test
+    fun `a pinned cron run joins All and the pinned section`() = runTest {
+        val chat = fixtureSessions().first { !SessionManagement.isCron(it) }
+        val run = fixtureSessions().first { SessionManagement.isCron(it) }.copy(id = "pinned-run", pinned = true)
+        val vm = SessionsViewModel(connection(listOf(chat, run)), store)
+        advanceUntilIdle()
+
+        assertEquals(listOf("pinned-run", chat.id), vm.state.value.sessions.map { it.id })
+        assertEquals(listOf("pinned-run"), vm.state.value.pinned.map { it.id })
+
+        vm.setFilter(SessionsFilter.Scheduled)
+        assertEquals(listOf("pinned-run"), vm.state.value.sessions.map { it.id })
+    }
+
+    @Test
     fun `in progress and done filters list the chats by their done mark`() = runTest {
         val rows = fixtureSessions()
         val done = setOf(rows[0].id, rows[5].id)
@@ -191,7 +224,7 @@ class SessionsViewModelTest {
         assertTrue(vm.state.value.sessions.none { it.id in done })
 
         vm.setFilter(SessionsFilter.All)
-        assertEquals(rows.size, vm.state.value.sessions.size)
+        assertEquals(chatCount(rows), vm.state.value.sessions.size)
     }
 
     // --- mark done ---
@@ -320,7 +353,7 @@ class SessionsViewModelTest {
         conn.emitReconnected()
         advanceUntilIdle()
 
-        assertEquals(rows.size, vm.state.value.sessions.size)
+        assertEquals(chatCount(rows), vm.state.value.sessions.size)
         assertEquals(listOf("default"), vm.state.value.profiles)
         assertEquals(done, vm.state.value.doneIds)
         assertEquals(listOf("default"), conn.doneIdsCalls)
@@ -334,7 +367,7 @@ class SessionsViewModelTest {
         val conn = connection(rows)
         val vm = SessionsViewModel(conn, store)
         advanceUntilIdle()
-        assertEquals(rows.size, vm.state.value.sessions.size)
+        assertEquals(chatCount(rows), vm.state.value.sessions.size)
 
         val after = rows.take(2)
         conn.sessionsResult = after
@@ -368,7 +401,7 @@ class SessionsViewModelTest {
         conn.state.value = SocketState.Open
         conn.emitReconnected()
         advanceUntilIdle()
-        assertEquals(rows.size, vm.state.value.sessions.size)
+        assertEquals(chatCount(rows), vm.state.value.sessions.size)
         assertFalse(vm.state.value.loading)
     }
 
@@ -392,7 +425,7 @@ class SessionsViewModelTest {
         // The list refreshed (and the error survived it), so a chat deleted
         // elsewhere leaves the screen instead of crashing.
         assertTrue(conn.sessionsCalls > readsBefore)
-        assertEquals(rows.size, vm.state.value.sessions.size)
+        assertEquals(chatCount(rows), vm.state.value.sessions.size)
         assertFalse(vm.state.value.loading)
     }
 

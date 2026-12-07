@@ -76,6 +76,9 @@ class SessionsViewModel(
     /** Every row the last listing carried, before the filter: the sections are worked out from these. */
     private var rows: List<SessionSummary> = emptyList()
 
+    /** The listing's scheduled (cron) runs, split off so they list under Scheduled alone (iOS `cronSessions`). */
+    private var cronRows: List<SessionSummary> = emptyList()
+
     init {
         // Reopening the app resumes the saved sign-in before its socket is
         // open; a listing then would throw "socket is not open". Say the list
@@ -130,7 +133,11 @@ class SessionsViewModel(
                 _state.value.doneIds
             }
             val order = SessionManagement.reconcilingPins(sessions, _state.value.pinnedIds)
-            rows = sessions
+            // iOS fetches cron runs apart from the main list (`source=cron` vs
+            // `exclude_sources=cron`, AppState+SessionCatalog.swift:729-793);
+            // the socket's one listing carries both, so split them here.
+            rows = sessions.filterNot { SessionManagement.isCron(it) }
+            cronRows = sessions.filter { SessionManagement.isCron(it) }
             _state.update {
                 it.copy(
                     profiles = profiles.ifEmpty { listOf("default") },
@@ -161,13 +168,14 @@ class SessionsViewModel(
         done: Set<String> = _state.value.doneIds,
     ) {
         val visible = SessionManagement.visible(rows, archivedIds, deletedIds)
-        val filtered = SessionManagement.filter(visible, done, _state.value.filter)
+        val visibleCron = SessionManagement.visible(cronRows, archivedIds, deletedIds)
+        val filtered = SessionManagement.filter(visible, visibleCron, done, _state.value.filter)
         _state.update {
             it.copy(
                 sessions = filtered,
                 pinnedIds = order,
                 pinned = SessionManagement.pinned(filtered, order),
-                pinnedAll = SessionManagement.pinned(visible, order),
+                pinnedAll = SessionManagement.pinned(visible + visibleCron, order),
                 recent = SessionManagement.recent(filtered, order),
                 doneIds = done,
             )
@@ -177,11 +185,13 @@ class SessionsViewModel(
     /** The current rows with one changed, then the sections worked out again. */
     private fun replaceRow(id: String, change: (SessionSummary) -> SessionSummary) {
         rows = rows.map { if (it.id == id) change(it) else it }
+        cronRows = cronRows.map { if (it.id == id) change(it) else it }
         publish()
     }
 
     private fun dropRow(id: String) {
         rows = rows.filterNot { it.id == id }
+        cronRows = cronRows.filterNot { it.id == id }
         publish(order = _state.value.pinnedIds.filterNot { it == id })
     }
 

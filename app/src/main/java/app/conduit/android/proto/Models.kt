@@ -12,6 +12,8 @@ data class SessionSummary(
     val pinned: Boolean = false,
     /** The session's model, the row's second line when it has no preview (iOS `v2RowPreview`). */
     val model: String? = null,
+    /** Hermes' `source` for the row; `cron` marks a scheduled run (iOS `SessionSource`, `Models.swift:33-73`). */
+    val source: String? = null,
 )
 
 /** The identity a session PATCH/DELETE carries (`GET …/mutation-snapshot`). */

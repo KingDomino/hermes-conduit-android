@@ -5,13 +5,15 @@ import app.conduit.android.proto.SessionSummary
 /**
  * The Chats filters this dashboard supports, in iOS menu order
  * (`Conduit/Views/V2/V2ChatsView.swift:24-35`): All, In progress (not marked
- * done) and Done. Starred, Unread, Needs approval, Running, Voice and
- * Scheduled sit out: this task's scope, and no live status to list them by.
+ * done), Done and Scheduled (cron runs). Starred, Unread, Needs approval,
+ * Running and Voice sit out: this task's scope, and no live status to list
+ * them by.
  */
 enum class SessionsFilter(val label: String) {
     All("All"),
     InProgress("In progress"),
     Done("Done"),
+    Scheduled("Scheduled"),
     ;
 
     /** In progress and Done: whether a chat's work is finished (iOS `isProgress`). */
@@ -35,15 +37,52 @@ object SessionManagement {
         !row.archived && row.id !in archivedIds && row.id !in deletedIds
     }
 
-    /** The filter's rows: In progress leaves the done ones out, Done keeps only them. */
+    /** Whether a row is a scheduled (cron) run: Hermes' `source` is `cron` (iOS `SessionSource.cron`). */
+    fun isCron(row: SessionSummary): Boolean = row.source?.trim()?.lowercase() == "cron"
+
+    /**
+     * The filter's rows, `rows` being the chats and `cronRows` the scheduled
+     * runs (iOS `V2FilterSelection.rows`, `Conduit/Views/V2/V2ChatsView.swift:242-289`):
+     * All leaves the runs out but keeps a pinned one, as iOS's list does
+     * (`Conduit/Views/SidebarView.swift:3090-3127`); Scheduled lists the runs
+     * alone; In progress and Done look through both, woven by recency, and
+     * keep the chats by their Done mark. A pinned run joins All at the top.
+     */
     fun filter(
         rows: List<SessionSummary>,
+        cronRows: List<SessionSummary>,
         doneIds: Set<String>,
         filter: SessionsFilter,
     ): List<SessionSummary> = when (filter) {
-        SessionsFilter.All -> rows
-        SessionsFilter.InProgress -> rows.filter { it.id !in doneIds }
-        SessionsFilter.Done -> rows.filter { it.id in doneIds }
+        SessionsFilter.All -> (cronRows.filter { it.pinned } + rows).distinctBy { it.id }
+        SessionsFilter.Scheduled -> cronRows
+        SessionsFilter.InProgress -> mergedByRecency(rows, cronRows).filter { it.id !in doneIds }
+        SessionsFilter.Done -> mergedByRecency(rows, cronRows).filter { it.id in doneIds }
+    }
+
+    /**
+     * Two lists, each newest first, merged so each keeps its own order; a row
+     * without a time goes after the other list's timed rows (iOS
+     * `V2FilterSelection.mergedByRecency`, `Conduit/Views/V2/V2ChatsView.swift:283-289`).
+     */
+    fun mergedByRecency(first: List<SessionSummary>, second: List<SessionSummary>): List<SessionSummary> {
+        val merged = ArrayList<SessionSummary>(first.size + second.size)
+        var i = 0
+        var j = 0
+        while (i < first.size && j < second.size) {
+            val firstTime = first[i].updatedAt ?: Double.NEGATIVE_INFINITY
+            val secondTime = second[j].updatedAt ?: Double.NEGATIVE_INFINITY
+            if (secondTime > firstTime) {
+                merged += second[j]
+                j += 1
+            } else {
+                merged += first[i]
+                i += 1
+            }
+        }
+        while (i < first.size) merged += first[i++]
+        while (j < second.size) merged += second[j++]
+        return merged
     }
 
     /**
