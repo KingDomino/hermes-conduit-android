@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import app.conduit.android.data.AttachmentStaging
+import app.conduit.android.data.ChatCache
 import app.conduit.android.data.Connection
 import app.conduit.android.data.EncryptedCredentialStore
 import app.conduit.android.ui.ConduitConnection
@@ -42,6 +43,10 @@ class ConduitApp : Application() {
     lateinit var credentialStore: EncryptedCredentialStore
         private set
 
+    /** Offline copy of the Chats list and opened chats, in the app cache. */
+    lateinit var chatCache: ChatCache
+        private set
+
     override fun onCreate() {
         super.onCreate()
 
@@ -60,6 +65,11 @@ class ConduitApp : Application() {
         )
 
         conduitConnection = ConnectionAdapter(connection)
+
+        // The offline copy lives in the app's cache directory (iOS
+        // `OfflineChatCacheStore.defaultDirectory`): it is disposable, and
+        // the system may reclaim it.
+        chatCache = ChatCache(java.io.File(cacheDir, "chat-cache"))
 
         // Staged files outlive their drafts (a sent bubble previews from
         // them), so the old ones go at launch (iOS `sweepStaleFiles`).

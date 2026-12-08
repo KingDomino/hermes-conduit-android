@@ -110,6 +110,9 @@ interface ConduitConnection {
     /** `PATCH /api/sessions/{id} {archived}`. */
     suspend fun setArchived(sessionId: String, archived: Boolean, profile: String)
 
+    /** `PATCH /api/sessions/{id} {unread}`: the shared read watermark (`docs/protocol/plan2.md` §12). */
+    suspend fun setUnread(sessionId: String, unread: Boolean, profile: String)
+
     /** `DELETE /api/sessions/{id}` with the mutation identity. */
     suspend fun deleteSession(sessionId: String, profile: String)
 
@@ -183,6 +186,9 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override suspend fun setArchived(sessionId: String, archived: Boolean, profile: String) =
         inner.setArchived(sessionId, archived, profile)
+
+    override suspend fun setUnread(sessionId: String, unread: Boolean, profile: String) =
+        inner.setUnread(sessionId, unread, profile)
 
     override suspend fun deleteSession(sessionId: String, profile: String) =
         inner.deleteSession(sessionId, profile)

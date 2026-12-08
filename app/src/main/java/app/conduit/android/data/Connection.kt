@@ -660,6 +660,20 @@ class Connection(
         )
     }
 
+    /**
+     * `PATCH /api/sessions/{id} {unread}`: Hermes' shared read watermark
+     * (`docs/protocol/plan2.md` §12; iOS `writeSessionUnreadFlag`,
+     * `Conduit/Services/AppState+ChatList.swift:1371-1391`). Opening a chat
+     * clears the flag, so Desktop and other phones see it read too.
+     */
+    suspend fun setUnread(sessionId: String, unread: Boolean, profile: String) {
+        mutateSession(
+            sessionId = sessionId,
+            profile = profile,
+            change = buildJsonObject { put("unread", unread) },
+        )
+    }
+
     /** `DELETE /api/sessions/{id}` with the mutation identity in its query (fixture `http_delete.json`). */
     suspend fun deleteSession(sessionId: String, profile: String) {
         mutateSession(sessionId = sessionId, profile = profile, change = null)

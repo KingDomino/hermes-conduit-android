@@ -72,6 +72,7 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     var resumeResult: Resumed? = null
     var resumeMessages: List<ChatMessage> = emptyList()
     var resumeRunning: Boolean = false
+    var resumeError: Throwable? = null
     /** Events the gateway sends while the resume answer is on its way. */
     var resumeEmits: List<StreamEvent> = emptyList()
 
@@ -147,6 +148,7 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
             resumeEmits.forEach { events.tryEmit(it) }
             kotlinx.coroutines.yield()
         }
+        resumeError?.let { throw it }
         resumeResult?.let { return it }
         return Resumed(ChatIds(live = "live-$stored", stored = stored), resumeMessages, resumeRunning)
     }
@@ -219,6 +221,15 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     override suspend fun setArchived(sessionId: String, archived: Boolean, profile: String) {
         archiveCalls += ArchiveCall(sessionId, archived, profile)
         archiveError?.let { throw it }
+    }
+
+    data class UnreadCall(val id: String, val unread: Boolean, val profile: String)
+    var unreadError: Throwable? = null
+    val unreadCalls = mutableListOf<UnreadCall>()
+
+    override suspend fun setUnread(sessionId: String, unread: Boolean, profile: String) {
+        unreadCalls += UnreadCall(sessionId, unread, profile)
+        unreadError?.let { throw it }
     }
 
     override suspend fun deleteSession(sessionId: String, profile: String) {

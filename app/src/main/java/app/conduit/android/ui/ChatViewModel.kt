@@ -9,6 +9,7 @@ import app.conduit.android.data.AttachmentStaging
 import app.conduit.android.data.AttachmentText
 import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.data.BusyInputMode
+import app.conduit.android.data.ChatCache
 import app.conduit.android.data.ComposerSendChoice
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ChatReducer
@@ -65,6 +66,10 @@ class ChatViewModel(
     private val source: ChatSource? = null,
     /** Disk and bitmap work's dispatcher; tests pass their own. */
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** The offline copy this chat is kept in (plan 2, task 2.8); null keeps it online-only. */
+    private val cache: ChatCache? = null,
+    private val cacheDashboard: String? = null,
+    private val cacheProfile: String? = null,
 ) : ViewModel() {
 
     /** Live + stored ids for this chat. `send`/`interrupt` use `live ?: stored`. */
@@ -132,6 +137,9 @@ class ChatViewModel(
 
     private var pendingPublish: Job? = null
 
+    /** Coalesces writes of the offline copy; cancelled by the next change. */
+    private var cacheWrite: Job? = null
+
     /**
      * Turn-state edges that arrived while a resume was in flight, applied
      * after its answer is seeded (see [withResumeGap]).
@@ -139,12 +147,34 @@ class ChatViewModel(
     private val resumeEdges = mutableListOf<StreamEvent>()
     private var resumesInFlight = 0
 
+    /**
+     * Leaving the chat writes its rows now, as iOS records a chat when it is
+     * left (OfflineChatCache.swift:456-470): the queued write above may
+     * still be waiting out [CACHE_WRITE_DELAY_MS] when the screen goes.
+     */
+    override fun onCleared() {
+        cacheWrite?.cancel()
+        val snapshot = _state.value
+        val cache = cache
+        val dashboard = cacheDashboard
+        val profile = cacheProfile
+        val stored = ids.stored
+        if (cache != null && dashboard != null && profile != null && stored.isNotBlank() &&
+            !snapshot.streaming && snapshot.messages.isNotEmpty()
+        ) {
+            runCatching { cache.saveTranscript(dashboard, profile, stored, snapshot.messages) }
+        }
+        super.onCleared()
+    }
+
     /** The chat's held sends are keyed by its STORED id, which outlives one screen (iOS keeps them per chat). */
     private val heldKey: String
         get() = ids.stored.takeIf { it.isNotBlank() } ?: ids.live.orEmpty()
 
-    // loading state while the VM factory resolves resume/createSession
-    private val _loading = MutableStateFlow(source != null)
+    // loading state while the VM factory resolves resume/createSession. A
+    // chat seeded from the offline copy draws at once and refreshes under it
+    // (iOS `OfflineChatCache`, see OfflineChatCache.swift:7-20).
+    private val _loading = MutableStateFlow(source != null && initialMessages.isEmpty())
 
     /** true while [ChatSource] is being resolved (resume / createSession). */
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
@@ -171,6 +201,22 @@ class ChatViewModel(
     /** true once the chat was archived or deleted: the screen leaves it. */
     val closed: StateFlow<Boolean> = _closed.asStateFlow()
 
+    /**
+     * true while a chat drawn from the offline copy waits for its first
+     * resume: the composer is up, but there is no live id to send to yet.
+     */
+    private var opening = source is ChatSource.Stored && initialMessages.isNotEmpty()
+
+    /**
+     * Sends held before this screen opened keep waiting for a reconnect; only
+     * the ones typed while it opens go out right after the resume.
+     */
+    private val heldBeforeOpen: Set<String> = HeldSends.all(ids.stored).map { it.id }.toSet()
+
+    /** A send made now waits: the socket is down, or the chat is still opening. */
+    private val mustHold: Boolean
+        get() = opening || connection.state.value != SocketState.Open
+
     /** The profile the dashboard runs as, for the REST mutations. */
     val profile: String get() = connection.savedCredentials()?.profile ?: "default"
 
@@ -194,6 +240,8 @@ class ChatViewModel(
     }
 
     private suspend fun load(src: ChatSource) {
+        var opened = false
+        val wasOpening = opening
         try {
             withResumeGap {
                 when (src) {
@@ -219,13 +267,38 @@ class ChatViewModel(
                     }
                 }
             }
+            opened = true
         } catch (t: Throwable) {
             applyImmediate { it.copy(error = t.message ?: "Couldn't open chat.") }
         } finally {
+            opening = false
             restoreHeldRows()
             _loading.value = false
         }
+        if (opened && wasOpening) {
+            val typed = HeldSends.all(heldKey).filterNot { it.id in heldBeforeOpen }
+            if (typed.isNotEmpty()) {
+                applyImmediate { it.copy(busy = true) }
+                deliverHeld(typed, ids.live ?: ids.stored)
+            }
+        }
+        if (source is ChatSource.Stored) {
+            // Opening the chat reads it: Hermes' shared watermark is cleared
+            // so Desktop and other phones see it read (docs/protocol/plan2.md
+            // §12). A host without the write just answers an error here.
+            markOpenedRead()
+        }
+        cacheTranscript()
         loadSessionRow()
+    }
+
+    /** `PATCH /api/sessions/{id} {unread:false}`, ignored when the host refuses it. */
+    private fun markOpenedRead() {
+        val stored = ids.stored.takeIf { it.isNotBlank() } ?: return
+        val profile = connection.savedCredentials()?.profile ?: return
+        viewModelScope.launch {
+            runCatching { connection.setUnread(stored, unread = false, profile = profile) }
+        }
     }
 
     /**
@@ -416,7 +489,7 @@ class ChatViewModel(
         }
         val reference = referenceFor(text)
         val outbound = reference?.outboundText(text) ?: text
-        if (connection.state.value != SocketState.Open) {
+        if (mustHold) {
             hold(outbound, HeldSendMode.Steer, draftText = text, reference = reference)
             return
         }
@@ -511,7 +584,7 @@ class ChatViewModel(
         }
         val reference = referenceFor(text)
         val outbound = reference?.outboundText(text) ?: text
-        if (connection.state.value != SocketState.Open) {
+        if (mustHold) {
             hold(outbound, HeldSendMode.Interrupt, draftText = text, reference = reference)
             return
         }
@@ -568,7 +641,7 @@ class ChatViewModel(
         reference: ComposerReplyReference?,
         attachments: List<Attachment>,
     ) {
-        if (connection.state.value != SocketState.Open) {
+        if (mustHold) {
             applyImmediate {
                 it.copy(error = "Attachment failed: Gateway connection is unavailable.")
             }
@@ -662,7 +735,7 @@ class ChatViewModel(
         mode: HeldSendMode,
         reference: ComposerReplyReference?,
     ) {
-        if (connection.state.value != SocketState.Open) {
+        if (mustHold) {
             hold(outbound, mode, draftText = draft, reference = reference)
             return
         }
@@ -1344,6 +1417,7 @@ class ChatViewModel(
         pendingPublish?.cancel()
         pendingPublish = null
         _state.value = _source.value   // immediate, no coalescing for user actions
+        cacheTranscript()
     }
 
     /** At most one trailing emission per [COALESCE_MS]. */
@@ -1354,12 +1428,38 @@ class ChatViewModel(
             delay(COALESCE_MS)
             _state.value = _source.value
             pendingPublish = null
+            cacheTranscript()
+        }
+    }
+
+    /**
+     * Keeps the offline copy up to date after a pause in the transcript. A
+     * turn still streaming is not written (iOS stores settled rows only);
+     * [ChatCache.saveTranscript] itself refuses a snapshot older than the
+     * copy already on disk. Held sends and clarify cards are left out.
+     */
+    private fun cacheTranscript() {
+        val cache = cache ?: return
+        val dashboard = cacheDashboard ?: return
+        val profile = cacheProfile ?: return
+        val stored = ids.stored.takeIf { it.isNotBlank() } ?: return
+        cacheWrite?.cancel()
+        cacheWrite = viewModelScope.launch {
+            delay(CACHE_WRITE_DELAY_MS)
+            val snapshot = _state.value
+            if (snapshot.streaming || snapshot.messages.isEmpty()) return@launch
+            withContext(ioDispatcher) {
+                cache.saveTranscript(dashboard, profile, stored, snapshot.messages)
+            }
         }
     }
 
     companion object {
         /** Coalescing window: at most one state emission per 50 ms while streaming. */
         const val COALESCE_MS = 50L
+
+        /** Pause after the last change before the offline copy is written. */
+        const val CACHE_WRITE_DELAY_MS = 500L
 
         /** The agent's name in this app, as the transcript's header shows it. */
         const val AGENT_NAME = "Hermes"
@@ -1390,15 +1490,38 @@ class ChatViewModel(
         fun new(connection: ConduitConnection, ids: ChatIds): ChatViewModel =
             ChatViewModel(connection = connection, ids = ids, initialMessages = emptyList(), initialBusy = false)
 
-        /** nav "chat/{stored}": VM factory calls `connection.resume(stored)`. */
-        fun forStored(connection: ConduitConnection, stored: String): ChatViewModel =
-            ChatViewModel(
+        /**
+         * nav "chat/{stored}": the saved transcript draws at once (plan 2,
+         * task 2.8), then `connection.resume(stored)` refreshes it. The live
+         * answer replaces the copy by id, so the screen still opens at the
+         * newest row.
+         */
+        fun forStored(
+            connection: ConduitConnection,
+            stored: String,
+            cache: ChatCache? = null,
+            ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        ): ChatViewModel {
+            val credentials = connection.savedCredentials()
+            val dashboard = credentials?.baseUrl
+            val profile = credentials?.profile
+            val cached = if (cache != null && dashboard != null && profile != null) {
+                cache.loadTranscript(dashboard, profile, stored)
+            } else {
+                null
+            }
+            return ChatViewModel(
                 connection = connection,
                 ids = ChatIds(live = null, stored = stored),
-                initialMessages = emptyList(),
+                initialMessages = cached?.messages.orEmpty(),
                 initialBusy = false,
                 source = ChatSource.Stored(stored),
+                ioDispatcher = ioDispatcher,
+                cache = cache,
+                cacheDashboard = dashboard,
+                cacheProfile = profile,
             )
+        }
 
         /** nav "chat/new": VM factory calls `connection.createSession()`. */
         fun forNew(connection: ConduitConnection): ChatViewModel =

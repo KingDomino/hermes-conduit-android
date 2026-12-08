@@ -46,7 +46,9 @@ fun AppNav(
             val vm: SignInViewModel = viewModel(
                 key = "signin",
                 factory = viewModelFactory {
-                    initializer { SignInViewModel(connection, OkHttpDashboardAuthSource(app.httpClient), app.credentialStore) }
+                    initializer {
+                        SignInViewModel(connection, OkHttpDashboardAuthSource(app.httpClient), app.credentialStore, app.chatCache)
+                    }
                 },
             )
             val pending by ConnectLinkBus.pending.collectAsStateWithLifecycle()
@@ -69,7 +71,7 @@ fun AppNav(
             val vm: SessionsViewModel = viewModel(
                 key = "sessions",
                 factory = viewModelFactory {
-                    initializer { SessionsViewModel(connection, app.credentialStore) }
+                    initializer { SessionsViewModel(connection, app.credentialStore, app.chatCache) }
                 },
             )
             val socketState by connection.state.collectAsStateWithLifecycle()
@@ -117,7 +119,7 @@ fun AppNav(
             val vm: ChatViewModel = viewModel(
                 key = "chat-$stored",
                 factory = viewModelFactory {
-                    initializer { ChatViewModel.forStored(connection, stored) }
+                    initializer { ChatViewModel.forStored(connection, stored, app.chatCache) }
                 },
             )
             ChatRoute(viewModel = vm, nav = nav)
