@@ -60,6 +60,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.data.ProfileSettingsPage
+import app.conduit.android.push.PushPairingClient
 import app.conduit.android.data.SessionsFilter
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.SessionSummary
@@ -93,12 +96,14 @@ import java.util.Locale
 @Composable
 fun SessionsScreen(
     viewModel: SessionsViewModel,
+    connection: ConduitConnection,
     onOpenChat: (storedId: String) -> Unit,
     onNewChat: () -> Unit,
     onSignOut: () -> Unit,
     onProjects: () -> Unit = {},
     socketState: SocketState = SocketState.Open,
     dashboardUrl: String = "",
+    pushClient: PushPairingClient? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableStateOf(0) }
@@ -111,6 +116,10 @@ fun SessionsScreen(
     var renameTarget by remember { mutableStateOf<SessionSummary?>(null) }
     var deleteTarget by remember { mutableStateOf<SessionSummary?>(null) }
     var reorderOpen by remember { mutableStateOf(false) }
+    // The Settings rows that open a config-driven page (Chat, Memory & delegation, …).
+    var openSettingsPage by rememberSaveable { mutableStateOf<ProfileSettingsPage?>(null) }
+
+    var openNotifications by rememberSaveable { mutableStateOf(false) }
 
     fun perform(session: SessionSummary, action: SessionAction) {
         when (action) {
@@ -126,62 +135,79 @@ fun SessionsScreen(
 
     ConduitBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.fillMaxSize()) {
-                when (selectedTab) {
-                    0 -> ChatsHeader(
-                        profile = state.currentProfile,
-                        onProfile = { profileSheetOpen = true },
-                        filter = state.filter,
-                        onFilter = viewModel::setFilter,
-                        onNewChat = onNewChat,
-                        onProjects = onProjects,
-                    )
-                    3 -> SettingsHeader(
-                        profile = state.currentProfile,
-                        onProfile = { profileSheetOpen = true },
-                    )
-                    else -> SimpleHeader(title = tabTitle(selectedTab))
-                }
-
-                Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                    when (selectedTab) {
-                        0 -> ChatsTab(
-                            state = state,
-                            searchQuery = searchQuery,
-                            onSearch = { searchQuery = it },
-                            collapsedSections = collapsedSections.value,
-                            onToggleSection = { key ->
-                                collapsedSections.value = collapseToggle(collapsedSections.value, key)
-                            },
-                            onOpenChat = onOpenChat,
-                            onAction = ::perform,
-                            onRefresh = viewModel::refresh,
-                            onClearError = viewModel::clearError,
-                        )
-                        1, 2 -> EmptyState(ComingSoon.MESSAGE)
-                        else -> SettingsTab(
-                            state = state,
-                            dashboardUrl = dashboardUrl,
-                            connected = socketState == SocketState.Open,
-                            onOpenProfiles = { profileSheetOpen = true },
-                            onSignOut = onSignOut,
-                        )
-                    }
-                    // Rows that may be out of date say they're being read
-                    // again, as iOS's Chats list does (issue 2706,
-                    // V2ChatsView.swift:708): not a connection banner.
-                    if (selectedTab == 0) {
-                        ChatListUpdatingPill(isUpdating = showsChatListUpdating(state, socketState))
-                    }
-                }
-
-                BottomTabBar(
-                    selectedTab = selectedTab,
-                    onSelect = { selectedTab = it },
-                    onVoice = { comingSoon() },
+            val openPage = openSettingsPage
+            if (openNotifications && pushClient != null) {
+                PairingScreen(
+                    pairing = pushClient,
+                    profile = state.currentProfile,
+                    onBack = { openNotifications = false },
                 )
+            } else if (openPage != null) {
+                ProfileSettingsScreen(
+                    connection = connection,
+                    page = openPage,
+                    onBack = { openSettingsPage = null },
+                )
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    when (selectedTab) {
+                        0 -> ChatsHeader(
+                            profile = state.currentProfile,
+                            onProfile = { profileSheetOpen = true },
+                            filter = state.filter,
+                            onFilter = viewModel::setFilter,
+                            onNewChat = onNewChat,
+                            onProjects = onProjects,
+                        )
+                        3 -> SettingsHeader(
+                            profile = state.currentProfile,
+                            onProfile = { profileSheetOpen = true },
+                        )
+                        else -> SimpleHeader(title = tabTitle(selectedTab))
+                    }
+
+                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                        when (selectedTab) {
+                            0 -> ChatsTab(
+                                state = state,
+                                searchQuery = searchQuery,
+                                onSearch = { searchQuery = it },
+                                collapsedSections = collapsedSections.value,
+                                onToggleSection = { key ->
+                                    collapsedSections.value = collapseToggle(collapsedSections.value, key)
+                                },
+                                onOpenChat = onOpenChat,
+                                onAction = ::perform,
+                                onRefresh = viewModel::refresh,
+                                onClearError = viewModel::clearError,
+                            )
+                            1, 2 -> EmptyState(ComingSoon.MESSAGE)
+                            else -> SettingsTab(
+                                state = state,
+                                dashboardUrl = dashboardUrl,
+                                connected = socketState == SocketState.Open,
+                                onOpenProfiles = { profileSheetOpen = true },
+                                onSignOut = onSignOut,
+                                onOpenPage = { openSettingsPage = it },
+                                onOpenNotifications = { openNotifications = true },
+                            )
+                        }
+                        // Rows that may be out of date say they're being read
+                        // again, as iOS's Chats list does (issue 2706,
+                        // V2ChatsView.swift:708): not a connection banner.
+                        if (selectedTab == 0) {
+                            ChatListUpdatingPill(isUpdating = showsChatListUpdating(state, socketState))
+                        }
+                    }
+
+                    BottomTabBar(
+                        selectedTab = selectedTab,
+                        onSelect = { selectedTab = it },
+                        onVoice = { comingSoon() },
+                    )
+                }
+                ComingSoonHost()
             }
-            ComingSoonHost()
         }
 
         if (profileSheetOpen) {
@@ -840,6 +866,8 @@ private fun SettingsTab(
     connected: Boolean,
     onOpenProfiles: () -> Unit,
     onSignOut: () -> Unit,
+    onOpenPage: (ProfileSettingsPage) -> Unit,
+    onOpenNotifications: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     val host = remember(dashboardUrl) {
@@ -856,7 +884,7 @@ private fun SettingsTab(
             icon = Icons.Outlined.Chat,
             tint = ConduitColors.Accent,
             rows = listOf(
-                SettingsRow("Chat", "Response behavior, visibility, and timezone", Icons.Outlined.Chat) { comingSoon() },
+                SettingsRow("Chat", "Response behavior, visibility, and timezone", Icons.Outlined.Chat) { onOpenPage(ProfileSettingsPage.CHAT) },
                 SettingsRow("Voice", "Voice mode, who listens and speaks, Read Aloud, calls", Icons.Outlined.Mic) { comingSoon() },
             ),
         ),
@@ -867,10 +895,10 @@ private fun SettingsTab(
             rows = listOf(
                 SettingsRow("Models & providers", "Default model, reasoning, and providers", Icons.Outlined.Memory) { comingSoon() },
                 SettingsRow("Edit profile", "Profile-specific preferences", Icons.Outlined.Person) { onOpenProfiles() },
-                SettingsRow("Memory & delegation", "Memory, compression, and child agents", Icons.Outlined.Psychology) { comingSoon() },
+                SettingsRow("Memory & delegation", "Memory, compression, and child agents", Icons.Outlined.Psychology) { onOpenPage(ProfileSettingsPage.MEMORY) },
                 SettingsRow("Skills & tools", "Skills, tools, connectors, and plugins", Icons.Outlined.Extension) { comingSoon() },
-                SettingsRow("Approvals & safety", "Working directory, approvals, and privacy", Icons.Outlined.VerifiedUser) { comingSoon() },
-                SettingsRow("Advanced", "Turn limits, terminal, and tool output", Icons.Outlined.Build) { comingSoon() },
+                SettingsRow("Approvals & safety", "Working directory, approvals, and privacy", Icons.Outlined.VerifiedUser) { onOpenPage(ProfileSettingsPage.WORKSPACE) },
+                SettingsRow("Advanced", "Turn limits, terminal, and tool output", Icons.Outlined.Build) { onOpenPage(ProfileSettingsPage.ADVANCED) },
             ),
         ),
         SettingsGroup(
@@ -880,7 +908,7 @@ private fun SettingsTab(
             rows = listOf(
                 SettingsRow("Profiles", "Rename, reorder, or change profile photos", Icons.Outlined.Group, onClick = onOpenProfiles),
                 SettingsRow("Appearance", "Theme and interface preferences", Icons.Outlined.Contrast) { comingSoon() },
-                SettingsRow("Notifications", "Delivery status and setup", Icons.Outlined.Notifications) { comingSoon() },
+                SettingsRow("Notifications", "Delivery status and setup", Icons.Outlined.Notifications, onClick = onOpenNotifications),
             ),
         ),
         SettingsGroup(

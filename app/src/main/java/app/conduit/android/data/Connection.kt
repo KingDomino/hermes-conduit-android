@@ -25,6 +25,7 @@ import app.conduit.android.proto.ProjectsParse
 import app.conduit.android.proto.ReactionResult
 import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.RedirectOutcome
+import app.conduit.android.proto.ReviewRounds
 import app.conduit.android.proto.SessionCompress
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.SessionUsageParse
@@ -111,6 +112,19 @@ class Connection(
     private val delays: (attempt: Int) -> Long = DEFAULT_BACKOFF,
     private val log: (String) -> Unit = {},
     private val quietReturnWindowMs: Long = QUIET_RETURN_WINDOW_MS,
+    /**
+     * This device's installation id for the plugin's `present/exchange`
+     * ([InstallationId]); blank says nothing, as the host refuses an id it
+     * can't take (`present_store.py:162`).
+     */
+    private val installationId: String = "",
+    /**
+     * The phone's model name (`Build.MODEL`), sent as the report's `device`
+     * (iOS sends `UIDevice.current.name`; Android has no user-set one to read).
+     */
+    private val deviceName: String = "",
+    /** The app's version string, as iOS sends `CFBundleShortVersionString`. */
+    private val appVersion: String = "",
 ) {
 
     private val socket = RpcSocket(http, scope, log = log)
@@ -209,6 +223,12 @@ class Connection(
     /** REST client for the session mutations that live on HTTP; rebuilt on sign-in. */
     @Volatile private var rest: DashboardHttp? = null
 
+    /**
+     * The profile settings API, sharing [rest]'s client so its writes stay
+     * serialized; rebuilt with it.
+     */
+    @Volatile private var configApi: ProfileConfigApi? = null
+
     // ------------------------------------------------------------------
     // sign in / out
     // ------------------------------------------------------------------
@@ -222,6 +242,7 @@ class Connection(
         log("signIn")
         manualClose = false
         rest = null
+        configApi = null
         _lastError.value = null
         try {
             connect(c)
@@ -236,6 +257,10 @@ class Connection(
         reconnectAttempts = 0
         ensureReconnectCollector()
         publishStatus()
+        // What this app can draw goes out before the user's first prompt
+        // (iOS `syncPresentedScreens` on connect,
+        // AppState+NotifierPlugin.swift:149).
+        scope.launch { reportPresentedCapabilities() }
         log("signIn ok")
     }
 
@@ -250,6 +275,7 @@ class Connection(
         log("resumeSaved")
         manualClose = false
         rest = null
+        configApi = null
         _lastError.value = null
         signedIn = true
         credentials = c
@@ -270,6 +296,7 @@ class Connection(
         socket.close()
         store.clear()
         rest = null
+        configApi = null
         _lastError.value = null
         endQuietReturn()
         publishStatus()
@@ -303,6 +330,10 @@ class Connection(
      */
     fun foregrounded() {
         if (manualClose || !signedIn) return
+        // Back in the app: the host hears the features again, as iOS does on
+        // every active scene (AppState+ConnectionTimeline.swift:250) — even
+        // when the socket never dropped.
+        scope.launch { reportPresentedCapabilities() }
         if (socket.state.value == SocketState.Open) return
         log("foregrounded: retrying now")
         // Set before the wake: a loop that has not reached its wait yet must
@@ -915,6 +946,98 @@ class Connection(
         return Parse.doneMarks(answer)
     }
 
+    // ------------------------------------------------------------------
+    // the capability report (present/exchange)
+    // ------------------------------------------------------------------
+
+    /**
+     * Tells Hermes what this app draws, so the profile's agent is offered
+     * `conduit_show` in a chat: `POST
+     * /api/plugins/conduit_push/present/exchange?profile=…` with this
+     * device's id, model and version, the answers it owes (none: this app
+     * shows no confirm prompts, so `results` is always empty) and
+     * [PRESENTED_FEATURES] — iOS `PresentedScreensSync.syncOnce`
+     * (`PresentedScreens.swift:697-710`), whose route reads the same fields
+     * (`dashboard/api/notifications.py:480`, `present_store.py:205-236`).
+     * What the host answers (prompts still waiting, cards) is not kept.
+     *
+     * A host without the plugin, or without this profile's relay pairing
+     * (`dashboard/api/notifications.py:466-468`), is silent.
+     */
+    suspend fun reportPresentedCapabilities() {
+        // The host refuses an id it can't take: saying nothing is better than
+        // a report it must turn down (`present_store.py:162`).
+        if (installationId.isBlank()) return
+        val c = credentials ?: store.load() ?: return
+        val body = buildJsonObject {
+            put("installation_id", installationId)
+            put("device", deviceName)
+            put("app_version", appVersion)
+            put("results", JsonArray(emptyList()))
+            put("features", JsonArray(PRESENTED_FEATURES.map { JsonPrimitive(it) }))
+        }
+        try {
+            restClient().json("POST", PRESENTED_EXCHANGE_PATH, profileQuery(c.profile), body)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            // A host without the plugin (404), without the pairing (409) or
+            // in any other trouble: silently ignored, as iOS returns.
+        }
+    }
+
+    /**
+     * A JSON request to a plugin route over this sign-in's dashboard client,
+     * for the push pairing and encryption-key routes (iOS
+     * `dashboardRequest`, which `PushNotificationService` passes every call
+     * through). [profile] selects the profile the plugin acts for; [query]
+     * adds parameters beside `profile`.
+     */
+    suspend fun dashboardPluginRequest(
+        method: String,
+        path: String,
+        profile: String,
+        query: List<Pair<String, String>> = emptyList(),
+        body: JsonObject? = null,
+    ): JsonObject = restClient().json(method, path, profileQuery(profile) + query, body)
+
+    /**
+     * A review's round from the plugin (`GET /boards/reviews?id=…&round=…`),
+     * as iOS' `RichReviewLoader.readPath` asks (`RichReviewCard.swift:275-281`);
+     * nil when Hermes couldn't be asked or the answer isn't a round. The
+     * round's own checks are `ReviewCards.round`.
+     */
+    suspend fun reviewRound(id: String, round: Int?): JsonObject? {
+        credentials ?: store.load() ?: return null
+        val query = mutableListOf("id" to id)
+        round?.let { query += "round" to it.toString() }
+        return try {
+            restClient().json("GET", ReviewRounds.Path, query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    /**
+     * Posts a card's tap, the marks of a review (`POST /boards/taps`), as iOS'
+     * `RichCardActionContext.tapPath` sends it (`RichComposedCard.swift:213-220`);
+     * true when the plugin took it.
+     */
+    suspend fun tapCard(body: JsonObject): Boolean {
+        val profile = credentials?.profile ?: store.load()?.profile ?: return false
+        return try {
+            // iOS' tap path always names the profile, the default one included.
+            restClient().json("POST", TAP_PATH, listOf("profile" to profile), body)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
     /**
      * A `::preview` page's host file as a data URL, or why there's none:
      * Hermes answered that it can't give the file ([PreviewRead.Gone]), or it
@@ -1176,6 +1299,29 @@ class Connection(
         return DashboardHttp(c.baseUrl, c.mode, http).also { rest = it }
     }
 
+    /** The profile settings API over the current dashboard; one instance per sign-in. */
+    @Synchronized
+    private fun profileConfigApi(): ProfileConfigApi {
+        configApi?.let { return it }
+        return ProfileConfigApi(restClient()).also { configApi = it }
+    }
+
+    /** The active profile's config values for [keys]; unset keys are left out. */
+    suspend fun profileSettings(keys: List<String>): Map<String, ProfileSettingValue> =
+        profileConfigApi().readValues(profileName(), keys)
+
+    /** `GET /api/config/schema` for the active profile. */
+    suspend fun profileConfigSchema(): ProfileConfigSchema =
+        profileConfigApi().schema(profileName())
+
+    /** The choices `memory.provider` / `context.engine` / Personality gain from the dashboard. */
+    suspend fun profileConfigOptions(): ProfileConfigOptions =
+        profileConfigApi().options(profileName())
+
+    /** Saves one config setting for the active profile; false when it can't be written. */
+    suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean =
+        profileConfigApi().save(profileName(), key, value)
+
     private fun sessionPath(sessionId: String): String = "/api/sessions/$sessionId"
 
     private fun profileQuery(profile: String): List<Pair<String, String>> =
@@ -1278,6 +1424,9 @@ class Connection(
                 publishStatus()
                 log("reconnect succeeded")
                 _reconnected.tryEmit(Unit)
+                // The host hears this app's features again on every fresh
+                // connect (iOS `syncPresentedScreens` on connect).
+                scope.launch { reportPresentedCapabilities() }
                 return
             } catch (e: AuthError.BadCredentials) {
                 log("reconnect bad credentials")
@@ -1404,6 +1553,35 @@ class Connection(
 
         /** A `::preview` page's file, as a data URL (iOS `AppState+ChatSupport.swift:137`). */
         private const val PREVIEW_DATA_URL_PATH = "/api/fs/read-data-url"
+
+        /** A card's tap, the marks of a review (iOS `RichCardActionContext.path`). */
+        private const val TAP_PATH = "/api/plugins/conduit_push/boards/taps"
+
+        /** The path the host hears this app's features on (iOS `PresentedScreensSync.path`). */
+        private const val PRESENTED_EXCHANGE_PATH = "/api/plugins/conduit_push/present/exchange"
+
+        /**
+         * What this app really draws, told to the host in each exchange (iOS
+         * `PresentedScreensSync.features`, `PresentedScreens.swift:621-626`):
+         * conduit_show's map and place cards in a chat, stats, charts,
+         * forecasts, comparisons and steps, photos, videos, audio and
+         * contacts, statuses and cards kept under a live name, tables,
+         * timelines, checklists, lists, progress and callouts, changes line by
+         * line, and options to mark.
+         *
+         * Left out because this app has no such screen or shape: "show-cards"
+         * (no voice call's screen), "maps-navigate" (no Go prompt that opens a
+         * map), "room-*", "link-asks", "pc-asks" (no rooms, Links or computer
+         * asks), "composed-cards" (no buttons or fields Hermes builds),
+         * "placed-boards", "reply-html", "pulse-*". "text-drafts" is left out
+         * on purpose: the contact card's Send text opens the phone's messaging
+         * app (ContactCard.kt:145-157), but this port advertises only the card
+         * shapes it draws.
+         */
+        val PRESENTED_FEATURES = listOf(
+            "chat-cards", "info-cards", "media-cards", "live-cards",
+            "board-cards", "diff-cards", "review-cards", "composed-cards",
+        )
 
         /** The profile the dashboard runs as; its routes take no `profile` parameter. */
         private const val DEFAULT_PROFILE = "default"

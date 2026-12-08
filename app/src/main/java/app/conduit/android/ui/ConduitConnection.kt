@@ -5,6 +5,9 @@ import app.conduit.android.data.BusyInputMode
 import app.conduit.android.data.Connection
 import app.conduit.android.data.ConnectionStatus
 import app.conduit.android.data.Credentials
+import app.conduit.android.data.ProfileConfigOptions
+import app.conduit.android.data.ProfileConfigSchema
+import app.conduit.android.data.ProfileSettingValue
 import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
@@ -134,6 +137,14 @@ interface ConduitConnection {
      */
     suspend fun readPreview(path: String): String?
 
+    // --- review cards (plan 2, task 2.6) ---
+
+    /** A review's round from the plugin (`GET /boards/reviews`), or null. */
+    suspend fun reviewRound(id: String, round: Int?): kotlinx.serialization.json.JsonObject?
+
+    /** Posts a card's tap (`POST /boards/taps`); true when the plugin took it. */
+    suspend fun tapCard(body: kotlinx.serialization.json.JsonObject): Boolean
+
     // --- attachments and pictures (plan 2, task 2.3) ---
 
     /** `image.attach_bytes {session_id, content_base64, filename}` -> staged path. */
@@ -184,6 +195,21 @@ interface ConduitConnection {
 
     /** A new folder made through the plugin's workspace route. */
     suspend fun makeFolder(root: String, folder: String, name: String, profile: String): String?
+
+    // --- profile settings (Settings > Chat / Memory & delegation /
+    // Approvals & safety / Advanced) ---
+
+    /** The active profile's config values for [keys]; unset keys are left out. */
+    suspend fun profileSettings(keys: List<String>): Map<String, ProfileSettingValue> = emptyMap()
+
+    /** `GET /api/config/schema`; empty means show every setting. */
+    suspend fun profileConfigSchema(): ProfileConfigSchema = ProfileConfigSchema()
+
+    /** The choices dynamic settings gain from the dashboard. */
+    suspend fun profileConfigOptions(): ProfileConfigOptions = ProfileConfigOptions()
+
+    /** Saves one config setting; false when it can't be written. */
+    suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean = false
 }
 
 /** Adapts the real [Connection] to [ConduitConnection]. */
@@ -240,6 +266,11 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override suspend fun readPreview(path: String): String? = inner.readPreview(path)
 
+    override suspend fun reviewRound(id: String, round: Int?): kotlinx.serialization.json.JsonObject? =
+        inner.reviewRound(id, round)
+
+    override suspend fun tapCard(body: kotlinx.serialization.json.JsonObject): Boolean = inner.tapCard(body)
+
     override suspend fun attachImage(id: String, base64: String, filename: String): String? =
         inner.attachImage(id, base64, filename)
 
@@ -277,4 +308,14 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override suspend fun makeFolder(root: String, folder: String, name: String, profile: String): String? =
         inner.makeFolder(root, folder, name, profile)
+
+    override suspend fun profileSettings(keys: List<String>): Map<String, ProfileSettingValue> =
+        inner.profileSettings(keys)
+
+    override suspend fun profileConfigSchema(): ProfileConfigSchema = inner.profileConfigSchema()
+
+    override suspend fun profileConfigOptions(): ProfileConfigOptions = inner.profileConfigOptions()
+
+    override suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean =
+        inner.setProfileSetting(key, value)
 }

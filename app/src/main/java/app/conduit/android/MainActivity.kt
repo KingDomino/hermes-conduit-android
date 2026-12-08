@@ -5,6 +5,9 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
+import app.conduit.android.push.PushNotifier
+import app.conduit.android.push.PushTap
+import app.conduit.android.push.PushTapBus
 import app.conduit.android.ui.AppNav
 import app.conduit.android.ui.ConduitTheme
 import app.conduit.android.ui.ConnectLink
@@ -67,7 +70,13 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        val uri = intent?.data?.toString() ?: return
-        ConnectLink.parse(uri)?.let { ConnectLinkBus.set(it) }
+        if (intent == null) return
+        intent.data?.toString()?.let { uri -> ConnectLink.parse(uri)?.let { ConnectLinkBus.set(it) } }
+        // A notification's tap names the chat it opens (iOS routes it to the
+        // same conversation); AppNav opens it once signed in.
+        val session = intent.getStringExtra(PushNotifier.EXTRA_SESSION_ID)
+        if (!session.isNullOrBlank()) {
+            PushTapBus.set(PushTap(sessionId = session, profile = intent.getStringExtra(PushNotifier.EXTRA_PROFILE)))
+        }
     }
 }

@@ -56,7 +56,11 @@ import app.conduit.android.data.Attachment
 import app.conduit.android.data.AttachmentKind
 import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.Cards
+import app.conduit.android.proto.CardBoard
 import app.conduit.android.proto.Role
+import app.conduit.android.ui.cards.CardBoardView
+import app.conduit.android.ui.cards.LiveUpdatedLine
 import app.conduit.android.ui.theme.ConduitColors
 import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
@@ -88,6 +92,8 @@ fun MessageItem(
     resolvePicture: (String) -> String? = { it },
     /** A tap on any picture opens the full-screen viewer at it. */
     onOpenPicture: (String) -> Unit = {},
+    /** Each live card name's last chat row (iOS `latestLiveRows`), so only the last one draws. */
+    liveRows: Map<String, String> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     when (message.role) {
@@ -113,6 +119,7 @@ fun MessageItem(
             imageLoader = imageLoader,
             resolvePicture = resolvePicture,
             onOpenPicture = onOpenPicture,
+            liveRows = liveRows,
             modifier = modifier,
         )
         Role.System -> SystemMessage(message.text, modifier)
@@ -296,12 +303,20 @@ private fun AssistantMessage(
     imageLoader: coil3.ImageLoader?,
     resolvePicture: (String) -> String?,
     onOpenPicture: (String) -> Unit,
+    liveRows: Map<String, String>,
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboardManager.current
     var menuOpen by remember { mutableStateOf(false) }
     var pickerOpen by remember { mutableStateOf(false) }
     val mine = message.reactions.firstOrNull { it.isFromUser }?.emoji
+    // A finished conduit_show draws its board in place of its step
+    // (iOS ChatView.swift:1683-1688); a board that can't be drawn keeps it.
+    val parsedTools = remember(message.id, message.tools) {
+        message.tools.map { tool -> tool to Cards.boardFor(tool) }
+    }
+    val boards = parsedTools.mapNotNull { it.second }
+    val stepTools = parsedTools.filter { it.second == null }.map { it.first }
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 0.dp)) {
         Box {
             Column(
@@ -341,8 +356,8 @@ private fun AssistantMessage(
                     }
                 }
                 message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
-                if (message.tools.isNotEmpty()) {
-                    CollapsibleRow(label = "${message.tools.size} steps", body = message.tools.joinToString("\n") { it.name }, monospace = true)
+                if (stepTools.isNotEmpty()) {
+                    CollapsibleRow(label = "${stepTools.size} steps", body = stepTools.joinToString("\n") { it.name }, monospace = true)
                 }
                 if (message.text.isNotEmpty()) {
                     MarkdownContent(
@@ -354,6 +369,25 @@ private fun AssistantMessage(
                         resolvePicture = resolvePicture,
                         onOpenPicture = onOpenPicture,
                     )
+                }
+                if (boards.isNotEmpty()) {
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(top = if (message.text.isNotEmpty()) 10.dp else 0.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        boards.forEach { board ->
+                            AssistantCardBoard(
+                                board = board,
+                                rowId = message.id,
+                                liveRows = liveRows,
+                                readPreview = readPreview,
+                                isComplete = isComplete,
+                                imageLoader = imageLoader,
+                                resolvePicture = resolvePicture,
+                                onOpenPicture = onOpenPicture,
+                            )
+                        }
+                    }
                 }
             }
             MessageLongPressMenu(
@@ -394,6 +428,43 @@ private fun AssistantMessage(
                 onReact(emoji)
             }
         }
+    }
+}
+
+/**
+ * One board inside an assistant row (iOS `ChatBoardView`, ChatView.swift:3070-3101):
+ * its cards where Hermes could draw them, the plugin's Markdown where it
+ * couldn't, and "Updated below" where a later live card replaced this one.
+ */
+@Composable
+private fun AssistantCardBoard(
+    board: CardBoard,
+    rowId: String,
+    liveRows: Map<String, String>,
+    readPreview: (suspend (String) -> String?)?,
+    isComplete: Boolean,
+    imageLoader: coil3.ImageLoader?,
+    resolvePicture: (String) -> String?,
+    onOpenPicture: (String) -> Unit,
+) {
+    val markdown = board.markdown
+    if (board.cards.isEmpty() && markdown != null) {
+        MarkdownContent(
+            content = markdown,
+            modifier = Modifier.fillMaxWidth(),
+            readPreview = readPreview,
+            isComplete = isComplete,
+            imageLoader = imageLoader,
+            resolvePicture = resolvePicture,
+            onOpenPicture = onOpenPicture,
+        )
+        return
+    }
+    val current = Cards.current(board.cards, rowId, liveRows)
+    if (current.isEmpty()) {
+        LiveUpdatedLine(board.cards.firstOrNull()?.title)
+    } else {
+        CardBoardView(cards = current, tabs = board.tabs)
     }
 }
 

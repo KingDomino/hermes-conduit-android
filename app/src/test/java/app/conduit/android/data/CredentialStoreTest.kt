@@ -3,7 +3,10 @@ package app.conduit.android.data
 import app.conduit.android.net.AuthMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Test
+import java.io.IOException
+import java.security.GeneralSecurityException
 
 class CredentialStoreTest {
 
@@ -51,5 +54,79 @@ class CredentialStoreTest {
     fun `profile defaults to default`() {
         val c = Credentials(baseUrl = "http://127.0.0.1:9119", mode = null)
         assertEquals("default", c.profile)
+    }
+}
+
+/** The unreadable-store retry, without Android: opening is a lambda. */
+class OpenOrResetTest {
+
+    @Test
+    fun `opens on the first try without resetting`() {
+        var opens = 0
+        var resets = 0
+
+        val value = openOrReset(open = { opens++; "prefs" }, reset = { resets++ })
+
+        assertEquals("prefs", value)
+        assertEquals(1, opens)
+        assertEquals(0, resets)
+    }
+
+    @Test
+    fun `a transient failure is retried without resetting`() {
+        var opens = 0
+        var resets = 0
+
+        val value = openOrReset(
+            open = {
+                opens++
+                if (opens == 1) throw SecurityException("not readable yet")
+                "prefs"
+            },
+            reset = { resets++ },
+        )
+
+        assertEquals("prefs", value)
+        assertEquals(2, opens)
+        assertEquals(0, resets)
+    }
+
+    @Test
+    fun `a persistent failure resets and opens once more`() {
+        var opens = 0
+        var resets = 0
+
+        val value = openOrReset(
+            open = {
+                opens++
+                if (opens <= 2) throw IOException("corrupt keyset")
+                "empty prefs"
+            },
+            reset = { resets++ },
+        )
+
+        assertEquals("empty prefs", value)
+        assertEquals(3, opens)
+        assertEquals(1, resets)
+    }
+
+    @Test
+    fun `a failure after the reset propagates`() {
+        var opens = 0
+        var resets = 0
+
+        val thrown = assertThrows(GeneralSecurityException::class.java) {
+            openOrReset(
+                open = {
+                    opens++
+                    throw GeneralSecurityException("keystore unusable")
+                },
+                reset = { resets++ },
+            )
+        }
+
+        assertEquals("keystore unusable", thrown.message)
+        assertEquals(3, opens)
+        assertEquals(1, resets)
     }
 }

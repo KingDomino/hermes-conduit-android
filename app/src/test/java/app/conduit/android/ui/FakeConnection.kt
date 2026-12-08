@@ -266,6 +266,26 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
         return previewHtml
     }
 
+    // review cards (plan 2, task 2.6)
+    var reviewRoundAnswer: kotlinx.serialization.json.JsonObject? = null
+    var reviewRoundError: Throwable? = null
+    val reviewRoundCalls = mutableListOf<Pair<String, Int?>>()
+    var tapCardTaken: Boolean = true
+    var tapCardError: Throwable? = null
+    val tapCardCalls = mutableListOf<kotlinx.serialization.json.JsonObject>()
+
+    override suspend fun reviewRound(id: String, round: Int?): kotlinx.serialization.json.JsonObject? {
+        reviewRoundCalls += id to round
+        reviewRoundError?.let { throw it }
+        return reviewRoundAnswer
+    }
+
+    override suspend fun tapCard(body: kotlinx.serialization.json.JsonObject): Boolean {
+        tapCardCalls += body
+        tapCardError?.let { throw it }
+        return tapCardTaken
+    }
+
     // attachments and pictures (plan 2, task 2.3)
     data class ImageAttachCall(val id: String, val base64: String, val filename: String)
     var attachImageError: Throwable? = null
