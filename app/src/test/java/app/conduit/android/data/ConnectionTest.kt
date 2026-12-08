@@ -32,8 +32,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import okio.ByteString
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -44,6 +46,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 class ConnectionTest {
@@ -125,11 +128,31 @@ class ConnectionTest {
     private fun connection(
         delays: (Int) -> Long = { 10 },
         quietReturnWindowMs: Long = 10_000,
+        installationId: String = "",
     ): Connection =
-        Connection(store, client, scope, delays, quietReturnWindowMs = quietReturnWindowMs).also { connections += it }
+        Connection(
+            store, client, scope, delays,
+            quietReturnWindowMs = quietReturnWindowMs,
+            installationId = installationId,
+            deviceName = "Pixel 8",
+            appVersion = "0.1.0",
+        ).also { connections += it }
 
     private fun enqueueWs(listener: WebSocketListener) {
         server.enqueue(MockResponse().withWebSocketUpgrade(listener))
+    }
+
+    /**
+     * Answers each request by its path — a websocket upgrade for `/api/ws`,
+     * JSON for REST — so the capability report that goes out beside a connect
+     * doesn't race the upgrade for a queued response.
+     */
+    private fun answerByPath(listener: WebSocketListener) {
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (request.path?.startsWith("/api/ws") == true) MockResponse().withWebSocketUpgrade(listener)
+                else MockResponse().setBody("""{"ok":true,"features":[]}""")
+        }
     }
 
     private fun methods(): List<String> = recordedRequests.toList()
@@ -964,6 +987,36 @@ class ConnectionTest {
 
         assertEquals(before, server.requestCount)
         assertEquals(SocketState.Open, conn.state.value)
+    }
+
+    // --- the capability report (present/exchange) ---
+
+    @Test
+    fun `a connection tells the host what this app draws`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        answerByPath(listener)
+        val conn = connection(installationId = "install-1")
+
+        conn.signIn(tokenCreds())
+
+        val paths = (1..2).mapNotNull { server.takeRequest(5, TimeUnit.SECONDS)?.path }
+        assertTrue("sent $paths", paths.contains("/api/plugins/conduit_push/present/exchange"))
+    }
+
+    @Test
+    fun `a foreground return tells the host again`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        answerByPath(listener)
+        val conn = connection(installationId = "install-1")
+        conn.signIn(tokenCreds())
+        // The upgrade and the connect's report, in whichever order they land.
+        repeat(2) { server.takeRequest(5, TimeUnit.SECONDS) }
+
+        conn.foregrounded()
+
+        val report = server.takeRequest(5, TimeUnit.SECONDS)
+        assertEquals("/api/plugins/conduit_push/present/exchange", report?.path)
+        assertEquals("POST", report?.method)
     }
 
     @Test

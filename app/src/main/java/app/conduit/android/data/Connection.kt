@@ -93,6 +93,19 @@ class Connection(
     private val delays: (attempt: Int) -> Long = DEFAULT_BACKOFF,
     private val log: (String) -> Unit = {},
     private val quietReturnWindowMs: Long = QUIET_RETURN_WINDOW_MS,
+    /**
+     * This device's installation id for the plugin's `present/exchange`
+     * ([InstallationId]); blank says nothing, as the host refuses an id it
+     * can't take (`present_store.py:162`).
+     */
+    private val installationId: String = "",
+    /**
+     * The phone's model name (`Build.MODEL`), sent as the report's `device`
+     * (iOS sends `UIDevice.current.name`; Android has no user-set one to read).
+     */
+    private val deviceName: String = "",
+    /** The app's version string, as iOS sends `CFBundleShortVersionString`. */
+    private val appVersion: String = "",
 ) {
 
     private val socket = RpcSocket(http, scope, log = log)
@@ -225,6 +238,10 @@ class Connection(
         reconnectAttempts = 0
         ensureReconnectCollector()
         publishStatus()
+        // What this app can draw goes out before the user's first prompt
+        // (iOS `syncPresentedScreens` on connect,
+        // AppState+NotifierPlugin.swift:149).
+        scope.launch { reportPresentedCapabilities() }
         log("signIn ok")
     }
 
@@ -294,6 +311,10 @@ class Connection(
      */
     fun foregrounded() {
         if (manualClose || !signedIn) return
+        // Back in the app: the host hears the features again, as iOS does on
+        // every active scene (AppState+ConnectionTimeline.swift:250) — even
+        // when the socket never dropped.
+        scope.launch { reportPresentedCapabilities() }
         if (socket.state.value == SocketState.Open) return
         log("foregrounded: retrying now")
         // Set before the wake: a loop that has not reached its wait yet must
@@ -699,6 +720,46 @@ class Connection(
         }
         val answer = http.json("POST", DONE_PATH, profileQuery(profile), body)
         return Parse.doneMarks(answer)
+    }
+
+    // ------------------------------------------------------------------
+    // the capability report (present/exchange)
+    // ------------------------------------------------------------------
+
+    /**
+     * Tells Hermes what this app draws, so the profile's agent is offered
+     * `conduit_show` in a chat: `POST
+     * /api/plugins/conduit_push/present/exchange?profile=…` with this
+     * device's id, model and version, the answers it owes (none: this app
+     * shows no confirm prompts, so `results` is always empty) and
+     * [PRESENTED_FEATURES] — iOS `PresentedScreensSync.syncOnce`
+     * (`PresentedScreens.swift:697-710`), whose route reads the same fields
+     * (`dashboard/api/notifications.py:480`, `present_store.py:205-236`).
+     * What the host answers (prompts still waiting, cards) is not kept.
+     *
+     * A host without the plugin, or without this profile's relay pairing
+     * (`dashboard/api/notifications.py:466-468`), is silent.
+     */
+    suspend fun reportPresentedCapabilities() {
+        // The host refuses an id it can't take: saying nothing is better than
+        // a report it must turn down (`present_store.py:162`).
+        if (installationId.isBlank()) return
+        val c = credentials ?: store.load() ?: return
+        val body = buildJsonObject {
+            put("installation_id", installationId)
+            put("device", deviceName)
+            put("app_version", appVersion)
+            put("results", JsonArray(emptyList()))
+            put("features", JsonArray(PRESENTED_FEATURES.map { JsonPrimitive(it) }))
+        }
+        try {
+            restClient().json("POST", PRESENTED_EXCHANGE_PATH, profileQuery(c.profile), body)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            // A host without the plugin (404), without the pairing (409) or
+            // in any other trouble: silently ignored, as iOS returns.
+        }
     }
 
     /**
@@ -1124,6 +1185,9 @@ class Connection(
                 publishStatus()
                 log("reconnect succeeded")
                 _reconnected.tryEmit(Unit)
+                // The host hears this app's features again on every fresh
+                // connect (iOS `syncPresentedScreens` on connect).
+                scope.launch { reportPresentedCapabilities() }
                 return
             } catch (e: AuthError.BadCredentials) {
                 log("reconnect bad credentials")
@@ -1231,6 +1295,32 @@ class Connection(
 
         /** A card's tap, the marks of a review (iOS `RichCardActionContext.path`). */
         private const val TAP_PATH = "/api/plugins/conduit_push/boards/taps"
+
+        /** The path the host hears this app's features on (iOS `PresentedScreensSync.path`). */
+        private const val PRESENTED_EXCHANGE_PATH = "/api/plugins/conduit_push/present/exchange"
+
+        /**
+         * What this app really draws, told to the host in each exchange (iOS
+         * `PresentedScreensSync.features`, `PresentedScreens.swift:621-626`):
+         * conduit_show's map and place cards in a chat, stats, charts,
+         * forecasts, comparisons and steps, photos, videos, audio and
+         * contacts, statuses and cards kept under a live name, tables,
+         * timelines, checklists, lists, progress and callouts, changes line by
+         * line, and options to mark.
+         *
+         * Left out because this app has no such screen or shape: "show-cards"
+         * (no voice call's screen), "maps-navigate" (no Go prompt that opens a
+         * map), "room-*", "link-asks", "pc-asks" (no rooms, Links or computer
+         * asks), "composed-cards" (no buttons or fields Hermes builds),
+         * "placed-boards", "reply-html", "pulse-*". "text-drafts" is left out
+         * on purpose: the contact card's Send text opens the phone's messaging
+         * app (ContactCard.kt:145-157), but this port advertises only the card
+         * shapes it draws.
+         */
+        val PRESENTED_FEATURES = listOf(
+            "chat-cards", "info-cards", "media-cards", "live-cards",
+            "board-cards", "diff-cards", "review-cards",
+        )
 
         /** The profile the dashboard runs as; its routes take no `profile` parameter. */
         private const val DEFAULT_PROFILE = "default"
