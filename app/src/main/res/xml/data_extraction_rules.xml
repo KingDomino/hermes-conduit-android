@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The encrypted credential store is keyed by the Keystore, which backup does
+     not carry: restoring it anywhere else only yields an unreadable file. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="conduit_credentials.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="conduit_credentials.xml" />
+    </device-transfer>
+</data-extraction-rules>
