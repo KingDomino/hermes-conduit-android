@@ -5,8 +5,10 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.app.RemoteInput
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -19,6 +21,8 @@ data class PushTap(
     /** The chat to open: its stored id when the push names one. */
     val sessionId: String,
     val profile: String?,
+    /** A Reply's words to send once that chat opens (iOS issue 3607); null for a plain tap. */
+    val reply: String? = null,
 )
 
 /** The tap a launched or foregrounded MainActivity handed over, until AppNav routes it. */
@@ -32,6 +36,32 @@ object PushTapBus {
 
     fun consume() {
         _pending.value = null
+    }
+}
+
+/**
+ * A Reply's words held for the chat they belong to, until that chat's screen
+ * takes them exactly once. [PushTapBus.consume] may clear the tap before the
+ * chat composes, so the words are copied here by AppNav first (iOS hands them
+ * to the chat its route opens, issue 3607).
+ */
+object ChatReplyHandoff {
+    private val lock = Any()
+    private val _pending = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /** The words still waiting, by chat (its stored id). */
+    val pending: StateFlow<Map<String, String>> = _pending.asStateFlow()
+
+    fun put(sessionId: String, text: String) {
+        if (sessionId.isBlank() || text.isBlank()) return
+        synchronized(lock) { _pending.value = _pending.value + (sessionId to text) }
+    }
+
+    /** Takes the words held for [sessionId], or null when there are none. */
+    fun take(sessionId: String): String? = synchronized(lock) {
+        val text = _pending.value[sessionId] ?: return null
+        _pending.value = _pending.value - sessionId
+        text
     }
 }
 
@@ -103,7 +133,11 @@ class PushNotifier(
                 // No envelope, from a pairing that never set up encryption:
                 // the relay wrote the alert with this phone's preferences.
                 val alert = alert(payload)
-                val routing = NotificationE2E.plaintextRouting(payload).takeIf { it.isNotEmpty() }
+                val routingPayload = NotificationE2E.plaintextRouting(payload)
+                val routing = routingPayload.takeIf { it.isNotEmpty() }
+                // Reject and Review on an approval: a plaintext push never
+                // carries the command Approve would need (iOS
+                // `NotificationService.swift:52-58`).
                 deliver(
                     type = type,
                     title = alert.first,
@@ -112,9 +146,18 @@ class PushNotifier(
                     routing = routing,
                     collapseId = collapseId,
                     threadId = threadId(payload),
+                    category = NotificationActions.category(
+                        type = type,
+                        decision = routingPayload["decision"] as? JsonObject,
+                        verified = false,
+                        showsPreviews = false,
+                    ),
+                    payload = payload,
                 )
             }
             is NotificationE2E.Evaluation.Untrusted -> {
+                // Generic text, routing nowhere, and no buttons: the same for a
+                // replay and a push that doesn't verify.
                 val generic = NotificationCopy.generic(type)
                 deliver(
                     type = type,
@@ -128,7 +171,7 @@ class PushNotifier(
             }
             is NotificationE2E.Evaluation.Verified -> {
                 if (!seen.insert(evaluation.envelope.replayKey, "delivered")) {
-                    // A second copy: generic and routing nowhere.
+                    // A second copy: generic and routing nowhere, no buttons.
                     val generic = NotificationCopy.generic(evaluation.type)
                     deliver(
                         type = evaluation.type,
@@ -156,14 +199,42 @@ class PushNotifier(
                     names.title?.let { title = it }
                     names.subtitle?.let { subtitle = it }
                 }
+                val routing = evaluation.routingPayload()
+                val decision = content["decision"] as? JsonObject
+                // Approve (with the command under the text) or Reject on an
+                // approval, where its plugin takes the answer (iOS issue
+                // 3548): Approve only for a command Full previews shows.
+                var category = NotificationActions.category(
+                    type = evaluation.type,
+                    decision = decision,
+                    verified = true,
+                    showsPreviews = preferences.showPreviews,
+                )
+                if (category == NotificationActions.approvalCategory) {
+                    NotificationActions.shownCommand(decision)?.let {
+                        body = NotificationActions.body(description = body, command = it.command)
+                    }
+                }
+                // A chat's reply offers Reply (iOS issue 3607): a verified
+                // reply that names its chat, outside a group room.
+                if (category == null && NotificationActions.offersReply(
+                        type = evaluation.type,
+                        sessionId = (routing["session_id"] as? JsonPrimitive)?.contentOrNull,
+                        roomId = NotificationActions.roomId(routing),
+                    )
+                ) {
+                    category = NotificationActions.replyCategory
+                }
                 deliver(
                     type = evaluation.type,
                     title = title,
                     subtitle = subtitle,
                     body = body,
-                    routing = evaluation.routingPayload(),
+                    routing = routing,
                     collapseId = collapseId,
                     threadId = threadId(payload),
+                    category = category,
+                    payload = payload,
                 )
             }
         }
@@ -191,6 +262,8 @@ class PushNotifier(
         routing: JsonObject?,
         collapseId: String?,
         threadId: String?,
+        category: String? = null,
+        payload: JsonObject? = null,
     ) {
         // The chat's own push never interrupts the chat already on screen.
         if (routing != null && VisibleChat.matches(
@@ -235,11 +308,139 @@ class PushNotifier(
         // A chat's pushes stack together and replace each other by the relay's
         // own thread, as iOS threads them by `thread-id`.
         threadId?.let { builder.setGroup(it) }
+        // The buttons an authenticated push earned (iOS `NotificationCategories`):
+        // Review opens the same chat a tap does.
+        if (payload != null) {
+            when (category) {
+                NotificationActions.approvalCategory -> {
+                    builder.addAction(approvalAction(payload, notificationId, approve = true))
+                    builder.addAction(approvalAction(payload, notificationId, approve = false))
+                    builder.addAction(
+                        NotificationCompat.Action.Builder(
+                            app.conduit.android.R.drawable.ic_stat_conduit,
+                            NotificationActions.reviewTitle,
+                            pendingIntent,
+                        ).build(),
+                    )
+                }
+                NotificationActions.rejectOnlyCategory -> {
+                    builder.addAction(approvalAction(payload, notificationId, approve = false))
+                    builder.addAction(
+                        NotificationCompat.Action.Builder(
+                            app.conduit.android.R.drawable.ic_stat_conduit,
+                            NotificationActions.reviewTitle,
+                            pendingIntent,
+                        ).build(),
+                    )
+                }
+                NotificationActions.replyCategory -> builder.addAction(replyAction(payload, notificationId))
+            }
+        }
         try {
             NotificationManagerCompat.from(context).notify(notificationId, builder.build())
         } catch (e: SecurityException) {
             // POST_NOTIFICATIONS wasn't granted: the UI asks for it before
             // notifications are turned on, so there is nobody to tell here.
+        }
+    }
+
+    /**
+     * Approve or Reject, answered in the background by [ApprovalActionReceiver]
+     * on the push it came from (iOS answers these in the app delegate).
+     */
+    private fun approvalAction(payload: JsonObject, notificationId: Int, approve: Boolean): NotificationCompat.Action {
+        val intent = Intent(context, ApprovalActionReceiver::class.java).apply {
+            putExtra(EXTRA_PAYLOAD, payload.toString())
+            putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+            putExtra(ApprovalActionReceiver.EXTRA_APPROVE, approve)
+        }
+        val pending = PendingIntent.getBroadcast(
+            context,
+            actionRequestCode(notificationId, if (approve) 1 else 2),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return NotificationCompat.Action.Builder(
+            app.conduit.android.R.drawable.ic_stat_conduit,
+            if (approve) NotificationActions.approveTitle else NotificationActions.rejectTitle,
+            pending,
+        )
+            // Approve asks for the phone to be unlocked, as iOS
+            // `.authenticationRequired` does; [ApprovalActionReceiver] also
+            // refuses it on a locked phone below API 31, where the flag is
+            // carried but not enforced.
+            .setAuthenticationRequired(approve)
+            .build()
+    }
+
+    /**
+     * Reply, whose no-UI [ReplyActivity] takes the words (and the keyboard's
+     * dictation) and opens the push's chat with them. Its intent must be
+     * mutable, or the system can't put the typed text in it; it names this
+     * app's own activity, so nothing else can.
+     */
+    private fun replyAction(payload: JsonObject, notificationId: Int): NotificationCompat.Action {
+        val intent = Intent(context, ReplyActivity::class.java).apply {
+            putExtra(EXTRA_PAYLOAD, payload.toString())
+            putExtra(EXTRA_NOTIFICATION_ID, notificationId)
+        }
+        val mutable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) PendingIntent.FLAG_MUTABLE else 0
+        val pending = PendingIntent.getActivity(
+            context,
+            actionRequestCode(notificationId, 3),
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or mutable,
+        )
+        val remoteInput = RemoteInput.Builder(ReplyActivity.RESULT_KEY)
+            .setLabel(NotificationActions.replyPlaceholder)
+            .build()
+        return NotificationCompat.Action.Builder(
+            app.conduit.android.R.drawable.ic_stat_conduit,
+            NotificationActions.replyTitle,
+            pending,
+        )
+            .addRemoteInput(remoteInput)
+            .setSemanticAction(NotificationCompat.Action.SEMANTIC_ACTION_REPLY)
+            .build()
+    }
+
+    /** A request code unique to one notification's action, so its intent isn't shared. */
+    private fun actionRequestCode(notificationId: Int, action: Int): Int =
+        (notificationId * 31 + action) and 0x7fffffff
+
+    /**
+     * The notification saying an answer from a notification didn't go (iOS
+     * `ApprovalNotifications.notSentRequest`): on the approvals channel, one
+     * per chat, whose tap opens that chat as the push's own tap would.
+     */
+    fun postApprovalNotSent(copy: NotificationActions.NotSent, tap: PushTap?, sessionId: String?) {
+        ensureChannels()
+        val notificationId = NotificationActions.notSentId(sessionId ?: tap?.sessionId)
+        val intent = Intent(context, app.conduit.android.MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            tap?.let {
+                putExtra(EXTRA_SESSION_ID, it.sessionId)
+                it.profile?.let { profile -> putExtra(EXTRA_PROFILE, profile) }
+            }
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val builder = NotificationCompat.Builder(context, CHANNEL_APPROVALS)
+            .setSmallIcon(app.conduit.android.R.drawable.ic_stat_conduit)
+            .setContentTitle(copy.title)
+            .setContentText(copy.body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(copy.body))
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .setWhen(System.currentTimeMillis())
+        try {
+            NotificationManagerCompat.from(context).notify(notificationId, builder.build())
+        } catch (e: SecurityException) {
+            // Same as a push without POST_NOTIFICATIONS.
         }
     }
 
@@ -274,6 +475,12 @@ class PushNotifier(
     companion object {
         const val EXTRA_SESSION_ID = "app.conduit.android.push.session_id"
         const val EXTRA_PROFILE = "app.conduit.android.push.profile"
+
+        /** The APNs-shaped payload a notification's button re-evaluates. */
+        const val EXTRA_PAYLOAD = "app.conduit.android.push.payload"
+
+        /** The notification the button was pressed on, so it can be cancelled. */
+        const val EXTRA_NOTIFICATION_ID = "app.conduit.android.push.notification_id"
 
         private const val CHANNEL_APPROVALS = "approvals"
         private const val CHANNEL_REPLIES = "replies"

@@ -58,6 +58,21 @@
             </intent-filter>
         </service>
 
+        <!-- Approve or Reject on an approval's notification, answered in the
+             background on the push's dashboard. -->
+        <receiver
+            android:name=".push.ApprovalActionReceiver"
+            android:exported="false" />
+
+        <!-- A reply's Reply: no UI, only reads the typed words and opens the
+             chat with them. Not exported, and out of the recents list. -->
+        <activity
+            android:name=".push.ReplyActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Conduit.NoDisplay" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

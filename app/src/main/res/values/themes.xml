@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Conduit" parent="android:Theme.Material.NoActionBar" />
+    <!-- ReplyActivity shows nothing: it only reads the notification's words. -->
+    <style name="Theme.Conduit.NoDisplay" parent="android:Theme.Translucent.NoTitleBar" />
 </resources>
