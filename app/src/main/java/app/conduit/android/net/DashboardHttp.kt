@@ -4,6 +4,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -264,7 +265,13 @@ class DashboardHttp(
     private fun parseObjectOrNull(text: String): JsonObject? {
         if (text.isBlank()) return null
         return try {
-            Json.parseToJsonElement(text) as? JsonObject
+            when (val element = Json.parseToJsonElement(text)) {
+                is JsonObject -> element
+                // A bare array (Hermes' `GET /api/cron/jobs`) is read under
+                // "_array", as iOS' dashboard bridge wraps one.
+                is JsonArray -> JsonObject(mapOf("_array" to element))
+                else -> null
+            }
         } catch (e: SerializationException) {
             null
         } catch (e: IllegalArgumentException) {

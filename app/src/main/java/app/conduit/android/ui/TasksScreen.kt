@@ -117,9 +117,9 @@ private class TasksController(private val api: KanbanApi?) {
 /**
  * The Tasks tab's Board page, copied from iOS `V2TasksView` / `KanbanView`
  * (columns layout): one column per lane side by side, a card per task, a
- * task's detail with its moves, comments and Delete, and New task. Scheduled
- * jobs, the board editor, bulk actions and the other detail panels are not
- * ported yet (Plan 8).
+ * task's detail with its moves, comments and Delete, and New task. The
+ * Scheduled page is [ScheduledJobsScreen]. The board editor, bulk actions and
+ * the other detail panels are not ported yet (Plan 8).
  */
 @Composable
 fun TasksScreen(connection: ConduitConnection) {
@@ -150,7 +150,7 @@ fun TasksScreen(connection: ConduitConnection) {
             }
         }
         if (segment == 1) {
-            EmptyState(ComingSoon.MESSAGE)
+            ScheduledJobsScreen(connection)
             return@Column
         }
         controller.error?.let {
