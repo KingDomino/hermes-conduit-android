@@ -11,6 +11,7 @@ import app.conduit.android.data.ProfileSettingValue
 import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ReplySpeeds
 import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.ContextBreakdown
 import app.conduit.android.proto.ProjectSessionDetail
@@ -173,6 +174,9 @@ interface ConduitConnection {
     /** One chat's tokens and cost from the notifier plugin. */
     suspend fun sessionUsage(sessionId: String, profile: String): SessionUsageReadout
 
+    /** Each reply's tokens per second (Settings > Chat > Reply speed); null when unavailable. */
+    suspend fun replySpeeds(sessionId: String, profile: String): ReplySpeeds? = null
+
     // --- projects (plan 2, task 2.7 slice B) ---
 
     /** `projects.tree {preview_limit, profile?}`. */
@@ -292,6 +296,9 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override suspend fun sessionUsage(sessionId: String, profile: String): SessionUsageReadout =
         inner.sessionUsage(sessionId, profile)
+
+    override suspend fun replySpeeds(sessionId: String, profile: String): ReplySpeeds? =
+        inner.replySpeeds(sessionId, profile)
 
     override suspend fun projects(profile: String?): List<ProjectSummary> = inner.projects(profile)
 

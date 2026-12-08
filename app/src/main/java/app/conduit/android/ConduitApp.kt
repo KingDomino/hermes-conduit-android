@@ -9,6 +9,7 @@ import app.conduit.android.data.ChatCache
 import app.conduit.android.data.Connection
 import app.conduit.android.data.EncryptedCredentialStore
 import app.conduit.android.data.InstallationId
+import app.conduit.android.data.ReplySpeedSetting
 import app.conduit.android.push.DashboardRequest
 import app.conduit.android.push.EncryptedPushStore
 import app.conduit.android.push.FileSeenStore
@@ -77,6 +78,7 @@ class ConduitApp : Application() {
             .build()
 
         credentialStore = EncryptedCredentialStore(this)
+        ReplySpeedSetting.init(this)
 
         connection = Connection(
             store = credentialStore,

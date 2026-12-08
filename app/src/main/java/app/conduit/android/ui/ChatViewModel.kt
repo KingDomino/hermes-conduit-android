@@ -16,6 +16,7 @@ import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ChatState
 import app.conduit.android.data.ConnectionStatus
 import app.conduit.android.data.ReplyPictures
+import app.conduit.android.data.ReplySpeedSetting
 import app.conduit.android.data.Resumed
 import app.conduit.android.data.SessionManagement
 import app.conduit.android.net.DashboardHttpException
@@ -35,6 +36,7 @@ import app.conduit.android.proto.MessageReaction
 import app.conduit.android.proto.Parse
 import app.conduit.android.proto.PromptCacheReading
 import app.conduit.android.proto.RedirectOutcome
+import app.conduit.android.proto.ReplySpeeds
 import app.conduit.android.proto.ReviewRounds
 import app.conduit.android.proto.Role
 import app.conduit.android.proto.SessionUsageReadout
@@ -45,6 +47,9 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -273,6 +278,46 @@ class ChatViewModel(
         restoreHeldRows()
         // The title, pin and Done mark come from the list's row for this chat.
         viewModelScope.launch { loadSessionRow() }
+        // Show reply speed: each reply's tokens per second, read when a turn ends.
+        viewModelScope.launch { readReplySpeeds() }
+    }
+
+    // Show reply speed (iOS `ReplySpeedReader` and `ReplySpeeds`): the speeds
+    // read for this chat, while Settings > Chat > Show reply speed is on.
+    private val _replySpeeds = MutableStateFlow<ReplySpeeds?>(null)
+
+    /** Each saved reply's speed, and the newest turn's while its reply isn't saved; null when off. */
+    val replySpeeds: StateFlow<ReplySpeeds?> = _replySpeeds.asStateFlow()
+
+    /**
+     * Reads the speeds when the chat opens and each time a turn ends, as iOS
+     * `ReplySpeedReader` does (a task keyed on the chat, busy and the
+     * setting). A new turn drops the last read's newest speed, since its
+     * reply isn't the one that turn measured; a failed read keeps the saved
+     * rows' speeds and never an earlier turn's on the newest reply.
+     */
+    private suspend fun readReplySpeeds() {
+        combine(ReplySpeedSetting.enabled, state) { enabled, chat ->
+            Triple(enabled, chat.busy, chat.messages.size)
+        }.distinctUntilChanged().collectLatest { (enabled, busy, _) ->
+            if (!enabled) {
+                _replySpeeds.value = null
+                return@collectLatest
+            }
+            if (busy) {
+                _replySpeeds.update { it?.withoutUnsaved() }
+                return@collectLatest
+            }
+            val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return@collectLatest
+            val read = try {
+                connection.replySpeeds(target, profile)
+            } catch (t: CancellationException) {
+                throw t
+            } catch (_: Throwable) {
+                null
+            }
+            _replySpeeds.update { read ?: it?.withoutUnsaved() }
+        }
     }
 
     private suspend fun load(src: ChatSource) {

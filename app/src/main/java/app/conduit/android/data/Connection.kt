@@ -11,6 +11,7 @@ import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.RpcError
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ReplySpeeds
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.ClarifyActivity
 import app.conduit.android.proto.ClarifyOutcome
@@ -467,6 +468,28 @@ class Connection(
             }
         } catch (_: Throwable) {
             SessionUsageReadout.Failed
+        }
+    }
+
+    /**
+     * Each reply's tokens per second from the notifier plugin
+     * (`GET /api/plugins/conduit_push/sessions/reply-speeds`, iOS
+     * `AppState.loadOpenChatReplySpeeds`, AppState+ReplySpeeds.swift:15-31).
+     * Null when there is nothing to show: no route (a plugin older than
+     * 0.204.0), a chat Hermes has no row for yet, or a failed read.
+     */
+    suspend fun replySpeeds(sessionId: String, profile: String): ReplySpeeds? {
+        val http = try {
+            restClient()
+        } catch (_: Throwable) {
+            return null
+        }
+        return try {
+            ReplySpeeds.parse(
+                http.json("GET", ReplySpeeds.PATH, listOf("session_id" to sessionId) + profileQuery(profile)),
+            )
+        } catch (_: Throwable) {
+            null
         }
     }
 

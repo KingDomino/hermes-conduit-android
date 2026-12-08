@@ -50,6 +50,8 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.conduit.android.data.Attachment
@@ -57,6 +59,7 @@ import app.conduit.android.data.AttachmentKind
 import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.Cards
+import app.conduit.android.proto.ReplySpeeds
 import app.conduit.android.proto.CardBoard
 import app.conduit.android.proto.Role
 import app.conduit.android.ui.cards.CardBoardView
@@ -94,6 +97,8 @@ fun MessageItem(
     onOpenPicture: (String) -> Unit = {},
     /** Each live card name's last chat row (iOS `latestLiveRows`), so only the last one draws. */
     liveRows: Map<String, String> = emptyMap(),
+    /** Show reply speed: how fast this reply was written, in tokens per second (iOS `ReplySpeeds`). */
+    replySpeed: Double? = null,
     modifier: Modifier = Modifier,
 ) {
     when (message.role) {
@@ -120,6 +125,7 @@ fun MessageItem(
             resolvePicture = resolvePicture,
             onOpenPicture = onOpenPicture,
             liveRows = liveRows,
+            replySpeed = replySpeed,
             modifier = modifier,
         )
         Role.System -> SystemMessage(message.text, modifier)
@@ -304,6 +310,7 @@ private fun AssistantMessage(
     resolvePicture: (String) -> String?,
     onOpenPicture: (String) -> Unit,
     liveRows: Map<String, String>,
+    replySpeed: Double?,
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboardManager.current
@@ -353,6 +360,17 @@ private fun AssistantMessage(
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
                         )
+                        // Show reply speed: "42 tok/s" (iOS ChatView.swift:3447-3456).
+                        if (replySpeed != null) {
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = ReplySpeeds.label(replySpeed),
+                                color = ConduitColors.TextSecondary,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                modifier = Modifier.semantics { contentDescription = ReplySpeeds.spokenLabel(replySpeed) },
+                            )
+                        }
                     }
                 }
                 message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
