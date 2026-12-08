@@ -218,6 +218,8 @@ fun ChatScreen(
                         composerEmpty = composerText.isBlank() && attachments.isEmpty(),
                         canSend = connectionStatus.connected && !state.busy,
                         tap = { body, message -> viewModel.sendReviewTap(body, message) },
+                        send = { text -> viewModel.send(text) },
+                        chat = viewModel.cardChat,
                     )
                 }
                 suspend fun scrollToNewest() {

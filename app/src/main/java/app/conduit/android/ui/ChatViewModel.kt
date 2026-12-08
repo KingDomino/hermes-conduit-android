@@ -45,7 +45,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import java.util.Base64
 import java.util.UUID
 import okhttp3.OkHttpClient
@@ -140,6 +142,9 @@ class ChatViewModel(
      */
     private val resumeEdges = mutableListOf<StreamEvent>()
     private var resumesInFlight = 0
+
+    /** What keeps one chat's cards' typed values and taps apart from another's (`RichCardActionContext.chat`). */
+    val cardChat: String get() = heldKey
 
     /** The chat's held sends are keyed by its STORED id, which outlives one screen (iOS keeps them per chat). */
     private val heldKey: String
@@ -930,7 +935,10 @@ class ChatViewModel(
      * (`RichReviewCardViews.swift:292-321`). True when the host took them.
      */
     suspend fun sendReviewTap(body: JsonObject, message: String): Boolean {
-        if (!connection.tapCard(body)) return false
+        // The host files a tap under the chat's ids (`AppState+Boards.swift:84-86`).
+        val sessions = listOfNotNull(ids.stored, ids.live).filter { it.isNotBlank() }.distinct().take(4)
+        val named = JsonObject(body + ("sessions" to JsonArray(sessions.map(::JsonPrimitive))))
+        if (!connection.tapCard(named)) return false
         send(message)
         return true
     }

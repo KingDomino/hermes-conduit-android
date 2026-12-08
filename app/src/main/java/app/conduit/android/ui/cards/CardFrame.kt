@@ -53,6 +53,7 @@ import app.conduit.android.proto.CardSource
 import app.conduit.android.proto.ChartCard
 import app.conduit.android.proto.ChecklistCard
 import app.conduit.android.proto.ComparisonCard
+import app.conduit.android.proto.ComposedCard
 import app.conduit.android.proto.ContactCard
 import app.conduit.android.proto.DiffCard
 import app.conduit.android.proto.ListCard
@@ -222,6 +223,7 @@ fun RichCardView(card: RichCard) {
         is ProgressCard -> ProgressCardView(card)
         is DiffCard -> DiffCardView(card)
         is ReviewCard -> ReviewCardView(card)
+        is ComposedCard -> ComposedCardView(card)
     }
 }
 

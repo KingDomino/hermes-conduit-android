@@ -27,8 +27,9 @@ import kotlinx.serialization.json.JsonPrimitive
  * branch is there. Its view joins the `when` over [RichCard] in
  * `ui/cards/CardFrame.kt`. The information kinds' parsing lives in
  * `proto/InfoCards.kt`, the board kinds' in `proto/BoardCards.kt`, the
- * diff's in `proto/DiffCards.kt`, the media kind's in `proto/MediaCards.kt`
- * and the review's in `proto/ReviewCards.kt`.
+ * diff's in `proto/DiffCards.kt`, the media kind's in `proto/MediaCards.kt`,
+ * the review's in `proto/ReviewCards.kt` and the composed card's in
+ * `proto/ComposedCards.kt`.
  */
 object Cards {
 
@@ -161,6 +162,7 @@ object Cards {
             CardKind.Progress -> progressCard(obj, id, title, live, source)
             CardKind.Diff -> diffCard(obj, id, title, live, source)
             CardKind.Review -> reviewCard(obj, id, title, live, source)
+            CardKind.Composed -> composedCard(obj, id, title, live, source)
         }
     }
 
@@ -482,6 +484,7 @@ enum class CardKind(val wire: String, val placeType: Boolean = false) {
     Progress("progress"),
     Diff("diff"),
     Review("review"),
+    Composed("composed"),
 }
 
 /** A rich card as the views read it (`RichCard.swift:22-159`). */
