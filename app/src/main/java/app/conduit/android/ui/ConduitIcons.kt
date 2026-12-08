@@ -1,6 +1,7 @@
 package app.conduit.android.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -27,6 +28,16 @@ import androidx.compose.ui.unit.dp
  * - slider.horizontal.3 → [Sliders] (V2Shell tab)
  * - chevron.backward / chevron.right → [ChevronBack], [ChevronRight]
  * - chevron.down (turned right when collapsed) → [ChevronDown]
+ * - face.smiling → [Smile] (MessageReactionViews.swift:162, the React button)
+ * - doc.on.doc → [Copy] (ChatView.swift:3138, the Copy button)
+ * - quote.bubble → [QuoteBubble] (ChatView.swift:3197)
+ * - text.quote → [TextQuote] (ChatView.swift:2024)
+ * - arrow.triangle.branch → [Branch] (ChatView.swift:3205)
+ * - speaker.wave.2 → [SpeakerWave] (ChatView.swift:3337, Read Aloud)
+ * - arrow.clockwise → [Refresh] (ChatView.swift:3219, Retry)
+ * - pin.fill → [Pin] (ChatView.swift:3233)
+ * - pencil → [Pencil] (ChatView.swift:2040, Edit and resend)
+ * - ellipsis → [Ellipsis] (ChatView.swift:3245, the row's More menu)
  */
 object ConduitIcons {
 
@@ -215,9 +226,18 @@ object ConduitIcons {
         moveTo(7.4f, 15f); verticalLineTo(19.8f)
     }
 
+    /** `doc.on.doc`: the page in front and the one peeking out behind it. */
     val Copy: ImageVector = outline("Copy", 1.9f) {
-        moveTo(9f, 9f); horizontalLineTo(20f); verticalLineTo(20f); horizontalLineTo(9f); close()
-        moveTo(5f, 15f); verticalLineTo(4f); horizontalLineTo(16f)
+        roundSquare(7.6f, 7.6f, 14f, 2.4f)
+        // The back page, only the edge the front one leaves showing.
+        moveTo(7.4f, 16.6f)
+        horizontalLineTo(5.6f)
+        arcTo(2.4f, 2.4f, 0f, false, true, 3.2f, 14.2f)
+        verticalLineTo(5.6f)
+        arcTo(2.4f, 2.4f, 0f, false, true, 5.6f, 3.2f)
+        horizontalLineTo(14.2f)
+        arcTo(2.4f, 2.4f, 0f, false, true, 16.6f, 5.6f)
+        verticalLineTo(7.5f)
     }
 
     val Refresh: ImageVector = outline("Refresh", 2f) {
@@ -264,6 +284,131 @@ object ConduitIcons {
         moveTo(7.2f, 16.8f); lineTo(5.5f, 18.5f)
     }
 
+    /** `face.smiling`: the row's React button, a face with two eyes and a smile. */
+    val Smile: ImageVector = outlineWithFill(
+        name = "Smile",
+        width = 1.9f,
+        stroke = {
+            circle(12f, 12f, 9.4f)
+            moveTo(8.7f, 14.3f)
+            arcTo(3.5f, 3.5f, 0f, false, false, 15.3f, 14.3f)
+        },
+        fill = {
+            eye(9.1f, 9.8f)
+            eye(14.9f, 9.8f)
+        },
+    )
+
+    /** `quote.bubble`: the bubble, its two marks and the tail off its foot. */
+    val QuoteBubble: ImageVector = outlineWithFill(
+        name = "QuoteBubble",
+        width = 1.8f,
+        stroke = {
+            moveTo(8.6f, 3.6f)
+            horizontalLineTo(15.8f)
+            arcTo(4.8f, 4.8f, 0f, false, true, 20.6f, 8.4f)
+            verticalLineTo(12.4f)
+            arcTo(4.8f, 4.8f, 0f, false, true, 15.8f, 17.2f)
+            horizontalLineTo(8.6f)
+            arcTo(4.8f, 4.8f, 0f, false, true, 3.8f, 12.4f)
+            verticalLineTo(8.4f)
+            arcTo(4.8f, 4.8f, 0f, false, true, 8.6f, 3.6f)
+            close()
+            // Its two marks, side by side in the middle.
+            quoteMark(7.4f, 7.6f, 5.2f, 3.2f)
+            quoteMark(13.6f, 7.6f, 5.2f, 3.2f)
+        },
+        fill = {
+            moveTo(9.6f, 16.4f)
+            lineTo(5.6f, 20.6f)
+            lineTo(5.6f, 16.4f)
+            close()
+        },
+    )
+
+    /** `text.quote`: the two marks a sent message's Quote stands on. */
+    val TextQuote: ImageVector = outline("TextQuote", 1.9f) {
+        quoteMark(6f, 5f, 14f, 4.6f)
+        quoteMark(15.8f, 5f, 14f, 4.6f)
+    }
+
+    /** `arrow.triangle.branch`: one stem parting into two headed branches. */
+    val Branch: ImageVector = outlineWithFill(
+        name = "Branch",
+        width = 1.9f,
+        stroke = {
+            moveTo(12f, 20.8f)
+            verticalLineTo(14.6f)
+            moveTo(12f, 14.6f)
+            lineTo(7f, 9.6f)
+            moveTo(12f, 14.6f)
+            lineTo(17f, 9.6f)
+        },
+        fill = {
+            // The heads, one on each branch's end.
+            moveTo(5.1f, 7.7f); lineTo(8.4f, 8.2f); lineTo(5.6f, 11f); close()
+            moveTo(18.9f, 7.7f); lineTo(15.6f, 8.2f); lineTo(18.4f, 11f); close()
+        },
+    )
+
+    /** `speaker.wave.2`: Read Aloud's speaker and its two waves. */
+    val SpeakerWave: ImageVector = outline("SpeakerWave", 1.9f) {
+        moveTo(2.2f, 9.6f)
+        horizontalLineTo(4.8f)
+        lineTo(10.6f, 5f)
+        verticalLineTo(19f)
+        lineTo(4.8f, 14.4f)
+        horizontalLineTo(2.2f)
+        close()
+        moveTo(13.6f, 8.6f)
+        arcTo(5.4f, 5.4f, 0f, false, true, 13.6f, 15.4f)
+        moveTo(16.6f, 6.6f)
+        arcTo(8.2f, 8.2f, 0f, false, true, 16.6f, 17.4f)
+    }
+
+    /** `pin.fill`: the Pin reply thumbtack. */
+    val Pin: ImageVector = outlineWithFill(
+        name = "Pin",
+        width = 1.9f,
+        stroke = {
+            moveTo(12f, 12.6f)
+            verticalLineTo(20.6f)
+        },
+        fill = {
+            // The body, swelling into its collar.
+            moveTo(6.4f, 11.2f); lineTo(7.8f, 3.2f); horizontalLineTo(16.2f)
+            lineTo(17.6f, 11.2f); close()
+            moveTo(5.2f, 11.2f); horizontalLineTo(18.8f); verticalLineTo(12.8f)
+            horizontalLineTo(5.2f); close()
+        },
+    )
+
+    /** `pencil`: the pencil of Edit and resend, with its ferrule. */
+    val Pencil: ImageVector = outlineWithFill(
+        name = "Pencil",
+        width = 1.9f,
+        stroke = {
+            // The band between the body and the cap.
+            moveTo(14.5f, 7.1f)
+            lineTo(16.9f, 9.5f)
+        },
+        fill = {
+            moveTo(3.2f, 20.8f)
+            lineTo(3.6f, 17.4f)
+            lineTo(16.3f, 4.7f)
+            lineTo(19.3f, 7.7f)
+            lineTo(6.6f, 20.4f)
+            close()
+        },
+    )
+
+    /** `ellipsis`: the row's ⋯ menu. */
+    val Ellipsis: ImageVector = build("Ellipsis") {
+        dot(4.9f, 12f, 1.9f)
+        dot(12f, 12f, 1.9f)
+        dot(19.1f, 12f, 1.9f)
+    }
+
     private fun PathBuilder.roundSquare(x: Float, y: Float, size: Float, radius: Float) {
         moveTo(x + radius, y)
         horizontalLineTo(x + size - radius)
@@ -296,6 +441,25 @@ object ConduitIcons {
         moveTo(cx - r, cy); arcTo(r, r, 0f, false, true, cx + r, cy); arcTo(r, r, 0f, false, true, cx - r, cy); close()
     }
 
+    /** An eye: a small upright oval, taller than it is wide. */
+    private fun PathBuilder.eye(cx: Float, cy: Float) {
+        val rx = 1.15f
+        val ry = 1.35f
+        moveTo(cx, cy - ry)
+        curveTo(cx + rx * 1.33f, cy - ry * 0.5f, cx + rx * 1.33f, cy + ry * 0.5f, cx, cy + ry)
+        curveTo(cx - rx * 1.33f, cy + ry * 0.5f, cx - rx * 1.33f, cy - ry * 0.5f, cx, cy - ry)
+        close()
+    }
+
+    /** A quote mark: two slanted ticks, its head on (x, y), its foot at y + height. */
+    private fun PathBuilder.quoteMark(x: Float, y: Float, height: Float, gap: Float) {
+        val lean = height * 0.3f
+        moveTo(x, y)
+        lineTo(x - lean, y + height)
+        moveTo(x + gap, y)
+        lineTo(x + gap - lean, y + height)
+    }
+
     private fun build(name: String, block: PathBuilder.() -> Unit): ImageVector =
         ImageVector.Builder(
             name = name,
@@ -326,6 +490,37 @@ object ConduitIcons {
                 strokeLineCap = StrokeCap.Round,
                 strokeLineJoin = StrokeJoin.Round,
                 pathBuilder = block,
+            )
+        }.build()
+
+    /**
+     * A stroked icon with filled parts, as SF Symbols fills an eye or an
+     * arrowhead: the stroke is drawn first, the fill over it.
+     */
+    private fun outlineWithFill(
+        name: String,
+        width: Float,
+        stroke: PathBuilder.() -> Unit,
+        fill: PathBuilder.() -> Unit,
+    ): ImageVector =
+        ImageVector.Builder(
+            name = name,
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f,
+        ).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = width,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+                pathBuilder = stroke,
+            )
+            path(
+                fill = SolidColor(Color.Black),
+                pathFillType = PathFillType.NonZero,
+                pathBuilder = fill,
             )
         }.build()
 }

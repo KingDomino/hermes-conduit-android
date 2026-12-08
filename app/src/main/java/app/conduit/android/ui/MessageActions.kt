@@ -15,15 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountTree
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.outlined.InsertEmoticon
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -45,6 +36,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.conduit.android.proto.MessageReaction
@@ -55,10 +47,13 @@ import app.conduit.android.ui.theme.ConduitColors
  * The message actions copied from iOS `ChatView.swift`: the row under each
  * message (React, Copy, more) and the long-press menu (Copy, Quote, React).
  * Branch and Read Aloud are out of Plan 2's scope and are not offered.
+ *
+ * Every glyph is a thin outline drawn in [ConduitIcons] from the SF Symbol
+ * iOS names at the same button (the citation on each one below).
  */
 object MessageActionIcons {
     /** iOS `face.smiling` (React). */
-    val React: ImageVector = Icons.Outlined.InsertEmoticon
+    val React: ImageVector = ConduitIcons.Smile
 
     /** iOS `steeringwheel` (Steer). */
     val Steer: ImageVector = steeringWheel("Steer")
@@ -66,10 +61,8 @@ object MessageActionIcons {
     /** iOS `text.line.last.and.arrowtriangle.forward` (Queue). */
     val Queue: ImageVector = queueIcon("Queue")
 
-    /** iOS `ellipsis`. */
-    val More: ImageVector = buildIcon("More") {
-        dot(5f, 12f); dot(12f, 12f); dot(19f, 12f)
-    }
+    /** iOS `ellipsis`, the row's More menu (ChatView.swift:3245). */
+    val More: ImageVector = ConduitIcons.Ellipsis
 
     /** iOS `hand.raised.fill` (Interrupt). */
     val Interrupt: ImageVector = buildIcon("Interrupt") {
@@ -84,8 +77,8 @@ object MessageActionIcons {
         moveTo(16f, 5f); lineTo(18f, 5f); lineTo(18f, 12f); lineTo(16f, 12f); close()
     }
 
-    /** iOS `quote.bubble` / `text.quote`. */
-    val Quote: ImageVector = Icons.Filled.FormatQuote
+    /** iOS `quote.bubble` (ChatView.swift:3197). */
+    val Quote: ImageVector = ConduitIcons.QuoteBubble
 
     private fun steeringWheel(name: String): ImageVector = buildIcon(name) {
         // Outer ring (even-odd: outer circle forward, inner circle back).
@@ -110,13 +103,6 @@ object MessageActionIcons {
         moveTo(3f, 15f); horizontalLineTo(9f); verticalLineTo(17f); horizontalLineTo(3f); close()
         // The turn that follows.
         moveTo(15f, 12f); lineTo(21f, 16f); lineTo(15f, 20f); close()
-    }
-
-    private fun PathBuilder.dot(cx: Float, cy: Float, r: Float = 1.8f) {
-        moveTo(cx - r, cy)
-        arcTo(r, r, 0f, false, true, cx + r, cy)
-        arcTo(r, r, 0f, false, true, cx - r, cy)
-        close()
     }
 
     private fun buildIcon(name: String, block: PathBuilder.() -> Unit): ImageVector =
@@ -228,7 +214,7 @@ fun MessageLongPressMenu(
         if (!picking) {
             DropdownMenuItem(
                 text = { Text("Copy") },
-                leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                leadingIcon = { Icon(ConduitIcons.Copy, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 onClick = { onCopy(); onDismiss() },
             )
             DropdownMenuItem(
@@ -255,10 +241,12 @@ fun MessageLongPressMenu(
 
 /**
  * The row under a message, copied from iOS `AssistantBubble`'s footer
- * (`ChatView.swift:3428-3462`): React, Copy, Quote, Branch and Read Aloud,
+ * (`ChatView.swift:3438-3481`): React, Copy, Quote, Branch, Read Aloud and
  * then the ⋯ menu; a sent message's row is its time, Copy and ⋯
- * (`ChatView.swift:1780-1788`). Each glyph is small and muted, as iOS draws
- * them `.scaledFont(.subheadline.weight(.semibold))` in `.secondary`.
+ * (`ChatView.swift:1783-1789`). Each glyph is small and muted, as iOS draws
+ * them `.scaledFont(.subheadline.weight(.semibold))` in `.secondary` inside a
+ * 44 pt frame, and the row space is iOS's `.subheadline` 4 pt (a sent
+ * message's `.footnote` 2 pt in a 32 pt frame, after its `-6` padding).
  */
 @Composable
 fun MessageActionsRow(
@@ -275,23 +263,28 @@ fun MessageActionsRow(
     onPinReply: () -> Unit = { comingSoon() },
     onRetry: () -> Unit = { comingSoon() },
 ) {
+    val sent = role == Role.User
     Row(
         modifier = modifier.fillMaxWidth().padding(top = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (role == Role.User) Arrangement.End else Arrangement.Start,
+        horizontalArrangement = Arrangement.spacedBy(
+            if (sent) 2.dp else 4.dp,
+            if (sent) Alignment.End else Alignment.Start,
+        ),
     ) {
-        if (role == Role.User) {
+        if (sent) {
             Text(
                 text = timestamp,
                 color = ConduitColors.Accent.copy(alpha = 0.70f),
                 fontSize = 11.sp,
                 lineHeight = 13.sp,
                 fontWeight = FontWeight.Medium,
-                modifier = Modifier.padding(end = 4.dp),
             )
-            SmallActionButton("Copy", Icons.Filled.ContentCopy, onCopy)
+            SmallActionButton("Copy", ConduitIcons.Copy, onCopy, box = 32.dp, glyph = 13.dp)
             MessageMoreMenu(
                 role = role,
+                box = 32.dp,
+                glyph = 13.dp,
                 onQuote = onQuote,
                 onBranch = onBranch,
                 onPinReply = onPinReply,
@@ -300,7 +293,7 @@ fun MessageActionsRow(
             return@Row
         }
 
-        // A reply's row, in iOS order (ChatView.swift:3448-3460), at the
+        // A reply's row, in iOS order (ChatView.swift:3461-3480), at the
         // reading column's trailing edge after a Spacer, as the HStack draws it.
         Spacer(Modifier.weight(1f))
         SmallActionButton(
@@ -310,10 +303,10 @@ fun MessageActionsRow(
             enabled = canReact,
             tint = if (mine != null) ConduitColors.Accent else ConduitColors.TextSecondary.copy(alpha = 0.75f),
         )
-        SmallActionButton("Copy response", Icons.Filled.ContentCopy, onCopy)
+        SmallActionButton("Copy response", ConduitIcons.Copy, onCopy)
         SmallActionButton("Quote", MessageActionIcons.Quote, onQuote)
-        SmallActionButton("Branch", Icons.Filled.AccountTree, onBranch)
-        SmallActionButton("Read response aloud", Icons.Filled.VolumeUp, onReadAloud)
+        SmallActionButton("Branch", ConduitIcons.Branch, onBranch)
+        SmallActionButton("Read response aloud", ConduitIcons.SpeakerWave, onReadAloud)
         MessageMoreMenu(
             role = role,
             onQuote = onQuote,
@@ -324,7 +317,7 @@ fun MessageActionsRow(
     }
 }
 
-/** One small muted footer glyph in its 40 pt touch target. */
+/** One small muted footer glyph in its touch target, as iOS's 44 pt frame. */
 @Composable
 private fun SmallActionButton(
     contentDescription: String,
@@ -332,10 +325,12 @@ private fun SmallActionButton(
     onClick: () -> Unit,
     enabled: Boolean = true,
     tint: Color = ConduitColors.TextSecondary.copy(alpha = 0.75f),
+    box: Dp = 44.dp,
+    glyph: Dp = 15.dp,
 ) {
     Box(
         modifier = Modifier
-            .size(40.dp)
+            .size(box)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -348,7 +343,7 @@ private fun SmallActionButton(
             imageVector = icon,
             contentDescription = contentDescription,
             tint = if (enabled) tint else tint.copy(alpha = 0.4f),
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(glyph),
         )
     }
 }
@@ -356,8 +351,9 @@ private fun SmallActionButton(
 /**
  * The ⋯ at the end of a row (iOS `AssistantMessageMoreMenu`,
  * ChatView.swift:3174; `UserMessageMoreMenu`, ChatView.swift:1999): Quote,
- * Branch, Pin reply and Retry on a reply; Quote and Edit and resend on a sent
- * message.
+ * Branch, Retry and Pin reply on a reply, in iOS's order
+ * (ChatView.swift:3197-3234); Quote and Edit and resend on a sent message
+ * (ChatView.swift:2024-2041).
  */
 @Composable
 private fun MessageMoreMenu(
@@ -366,36 +362,43 @@ private fun MessageMoreMenu(
     onBranch: () -> Unit,
     onPinReply: () -> Unit,
     onRetry: () -> Unit,
+    box: Dp = 44.dp,
+    glyph: Dp = 15.dp,
 ) {
     var moreOpen by remember { mutableStateOf(false) }
     Box {
-        SmallActionButton("More", MessageActionIcons.More, onClick = { moreOpen = true })
+        SmallActionButton("More", MessageActionIcons.More, onClick = { moreOpen = true }, box = box, glyph = glyph)
         DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
-            DropdownMenuItem(
-                text = { Text("Quote") },
-                leadingIcon = { Icon(MessageActionIcons.Quote, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                onClick = { moreOpen = false; onQuote() },
-            )
             if (role == Role.Assistant) {
                 DropdownMenuItem(
+                    text = { Text("Quote") },
+                    leadingIcon = { Icon(ConduitIcons.QuoteBubble, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    onClick = { moreOpen = false; onQuote() },
+                )
+                DropdownMenuItem(
                     text = { Text("Branch") },
-                    leadingIcon = { Icon(Icons.Filled.AccountTree, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(ConduitIcons.Branch, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; onBranch() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Pin reply") },
-                    leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    onClick = { moreOpen = false; onPinReply() },
+                    text = { Text("Retry") },
+                    leadingIcon = { Icon(ConduitIcons.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    onClick = { moreOpen = false; onRetry() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Retry") },
-                    leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    onClick = { moreOpen = false; onRetry() },
+                    text = { Text("Pin reply") },
+                    leadingIcon = { Icon(ConduitIcons.Pin, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    onClick = { moreOpen = false; onPinReply() },
                 )
             } else {
                 DropdownMenuItem(
+                    text = { Text("Quote") },
+                    leadingIcon = { Icon(ConduitIcons.TextQuote, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    onClick = { moreOpen = false; onQuote() },
+                )
+                DropdownMenuItem(
                     text = { Text("Edit and resend") },
-                    leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                    leadingIcon = { Icon(ConduitIcons.Pencil, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; comingSoon() },
                 )
             }
