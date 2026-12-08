@@ -122,6 +122,8 @@ class RpcSocketTest {
         server.enqueue(MockResponse().withWebSocketUpgrade(listener))
         val s = socket(keepaliveIntervalMs)
         withTimeout(5_000) { s.open(wsUrl()) }
+        // The server's onOpen can run after the client's: tests send through its socket.
+        if (listener is FakeServer) withTimeout(5_000) { while (listener.socket == null) delay(10) }
         return s
     }
 
