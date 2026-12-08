@@ -32,6 +32,12 @@ internal fun cleaned(text: String, hidden: Char? = null, keeping: Set<Char> = em
 internal fun cleanText(text: String): String = cleaned(text).trim()
 
 /**
+ * A line of code or text keeps its spaces: control characters become spaces
+ * and a hidden one becomes U+FFFD, never trimmed (`RichCardSchema.swift:306-310`).
+ */
+internal fun cleanLine(text: String): String = cleaned(text, hidden = '\uFFFD')
+
+/**
  * A board's Markdown fallback: a hidden character becomes U+FFFD and
  * control characters other than line breaks and tabs become spaces, so
  * the Markdown keeps its lines (`RichCardSchema.swift:312-317`).

@@ -662,6 +662,73 @@ object ConduitIcons {
         close()
     }
 
+    /** `doc.fill`: a diff's binary file, a filled page with its folded corner cut out (`RichDiffCardViews.swift:229`). */
+    val DocFill: ImageVector = ImageVector.Builder(
+        name = "DocFill",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+            moveTo(6.4f, 3f)
+            horizontalLineTo(13.4f)
+            lineTo(18.6f, 8.2f)
+            verticalLineTo(18.6f)
+            arcTo(2.4f, 2.4f, 0f, false, true, 16.2f, 21f)
+            horizontalLineTo(6.4f)
+            arcTo(2.4f, 2.4f, 0f, false, true, 4f, 18.6f)
+            verticalLineTo(5.4f)
+            arcTo(2.4f, 2.4f, 0f, false, true, 6.4f, 3f)
+            close()
+            moveTo(13.6f, 3.4f)
+            verticalLineTo(7.8f)
+            horizontalLineTo(18.2f)
+            close()
+        }
+    }.build()
+
+    /** `plus.square`: a diff's new file (`RichDiffCardViews.swift:231`). */
+    val PlusSquare: ImageVector = outline("PlusSquare", 1.9f) {
+        roundSquare(3.6f, 3.6f, 16.8f, 3.4f)
+        moveTo(12f, 8.4f); verticalLineTo(15.6f)
+        moveTo(8.4f, 12f); horizontalLineTo(15.6f)
+    }
+
+    /** `minus.square`: a diff's deleted file (`RichDiffCardViews.swift:232`). */
+    val MinusSquare: ImageVector = outline("MinusSquare", 1.9f) {
+        roundSquare(3.6f, 3.6f, 16.8f, 3.4f)
+        moveTo(8.4f, 12f); horizontalLineTo(15.6f)
+    }
+
+    /** `arrow.right.square`: a diff's renamed file (`RichDiffCardViews.swift:233`). */
+    val ArrowRightSquare: ImageVector = outline("ArrowRightSquare", 1.9f) {
+        roundSquare(3.6f, 3.6f, 16.8f, 3.4f)
+        moveTo(8.2f, 12f); horizontalLineTo(15.6f)
+        moveTo(12.6f, 9f); lineTo(15.6f, 12f); lineTo(12.6f, 15f)
+    }
+
+    /** `ellipsis.circle`: a diff sheet's More menu (`RichDiffCardViews.swift:517`). */
+    val EllipsisCircle: ImageVector = outlineWithFill(
+        name = "EllipsisCircle",
+        width = 1.9f,
+        stroke = { circle(12f, 12f, 8.6f) },
+        fill = {
+            dot(8.2f, 12f, 1.2f)
+            dot(12f, 12f, 1.2f)
+            dot(15.8f, 12f, 1.2f)
+        },
+    )
+
+    /** `text.word.spacing`: the Wrap Lines toggle, two lines and their double arrow (`RichDiffCardViews.swift:503`). */
+    val TextWordSpacing: ImageVector = outline("TextWordSpacing", 1.9f) {
+        moveTo(4.6f, 6.2f); horizontalLineTo(19.4f)
+        moveTo(4.6f, 17.8f); horizontalLineTo(19.4f)
+        moveTo(7.2f, 12f); horizontalLineTo(16.8f)
+        moveTo(9.4f, 9.8f); lineTo(7.2f, 12f); lineTo(9.4f, 14.2f)
+        moveTo(14.6f, 9.8f); lineTo(16.8f, 12f); lineTo(14.6f, 14.2f)
+    }
+
     private fun PathBuilder.roundRect(x: Float, y: Float, width: Float, height: Float, radius: Float) {
         moveTo(x + radius, y)
         horizontalLineTo(x + width - radius)
