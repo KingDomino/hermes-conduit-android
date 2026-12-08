@@ -8,3 +8,6 @@ local.properties
 *.iml
 .kotlin/
 docs/reference/
+
+# Firebase config
+google-services.json

@@ -15,6 +15,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import java.util.concurrent.TimeUnit
 
 /**
  * The push relay's HTTP API, the Android port of the relay calls in iOS
@@ -25,7 +26,20 @@ import java.io.IOException
  * refuses to hand that credential to a transport it could be read on (iOS
  * `RelayTransportPolicy`).
  */
-class RelayClient(private val client: OkHttpClient) {
+class RelayClient(sharedClient: OkHttpClient) {
+
+    /**
+     * The app's shared client has no read timeout (it serves the websocket), so
+     * relay calls get their own, and never follow a redirect from HTTPS to
+     * cleartext, where the bearer credential would be readable.
+     */
+    internal val client: OkHttpClient = sharedClient.newBuilder()
+        .connectTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .readTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .writeTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .callTimeout(CALL_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+        .followSslRedirects(false)
+        .build()
 
     /** What `POST /v1/installations` answered: this phone's relay identity. */
     data class Registration(val installationId: String, val credential: String, val relayUrl: String?)
@@ -194,6 +208,9 @@ class RelayClient(private val client: OkHttpClient) {
         (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }
 
     companion object {
+        /** How long one relay call may take before it fails. */
+        const val CALL_TIMEOUT_SECONDS = 30L
+
         /** The Android app id the relay registers as its topic (`APNS_TOPIC` on this fork). */
         const val BUNDLE_ID = "app.conduit.android"
 
