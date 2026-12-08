@@ -1,9 +1,13 @@
 package app.conduit.android.data
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import app.conduit.android.net.AuthMode
+import java.io.IOException
+import java.security.GeneralSecurityException
+import java.security.KeyStore
 
 /**
  * Saved sign-in for one dashboard.
@@ -77,6 +81,25 @@ class InMemoryCredentialStore : CredentialStore {
 }
 
 /**
+ * Runs [open] until it succeeds: once more before [reset], and again after it.
+ *
+ * A saved sign-in must survive a transient failure, so an unreadable store is
+ * only wiped when opening fails twice in a row. A failure after the reset is
+ * real (the Keystore is unusable) and propagates.
+ */
+internal fun <T> openOrReset(open: () -> T, reset: () -> Unit): T {
+    repeat(2) {
+        try {
+            return open()
+        } catch (e: Exception) {
+            // Transient until the retry fails too: reset below and try again.
+        }
+    }
+    reset()
+    return open()
+}
+
+/**
  * [CredentialStore] backed by `androidx.security.crypto` EncryptedSharedPreferences.
  * Mode type, token, user and pass are stored as separate keys; no plaintext on disk.
  *
@@ -86,15 +109,48 @@ class InMemoryCredentialStore : CredentialStore {
  */
 class EncryptedCredentialStore(context: Context) : CredentialStore {
 
-    private val prefs = EncryptedSharedPreferences.create(
-        context,
-        PREFS_NAME,
-        MasterKey.Builder(context, MasterKey.DEFAULT_MASTER_KEY_ALIAS)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build(),
-        EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
-        EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+    private val prefs = openOrReset(
+        open = { open(context) },
+        reset = {
+            // Android backup restored the prefs without its Keystore key, or
+            // the keyset is corrupt: neither file can ever be read again.
+            context.deleteSharedPreferences(PREFS_NAME)
+            deleteMasterKey()
+        },
     )
+
+    /**
+     * Opens the encrypted store and proves its values decrypt now (`all`), not
+     * on the first save: EncryptedSharedPreferences.create alone does not read
+     * the keyset's data.
+     */
+    private fun open(context: Context): SharedPreferences {
+        val prefs = EncryptedSharedPreferences.create(
+            context,
+            PREFS_NAME,
+            MasterKey.Builder(context, MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+                .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
+                .build(),
+            EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+            EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+        )
+        prefs.all
+        return prefs
+    }
+
+    /** Deletes the alias the wiped store was encrypted with, so no orphan key is left. */
+    private fun deleteMasterKey() {
+        try {
+            KeyStore.getInstance(ANDROID_KEY_STORE).apply {
+                load(null)
+                deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+            }
+        } catch (e: GeneralSecurityException) {
+            // Nothing to delete; the store is already gone.
+        } catch (e: IOException) {
+            // Same.
+        }
+    }
 
     override fun save(c: Credentials) {
         val sameDashboard = prefs.getString(KEY_BASE_URL, null) == c.baseUrl
@@ -171,6 +227,7 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
 
     companion object {
         private const val PREFS_NAME = "conduit_credentials"
+        private const val ANDROID_KEY_STORE = "AndroidKeyStore"
         private const val KEY_BASE_URL = "base_url"
         private const val KEY_PROFILE = "profile"
         private const val KEY_SIGNED_IN = "signed_in"
