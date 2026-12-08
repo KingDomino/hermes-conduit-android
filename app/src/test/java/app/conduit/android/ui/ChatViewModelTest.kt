@@ -998,4 +998,76 @@ class ChatViewModelTest {
             ).isEmpty(),
         )
     }
+
+    @Test
+    fun `a notification reply sends as typed and leaves the composer alone`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+        vm.onComposerChange("typing")
+
+        vm.sendNotificationReply("  hello there \n")
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "hello there"), conn.sendCalls)
+        assertEquals("typing", vm.composer.value)
+        assertEquals("hello there", vm.state.value.messages.last().text)
+    }
+
+    @Test
+    fun `a notification reply during a turn queues as the next one`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids, initialBusy = true)
+        advanceUntilIdle()
+
+        vm.sendNotificationReply("next")
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "next"), conn.queuedSendCalls)
+        assertTrue(conn.sendCalls.isEmpty())
+    }
+
+    @Test
+    fun `a notification reply starting with a slash is sent, never run`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+
+        vm.sendNotificationReply("/stop")
+        advanceUntilIdle()
+
+        assertEquals(listOf(live to "/stop"), conn.sendCalls)
+        assertTrue(conn.slashExecCalls.isEmpty())
+    }
+
+    @Test
+    fun `a notification reply whose chat didn't open stays in the composer`() = runTest {
+        val conn = FakeConnection()
+        conn.resumeError = IllegalStateException("no chat")
+        val vm = ChatViewModel.forStored(conn, stored)
+        advanceUntilIdle()
+        vm.onComposerChange("typed")
+
+        vm.sendNotificationReply("reply words")
+        advanceUntilIdle()
+
+        assertTrue(conn.sendCalls.isEmpty())
+        assertEquals("reply words\n\ntyped", vm.composer.value)
+    }
+
+    @Test
+    fun `a notification reply with the socket down is held and keeps the composer`() = runTest {
+        val conn = FakeConnection()
+        conn.state.value = SocketState.Closed
+        val vm = ChatViewModel(conn, ids)
+        advanceUntilIdle()
+        vm.onComposerChange("typing")
+
+        vm.sendNotificationReply("send when connected")
+        advanceUntilIdle()
+
+        assertEquals(listOf("send when connected"), HeldSends.all(stored).map { it.text })
+        assertEquals("typing", vm.composer.value)
+        assertTrue(conn.sendCalls.isEmpty())
+    }
 }
