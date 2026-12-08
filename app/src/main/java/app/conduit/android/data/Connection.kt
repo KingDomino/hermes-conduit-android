@@ -1322,6 +1322,9 @@ class Connection(
     suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean =
         profileConfigApi().save(profileName(), key, value)
 
+    /** The Kanban plugin over the current dashboard (the Tasks tab). */
+    fun kanbanApi(): KanbanApi = KanbanApi(restClient())
+
     private fun sessionPath(sessionId: String): String = "/api/sessions/$sessionId"
 
     private fun profileQuery(profile: String): List<Pair<String, String>> =

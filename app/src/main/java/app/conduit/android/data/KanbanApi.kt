@@ -1,0 +1,118 @@
+package app.conduit.android.data
+
+import app.conduit.android.net.DashboardHttp
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import java.io.IOException
+
+/** A Kanban write the plugin accepted only in part (iOS `KanbanServiceError.taskCreatedButMoveFailed`). */
+class KanbanCreateMoveException(val taskId: String?, val targetStatus: String, reason: String) :
+    IOException(
+        "The task was created${taskId?.let { " (task $it)" } ?: ""}, but Hermes could not move it to " +
+            "$targetStatus. It was not duplicated; close this form and refresh the board. $reason",
+    )
+
+/**
+ * The dashboard's Kanban plugin (`/api/plugins/kanban`), ported from iOS
+ * `Conduit/Services/KanbanService.swift`. The board is always named in a
+ * `board` query and never switched server-side; no profile is sent, because
+ * Hermes' Kanban is one board shared by every profile.
+ */
+class KanbanApi(private val http: DashboardHttp) {
+
+    suspend fun boards(): KanbanBoards = KanbanParse.boards(http.json("GET", "$NAMESPACE/boards"))
+
+    suspend fun board(slug: String?): KanbanBoard =
+        KanbanParse.board(http.json("GET", "$NAMESPACE/board", boardQuery(slug)))
+
+    suspend fun task(id: String, board: String?): KanbanTaskDetail =
+        KanbanParse.taskDetail(http.json("GET", "$NAMESPACE/tasks/${pathId(id)}", boardQuery(board)))
+            ?: throw IOException("Hermes sent a Kanban reply Conduit didn't understand. Updating Hermes and Conduit usually fixes this.")
+
+    /** The orchestration's resolved default assignee, or null when it can't be read. */
+    suspend fun defaultAssignee(): String? = try {
+        (http.json("GET", "$NAMESPACE/orchestration")["resolved_default_assignee"] as? JsonPrimitive)?.contentOrNull
+    } catch (e: IOException) {
+        null
+    }
+
+    /**
+     * Creates a task in [lane]: Triage through the `triage` flag, To Do as
+     * the plugin lands it, any other lane by a follow-up status move (iOS
+     * `KanbanStore.createTask`).
+     */
+    suspend fun createTask(
+        board: String?,
+        title: String,
+        body: String?,
+        priority: Int,
+        lane: String,
+    ): KanbanTask? {
+        require(KanbanStatusPresentation.canCreateTask(lane)) { "Hermes does not allow $lane as a manual Kanban destination." }
+        val assignee = resolvedAssignee(defaultAssignee())
+        val response = http.json(
+            "POST", "$NAMESPACE/tasks", boardQuery(board),
+            KanbanRequests.createTask(title, body, priority, triage = lane == "triage", assignee = assignee),
+        )
+        var task = KanbanParse.task(response["task"])
+        if (lane != "todo" && lane != "triage" && task?.status != lane) {
+            val id = task?.id
+                ?: throw KanbanCreateMoveException(null, lane, "Hermes did not return the created task ID.")
+            try {
+                task = move(id, board, lane) ?: task
+            } catch (e: IOException) {
+                throw KanbanCreateMoveException(id, lane, e.message ?: "")
+            }
+        }
+        nudge(board)
+        return task
+    }
+
+    /** A manual status move; only the lanes people may choose (iOS `invalidManualStatus`). */
+    suspend fun move(id: String, board: String?, status: String): KanbanTask? {
+        require(KanbanStatusPresentation.canSelectManually(status)) {
+            if (status == "running") {
+                "Hermes controls Running; use the dispatcher/claim path instead of setting it manually."
+            } else {
+                "Hermes does not allow $status as a manual Kanban destination."
+            }
+        }
+        val response = http.json("PATCH", "$NAMESPACE/tasks/${pathId(id)}", boardQuery(board), KanbanRequests.move(status))
+        nudge(board)
+        return KanbanParse.task(response["task"])
+    }
+
+    suspend fun deleteTask(id: String, board: String?) {
+        http.json("DELETE", "$NAMESPACE/tasks/${pathId(id)}", boardQuery(board))
+    }
+
+    suspend fun addComment(taskId: String, board: String?, body: String, author: String = AUTHOR) {
+        if (body.isBlank()) return
+        http.json("POST", "$NAMESPACE/tasks/${pathId(taskId)}/comments", boardQuery(board), KanbanRequests.comment(body, author))
+    }
+
+    /** iOS `scheduleDispatcherNudge`: an acceleration hint, never a dependency of a write, so a failure is dropped. */
+    private suspend fun nudge(board: String?) {
+        try {
+            http.json("POST", "$NAMESPACE/dispatch", boardQuery(board), JsonObject(emptyMap()))
+        } catch (e: IOException) {
+            // The periodic backend tick remains the fallback.
+        }
+    }
+
+    private fun boardQuery(slug: String?): List<Pair<String, String>> =
+        if (slug.isNullOrBlank()) emptyList() else listOf("board" to slug)
+
+    /** Exact dot segments would navigate up a URL directory (iOS `pathComponent`). */
+    private fun pathId(id: String): String {
+        require(id.isNotEmpty() && id != "." && id != ".." && '/' !in id) { "Could not build a safe Hermes Kanban request (invalid id). The operation was cancelled before any data changed." }
+        // DashboardUrl.endpoint percent-encodes each segment itself.
+        return id
+    }
+
+    companion object {
+        const val NAMESPACE = "/api/plugins/kanban"
+        const val AUTHOR = "conduit"
+    }
+}

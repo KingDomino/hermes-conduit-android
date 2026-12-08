@@ -210,6 +210,9 @@ interface ConduitConnection {
 
     /** Saves one config setting; false when it can't be written. */
     suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean = false
+
+    /** The dashboard's Kanban plugin, for the Tasks tab; null when there is no dashboard. */
+    fun kanbanApi(): app.conduit.android.data.KanbanApi? = null
 }
 
 /** Adapts the real [Connection] to [ConduitConnection]. */
@@ -318,4 +321,7 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean =
         inner.setProfileSetting(key, value)
+
+    override fun kanbanApi(): app.conduit.android.data.KanbanApi? =
+        try { inner.kanbanApi() } catch (e: IllegalStateException) { null }
 }

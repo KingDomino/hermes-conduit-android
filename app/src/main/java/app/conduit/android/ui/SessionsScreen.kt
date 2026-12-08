@@ -181,7 +181,8 @@ fun SessionsScreen(
                                 onRefresh = viewModel::refresh,
                                 onClearError = viewModel::clearError,
                             )
-                            1, 2 -> EmptyState(ComingSoon.MESSAGE)
+                            1 -> TasksScreen(connection)
+                            2 -> EmptyState(ComingSoon.MESSAGE)
                             else -> SettingsTab(
                                 state = state,
                                 dashboardUrl = dashboardUrl,
