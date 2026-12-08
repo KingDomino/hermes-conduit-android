@@ -2,6 +2,7 @@ package app.conduit.android.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.conduit.android.data.ChatCache
 import app.conduit.android.data.CredentialStore
 import app.conduit.android.data.Credentials
 import app.conduit.android.data.SessionManagement
@@ -62,6 +63,8 @@ data class SessionsUiState(
 class SessionsViewModel(
     private val connection: ConduitConnection,
     private val credentialStore: CredentialStore,
+    /** Offline copy of the list (plan 2, task 2.8); null keeps the list online-only, as tests do. */
+    private val cache: ChatCache? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SessionsUiState())
@@ -85,6 +88,9 @@ class SessionsViewModel(
         // is loading until the first answer, and load it once the saved
         // sign-in's socket reopens (as ChatViewModel does).
         _state.update { it.copy(loading = true) }
+        // The list as it was last shown opens at once, while the dashboard
+        // is asked again (iOS `SavedChatList`, OfflineChatCache.swift:211-232).
+        seedFromCache()
         // reload on StreamEvent.SessionsChanged, debounced 500 ms
         viewModelScope.launch {
             connection.events
@@ -146,6 +152,7 @@ class SessionsViewModel(
                 )
             }
             publish(order = order, done = done)
+            cache?.saveList(dashboardKey(), current, sessions)
         } catch (t: Throwable) {
             if (t is RpcSocketClosedException && connection.state.value != SocketState.Open) {
                 // The saved sign-in is still opening its socket: keep saying
@@ -161,6 +168,32 @@ class SessionsViewModel(
             _state.update { it.copy(reading = false) }
         }
     }
+
+    /**
+     * Draws the last saved list for this (dashboard, profile) until the live
+     * listing lands. Presentation only: [reloadInternal]'s answer replaces
+     * it, and nothing that decides pins or mutations reads it.
+     */
+    private fun seedFromCache() {
+        val cached = cache?.loadList(dashboardKey(), profileName()) ?: return
+        rows = cached.sessions.filterNot { SessionManagement.isCron(it) }
+        cronRows = cached.sessions.filter { SessionManagement.isCron(it) }
+        _state.update {
+            it.copy(
+                loading = false,
+                profiles = it.profiles.ifEmpty { listOf(profileName()) },
+                currentProfile = profileName(),
+            )
+        }
+        publish()
+    }
+
+    /** The dashboard's address, the cache's first key (iOS `dashboardID`). */
+    private fun dashboardKey(): String =
+        connection.savedCredentials()?.baseUrl ?: credentialStore.load()?.baseUrl ?: ""
+
+    private fun profileName(): String =
+        connection.savedCredentials()?.profile ?: credentialStore.load()?.profile ?: "default"
 
     /** Work out the Pinned and Recent sections from the rows and the filter. */
     private fun publish(
@@ -248,6 +281,7 @@ class SessionsViewModel(
             try {
                 val profile = _state.value.currentProfile
                 connection.setArchived(session.id, archived = true, profile = profile)
+                cache?.removeTranscript(dashboardKey(), profile, session.id)
                 if (wasPinned) {
                     // The archived chat's pin goes too; a refusal here does not
                     // undo the archive.
@@ -267,6 +301,7 @@ class SessionsViewModel(
         viewModelScope.launch {
             try {
                 connection.deleteSession(session.id, _state.value.currentProfile)
+                cache?.removeTranscript(dashboardKey(), _state.value.currentProfile, session.id)
                 deletedIds += session.id
                 dropRow(session.id)
                 reloadInternal(clearError = false)
@@ -337,12 +372,15 @@ class SessionsViewModel(
             _state.update { it.copy(currentProfile = profile, pinnedIds = emptyList()) }
             archivedIds.clear()
             deletedIds.clear()
+            // The new profile's own saved list opens at once too.
+            seedFromCache()
             reloadInternal()
         }
     }
 
-    /** Sign out. */
+    /** Sign out: the saved chats and list go with the sign-in (iOS `wipeOfflineChatCache`). */
     fun signOut() {
+        cache?.wipeAll()
         connection.signOut()
     }
 

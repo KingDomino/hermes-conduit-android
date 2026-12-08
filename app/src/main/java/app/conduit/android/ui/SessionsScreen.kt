@@ -100,6 +100,7 @@ fun SessionsScreen(
     onOpenChat: (storedId: String) -> Unit,
     onNewChat: () -> Unit,
     onSignOut: () -> Unit,
+    onProjects: () -> Unit = {},
     socketState: SocketState = SocketState.Open,
     dashboardUrl: String = "",
     pushClient: PushPairingClient? = null,
@@ -156,6 +157,7 @@ fun SessionsScreen(
                             filter = state.filter,
                             onFilter = viewModel::setFilter,
                             onNewChat = onNewChat,
+                            onProjects = onProjects,
                         )
                         3 -> SettingsHeader(
                             profile = state.currentProfile,
@@ -310,6 +312,7 @@ private fun ChatsHeader(
     filter: SessionsFilter,
     onFilter: (SessionsFilter) -> Unit,
     onNewChat: () -> Unit,
+    onProjects: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -328,7 +331,7 @@ private fun ChatsHeader(
         ) {
             Row(modifier = Modifier.padding(horizontal = 2.dp)) {
                 HeaderIconButton(ConduitIcons.Folder, "Folders") { comingSoon() }
-                HeaderIconButton(ConduitIcons.Grid, "Projects") { comingSoon() }
+                HeaderIconButton(ConduitIcons.Grid, "Projects", onClick = onProjects)
                 HeaderFilterButton(filter = filter, onFilter = onFilter)
                 HeaderIconButton(ConduitIcons.Compose, "New chat", onClick = onNewChat)
             }
@@ -336,7 +339,7 @@ private fun ChatsHeader(
     }
 }
 
-private fun profileDisplayName(profile: String): String {
+internal fun profileDisplayName(profile: String): String {
     val trimmed = profile.trim()
     return if (trimmed.isEmpty() || trimmed.equals("default", true)) {
         "Hermes"
@@ -688,7 +691,7 @@ private fun collapseToggle(current: Set<String>, key: String): Set<String> =
  * title's start (66 pt).
  */
 @Composable
-private fun SessionRow(
+internal fun SessionRow(
     session: SessionSummary,
     done: Boolean,
     onClick: () -> Unit,
@@ -721,6 +724,16 @@ private fun SessionRow(
                     tint = ConduitColors.TextSecondary.copy(alpha = if (done) 0.5f else 1f),
                     modifier = Modifier.size(16.dp),
                 )
+                // Hermes' shared read flag (plan2.md §12; iOS `V2SessionIcon`,
+                // V2SessionRow.swift:125-131): a gold dot on the row's icon.
+                if (session.unread == true) {
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .size(12.dp)
+                            .background(ConduitColors.Accent, CircleShape),
+                    )
+                }
             }
             Spacer(Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {

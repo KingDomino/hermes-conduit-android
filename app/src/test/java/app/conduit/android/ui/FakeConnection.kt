@@ -7,12 +7,18 @@ import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.ClarifyOutcome
+import app.conduit.android.proto.ContextBreakdown
+import app.conduit.android.proto.ProjectSessionDetail
+import app.conduit.android.proto.ProjectSummary
 import app.conduit.android.proto.ReactionResult
 import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.RedirectOutcome
+import app.conduit.android.proto.SessionCompress
 import app.conduit.android.proto.SessionSummary
+import app.conduit.android.proto.SessionUsageReadout
 import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
+import app.conduit.android.proto.WorkspaceFolders
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -72,6 +78,7 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     var resumeResult: Resumed? = null
     var resumeMessages: List<ChatMessage> = emptyList()
     var resumeRunning: Boolean = false
+    var resumeError: Throwable? = null
     /** Events the gateway sends while the resume answer is on its way. */
     var resumeEmits: List<StreamEvent> = emptyList()
 
@@ -147,6 +154,7 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
             resumeEmits.forEach { events.tryEmit(it) }
             kotlinx.coroutines.yield()
         }
+        resumeError?.let { throw it }
         resumeResult?.let { return it }
         return Resumed(ChatIds(live = "live-$stored", stored = stored), resumeMessages, resumeRunning)
     }
@@ -221,6 +229,15 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
         archiveError?.let { throw it }
     }
 
+    data class UnreadCall(val id: String, val unread: Boolean, val profile: String)
+    var unreadError: Throwable? = null
+    val unreadCalls = mutableListOf<UnreadCall>()
+
+    override suspend fun setUnread(sessionId: String, unread: Boolean, profile: String) {
+        unreadCalls += UnreadCall(sessionId, unread, profile)
+        unreadError?.let { throw it }
+    }
+
     override suspend fun deleteSession(sessionId: String, profile: String) {
         deleteCalls += sessionId to profile
         deleteError?.let { throw it }
@@ -285,6 +302,39 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     var readPictureBytes: ByteArray? = null
     val readPictureCalls = mutableListOf<String>()
 
+    // context and compression (plan 2, task 2.7 slice A)
+    var contextBreakdownResult: ContextBreakdown? = null
+    var contextBreakdownError: Throwable? = null
+    val contextBreakdownCalls = mutableListOf<String>()
+    var compressResult: SessionCompress = SessionCompress(status = "compressed")
+    var compressError: Throwable? = null
+    val compressCalls = mutableListOf<String>()
+    var sessionUsageReadout: SessionUsageReadout = SessionUsageReadout.Failed
+    var sessionUsageError: Throwable? = null
+    val sessionUsageCalls = mutableListOf<Pair<String, String>>()
+
+    // projects (plan 2, task 2.7 slice B)
+    var projectsResult: List<ProjectSummary> = emptyList()
+    var projectsError: Throwable? = null
+    val projectsCalls = mutableListOf<String?>()
+    var projectSessionsResult: ProjectSessionDetail? = null
+    var projectSessionsError: Throwable? = null
+    val projectSessionsCalls = mutableListOf<Pair<String, String?>>()
+    var createProjectResult: ProjectSummary? = null
+    var createProjectError: Throwable? = null
+    val createProjectCalls = mutableListOf<Pair<String, List<String>>>()
+    var renameProjectResult: String? = null
+    var renameProjectError: Throwable? = null
+    val renameProjectCalls = mutableListOf<Pair<String, String>>()
+    var deleteProjectError: Throwable? = null
+    val deleteProjectCalls = mutableListOf<String>()
+    var workspaceFoldersResult: WorkspaceFolders = WorkspaceFolders()
+    var workspaceFoldersError: Throwable? = null
+    val workspaceFoldersCalls = mutableListOf<Pair<String, String>>()
+    var makeFolderResult: String? = null
+    var makeFolderError: Throwable? = null
+    val makeFolderCalls = mutableListOf<List<String>>()
+
     override suspend fun attachImage(id: String, base64: String, filename: String): String? {
         attachImageCalls += ImageAttachCall(id, base64, filename)
         attachImageError?.let { throw it }
@@ -306,6 +356,64 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     override suspend fun readPicture(url: String): ByteArray? {
         readPictureCalls += url
         return readPictureBytes
+    }
+
+    override suspend fun contextBreakdown(id: String): ContextBreakdown {
+        contextBreakdownCalls += id
+        contextBreakdownError?.let { throw it }
+        return contextBreakdownResult ?: ContextBreakdown(emptyList(), 0, 0.0, 0, 0, null)
+    }
+
+    override suspend fun compressSession(id: String): SessionCompress {
+        compressCalls += id
+        compressError?.let { throw it }
+        return compressResult
+    }
+
+    override suspend fun sessionUsage(sessionId: String, profile: String): SessionUsageReadout {
+        sessionUsageCalls += sessionId to profile
+        sessionUsageError?.let { throw it }
+        return sessionUsageReadout
+    }
+
+    override suspend fun projects(profile: String?): List<ProjectSummary> {
+        projectsCalls += profile
+        projectsError?.let { throw it }
+        return projectsResult
+    }
+
+    override suspend fun projectSessions(projectId: String, profile: String?): ProjectSessionDetail? {
+        projectSessionsCalls += projectId to profile
+        projectSessionsError?.let { throw it }
+        return projectSessionsResult
+    }
+
+    override suspend fun createProject(name: String, folders: List<String>): ProjectSummary? {
+        createProjectCalls += name to folders
+        createProjectError?.let { throw it }
+        return createProjectResult
+    }
+
+    override suspend fun renameProject(projectId: String, name: String) {
+        renameProjectCalls += projectId to name
+        renameProjectError?.let { throw it }
+    }
+
+    override suspend fun deleteProject(projectId: String) {
+        deleteProjectCalls += projectId
+        deleteProjectError?.let { throw it }
+    }
+
+    override suspend fun workspaceFolders(path: String, profile: String): WorkspaceFolders {
+        workspaceFoldersCalls += path to profile
+        workspaceFoldersError?.let { throw it }
+        return workspaceFoldersResult
+    }
+
+    override suspend fun makeFolder(root: String, folder: String, name: String, profile: String): String? {
+        makeFolderCalls += listOf(root, folder, name, profile)
+        makeFolderError?.let { throw it }
+        return makeFolderResult
     }
 
     // test helpers

@@ -2,6 +2,7 @@ package app.conduit.android.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.conduit.android.data.ChatCache
 import app.conduit.android.data.CredentialStore
 import app.conduit.android.data.Credentials
 import app.conduit.android.net.AuthError
@@ -48,6 +49,8 @@ class SignInViewModel(
     private val connection: ConduitConnection,
     private val authSource: DashboardAuthSource,
     private val credentialStore: CredentialStore? = null,
+    /** The offline copy Remove Dashboard forgets with the address (task 2.8). */
+    private val cache: ChatCache? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SignInUiState())
@@ -208,6 +211,15 @@ class SignInViewModel(
      * so the fields start empty (only after the caller confirms).
      */
     fun forgetDashboard() {
+        // The saved chats and list belong to the dashboard being removed
+        // (iOS `wipeOfflineChatCache`, AppState+Dashboards.swift:1092).
+        val remembered = credentialStore?.rememberedDashboard()?.baseUrl
+        setOf(remembered, _state.value.url)
+            .filterNotNull()
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .forEach { cache?.wipeDashboard(it) }
         credentialStore?.forgetDashboard()
         _state.update {
             it.copy(

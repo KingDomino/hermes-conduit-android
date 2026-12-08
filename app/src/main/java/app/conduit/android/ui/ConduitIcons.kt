@@ -126,6 +126,18 @@ object ConduitIcons {
         close()
     }
 
+    /** `house`: Home's project tile (V2ChatsView.swift:3882). */
+    val House: ImageVector = outline("House", 1.9f) {
+        moveTo(3.5f, 10.5f); lineTo(12f, 3.5f); lineTo(20.5f, 10.5f)
+        moveTo(5.5f, 9.2f); verticalLineTo(19f)
+        arcTo(1.4f, 1.4f, 0f, false, false, 6.9f, 20.4f)
+        horizontalLineTo(17.1f)
+        arcTo(1.4f, 1.4f, 0f, false, false, 18.5f, 19f)
+        verticalLineTo(9.2f)
+        moveTo(10f, 20.4f); verticalLineTo(14.5f)
+        horizontalLineTo(14f); verticalLineTo(20.4f)
+    }
+
     /** `square.grid.2x2`: four rounded squares. */
     val Grid: ImageVector = outline("Grid", 2f) {
         roundSquare(4f, 4f, 7f, 2.2f)

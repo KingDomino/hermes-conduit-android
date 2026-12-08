@@ -111,6 +111,9 @@ object ChatReducer {
             is StreamEvent.MessageReaction -> agentReaction(s, e)
             is StreamEvent.ClarifyRequest -> upsertClarify(s, e.activity)
             is StreamEvent.ClarifyExpired -> expireClarify(s, e.requestId, e.reason)
+            // The context window and prompt cache live outside the transcript;
+            // ChatViewModel keeps them (plan 2, task 2.7).
+            is StreamEvent.ContextUpdated, is StreamEvent.UsageTick -> s
         }
     }
 

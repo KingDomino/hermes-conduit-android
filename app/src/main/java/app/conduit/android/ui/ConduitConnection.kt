@@ -12,12 +12,18 @@ import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ClarifyOutcome
+import app.conduit.android.proto.ContextBreakdown
+import app.conduit.android.proto.ProjectSessionDetail
+import app.conduit.android.proto.ProjectSummary
 import app.conduit.android.proto.ReactionResult
 import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.RedirectOutcome
+import app.conduit.android.proto.SessionCompress
 import app.conduit.android.proto.SessionSummary
+import app.conduit.android.proto.SessionUsageReadout
 import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
+import app.conduit.android.proto.WorkspaceFolders
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -113,6 +119,9 @@ interface ConduitConnection {
     /** `PATCH /api/sessions/{id} {archived}`. */
     suspend fun setArchived(sessionId: String, archived: Boolean, profile: String)
 
+    /** `PATCH /api/sessions/{id} {unread}`: the shared read watermark (`docs/protocol/plan2.md` §12). */
+    suspend fun setUnread(sessionId: String, unread: Boolean, profile: String)
+
     /** `DELETE /api/sessions/{id}` with the mutation identity. */
     suspend fun deleteSession(sessionId: String, profile: String)
 
@@ -152,6 +161,40 @@ interface ConduitConnection {
 
     /** A picture's bounded bytes, for the viewer's Share and Save. */
     suspend fun readPicture(url: String): ByteArray?
+
+    // --- context and compression (plan 2, task 2.7 slice A) ---
+
+    /** `session.context_breakdown {session_id}`. */
+    suspend fun contextBreakdown(id: String): ContextBreakdown
+
+    /** `session.compress {session_id}`: the chat's `/compress`. */
+    suspend fun compressSession(id: String): SessionCompress
+
+    /** One chat's tokens and cost from the notifier plugin. */
+    suspend fun sessionUsage(sessionId: String, profile: String): SessionUsageReadout
+
+    // --- projects (plan 2, task 2.7 slice B) ---
+
+    /** `projects.tree {preview_limit, profile?}`. */
+    suspend fun projects(profile: String? = null): List<ProjectSummary>
+
+    /** `projects.project_sessions {project_id, profile?}`. */
+    suspend fun projectSessions(projectId: String, profile: String? = null): ProjectSessionDetail?
+
+    /** `projects.create {name, folders, primary_path, use}`. */
+    suspend fun createProject(name: String, folders: List<String>): ProjectSummary?
+
+    /** `projects.update {id, name}`. */
+    suspend fun renameProject(projectId: String, name: String)
+
+    /** `projects.delete {id}`. */
+    suspend fun deleteProject(projectId: String)
+
+    /** A host folder's entries, for the project folder picker. */
+    suspend fun workspaceFolders(path: String, profile: String): WorkspaceFolders
+
+    /** A new folder made through the plugin's workspace route. */
+    suspend fun makeFolder(root: String, folder: String, name: String, profile: String): String?
 
     // --- profile settings (Settings > Chat / Memory & delegation /
     // Approvals & safety / Advanced) ---
@@ -210,6 +253,9 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun setArchived(sessionId: String, archived: Boolean, profile: String) =
         inner.setArchived(sessionId, archived, profile)
 
+    override suspend fun setUnread(sessionId: String, unread: Boolean, profile: String) =
+        inner.setUnread(sessionId, unread, profile)
+
     override suspend fun deleteSession(sessionId: String, profile: String) =
         inner.deleteSession(sessionId, profile)
 
@@ -236,6 +282,32 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun pictureClient(): okhttp3.OkHttpClient? = inner.pictureClient()
 
     override suspend fun readPicture(url: String): ByteArray? = inner.readPicture(url)
+
+    override suspend fun contextBreakdown(id: String): ContextBreakdown = inner.contextBreakdown(id)
+
+    override suspend fun compressSession(id: String): SessionCompress = inner.compressSession(id)
+
+    override suspend fun sessionUsage(sessionId: String, profile: String): SessionUsageReadout =
+        inner.sessionUsage(sessionId, profile)
+
+    override suspend fun projects(profile: String?): List<ProjectSummary> = inner.projects(profile)
+
+    override suspend fun projectSessions(projectId: String, profile: String?): ProjectSessionDetail? =
+        inner.projectSessions(projectId, profile)
+
+    override suspend fun createProject(name: String, folders: List<String>): ProjectSummary? =
+        inner.createProject(name, folders)
+
+    override suspend fun renameProject(projectId: String, name: String) =
+        inner.renameProject(projectId, name)
+
+    override suspend fun deleteProject(projectId: String) = inner.deleteProject(projectId)
+
+    override suspend fun workspaceFolders(path: String, profile: String): WorkspaceFolders =
+        inner.workspaceFolders(path, profile)
+
+    override suspend fun makeFolder(root: String, folder: String, name: String, profile: String): String? =
+        inner.makeFolder(root, folder, name, profile)
 
     override suspend fun profileSettings(keys: List<String>): Map<String, ProfileSettingValue> =
         inner.profileSettings(keys)

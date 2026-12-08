@@ -16,6 +16,12 @@ data class SessionSummary(
     val model: String? = null,
     /** Hermes' `source` for the row; `cron` marks a scheduled run (iOS `SessionSource`, `Models.swift:33-73`). */
     val source: String? = null,
+    /**
+     * Hermes' shared read flag (`unread` on dashboard rows, docs/protocol/plan2.md
+     * §12; iOS `SessionSummary.isUnread`, Models.swift:1306-1309). Nil when the
+     * listing didn't carry it.
+     */
+    val unread: Boolean? = null,
 )
 
 /** The identity a session PATCH/DELETE carries (`GET …/mutation-snapshot`). */

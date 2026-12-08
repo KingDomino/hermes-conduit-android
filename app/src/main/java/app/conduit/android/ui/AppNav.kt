@@ -62,7 +62,9 @@ fun AppNav(
             val vm: SignInViewModel = viewModel(
                 key = "signin",
                 factory = viewModelFactory {
-                    initializer { SignInViewModel(connection, OkHttpDashboardAuthSource(app.httpClient), app.credentialStore) }
+                    initializer {
+                        SignInViewModel(connection, OkHttpDashboardAuthSource(app.httpClient), app.credentialStore, app.chatCache)
+                    }
                 },
             )
             val pending by ConnectLinkBus.pending.collectAsStateWithLifecycle()
@@ -85,7 +87,7 @@ fun AppNav(
             val vm: SessionsViewModel = viewModel(
                 key = "sessions",
                 factory = viewModelFactory {
-                    initializer { SessionsViewModel(connection, app.credentialStore) }
+                    initializer { SessionsViewModel(connection, app.credentialStore, app.chatCache) }
                 },
             )
             val socketState by connection.state.collectAsStateWithLifecycle()
@@ -112,6 +114,22 @@ fun AppNav(
                     vm.signOut()
                     nav.navigate(ROUTE_SIGNIN) { popUpTo(0) }
                 },
+                onProjects = { nav.navigate(ROUTE_PROJECTS) },
+            )
+        }
+
+        // --- Projects (plan 2, task 2.7 slice B) ---
+        composable(ROUTE_PROJECTS) {
+            val vm: ProjectsViewModel = viewModel(
+                key = "projects",
+                factory = viewModelFactory {
+                    initializer { ProjectsViewModel(connection, app.credentialStore) }
+                },
+            )
+            ProjectsScreen(
+                viewModel = vm,
+                onBack = { nav.popBackStack() },
+                onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
             )
         }
 
@@ -135,7 +153,7 @@ fun AppNav(
             val vm: ChatViewModel = viewModel(
                 key = "chat-$stored",
                 factory = viewModelFactory {
-                    initializer { ChatViewModel.forStored(connection, stored) }
+                    initializer { ChatViewModel.forStored(connection, stored, app.chatCache) }
                 },
             )
             ChatRoute(viewModel = vm, nav = nav, profile = profile)
@@ -168,6 +186,7 @@ private fun chatStoredRoute(stored: String): String = "chat/$stored"
 
 private const val ROUTE_SIGNIN = "signin"
 private const val ROUTE_SESSIONS = "sessions"
+private const val ROUTE_PROJECTS = "projects"
 private const val ROUTE_CHAT_STORED = "chat/{stored}"
 private const val ROUTE_CHAT_NEW = "chat/new"
 private const val ARG_STORED = "stored"

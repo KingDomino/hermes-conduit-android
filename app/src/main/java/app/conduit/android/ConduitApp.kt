@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import app.conduit.android.data.AttachmentStaging
+import app.conduit.android.data.ChatCache
 import app.conduit.android.data.Connection
 import app.conduit.android.data.EncryptedCredentialStore
 import app.conduit.android.data.InstallationId
@@ -52,6 +53,10 @@ class ConduitApp : Application() {
     lateinit var credentialStore: EncryptedCredentialStore
         private set
 
+    /** Offline copy of the Chats list and opened chats, in the app cache. */
+    lateinit var chatCache: ChatCache
+        private set
+
     /** The push pairing service: relay registration, pairing and encryption keys. */
     lateinit var pushService: PushService
         private set
@@ -87,6 +92,11 @@ class ConduitApp : Application() {
         )
 
         conduitConnection = ConnectionAdapter(connection)
+
+        // The offline copy lives in the app's cache directory (iOS
+        // `OfflineChatCacheStore.defaultDirectory`): it is disposable, and
+        // the system may reclaim it.
+        chatCache = ChatCache(java.io.File(cacheDir, "chat-cache"))
 
         // FCM notifications: the relay registration and pairing keys live in
         // their own encrypted store, and every dashboard call for pairing
