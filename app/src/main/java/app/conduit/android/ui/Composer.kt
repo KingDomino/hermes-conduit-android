@@ -76,6 +76,9 @@ import app.conduit.android.data.PastedText
 import app.conduit.android.data.StageResult
 import app.conduit.android.data.composerSendChoices
 import app.conduit.android.ui.theme.ConduitColors
+import app.conduit.android.voice.ComposerDictation
+import app.conduit.android.voice.ComposerDictationService
+import app.conduit.android.voice.DictationCustomWords
 import coil3.compose.AsyncImage
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -112,8 +115,10 @@ internal object ComposerLayoutPolicy {
         hasReply: Boolean,
         action: ComposerAction,
         hasAttachments: Boolean = false,
+        /** A dictation is starting or running: iOS counts it as the composer in use (ComposerBar.swift:1142). */
+        isDictating: Boolean = false,
     ): Boolean =
-        !hasText && !hasFocus && !hasReply && !hasAttachments &&
+        !hasText && !hasFocus && !hasReply && !hasAttachments && !isDictating &&
             action != ComposerAction.Steer &&
             action != ComposerAction.Interrupt &&
             action != ComposerAction.Queue
@@ -167,7 +172,14 @@ fun Composer(
             }
         }
     }
+    val dictation = rememberComposerDictation(
+        text = text,
+        onTextChange = onTextChange,
+        onError = onAttachmentFailed,
+    )
+    val dictationHoldsSlot = ComposerDictation.holdsSendSlot(dictation.service.isDictating, dictation.service.isStarting)
     val rests = ComposerLayoutPolicy.rests(
+        isDictating = dictationHoldsSlot || dictation.service.isTranscribing,
         hasText = text.isNotBlank() || attachments.isNotEmpty(),
         hasFocus = focused,
         hasReply = replyReference != null,
@@ -182,6 +194,8 @@ fun Composer(
         BasicTextField(
             value = text,
             onValueChange = { new ->
+                // Typed here: a dictation ends there, keeping its words.
+                dictation.service.yieldToTyping()
                 val inserted = PastedText.inserted(text, new)
                 if (inserted != null && PastedText.becomesAttachment(inserted)) {
                     stagePaste(inserted)
@@ -305,6 +319,7 @@ fun Composer(
                                 onPickChoice = onPickChoice,
                                 contextPercent = contextPercent,
                                 onOpenContext = onOpenContext,
+                                dictation = dictation,
                             )
                         }
                     }
@@ -332,6 +347,7 @@ fun Composer(
                             onPickChoice = onPickChoice,
                             contextPercent = contextPercent,
                             onOpenContext = onOpenContext,
+                            dictation = dictation,
                         )
                     }
                 }
@@ -556,7 +572,10 @@ private fun TrailingControls(
     onPickChoice: (ComposerSendChoice) -> Unit,
     contextPercent: Double,
     onOpenContext: (() -> Unit)?,
+    dictation: ComposerDictationController,
 ) {
+    val service = dictation.service
+    val holdsSlot = ComposerDictation.holdsSendSlot(service.isDictating, service.isStarting)
     Row(horizontalArrangement = Arrangement.spacedBy(ComposerLayoutPolicy.CONTROL_SPACING)) {
         if (onOpenContext != null) {
             Box(
@@ -572,14 +591,20 @@ private fun TrailingControls(
                 ContextRing(percent = contextPercent)
             }
         }
-        RoundComposerControl(
-            icon = Icons.Outlined.Mic,
-            contentDescription = "Dictate",
-            tint = ConduitColors.TextSecondary,
-            background = ConduitColors.Aura.copy(alpha = 0.14f),
-            onClick = { comingSoon() },
-        )
-        if (action != ComposerAction.Unavailable) {
+        // Send and the mic give way to dictation's Stop, and come back
+        // (iOS ComposerBar.swift:958, 1106-1110).
+        if (!holdsSlot) {
+            RoundComposerControl(
+                icon = Icons.Outlined.Mic,
+                contentDescription = "Dictate",
+                tint = ConduitColors.TextSecondary,
+                background = ConduitColors.Aura.copy(alpha = 0.14f),
+                onClick = dictation.onMicTap,
+            )
+        }
+        if (holdsSlot) {
+            DictationStopButton(service = service)
+        } else if (action != ComposerAction.Unavailable) {
             ComposerActionButton(
                 action = action,
                 isSlashCommand = isSlashCommand,

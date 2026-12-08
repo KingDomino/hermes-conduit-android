@@ -43,6 +43,7 @@ import app.conduit.android.proto.SessionUsageReadout
 import app.conduit.android.proto.SlashCommand
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -252,6 +253,13 @@ class ChatViewModel(
     private var opening = source is ChatSource.Stored && initialMessages.isNotEmpty()
 
     /**
+     * Whether this chat finished opening: true at once when the screen was
+     * handed an already-open chat, and [load]'s answer otherwise. A Reply from
+     * a notification waits on it so its words go to the chat, not a draft.
+     */
+    private val openedChat = CompletableDeferred<Boolean>()
+
+    /**
      * Sends held before this screen opened keep waiting for a reconnect; only
      * the ones typed while it opens go out right after the resume.
      */
@@ -265,6 +273,9 @@ class ChatViewModel(
     val profile: String get() = connection.savedCredentials()?.profile ?: "default"
 
     init {
+        // A chat handed over already open has nothing to wait on; the stored
+        // route's [load] answers when its resume is done.
+        if (source == null) openedChat.complete(true)
         // when a nav source is supplied, the VM calls resume / createSession itself
         source?.let { src -> viewModelScope.launch { load(src) } }
         // collect connection.events; apply ChatReducer.reduce(state, ids, event)
@@ -364,6 +375,7 @@ class ChatViewModel(
             opening = false
             restoreHeldRows()
             _loading.value = false
+            openedChat.complete(opened)
         }
         if (opened && wasOpening) {
             val typed = HeldSends.all(heldKey).filterNot { it.id in heldBeforeOpen }
@@ -548,6 +560,71 @@ class ChatViewModel(
 
     /** Convenience: send current composer text. */
     fun sendComposer() = send(_composer.value)
+
+    /**
+     * A reply push's Reply (iOS issue 3607): its words, sent in this chat as
+     * typed, once the chat has finished opening (including a transcript still
+     * drawn from the offline copy). A turn already running gets them as the
+     * next turn (Queue); they are never read as a slash command, carry no
+     * staged files or quote, and leave whatever is in the composer alone.
+     * Words that didn't go — the chat failed to open, or the send failed —
+     * join the composer above what the person has typed since.
+     */
+    fun sendNotificationReply(text: String) {
+        val words = text.trim()
+        if (words.isEmpty()) return
+        viewModelScope.launch {
+            if (!openedChat.await()) {
+                keepNotificationReply(words)
+                return@launch
+            }
+            val mode = if (_source.value.busy) HeldSendMode.Queue else HeldSendMode.Send
+            if (mustHold) {
+                // Held like any typed message while the socket is down; the
+                // composer keeps what the person typed (the words go above it
+                // if the held send fails).
+                hold(words, mode, draftText = notificationReplyDraft(words), clearComposer = false)
+                return@launch
+            }
+            val target = ids.live ?: ids.stored.takeIf { it.isNotBlank() }
+            if (target == null) {
+                keepNotificationReply(words)
+                return@launch
+            }
+            applyImmediate { ChatReducer.userSent(it, words) }
+            val localId = _source.value.messages.last().id
+            try {
+                deliver(target, mode, words)
+            } catch (t: CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                if (t is RpcSocketClosedException) {
+                    // The socket went down under the send: held until a
+                    // reconnect can say whether Hermes has it.
+                    hold(
+                        words,
+                        mode,
+                        possiblySent = !certainlyNotSent(t),
+                        existingId = localId,
+                        draftText = notificationReplyDraft(words),
+                        clearComposer = false,
+                    )
+                    return@launch
+                }
+                applyImmediate { it.copy(error = failureMessage(mode, t), busy = false) }
+                keepNotificationReply(words)
+            }
+        }
+    }
+
+    /** A reply's words above what the composer holds now, as iOS restores a failed send. */
+    private fun notificationReplyDraft(words: String): String {
+        val typed = _composer.value.trim()
+        return if (typed.isEmpty()) words else "$words\n\n$typed"
+    }
+
+    /** Words that didn't send stay in this chat's composer, joined with what is typed there. */
+    private fun keepNotificationReply(words: String) = setComposer(notificationReplyDraft(words))
 
     /** Queue while a turn runs: `prompt.submit` with `queued: true` (the next turn). */
     fun queue(text: String) {
@@ -905,6 +982,7 @@ class ChatViewModel(
         existingId: String? = null,
         draftText: String? = null,
         reference: ComposerReplyReference? = null,
+        clearComposer: Boolean = true,
     ) {
         val held = HeldSends.Held(
             id = existingId ?: "pending-" + UUID.randomUUID(),
@@ -920,9 +998,11 @@ class ChatViewModel(
         // AppState+PendingSend.swift:193).
         connection.endQuietReturn()
         showHeldRow(held, clearBusy = true)
-        _composer.value = ""
-        _replyReference.value = null
-        refreshSuggestions("")
+        if (clearComposer) {
+            _composer.value = ""
+            _replyReference.value = null
+            refreshSuggestions("")
+        }
     }
 
     /** A reopened chat shows the sends another screen left held for it. */

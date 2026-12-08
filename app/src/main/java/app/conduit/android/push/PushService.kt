@@ -195,6 +195,17 @@ class PushService(
         }
     }
 
+    /**
+     * The relay id of the dashboard signed in now (the same normalized-URL
+     * mapping [pair] stamps a pairing with), or null when signed out. A push
+     * naming another dashboard is not this phone's to answer from its
+     * notification (iOS fails closed the same way).
+     */
+    fun signedInDashboardId(): String? {
+        val base = baseUrl()?.takeIf { it.isNotBlank() } ?: return null
+        return store.dashboardId(normalizedDashboard(base)) { UUID.randomUUID().toString() }
+    }
+
     private suspend fun register(relayUrl: String, token: String, preferences: NotificationPreferences) {
         val created = relay.register(relayUrl, token, preferences)
         store.registration = RelayRegistration(

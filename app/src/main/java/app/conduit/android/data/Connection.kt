@@ -1376,6 +1376,9 @@ class Connection(
     /** The Kanban plugin over the current dashboard (the Tasks tab). */
     fun kanbanApi(): KanbanApi = KanbanApi(restClient())
 
+    /** The scheduled-job routes over the current dashboard (the Tasks tab's Scheduled page). */
+    fun cronApi(): CronApi = CronApi(restClient())
+
     private fun sessionPath(sessionId: String): String = "/api/sessions/$sessionId"
 
     private fun profileQuery(profile: String): List<Pair<String, String>> =

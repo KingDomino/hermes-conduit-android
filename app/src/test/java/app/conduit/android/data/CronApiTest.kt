@@ -1,0 +1,104 @@
+package app.conduit.android.data
+
+import app.conduit.android.net.AuthMode
+import app.conduit.android.net.DashboardHttp
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Test
+
+/** The scheduled-job routes, after iOS AppState+ScheduledJobs.swift. */
+class CronApiTest {
+
+    private lateinit var server: MockWebServer
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+    }
+
+    @After
+    fun tearDown() {
+        runCatching { server.shutdown() }
+    }
+
+    private fun api() = CronApi(
+        DashboardHttp(server.url("/").toString().trimEnd('/'), AuthMode.Token("tok"), OkHttpClient()),
+    )
+
+    @Test
+    fun `the job list is a bare array read for the profile`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""[{"id":"j1","name":"Brief","enabled":true}]"""))
+        val jobs = api().jobs("work")
+        assertEquals("/api/cron/jobs?profile=work", server.takeRequest().path)
+        assertEquals("j1", jobs.single().id)
+    }
+
+    @Test
+    fun `an action posts the profile and returns the job`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"id":"j1","enabled":false}"""))
+        val job = api().perform(CronJobAction.PAUSE, "j1", "default")
+        val req = server.takeRequest()
+        assertEquals("POST", req.method)
+        assertEquals("/api/cron/jobs/j1/pause?profile=default", req.path)
+        assertEquals("""{"profile":"default"}""", req.body.readUtf8())
+        assertEquals(false, job?.enabled)
+    }
+
+    @Test
+    fun `an action answered without the job returns null so the list is read again`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+        assertNull(api().perform(CronJobAction.TRIGGER, "j1", "default"))
+    }
+
+    @Test
+    fun `an edit puts only the updates`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"job":{"id":"j1","name":"New"}}"""))
+        val updates = buildJsonObject { put("name", "New") }
+        val job = api().update("j1", updates, "default")
+        val req = server.takeRequest()
+        assertEquals("PUT", req.method)
+        assertEquals("/api/cron/jobs/j1?profile=default", req.path)
+        assertEquals("""{"updates":{"name":"New"}}""", req.body.readUtf8())
+        assertEquals("New", job?.name)
+    }
+
+    @Test
+    fun `delete, create and runs use the iOS routes`() = runBlocking {
+        server.enqueue(MockResponse().setBody("{}"))
+        api().delete("j1", "default")
+        val del = server.takeRequest()
+        assertEquals("DELETE", del.method)
+        assertEquals("/api/cron/jobs/j1?profile=default", del.path)
+
+        server.enqueue(MockResponse().setBody("""{"job":{"id":"n1"}}"""))
+        val created = api().create(buildJsonObject { put("name", "x") }, "default")
+        val post = server.takeRequest()
+        assertEquals("POST", post.method)
+        assertEquals("/api/cron/jobs?profile=default", post.path)
+        assertEquals("n1", created?.id)
+
+        server.enqueue(MockResponse().setBody("""{"runs":[{"id":"cron_j1_20261208_080000","profile":"other"},{"id":"cron_j1_20261207_080000"}]}"""))
+        val runs = api().runs("j1", "default")
+        assertEquals("/api/cron/jobs/j1/runs?profile=default&limit=20", server.takeRequest().path)
+        // A run that names another profile is not this one's.
+        assertEquals(listOf("cron_j1_20261207_080000"), runs.map { it.id })
+    }
+
+    @Test
+    fun `delivery targets are read`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"targets":[{"id":"local","name":"Local"},{"id":"telegram","home_target_set":false}]}"""))
+        val targets = api().deliveryTargets("default")
+        assertEquals("/api/cron/delivery-targets?profile=default", server.takeRequest().path)
+        assertEquals(listOf("local", "telegram"), targets.map { it.id })
+        assertEquals(false, targets[1].homeTargetSet)
+    }
+}

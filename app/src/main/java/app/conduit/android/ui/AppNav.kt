@@ -23,6 +23,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.conduit.android.ConduitApp
 import app.conduit.android.net.AuthError
+import app.conduit.android.push.ChatReplyHandoff
 import app.conduit.android.push.PushTapBus
 import app.conduit.android.push.VisibleChat
 
@@ -49,6 +50,9 @@ fun AppNav(
     LaunchedEffect(pendingTap, currentRoute?.destination?.route) {
         val tap = pendingTap ?: return@LaunchedEffect
         if (currentRoute?.destination?.route == null || currentRoute?.destination?.route == ROUTE_SIGNIN) return@LaunchedEffect
+        // A Reply's words outlive the tap: the chat's screen takes them once,
+        // after it opens (iOS hands them to the chat its route opened).
+        tap.reply?.let { ChatReplyHandoff.put(tap.sessionId, it) }
         nav.navigate(chatStoredRoute(tap.sessionId)) { launchSingleTop = true }
         PushTapBus.consume()
     }
@@ -179,14 +183,19 @@ fun AppNav(
                     initializer { ChatViewModel.forStored(connection, stored, app.chatCache) }
                 },
             )
-            ChatRoute(viewModel = vm, nav = nav, profile = profile)
+            ChatRoute(viewModel = vm, nav = nav, profile = profile, stored = stored)
         }
 
     }
 }
 
 @Composable
-private fun ChatRoute(viewModel: ChatViewModel, nav: NavHostController, profile: String?) {
+private fun ChatRoute(
+    viewModel: ChatViewModel,
+    nav: NavHostController,
+    profile: String?,
+    stored: String? = null,
+) {
     // The chat on screen, so a push about it never interrupts it (iOS keeps
     // every remote push quiet while the app is in front).
     val loading by viewModel.loading.collectAsStateWithLifecycle()
@@ -197,6 +206,14 @@ private fun ChatRoute(viewModel: ChatViewModel, nav: NavHostController, profile:
             profile = profile,
         )
         onStopOrDispose { VisibleChat.clear() }
+    }
+    // A Reply's words for THIS chat, taken once (iOS issue 3607): the effect
+    // survives recomposition, and a chat another push named never sees them.
+    val waitingReplies by ChatReplyHandoff.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(waitingReplies, viewModel, stored) {
+        if (stored == null) return@LaunchedEffect
+        val reply = ChatReplyHandoff.take(stored) ?: return@LaunchedEffect
+        viewModel.sendNotificationReply(reply)
     }
     if (loading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

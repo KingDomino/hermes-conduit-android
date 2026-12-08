@@ -1,0 +1,71 @@
+package app.conduit.android.data
+
+import app.conduit.android.net.DashboardHttp
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import java.io.IOException
+
+/**
+ * The dashboard's scheduled-job routes (`/api/cron/...`), ported from iOS
+ * `Conduit/Services/AppState+ScheduledJobs.swift`. Every call names the
+ * profile in a `profile` query (iOS `DashboardPath.withExplicitProfile`); the
+ * run actions also send it in the body, as iOS does.
+ */
+class CronApi(private val http: DashboardHttp) {
+
+    suspend fun jobs(profile: String): List<CronJob> =
+        CronParse.jobs(http.json("GET", "$BASE/jobs", profileQuery(profile)))
+
+    /** A job's last 20 runs (`GET /jobs/{id}/runs?limit=20`), in this profile. */
+    suspend fun runs(jobId: String, profile: String): List<CronRun> {
+        val root = http.json("GET", "$BASE/jobs/${pathId(jobId)}/runs", profileQuery(profile) + ("limit" to "20"))
+        return CronParse.runs(root).filter { run -> run.profile.isNullOrEmpty() || profilesMatch(run.profile, profile) }
+    }
+
+    /** Pause, resume or run now; the job's new state when Hermes answers with it. */
+    suspend fun perform(action: CronJobAction, jobId: String, profile: String): CronJob? =
+        CronParse.writtenJob(
+            http.json("POST", "$BASE/jobs/${pathId(jobId)}/${action.path}", profileQuery(profile), profileBody(profile)),
+        ).takeIf { it?.id == jobId }
+
+    /** Removes the job from Hermes. Chats from its past runs stay. */
+    suspend fun delete(jobId: String, profile: String) {
+        http.json("DELETE", "$BASE/jobs/${pathId(jobId)}", profileQuery(profile))
+    }
+
+    /** Creates a job; Hermes' reason (a schedule it can't read, a missing prompt) is the exception's message. */
+    suspend fun create(body: JsonObject, profile: String): CronJob? =
+        CronParse.writtenJob(http.json("POST", "$BASE/jobs", profileQuery(profile), body))
+
+    /** Changes only the fields in [updates]; the rest of the job stays. */
+    suspend fun update(jobId: String, updates: JsonObject, profile: String): CronJob? {
+        if (updates.isEmpty()) return null
+        val body = buildJsonObject { put("updates", updates) }
+        return CronParse.writtenJob(http.json("PUT", "$BASE/jobs/${pathId(jobId)}", profileQuery(profile), body))
+            .takeIf { it?.id == jobId }
+    }
+
+    /** Where a job can deliver: `local` and each connected platform. */
+    suspend fun deliveryTargets(profile: String): List<CronDeliveryTarget> =
+        CronParse.deliveryTargets(http.json("GET", "$BASE/delivery-targets", profileQuery(profile)))
+
+    private fun profileQuery(profile: String): List<Pair<String, String>> =
+        if (profile.isEmpty()) emptyList() else listOf("profile" to profile)
+
+    private fun profileBody(profile: String): JsonObject = buildJsonObject { put("profile", profile) }
+
+    private fun profilesMatch(a: String, b: String): Boolean = a.trim().equals(b.trim(), ignoreCase = true)
+
+    /** Exact dot segments would navigate up a URL directory. */
+    private fun pathId(id: String): String {
+        if (id.isEmpty() || id == "." || id == ".." || '/' in id) {
+            throw IOException("Could not build a safe Hermes request (invalid id). The operation was cancelled before any data changed.")
+        }
+        return id
+    }
+
+    companion object {
+        const val BASE = "/api/cron"
+    }
+}

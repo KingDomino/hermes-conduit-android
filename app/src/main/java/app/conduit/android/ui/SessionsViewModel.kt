@@ -384,6 +384,23 @@ class SessionsViewModel(
         connection.signOut()
     }
 
+    /** Help & privacy > Delete Saved Chats (iOS `deleteSavedChats`): every saved list and copy goes; Hermes is untouched. */
+    fun deleteSavedChats() {
+        cache?.wipeAll()
+    }
+
+    /**
+     * Saved Dashboards > Remove Dashboard (iOS `AppState+Dashboards`): the
+     * saved sign-in, the remembered address and its saved chats all go.
+     */
+    fun removeDashboard() {
+        val address = (connection.savedCredentials() ?: credentialStore.load())?.baseUrl
+            ?: credentialStore.rememberedDashboard()?.baseUrl
+        address?.takeIf { it.isNotBlank() }?.let { cache?.wipeDashboard(it) }
+        credentialStore.forgetDashboard()
+        connection.signOut()
+    }
+
     companion object {
         const val RELOAD_DEBOUNCE_MS = 500L
     }
