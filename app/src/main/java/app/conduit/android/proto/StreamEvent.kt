@@ -78,8 +78,41 @@ sealed interface StreamEvent {
      * `false` (`session_compression.py:248-269`), and a turn that ended while
      * this phone was away is only ever reported this way (iOS
      * `.sessionInfo` → `setRunning`, `AppState+StreamEvents.swift:778-803`).
+     *
+     * @param context the snapshot's window when it names one, so the ring
+     *   learns the chat's fullness without waiting for a usage tick.
+     * @param promptCache what the snapshot says about the prompt cache's
+     *   deadline (`info.usage.cache_warm_until`, PromptCache.swift:53-60).
      */
-    data class Running(override val sessionId: String, val running: Boolean) : StreamEvent
+    data class Running(
+        override val sessionId: String,
+        val running: Boolean,
+        val context: ContextReading? = null,
+        val promptCache: PromptCacheReading = PromptCacheReading.Unchanged,
+    ) : StreamEvent
+
+    /**
+     * `context.update` / `session.context`: how full the chat's window is
+     * (iOS `.contextUpdate`, StreamEventParser.swift:219-225).
+     */
+    data class ContextUpdated(
+        override val sessionId: String,
+        val percent: Double,
+        val used: Int,
+        val max: Int,
+    ) : StreamEvent
+
+    /**
+     * `session.usage`: Hermes' usage tick on each model call and each idle
+     * keep-alive, with the context window when it knows one and what it says
+     * about the prompt cache's deadline (iOS `.usageTick`,
+     * StreamEventParser.swift:227-247).
+     */
+    data class UsageTick(
+        override val sessionId: String,
+        val context: ContextReading?,
+        val promptCache: PromptCacheReading,
+    ) : StreamEvent
 
     data class Interrupted(override val sessionId: String) : StreamEvent
 

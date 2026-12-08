@@ -46,6 +46,9 @@ object Parse {
                     ?: false,
                 model = nonBlank(stringOf(obj["model"])),
                 source = nonBlank(stringOf(obj["source"])),
+                unread = boolOf(obj["unread"])
+                    ?: boolOf(obj["isUnread"])
+                    ?: boolOf(obj["is_unread"]),
             )
         }
     }
@@ -348,7 +351,35 @@ object Parse {
             // AppState+StreamEvents.swift:778-803). A snapshot without the
             // flag says nothing about the turn.
             "session.info" -> boolOf(payload["running"])
-                ?.let { StreamEvent.Running(sessionId = sessionId, running = it) }
+                ?.let {
+                    StreamEvent.Running(
+                        sessionId = sessionId,
+                        running = it,
+                        context = ContextParse.snapshotContext(payload),
+                        promptCache = PromptCacheReading.fromFrame(payload),
+                    )
+                }
+
+            // The window's live fullness (`context.update` / `session.context`),
+            // and the usage tick that also carries the prompt cache's deadline
+            // (`session.usage`; docs/protocol/plan2.md §10).
+            "context.update", "session.context" -> {
+                val reading = ContextParse.contextUpdate(payload)
+                StreamEvent.ContextUpdated(
+                    sessionId = sessionId,
+                    percent = reading.percent,
+                    used = reading.used,
+                    max = reading.max,
+                )
+            }
+
+            "session.usage" -> ContextParse.usageTick(payload)?.let { tick ->
+                StreamEvent.UsageTick(
+                    sessionId = sessionId,
+                    context = tick.context,
+                    promptCache = tick.promptCache,
+                )
+            }
 
             "message.interrupted", "session.interrupted", "interrupted" ->
                 StreamEvent.Interrupted(sessionId = sessionId)

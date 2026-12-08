@@ -148,6 +148,10 @@ fun Composer(
     onAttachmentRemoved: (String) -> Unit = {},
     onAttachmentFailed: (String) -> Unit = {},
     onOpenAttachment: (Attachment) -> Unit = {},
+    /** How full this chat's context window is, shown in the composer's ring. */
+    contextPercent: Double = 0.0,
+    /** Tapping the ring opens the Context sheet; null hides it (a chat that isn't open). */
+    onOpenContext: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -299,6 +303,8 @@ fun Composer(
                                 onStop = onStop,
                                 onSubmitMode = onSubmitMode,
                                 onPickChoice = onPickChoice,
+                                contextPercent = contextPercent,
+                                onOpenContext = onOpenContext,
                             )
                         }
                     }
@@ -324,6 +330,8 @@ fun Composer(
                             onStop = onStop,
                             onSubmitMode = onSubmitMode,
                             onPickChoice = onPickChoice,
+                            contextPercent = contextPercent,
+                            onOpenContext = onOpenContext,
                         )
                     }
                 }
@@ -546,8 +554,24 @@ private fun TrailingControls(
     onStop: () -> Unit,
     onSubmitMode: (BusyInputMode) -> Unit,
     onPickChoice: (ComposerSendChoice) -> Unit,
+    contextPercent: Double,
+    onOpenContext: (() -> Unit)?,
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(ComposerLayoutPolicy.CONTROL_SPACING)) {
+        if (onOpenContext != null) {
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .combinedClickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                        onClick = onOpenContext,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                ContextRing(percent = contextPercent)
+            }
+        }
         RoundComposerControl(
             icon = Icons.Outlined.Mic,
             contentDescription = "Dictate",

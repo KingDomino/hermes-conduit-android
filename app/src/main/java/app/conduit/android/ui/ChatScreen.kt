@@ -93,10 +93,12 @@ fun ChatScreen(
     val replyReference by viewModel.replyReference.collectAsStateWithLifecycle()
     val busyInputMode by viewModel.busyInputMode.collectAsStateWithLifecycle()
     val attachments by viewModel.attachments.collectAsStateWithLifecycle()
+    val contextMeter by viewModel.contextMeter.collectAsStateWithLifecycle()
 
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
     var deleteOpen by remember { mutableStateOf(false) }
+    var contextSheetOpen by remember { mutableStateOf(false) }
 
     // Archived or deleted: the chat is gone, back to the list.
     LaunchedEffect(closed) { if (closed) onBack() }
@@ -328,6 +330,8 @@ fun ChatScreen(
                             ViewerRequest(listOf(Picture(attachment.uri, attachment.displayName)), 0)
                         }
                     },
+                    contextPercent = contextMeter.percent,
+                    onOpenContext = { contextSheetOpen = true },
                 )
             }
 
@@ -381,6 +385,10 @@ fun ChatScreen(
             onBytes = { url -> viewModel.pictureBytes(url) },
             onClose = { viewer = null },
         )
+    }
+
+    if (contextSheetOpen) {
+        ContextSheet(viewModel = viewModel, onDismiss = { contextSheetOpen = false })
     }
 }
 

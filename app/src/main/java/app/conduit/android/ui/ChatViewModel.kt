@@ -29,10 +29,14 @@ import app.conduit.android.proto.ClarifyActivity
 import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.ClarifyQuestion
 import app.conduit.android.proto.ClarifyStatus
+import app.conduit.android.proto.ContextBreakdown
+import app.conduit.android.proto.ContextReading
 import app.conduit.android.proto.MessageReaction
 import app.conduit.android.proto.Parse
+import app.conduit.android.proto.PromptCacheReading
 import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.Role
+import app.conduit.android.proto.SessionUsageReadout
 import app.conduit.android.proto.SlashCommand
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CancellationException
@@ -43,11 +47,27 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Base64
 import java.util.UUID
 import okhttp3.OkHttpClient
+
+/**
+ * The open chat's context window and prompt cache, for the composer's ring
+ * and the Context sheet (plan 2, task 2.7 slice A; iOS
+ * `chatRuntimeState` and `promptCacheWarmUntilOnScreen`).
+ */
+data class ContextMeter(
+    val percent: Double = 0.0,
+    val used: Int = 0,
+    val max: Int = 0,
+    /** The prompt cache's deadline in epoch seconds; nil while unknown. */
+    val promptCacheWarmUntil: Double? = null,
+    /** A `session.compress` is on the wire. */
+    val compressing: Boolean = false,
+)
 
 /**
  * One open chat. Holds [ids] (live + stored), seeds [ChatState] from
@@ -86,6 +106,12 @@ class ChatViewModel(
 
     /** Coalesced [ChatState]; at most one emission per [COALESCE_MS] while streaming. */
     val state: StateFlow<ChatState> = _state.asStateFlow()
+
+    // the chat's context window and prompt cache (plan 2, task 2.7 slice A)
+    private val _contextMeter = MutableStateFlow(ContextMeter())
+
+    /** How full the chat's window is, and when its prompt cache goes cold. */
+    val contextMeter: StateFlow<ContextMeter> = _contextMeter.asStateFlow()
 
     // composer text
     private val _composer = MutableStateFlow("")
@@ -248,6 +274,7 @@ class ChatViewModel(
                     is ChatSource.Stored -> {
                         val resumed = connection.resume(src.stored)   // session.resume
                         ids = resumed.ids
+                        seedContext(resumed)
                         applyImmediate {
                             val seeded = it.copy(
                                 messages = resumed.messages,
@@ -263,6 +290,7 @@ class ChatViewModel(
                     ChatSource.New -> {
                         val newIds = connection.createSession()        // session.create -> ChatIds; empty transcript
                         ids = newIds
+                        _contextMeter.value = ContextMeter()
                         applyImmediate { it.copy(messages = emptyList(), busy = false, streaming = false) }
                     }
                 }
@@ -986,6 +1014,116 @@ class ChatViewModel(
     /** Clear the current error. */
     fun clearError() = applyImmediate { it.copy(error = null) }
 
+    // --- context meter and compression (plan 2, task 2.7 slice A) ---
+
+    /**
+     * Compress Now's enablement, as the Context sheet's rules
+     * (AuxiliaryViews.swift:158-164): not while it already compresses, while
+     * a reply runs (Hermes refuses one mid-turn), or while the composer
+     * can't act at all (reconnecting, a chat still opening).
+     */
+    val canCompress: Boolean
+        get() = !_contextMeter.value.compressing &&
+            !_source.value.busy &&
+            connection.state.value == SocketState.Open &&
+            !opening
+
+    /**
+     * The chat's `/compress`, from where its fullness shows
+     * (AuxiliaryViews.swift:129-153): the dedicated `session.compress` RPC,
+     * its result written where the chat shows command output, then the
+     * window the compression left.
+     */
+    fun compressNow() {
+        if (!canCompress) return
+        val target = ids.live ?: ids.stored.takeIf { it.isNotBlank() } ?: return
+        _contextMeter.update { it.copy(compressing = true) }
+        viewModelScope.launch {
+            try {
+                val result = connection.compressSession(target)
+                // A gateway that carries the post-compress history replaces the
+                // transcript with it (iOS `adoptCompressedTranscript`,
+                // AppState+Compression.swift:459-470), then the record lands
+                // under the rows.
+                if (result.messages.isNotEmpty() && !result.isPending && !result.lockHeld) {
+                    val adopted = result.messages
+                    applyImmediate {
+                        it.copy(
+                            messages = adopted,
+                            streaming = false,
+                            busy = false,
+                            segmentBase = 0,
+                            turnId = null,
+                        )
+                    }
+                }
+                result.record?.let { words ->
+                    val id = "compress-" + System.currentTimeMillis()
+                    applyImmediate { ChatReducer.systemNote(it, words, id) }
+                }
+                if (!result.isPending && !result.lockHeld) refreshContextMeter()
+            } catch (t: CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                applyImmediate { it.copy(error = reason(t)) }
+            } finally {
+                _contextMeter.update { it.copy(compressing = false) }
+            }
+        }
+    }
+
+    /** `session.context_breakdown`, or null when the host can't answer it. */
+    suspend fun loadContextBreakdown(): ContextBreakdown? {
+        val target = ids.live ?: ids.stored.takeIf { it.isNotBlank() } ?: return null
+        val breakdown = try {
+            connection.contextBreakdown(target)
+        } catch (t: CancellationException) {
+            throw t
+        } catch (_: Throwable) {
+            return null
+        }
+        // The ring shows what the breakdown measured (iOS
+        // `applyContextBreakdown`, AppState+Reconciliation.swift:4155).
+        _contextMeter.update {
+            it.copy(
+                percent = breakdown.resolvedPercent,
+                used = breakdown.resolvedUsed,
+                max = breakdown.contextMax,
+            )
+        }
+        return breakdown
+    }
+
+    /** One chat's tokens and cost from the notifier plugin, for the sheet's Usage card. */
+    suspend fun loadSessionUsage(): SessionUsageReadout {
+        val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return SessionUsageReadout.Failed
+        return try {
+            connection.sessionUsage(target, profile)
+        } catch (t: CancellationException) {
+            throw t
+        } catch (_: Throwable) {
+            SessionUsageReadout.Failed
+        }
+    }
+
+    /** The window a compression or a fresh crossing left (iOS `refreshContextUsage`). */
+    private suspend fun refreshContextMeter() {
+        loadContextBreakdown()
+    }
+
+    /** A resume or `session.info` snapshot seeds the ring and the cache pill. */
+    private fun seedContext(resumed: Resumed) {
+        val context = resumed.context
+        _contextMeter.update {
+            it.copy(
+                percent = context?.normalizedPercent ?: it.percent,
+                used = context?.used ?: it.used,
+                max = context?.max ?: it.max,
+                promptCacheWarmUntil = resumed.promptCacheWarmUntil ?: it.promptCacheWarmUntil,
+            )
+        }
+    }
+
     // --- pictures in replies (plan 2, task 2.3) ---
 
     /**
@@ -1263,6 +1401,8 @@ class ChatViewModel(
     // --- internals ---
 
     private fun onEvent(event: StreamEvent) {
+        // The window and the cache pill follow every tick, held or not.
+        applyContextEvent(event)
         // The gateway's word on the turn, held across a resume so a turn that
         // ended while its answer was on the way still settles (see
         // [withResumeGap]).
@@ -1272,6 +1412,41 @@ class ChatViewModel(
         }
         _source.value = ChatReducer.reduce(_source.value, ids, event)
         scheduleThrottledPublish()
+    }
+
+    /**
+     * `session.usage` / `context.update` / a `session.info` snapshot on this
+     * chat: the ring's fullness and the prompt cache's deadline (plan2.md §10;
+     * iOS `AppState+StreamEvents.swift:891-908`).
+     */
+    private fun applyContextEvent(event: StreamEvent) {
+        if (event.sessionId != ids.live && event.sessionId != ids.stored) return
+        when (event) {
+            is StreamEvent.ContextUpdated -> _contextMeter.update {
+                it.copy(
+                    percent = ContextReading(event.percent, event.used, event.max).normalizedPercent,
+                    used = event.used,
+                    max = event.max,
+                )
+            }
+            is StreamEvent.UsageTick -> _contextMeter.update {
+                it.copy(
+                    percent = event.context?.normalizedPercent ?: it.percent,
+                    used = event.context?.used ?: it.used,
+                    max = event.context?.max ?: it.max,
+                    promptCacheWarmUntil = event.promptCache.applied(it.promptCacheWarmUntil),
+                )
+            }
+            is StreamEvent.Running -> _contextMeter.update {
+                it.copy(
+                    percent = event.context?.normalizedPercent ?: it.percent,
+                    used = event.context?.used ?: it.used,
+                    max = event.context?.max ?: it.max,
+                    promptCacheWarmUntil = event.promptCache.applied(it.promptCacheWarmUntil),
+                )
+            }
+            else -> Unit
+        }
     }
 
     /** Whether [event] says how the turn ended, rather than carrying its words. */
@@ -1288,6 +1463,7 @@ class ChatViewModel(
                 withResumeGap {
                     val resumed = connection.resume(ids.stored)   // resume again for its session
                     ids = resumed.ids
+                    seedContext(resumed)
                     val key = heldKey
                     val held = HeldSends.all(key)
                     // A send that may have been written is resent only when the resumed
