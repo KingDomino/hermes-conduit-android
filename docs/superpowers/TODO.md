@@ -12,3 +12,7 @@
 - Resume at **Plan 2 Task 2.1** — brief ready at `.briefs/p2-t1.md` (stopped before it changed any file). Then 2.2 → 2.4 → 2.7 → 2.8, and 2.6 → 2.3.
 - Free-model quota was nearly spent: seaglass, hy4, beam (opencode) and deepseek-free hit limits; opencode-go/beam-free, iceman, nemotron, flint still worked.
 - The new APK (reskin) is not on the phone yet.
+
+# Plan 4 (Voice) — dictation slice, written in the cloud and NOT yet built
+- Branch `claude/project-thread-adaer5`: composer mic dictation (Android `SpeechRecognizer`), Stop/Cancel/Done button in Send's slot, custom words, Settings > Voice page. Needs a PC build + phone test.
+- Not ported yet: Hermes STT engine, voice message engine, wake phrase, Read Aloud, live voice (gold button, still "Coming soon"), call bar, saved calls.
