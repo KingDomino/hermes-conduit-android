@@ -71,6 +71,12 @@ interface ConduitConnection {
     /** `session.create {}` -> ChatIds(live, stored). */
     suspend fun createSession(): ChatIds
 
+    /**
+     * `session.create` in a project's folder (iOS `createNewSession(cwd:inProfile:)`).
+     * A connection with no folder support starts a plain chat.
+     */
+    suspend fun createSessionIn(cwd: String, profile: String?): ChatIds = createSession()
+
     /** `session.resume {session_id, cols:96, source:"desktop"}`. */
     suspend fun resume(stored: String): Resumed
 
@@ -236,6 +242,9 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun sessions(): List<SessionSummary> = inner.sessions()
     override suspend fun profiles(): List<String> = inner.profiles()
     override suspend fun createSession(): ChatIds = inner.createSession()
+
+    override suspend fun createSessionIn(cwd: String, profile: String?): ChatIds =
+        inner.createSessionIn(cwd, profile)
     override suspend fun resume(stored: String): Resumed = inner.resume(stored)
     override suspend fun send(id: String, text: String) = inner.send(id, text)
     override suspend fun sendQueued(id: String, text: String) = inner.sendQueued(id, text)

@@ -122,6 +122,12 @@ class ChatViewModel(
     /** How full the chat's window is, and when its prompt cache goes cold. */
     val contextMeter: StateFlow<ContextMeter> = _contextMeter.asStateFlow()
 
+    // Show reply speed (iOS `ReplySpeeds`): declared before `init`, which starts its reader.
+    private val _replySpeeds = MutableStateFlow<ReplySpeeds?>(null)
+
+    /** Each saved reply's speed, and the newest turn's while its reply isn't saved; null when off. */
+    val replySpeeds: StateFlow<ReplySpeeds?> = _replySpeeds.asStateFlow()
+
     // composer text
     private val _composer = MutableStateFlow("")
 
@@ -284,11 +290,6 @@ class ChatViewModel(
 
     // Show reply speed (iOS `ReplySpeedReader` and `ReplySpeeds`): the speeds
     // read for this chat, while Settings > Chat > Show reply speed is on.
-    private val _replySpeeds = MutableStateFlow<ReplySpeeds?>(null)
-
-    /** Each saved reply's speed, and the newest turn's while its reply isn't saved; null when off. */
-    val replySpeeds: StateFlow<ReplySpeeds?> = _replySpeeds.asStateFlow()
-
     /**
      * Reads the speeds when the chat opens and each time a turn ends, as iOS
      * `ReplySpeedReader` does (a task keyed on the chat, busy and the
@@ -342,8 +343,14 @@ class ChatViewModel(
                             resumed.pendingClarify?.let { card -> ChatReducer.upsertClarify(seeded, card) } ?: seeded
                         }
                     }
-                    ChatSource.New -> {
-                        val newIds = connection.createSession()        // session.create -> ChatIds; empty transcript
+                    is ChatSource.New -> {
+                        // session.create -> ChatIds; empty transcript. From a project's page it
+                        // starts in the project's folder (iOS `createNewSession(cwd:inProfile:)`).
+                        val newIds = if (src.cwd.isNullOrBlank()) {
+                            connection.createSession()
+                        } else {
+                            connection.createSessionIn(src.cwd, src.profile)
+                        }
                         ids = newIds
                         _contextMeter.value = ContextMeter()
                         applyImmediate { it.copy(messages = emptyList(), busy = false, streaming = false) }
@@ -1778,13 +1785,13 @@ class ChatViewModel(
         }
 
         /** nav "chat/new": VM factory calls `connection.createSession()`. */
-        fun forNew(connection: ConduitConnection): ChatViewModel =
+        fun forNew(connection: ConduitConnection, cwd: String? = null, profile: String? = null): ChatViewModel =
             ChatViewModel(
                 connection = connection,
                 ids = ChatIds(live = null, stored = ""),
                 initialMessages = emptyList(),
                 initialBusy = false,
-                source = ChatSource.New,
+                source = ChatSource.New(cwd = cwd, profile = profile),
             )
     }
 }
@@ -1866,6 +1873,6 @@ sealed interface ChatSource {
     /** Existing chat by STORED id; `session.resume`. */
     data class Stored(val stored: String) : ChatSource
 
-    /** New chat; `session.create`. */
-    data object New : ChatSource
+    /** New chat; `session.create`, in [cwd] (a project's folder) and [profile] when given. */
+    data class New(val cwd: String? = null, val profile: String? = null) : ChatSource
 }

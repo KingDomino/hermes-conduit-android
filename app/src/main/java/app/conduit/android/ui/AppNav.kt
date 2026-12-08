@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import android.net.Uri
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
@@ -130,7 +131,29 @@ fun AppNav(
                 viewModel = vm,
                 onBack = { nav.popBackStack() },
                 onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
+                // New conversation on a project's page: a chat that starts in its folder.
+                onNewChatIn = { cwd, chatProfile -> nav.navigate(projectChatRoute(cwd, chatProfile)) },
+                onNewChat = { nav.navigate(ROUTE_CHAT_NEW) },
             )
+        }
+
+        // --- Chat started in a project's folder (iOS `createNewSession(cwd:inProfile:)`) ---
+        composable(
+            route = ROUTE_CHAT_IN_FOLDER,
+            arguments = listOf(
+                navArgument(ARG_CWD) { type = NavType.StringType },
+                navArgument(ARG_PROFILE) { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { entry ->
+            val cwd = entry.arguments?.getString(ARG_CWD).orEmpty()
+            val folderProfile = entry.arguments?.getString(ARG_PROFILE).orEmpty().ifBlank { null }
+            val vm: ChatViewModel = viewModel(
+                key = "$ROUTE_CHAT_IN_FOLDER:$cwd:$folderProfile",
+                factory = viewModelFactory {
+                    initializer { ChatViewModel.forNew(connection, cwd = cwd, profile = folderProfile) }
+                },
+            )
+            ChatRoute(viewModel = vm, nav = nav, profile = profile)
         }
 
         // --- Chat: new chat "chat/new"; VM factory calls createSession() ---
@@ -184,9 +207,15 @@ private fun ChatRoute(viewModel: ChatViewModel, nav: NavHostController, profile:
 
 private fun chatStoredRoute(stored: String): String = "chat/$stored"
 
+private fun projectChatRoute(cwd: String, profile: String?): String =
+    "project-chat?$ARG_CWD=${Uri.encode(cwd)}&$ARG_PROFILE=${Uri.encode(profile.orEmpty())}"
+
 private const val ROUTE_SIGNIN = "signin"
 private const val ROUTE_SESSIONS = "sessions"
 private const val ROUTE_PROJECTS = "projects"
 private const val ROUTE_CHAT_STORED = "chat/{stored}"
 private const val ROUTE_CHAT_NEW = "chat/new"
 private const val ARG_STORED = "stored"
+private const val ARG_CWD = "cwd"
+private const val ARG_PROFILE = "profile"
+private const val ROUTE_CHAT_IN_FOLDER = "project-chat?$ARG_CWD={$ARG_CWD}&$ARG_PROFILE={$ARG_PROFILE}"

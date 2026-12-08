@@ -614,6 +614,34 @@ class Connection(
     }
 
     /**
+     * New conversation in a project's folder: `session.create {cwd, cwd_explicit,
+     * profile?}` (iOS `HermesClient.createSession(cwd:inProfile:)`,
+     * HermesClient.swift:3690-3740). `cwd_explicit` makes the chat land in the
+     * folder even on a gateway whose profile configures `terminal.cwd`; a
+     * Hermes from before it refuses the unknown key, so it goes again once
+     * without it.
+     */
+    suspend fun createSessionIn(cwd: String, profile: String?): ChatIds {
+        fun params(explicit: Boolean) = buildJsonObject {
+            if (!profile.isNullOrBlank()) put("profile", profile)
+            put("cwd", cwd)
+            if (explicit) put("cwd_explicit", true)
+        }
+        val result = try {
+            socket.call(METHOD_SESSION_CREATE, params(explicit = true))
+        } catch (e: RpcError) {
+            if (!e.message.contains("cwd_explicit")) throw e
+            socket.call(METHOD_SESSION_CREATE, params(explicit = false))
+        }
+        val obj = result as? JsonObject ?: JsonObject(emptyMap())
+        val live = stringOf(obj["session_id"])
+        val stored = stringOf(obj["stored_session_id"]) ?: live ?: ""
+        val ids = ChatIds(live = live, stored = stored)
+        registerChat(ids)
+        return ids
+    }
+
+    /**
      * `session.resume {"session_id": stored, "cols": 96, "source": "desktop"}`.
      * Result `session_id` = LIVE id, `resumed` = stored id, `running` = whether
      * a turn is in progress.
