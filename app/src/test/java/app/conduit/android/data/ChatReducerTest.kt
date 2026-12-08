@@ -250,6 +250,50 @@ class ChatReducerTest {
         assertFalse(s.busy)
     }
 
+    // --- the gateway's own word on the turn (session.info) ---
+
+    @Test
+    fun `a session info saying the turn is over clears the Stop`() {
+        // A chat resumed mid-turn is busy until the gateway says otherwise.
+        var s = ChatState(messages = listOf(assistant("done")), busy = true, streaming = false)
+        s = reduce(s, StreamEvent.Running(LIVE, running = false))
+
+        assertFalse(s.busy)
+        assertFalse(s.streaming)
+        assertEquals("done", s.messages.single().text)
+    }
+
+    @Test
+    fun `a session info holding the session busy keeps the Stop`() {
+        // A manual compaction holds `running` while it rewrites the chat and
+        // closes the edge with running=false when it is done
+        // (session_compression.py:248-269).
+        var s = reduce(empty, StreamEvent.Running(LIVE, running = true))
+        assertTrue(s.busy)
+
+        s = reduce(s, StreamEvent.Running(LIVE, running = false))
+        assertFalse(s.busy)
+    }
+
+    @Test
+    fun `a session info for another chat leaves this one alone`() {
+        val busy = ChatState(messages = listOf(assistant("x")), busy = true)
+        val s = reduce(busy, StreamEvent.Running("another-chat", running = false))
+        assertEquals(busy, s)
+    }
+
+    @Test
+    fun `a completion for the reply already shown settles it instead of drawing it twice`() {
+        // A turn that ended while its resume answer was on the way: the
+        // transcript already holds its words.
+        val shown = ChatState(messages = listOf(assistant("A cat.")), busy = true)
+        val s = reduce(shown, StreamEvent.MessageComplete(LIVE, messageId = null, content = "A cat."))
+
+        assertEquals(1, s.messages.size)
+        assertEquals("A cat.", s.messages.single().text)
+        assertFalse(s.busy)
+    }
+
     @Test
     fun `error event sets error`() {
         val s = reduce(empty, StreamEvent.Error(LIVE, "boom"))

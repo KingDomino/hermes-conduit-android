@@ -135,13 +135,15 @@ fun ChatScreen(
     }
 
     // A reply's pictures load through a client that signs the dashboard's
-    // own origin (never anyone else's).
+    // own origin (never anyone else's); a picture a stored prompt names by
+    // its gateway path is read through that same sign-in.
     val context = LocalContext.current
     var pictureClient by remember { mutableStateOf<OkHttpClient?>(null) }
     LaunchedEffect(viewModel) { pictureClient = viewModel.pictureClient() }
     val pictureLoader = remember(pictureClient) {
         ImageLoader.Builder(context)
             .components {
+                add(GatewayPictureFetcherFactory { path -> viewModel.pictureBytes(path) })
                 pictureClient?.let { client ->
                     add(OkHttpNetworkFetcherFactory(callFactory = { client }))
                 }

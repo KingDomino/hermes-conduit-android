@@ -4,16 +4,16 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,7 +21,10 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.BrokenImage
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -37,10 +40,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -53,7 +58,10 @@ import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.Role
 import app.conduit.android.ui.theme.ConduitColors
+import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
+import coil3.compose.AsyncImagePainter
+import coil3.compose.SubcomposeAsyncImage
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -155,6 +163,9 @@ private fun UserBubble(
                         ),
                         shape = RoundedCornerShape(21.dp),
                     )
+                    // The bubble's own hairline rim (iOS
+                    // `UserMessageContent`, ChatView.swift:2324-2326).
+                    .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(21.dp))
                     .combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
             ) {
                 Column(
@@ -445,11 +456,14 @@ private fun formatMessageTime(timestamp: Double?): String {
 }
 
 /**
- * A sent message's pictures and files, under its words (iOS
- * `UserAttachmentPreviews`, ChatView.swift:2330-2375): one picture shows
- * whole; two or more go as a mosaic of at most four tiles, the fourth
- * saying "+N" past four (`PictureGrid`, PictureGrid.swift:1-70). A tap opens
- * the picture viewer there.
+ * A sent message's pictures and files, under its words and leading-aligned
+ * with them (iOS `UserMessageContent`, ChatView.swift:2290-2310; the files
+ * follow the pictures, `UserAttachmentPreviews`, ChatView.swift:2337-2376).
+ *
+ * One picture shows whole: 224 pt wide at its own shape, cropped to fill
+ * (`imagePreview`, ChatView.swift:2720-2745). Two or more go as the iOS
+ * mosaic of at most four tiles, the fourth saying "+N" past four
+ * (`PictureGrid`, PictureGrid.swift:9-116). A tap opens the viewer there.
  */
 @Composable
 private fun UserAttachmentPreviews(
@@ -458,131 +472,286 @@ private fun UserAttachmentPreviews(
     onOpenPicture: (String) -> Unit,
 ) {
     val pictures = attachments.filter { it.kind == AttachmentKind.Image }
-    if (pictures.isNotEmpty()) {
-        val shown = pictures.take(4)
-        val more = if (pictures.size > 4) pictures.size - 4 + 1 else null
-        if (shown.size == 1) {
-            val picture = shown.first()
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .clickable { onOpenPicture(picture.uri) },
-            ) {
-                LocalAsyncImage(
-                    model = picture.uri,
-                    contentDescription = picture.displayName,
-                    imageLoader = imageLoader,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 260.dp),
-                )
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                shown.chunked(2).forEachIndexed { rowIndex, row ->
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        row.forEachIndexed { columnIndex, picture ->
-                            val index = rowIndex * 2 + columnIndex
-                            val isLast = index == shown.lastIndex
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(110.dp)
-                                    .clip(RoundedCornerShape(if (shown.size == 2) 14.dp else 6.dp))
-                                    .clickable { onOpenPicture(picture.uri) },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                LocalAsyncImage(
-                                    model = picture.uri,
-                                    contentDescription = picture.displayName,
-                                    imageLoader = imageLoader,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                                if (isLast && more != null) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .background(Color.Black.copy(alpha = 0.5f)),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Text(
-                                            text = "+$more",
-                                            color = Color.White,
-                                            fontSize = 18.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
+    // iOS stacks the reply's text, its pictures and its files 9 pt apart
+    // (VStack(spacing: 9), ChatView.swift:2296-2310).
+    Column(
+        horizontalAlignment = Alignment.Start,
+        verticalArrangement = Arrangement.spacedBy(9.dp),
+    ) {
+        if (pictures.size > 1) {
+            PictureMosaic(
+                pictures = pictures,
+                imageLoader = imageLoader,
+                onOpenPicture = onOpenPicture,
+            )
+        }
+        attachments.forEach { attachment ->
+            if (attachment.kind == AttachmentKind.Image) {
+                if (pictures.size == 1) {
+                    UserPicturePreview(
+                        attachment = attachment,
+                        imageLoader = imageLoader,
+                        onOpenPicture = onOpenPicture,
+                    )
                 }
+            } else {
+                UserDocumentPreview(attachment)
             }
         }
     }
-    attachments.filter { it.kind != AttachmentKind.Image }.forEach { attachment ->
-        Row(
+}
+
+/** The mosaic's plans in dp, filled with the pictures it shows. */
+@Composable
+private fun PictureMosaic(
+    pictures: List<Attachment>,
+    imageLoader: coil3.ImageLoader?,
+    onOpenPicture: (String) -> Unit,
+) {
+    val shown = PictureGridLayout.shownCount(pictures.size)
+    val more = PictureGridLayout.moreCount(pictures.size)
+    BoxWithConstraints(modifier = Modifier.widthIn(max = PictureGridLayout.MAX_WIDTH.dp)) {
+        val plan = remember(maxWidth, shown) { PictureGridLayout.plan(shown, maxWidth.value) }
+        Box(
             modifier = Modifier
-                .padding(top = 6.dp)
-                .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                .padding(horizontal = 10.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
+                .size(plan.width.dp, plan.height.dp)
+                .clip(RoundedCornerShape(PictureGridLayout.CORNER.dp)),
         ) {
-            Icon(
-                Icons.Filled.Description,
-                contentDescription = null,
-                tint = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.size(16.dp),
-            )
-            Spacer(Modifier.width(8.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = AttachmentTypePolicy.displayName(attachment),
-                    color = Color.White,
-                    fontSize = 13.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = AttachmentTypePolicy.detailLabel(attachment),
-                    color = Color.White.copy(alpha = 0.75f),
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+            plan.tiles.forEachIndexed { index, tile ->
+                PictureTile(
+                    attachment = pictures[index],
+                    more = if (index == plan.tiles.lastIndex) more else null,
+                    imageLoader = imageLoader,
+                    onOpenPicture = onOpenPicture,
+                    modifier = Modifier
+                        .offset(tile.x.dp, tile.y.dp)
+                        .size(tile.width.dp, tile.height.dp),
                 )
             }
         }
     }
 }
 
-/** A picture with the loader when one is given, else the platform's. */
+/**
+ * One mosaic tile: the picture cropped to fill it, the tile's own corners
+ * inside the mosaic, its hairline rim, and the "+N" veil on the last tile
+ * shown (`PictureTileImage` / `PictureGridMoreBadge`, PictureGrid.swift:152-190).
+ * A tile still loading, or one that won't, keeps the same square with its
+ * spinner or symbol (`PictureTilePlaceholder`).
+ */
 @Composable
-private fun LocalAsyncImage(
-    model: Any?,
-    contentDescription: String?,
+private fun PictureTile(
+    attachment: Attachment,
+    more: Int?,
     imageLoader: coil3.ImageLoader?,
-    contentScale: ContentScale,
-    modifier: Modifier,
+    onOpenPicture: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    if (imageLoader != null) {
-        AsyncImage(
-            model = model,
-            contentDescription = contentDescription,
-            imageLoader = imageLoader,
-            contentScale = contentScale,
-            modifier = modifier,
+    val tileShape = RoundedCornerShape(PictureGridLayout.TILE_CORNER.dp)
+    var state by remember(attachment.uri) { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
+    Box(
+        modifier = modifier
+            .clip(tileShape)
+            .border(1.dp, Color.White.copy(alpha = AttachmentPictureLayout.RIM_ALPHA), tileShape)
+            .clickable { onOpenPicture(attachment.uri) },
+        contentAlignment = Alignment.Center,
+    ) {
+        PictureTilePlaceholder(
+            state = when {
+                attachment.uri.isEmpty() -> PictureState.Attached
+                state is AsyncImagePainter.State.Error -> PictureState.Unavailable
+                state is AsyncImagePainter.State.Success -> PictureState.Loaded
+                else -> PictureState.Loading
+            },
         )
+        if (attachment.uri.isNotEmpty()) {
+            AsyncImage(
+                model = attachment.uri,
+                contentDescription = attachment.displayName,
+                imageLoader = imageLoader ?: SingletonImageLoader.get(LocalContext.current),
+                contentScale = ContentScale.Crop,
+                onState = { state = it },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (more != null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = PictureGridLayout.BADGE_ALPHA), tileShape),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "+$more",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+/** What a picture's place shows before (or instead of) the picture itself. */
+private enum class PictureState { Loading, Loaded, Unavailable, Attached }
+
+/**
+ * A tile's backing while its picture loads or when it won't: the tile filled
+ * with the accent's white veil and a spinner or a symbol in it (iOS
+ * `PictureTilePlaceholder`, PictureGrid.swift:127-150). A loaded tile draws
+ * nothing of its own.
+ */
+@Composable
+private fun PictureTilePlaceholder(state: PictureState) {
+    if (state == PictureState.Loaded) return
+    Box(
+        modifier = Modifier.fillMaxSize().background(Color.White.copy(alpha = 0.13f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (state == PictureState.Loading) {
+            CircularProgressIndicator(
+                color = Color.White,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(20.dp),
+            )
+        } else {
+            Icon(
+                imageVector = if (state == PictureState.Unavailable) Icons.Filled.BrokenImage else Icons.Filled.Image,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+/**
+ * One picture of a message: 224 pt wide at the picture's own shape, cropped
+ * to fill, 14 pt corners and a hairline rim over the accent bubble (iOS
+ * `imagePreview` / `previewHeight(for:)`, ChatView.swift:2720-2745). While it
+ * loads, or when it won't, its place says so (iOS `placeholder` and the
+ * unavailable label, ChatView.swift:2570-2600).
+ */
+@Composable
+private fun UserPicturePreview(
+    attachment: Attachment,
+    imageLoader: coil3.ImageLoader?,
+    onOpenPicture: (String) -> Unit,
+) {
+    var intrinsic by remember(attachment.uri) { mutableStateOf(Size.Zero) }
+    val height = if (intrinsic.width > 0f && intrinsic.height > 0f) {
+        AttachmentPictureLayout.previewHeight(intrinsic.width, intrinsic.height)
     } else {
-        AsyncImage(
-            model = model,
-            contentDescription = contentDescription,
-            contentScale = contentScale,
-            modifier = modifier,
+        AttachmentPictureLayout.previewHeight()
+    }
+    val shape = RoundedCornerShape(AttachmentPictureLayout.CORNER.dp)
+    val modifier = Modifier
+        .size(AttachmentPictureLayout.WIDTH.dp, height.dp)
+        .clip(shape)
+        .border(1.dp, Color.White.copy(alpha = AttachmentPictureLayout.RIM_ALPHA), shape)
+        .clickable { onOpenPicture(attachment.uri) }
+    if (attachment.uri.isEmpty()) {
+        Box(modifier = modifier, contentAlignment = Alignment.Center) {
+            PictureChip(PictureState.Attached)
+        }
+        return
+    }
+    SubcomposeAsyncImage(
+        model = attachment.uri,
+        contentDescription = attachment.displayName,
+        imageLoader = imageLoader ?: SingletonImageLoader.get(LocalContext.current),
+        modifier = modifier,
+        contentScale = ContentScale.Crop,
+        onSuccess = { state -> intrinsic = state.painter.intrinsicSize },
+        loading = {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                PictureChip(PictureState.Loading)
+            }
+        },
+        error = {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                PictureChip(PictureState.Unavailable)
+            }
+        },
+    )
+}
+
+/**
+ * The small capsule a picture's place says "Loading image…", "Image
+ * unavailable" or "Image attached" in (iOS' label, ChatView.swift:2575-2590).
+ */
+@Composable
+private fun PictureChip(state: PictureState) {
+    Row(
+        modifier = Modifier
+            .background(Color.White.copy(alpha = 0.13f), CircleShape)
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (state == PictureState.Loading) {
+            CircularProgressIndicator(
+                color = Color.White,
+                strokeWidth = 1.5.dp,
+                modifier = Modifier.size(12.dp),
+            )
+        } else {
+            Icon(
+                imageVector = if (state == PictureState.Unavailable) Icons.Filled.BrokenImage else Icons.Filled.Image,
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.85f),
+                modifier = Modifier.size(14.dp),
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = when (state) {
+                PictureState.Loading -> "Loading image…"
+                PictureState.Unavailable -> "Image unavailable"
+                else -> "Image attached"
+            },
+            color = Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Medium,
         )
+    }
+}
+
+/**
+ * A file that isn't a picture, under the message's pictures (iOS
+ * `UserDocumentAttachmentChip`'s chip, ChatView.swift:2795-2860): its name
+ * and type on the accent bubble's white veil.
+ */
+@Composable
+private fun UserDocumentPreview(attachment: Attachment) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            Icons.Filled.Description,
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.85f),
+            modifier = Modifier.size(16.dp),
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = AttachmentTypePolicy.displayName(attachment),
+                color = Color.White,
+                fontSize = 13.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = AttachmentTypePolicy.detailLabel(attachment),
+                color = Color.White.copy(alpha = 0.75f),
+                fontSize = 11.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

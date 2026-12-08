@@ -71,6 +71,16 @@ sealed interface StreamEvent {
 
     data class Busy(override val sessionId: String, val busy: Boolean) : StreamEvent
 
+    /**
+     * The gateway's own word on the chat's turn: `session.info` carries
+     * `running` for the live session (`server.py:_session_info`). It is
+     * authoritative — a compaction holds `running` and closes the edge with
+     * `false` (`session_compression.py:248-269`), and a turn that ended while
+     * this phone was away is only ever reported this way (iOS
+     * `.sessionInfo` → `setRunning`, `AppState+StreamEvents.swift:778-803`).
+     */
+    data class Running(override val sessionId: String, val running: Boolean) : StreamEvent
+
     data class Interrupted(override val sessionId: String) : StreamEvent
 
     data class Error(override val sessionId: String, val message: String) : StreamEvent

@@ -236,6 +236,12 @@ class AttachmentsTest {
             "notes\n--- Attached Context ---",
             AttachmentText.visibleUserText("notes\n--- Attached Context ---"),
         )
+        // A picture's reference is not the user's words either (iOS
+        // `visibleUserText`, HermesClient.swift:7457-7474).
+        assertEquals(
+            "look at this",
+            AttachmentText.visibleUserText("look at this\n@image:/x/a.png"),
+        )
     }
 
     // --- file.attach references (iOS HermesClient.swift:5578-5608) ---
@@ -289,6 +295,104 @@ class AttachmentsTest {
         )
         assertNull(ReplyPictures.resolve("images/a.png", "https://box"))
         assertNull(ReplyPictures.resolve("javascript:alert(1)", "https://box"))
+    }
+
+    // --- pictures a stored prompt names (iOS splitUserImageReferences) ---
+
+    @Test
+    fun aStoredPromptsPictureReferenceBecomesAPictureUnderItsWords() {
+        val split = AttachmentText.splitUserAttachmentReferences(
+            "Look at this\n@image:/home/redna/.hermes/images/upload_ab12.jpg",
+            messageId = "row-41",
+        )
+        assertEquals("Look at this", split.text)
+        val picture = split.attachments.single()
+        assertEquals("/home/redna/.hermes/images/upload_ab12.jpg", picture.uri)
+        assertEquals("upload_ab12.jpg", picture.name)
+        assertEquals("image/jpeg", picture.mimeType)
+        assertEquals(AttachmentKind.Image, picture.kind)
+        assertEquals("row-41-gateway-image-0", picture.id)
+    }
+
+    @Test
+    fun severalPicturesKeepTheirOrderAndAPathWithSpaces() {
+        val split = AttachmentText.splitUserAttachmentReferences(
+            "Two photos\n" +
+                "@image:/home/redna/.hermes/images/a.png\n" +
+                "@image:`/home/redna/.hermes/images/my holiday.jpg`",
+            messageId = "row-7",
+        )
+        assertEquals("Two photos", split.text)
+        assertEquals(
+            listOf(
+                "/home/redna/.hermes/images/a.png",
+                "/home/redna/.hermes/images/my holiday.jpg",
+            ),
+            split.attachments.map { it.uri },
+        )
+        assertEquals(listOf("a.png", "my holiday.jpg"), split.attachments.map { it.name })
+        assertEquals(listOf("image/png", "image/jpeg"), split.attachments.map { it.mimeType })
+    }
+
+    @Test
+    fun everyQuoteFormOfAReferenceAndTheGatewaysHintAreRead() {
+        val split = AttachmentText.splitUserAttachmentReferences(
+            "Compare\n" +
+                "@image:\"/home/redna/.hermes/images/one.png\"\n" +
+                "@image:'/home/redna/.hermes/images/two.png'\n" +
+                "[Image attached at: /root/.hermes/cache/images/img_9f.jpg]",
+            messageId = "row-8",
+        )
+        assertEquals("Compare", split.text)
+        assertEquals(
+            listOf(
+                "/home/redna/.hermes/images/one.png",
+                "/home/redna/.hermes/images/two.png",
+                "/root/.hermes/cache/images/img_9f.jpg",
+            ),
+            split.attachments.map { it.uri },
+        )
+    }
+
+    @Test
+    fun aReferenceTypedInsideTheWordsLeavesTheWordsAroundIt() {
+        // A reference Hermes added sits on its own line; one inside the words
+        // goes where it stood and the spaces either side stay, as on iOS.
+        val split = AttachmentText.splitUserAttachmentReferences(
+            "Before\n@image:/x/a.png\nAfter!",
+            messageId = "row-9",
+        )
+        assertEquals("Before\n\nAfter!", split.text)
+        assertEquals(listOf("/x/a.png"), split.attachments.map { it.uri })
+    }
+
+    @Test
+    fun aPromptThatIsOnlyPicturesShowsNoWords() {
+        val split = AttachmentText.splitUserAttachmentReferences(
+            "@image:/root/.hermes/images/a.png\n[image]",
+            messageId = "row-10",
+        )
+        assertEquals("", split.text)
+        assertEquals(listOf("/root/.hermes/images/a.png"), split.attachments.map { it.uri })
+    }
+
+    @Test
+    fun theSamePictureNamedTwiceIsOnePicture() {
+        val split = AttachmentText.splitUserAttachmentReferences(
+            "Here\n@image:/root/.hermes/images/a.png\n@image:`/root/.hermes/images/a.png`",
+            messageId = "row-11",
+        )
+        assertEquals("Here", split.text)
+        assertEquals(listOf("/root/.hermes/images/a.png"), split.attachments.map { it.uri })
+    }
+
+    @Test
+    fun aPictureWithoutFileNameKeepsDefaultName() {
+        val split = AttachmentText.splitUserAttachmentReferences(
+            "@image:/",
+            messageId = "row-12",
+        )
+        assertEquals("Attached image", split.attachments.single().name)
     }
 
     /** A stream of [size] bytes that never holds more than one chunk. */

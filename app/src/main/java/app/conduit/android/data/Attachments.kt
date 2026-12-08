@@ -391,6 +391,13 @@ object PictureUpload {
 }
 
 /**
+ * A stored user prompt split into what its bubble shows and the files and
+ * pictures it carried. Port of iOS `splitUserAttachmentReferences`
+ * (`HermesClient.swift:7473-7505`).
+ */
+data class SplitPrompt(val text: String, val attachments: List<Attachment>)
+
+/**
  * The prompt text a send builds and how its bubble reads, from iOS
  * `AppState+ChatTakeover.promptText` and
  * `HermesClient.splitUserAttachmentReferences`.
@@ -409,19 +416,204 @@ object AttachmentText {
     )
 
     /**
-     * What a stored user prompt's bubble shows: leading `@file:` lines and
-     * Hermes' attached-context footer are not the user's words.
+     * `@image:` tokens, quoted the way Hermes quotes one
+     * (`agent/context_references.format_reference_value`, a path holding
+     * spaces goes in backticks) or bare (iOS `imageReferencePattern`,
+     * HermesClient.swift:7653-7655).
      */
-    fun visibleUserText(source: String): String {
-        val withoutFooter = removeContextFooter(source)
-        val lines = withoutFooter.split("\n").toMutableList()
+    private val IMAGE_REFERENCE = Regex("""@image:(?:`([^`\r\n]+)`|"([^"\r\n]+)"|'([^'\r\n]+)'|(\S+))""")
+
+    /** The gateway's note for a picture that came in without its bytes (`agent/image_routing.py`). */
+    private val IMAGE_HINT = Regex("""\[Image attached at: ([^\n\]]+)]""")
+
+    /** The caption the gateway writes for a picture that arrives without one. */
+    private const val DEFAULT_IMAGE_CAPTION = "What do you see in this image?"
+
+    /** What Hermes puts in place of a picture a transcript read leaves out (`[image]`). */
+    private const val INLINE_IMAGE_MARKER = "[image]"
+
+    /** One line Hermes writes in a stored prompt for each picture it held as a part. */
+    private val STORED_PICTURE_LINE = Regex(
+        """^\[screenshot(?: detail=(?:low|high|auto))?]$""",
+    )
+
+    /** A picture's name when the reference names no file (iOS "Attached image"). */
+    private const val ATTACHED_IMAGE = "Attached image"
+
+    /**
+     * What a stored prompt's bubble shows and the pictures and files it
+     * carried: `@image:` references (several, quoted or bare) and the
+     * gateway's `[Image attached at: …]` hint become pictures, leading
+     * `@file:` lines become files, and Hermes' stand-ins and attached-context
+     * footer are not the user's words.
+     *
+     * @param stored a persisted row, whose trailing `[image]` stand-ins are
+     *   Hermes' own (a row still being typed keeps them as text, as on iOS).
+     */
+    fun splitUserAttachmentReferences(
+        source: String,
+        messageId: String,
+        stored: Boolean = true,
+    ): SplitPrompt {
+        val pictures = splitImageReferences(source, messageId, stored)
+        val files = splitLeadingFileReferences(removeContextFooter(pictures.content), messageId)
+        return SplitPrompt(files.text, files.attachments + pictures.attachments)
+    }
+
+    /**
+     * What a stored user prompt's bubble shows: leading `@file:` lines,
+     * `@image:` references and Hermes' attached-context footer are not the
+     * user's words.
+     */
+    fun visibleUserText(source: String): String =
+        splitUserAttachmentReferences(source, messageId = "", stored = false).text
+
+    /**
+     * Hermes appends one stand-in per picture after the typed text, so only a
+     * trailing run counts and a typed `[image]` inside the text stays (iOS
+     * `trailingInlineImageMarkers`, HermesClient.swift:7707-7732).
+     */
+    private fun trailingInlineImageMarkers(text: String): Markers {
+        if (!text.contains(INLINE_IMAGE_MARKER) && !text.contains("[screenshot") &&
+            !text.contains("data:image/")
+        ) {
+            return Markers(text, 0)
+        }
+        val lines = text.split("\n").toMutableList()
+        var count = 0
+        while (lines.isNotEmpty()) {
+            val line = lines.last().trim()
+            if (line.isEmpty()) {
+                lines.removeAt(lines.lastIndex)
+            } else if (line == INLINE_IMAGE_MARKER || STORED_PICTURE_LINE.matches(line) ||
+                (line.startsWith("data:image/") && line.contains(";base64,") && !line.contains(" "))
+            ) {
+                lines.removeAt(lines.lastIndex)
+                count++
+            } else {
+                break
+            }
+        }
+        if (count == 0) return Markers(text, 0)
+        return Markers(lines.joinToString("\n"), count)
+    }
+
+    /** A prompt without its trailing stand-ins, and how many were cut. */
+    private data class Markers(val text: String, val count: Int)
+
+    /**
+     * A prompt's pictures: every `@image:` reference (a path named twice is
+     * one picture) and the gateway's hint, each an image attachment under the
+     * bubble's words, plus a picture of its own for a stand-in with no path
+     * (iOS `splitUserImageReferences`, HermesClient.swift:7749-7890).
+     */
+    private fun splitImageReferences(source: String, messageId: String, stored: Boolean): ImageSplit {
+        val markers = if (stored) trailingInlineImageMarkers(source) else Markers(source, 0)
+        val body = markers.text
+
+        val matches = mutableListOf<MatchResult>()
+        IMAGE_HINT.findAll(body).forEach { matches += it }
+        IMAGE_REFERENCE.findAll(body).forEach { matches += it }
+        if (matches.isEmpty() && markers.count == 0) return ImageSplit(source, emptyList())
+
+        // Removed back to front, so the ranges still ahead keep their places.
+        var visible = body
+        matches.sortedByDescending { it.range.first }.forEach { match ->
+            visible = visible.removeRange(match.range)
+        }
+        visible = visible
+            .replace(Regex("""[ \t]+\r?\n"""), "\n")
+            .replace(Regex("""(?:\r?\n){3,}"""), "\n\n")
+            .trim()
+        val foundHint = matches.any { it.value.startsWith("[Image attached at:") }
+        if (foundHint && visible == DEFAULT_IMAGE_CAPTION) visible = ""
+
+        val paths = matches.sortedBy { it.range.first }.mapNotNull { match ->
+            (1 until match.groups.size).asSequence()
+                .mapNotNull { match.groups[it]?.value }
+                .firstOrNull()
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() }
+        }.distinct()
+
+        val attachments = (0 until maxOf(paths.size, markers.count)).map { index ->
+            val path = paths.getOrNull(index)
+            val name = path?.substringAfterLast('/')?.takeIf { it.isNotEmpty() }
+            Attachment(
+                id = "$messageId-gateway-image-$index",
+                name = name ?: ATTACHED_IMAGE,
+                uri = path ?: "",
+                mimeType = path?.let(::imageMimeType) ?: AttachmentTypePolicy.mimeType(null),
+                kind = AttachmentKind.Image,
+            )
+        }
+        return ImageSplit(visible, attachments)
+    }
+
+    /** A split's bubble text and its pictures. */
+    private data class ImageSplit(val content: String, val attachments: List<Attachment>)
+
+    /** iOS `imageMimeType(for:)` (HermesClient.swift:7880-7892). */
+    private fun imageMimeType(path: String): String? =
+        when (path.substringAfterLast('.', "").lowercase()) {
+            "jpg", "jpeg" -> "image/jpeg"
+            "png" -> "image/png"
+            "gif" -> "image/gif"
+            "webp" -> "image/webp"
+            "heic" -> "image/heic"
+            "heif" -> "image/heif"
+            "bmp" -> "image/bmp"
+            "tif", "tiff" -> "image/tiff"
+            else -> null
+        }
+
+    /**
+     * The run of `@file:` lines a prompt opens with becomes document
+     * attachments; a reference typed inside the text stays where it is.
+     */
+    private fun splitLeadingFileReferences(text: String, messageId: String): SplitPrompt {
+        val lines = text.split("\n").toMutableList()
+        val paths = mutableListOf<String>()
         while (lines.isNotEmpty()) {
             val line = lines.first().trimEnd()
-            if (!FILE_REFERENCE_LINE.matches(line)) break
+            val match = FILE_REFERENCE_LINE.matchEntire(line) ?: break
+            val path = (1 until match.groups.size)
+                .mapNotNull { match.groups[it]?.value }
+                .firstOrNull()
+                ?.takeIf { it.isNotEmpty() }
+                ?: break
+            paths += path
             lines.removeAt(0)
         }
-        val content = lines.joinToString("\n").trim()
-        return content
+        if (paths.isEmpty()) return SplitPrompt(text.trim(), emptyList())
+        val attachments = paths.mapIndexed { index, path ->
+            val name = path.substringAfterLast('/').takeIf { it.isNotEmpty() } ?: "Attached file"
+            Attachment(
+                id = "$messageId-gateway-file-$index",
+                name = name,
+                uri = path,
+                mimeType = fileMimeType(path),
+                kind = AttachmentKind.Document,
+            )
+        }
+        return SplitPrompt(lines.joinToString("\n").trim(), attachments)
+    }
+
+    /** The type of a file a prompt names, by its ending (iOS `UTType(filenameExtension:)`). */
+    private fun fileMimeType(path: String): String {
+        imageMimeType(path)?.let { return it }
+        return when (path.substringAfterLast('.', "").lowercase()) {
+            "pdf" -> "application/pdf"
+            "txt", "log" -> "text/plain"
+            "md" -> "text/markdown"
+            "json" -> "application/json"
+            "csv" -> "text/csv"
+            "mp4" -> "video/mp4"
+            "mov" -> "video/quicktime"
+            "mp3" -> "audio/mpeg"
+            "wav" -> "audio/wav"
+            else -> "application/octet-stream"
+        }
     }
 
     /** Hermes' expansion notes below the typed text ("--- Attached Context ---"). */

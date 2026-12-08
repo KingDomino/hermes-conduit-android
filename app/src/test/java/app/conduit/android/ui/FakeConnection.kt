@@ -72,6 +72,8 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     var resumeResult: Resumed? = null
     var resumeMessages: List<ChatMessage> = emptyList()
     var resumeRunning: Boolean = false
+    /** Events the gateway sends while the resume answer is on its way. */
+    var resumeEmits: List<StreamEvent> = emptyList()
 
     // approval
     val approvalCalls = mutableListOf<Pair<Approval, String>>()
@@ -136,6 +138,15 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
 
     override suspend fun resume(stored: String): Resumed {
         resumeCalls += stored
+        // A turn that ends while the answer is on its way: the phone's event
+        // collector is already listening (it subscribed when the chat
+        // opened), and the gateway writes these before its resume answer
+        // lands.
+        if (resumeEmits.isNotEmpty()) {
+            kotlinx.coroutines.yield()
+            resumeEmits.forEach { events.tryEmit(it) }
+            kotlinx.coroutines.yield()
+        }
         resumeResult?.let { return it }
         return Resumed(ChatIds(live = "live-$stored", stored = stored), resumeMessages, resumeRunning)
     }

@@ -33,6 +33,11 @@ data class ChatIds(val live: String?, val stored: String)
  */
 data class ChatState(
     val messages: List<ChatMessage> = emptyList(),
+    /**
+     * A turn is in progress: the composer offers Stop. `message.complete`,
+     * an interruption and the gateway's own `session.info` `running` flag end
+     * it; a resume's `running` is the truth across a reconnect.
+     */
     val busy: Boolean = false,
     val approval: Approval? = null,
     val error: String? = null,
@@ -90,6 +95,15 @@ object ChatReducer {
                 }
             is StreamEvent.ApprovalWithdrawn -> withdrawApproval(s, e.requestId, e.reason)
             is StreamEvent.Busy -> s.copy(busy = e.busy)
+            is StreamEvent.Running ->
+                // The gateway's word on the turn outranks a local latch: a
+                // resumed chat it no longer runs is idle, and a chat it holds
+                // (a compaction) is busy until it says otherwise.
+                if (e.running) {
+                    s.copy(busy = true)
+                } else {
+                    s.copy(busy = false, streaming = false, segmentBase = 0)
+                }
             is StreamEvent.Interrupted -> s.copy(streaming = false, busy = false, turnId = null)
             is StreamEvent.Error -> s.copy(error = e.message)
             is StreamEvent.TitleChanged -> s
@@ -503,8 +517,12 @@ object ChatReducer {
                 msgs = msgs.toMutableList().also {
                     it[it.lastIndex] = last.copy(text = joinSegments(last.text, e.content))
                 }
-            } else {
-                // not streaming + content: append a new assistant message; never merge into a finished reply
+            } else if (last?.role != Role.Assistant || last.text != e.content) {
+                // Not streaming + content: append a new assistant message;
+                // never merge into a finished reply. A completion whose words
+                // the transcript already ends with is that reply settling, not
+                // a second one (a turn that ended while its resume answer was
+                // on the way).
                 val id = e.messageId?.takeIf { it.isNotBlank() } ?: newLiveId(msgs)
                 msgs = msgs + ChatMessage(id = id, role = Role.Assistant, text = e.content, timestamp = System.currentTimeMillis() / 1000.0)
             }

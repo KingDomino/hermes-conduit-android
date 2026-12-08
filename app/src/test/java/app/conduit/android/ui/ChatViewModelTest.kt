@@ -127,6 +127,92 @@ class ChatViewModelTest {
     // --- reconnected ---
 
     @Test
+    fun `a reconnect whose resume says the turn is over drops a stale Stop`() = runTest {
+        // Reloaded mid-turn: the chat was busy then. The turn finished while
+        // the socket was down, so the resume is the truth now (iOS: "The
+        // resume snapshot is authoritative about the turn state",
+        // AppState+Reconciliation.swift:3390-3411).
+        val conn = FakeConnection()
+        val transcript = listOf(
+            ChatMessage(id = "u", role = Role.User, text = "look at this"),
+            ChatMessage(id = "a", role = Role.Assistant, text = "A cat on a sofa."),
+        )
+        val vm = ChatViewModel(conn, ids, transcript, initialBusy = true)
+        advanceUntilIdle()
+        assertTrue(vm.state.value.busy)
+
+        conn.resumeResult = app.conduit.android.data.Resumed(ids = ids, messages = transcript, running = false)
+        conn.emitReconnected(); advanceUntilIdle()
+
+        assertFalse("the reply is done, so the composer sends again", vm.state.value.busy)
+        assertFalse(vm.state.value.streaming)
+        assertEquals("A cat on a sofa.", vm.state.value.messages.last().text)
+    }
+
+    @Test
+    fun `a reconnect whose resume says a turn runs keeps the Stop and one reply`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids, emptyList(), initialBusy = false)
+        advanceUntilIdle()
+
+        conn.resumeResult = app.conduit.android.data.Resumed(
+            ids = ids,
+            messages = listOf(
+                ChatMessage(id = "u", role = Role.User, text = "look"),
+                ChatMessage(id = "a", role = Role.Assistant, text = "So far…"),
+            ),
+            running = true,
+        )
+        conn.emitReconnected(); advanceUntilIdle()
+
+        assertTrue(vm.state.value.busy)
+        assertTrue(vm.state.value.streaming)
+    }
+
+    @Test
+    fun `a turn that ends while its resume is on the way does not leave the Stop lit`() = runTest {
+        val conn = FakeConnection()
+        conn.resumeMessages = listOf(
+            ChatMessage(id = "u", role = Role.User, text = "look"),
+            ChatMessage(id = "a", role = Role.Assistant, text = "A cat."),
+        )
+        conn.resumeRunning = true
+        // The completion is written after the gateway built its resume answer
+        // and before this phone applied it.
+        conn.resumeEmits = listOf(StreamEvent.MessageComplete("live-$stored", messageId = null, content = "A cat."))
+
+        val vm = ChatViewModel.forStored(conn, stored)
+        advanceUntilIdle()
+
+        assertFalse("the turn's end is the newest word", vm.state.value.busy)
+        assertFalse(vm.state.value.streaming)
+        // The reply the resume showed is the one the completion settles: no
+        // second bubble.
+        assertEquals(2, vm.state.value.messages.size)
+        assertEquals("A cat.", vm.state.value.messages.last().text)
+    }
+
+    @Test
+    fun `the gateway's running false after a resume clears the Stop`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(
+            conn,
+            ids,
+            listOf(
+                ChatMessage(id = "u", role = Role.User, text = "look"),
+                ChatMessage(id = "a", role = Role.Assistant, text = "A cat."),
+            ),
+            initialBusy = true,
+        )
+        advanceUntilIdle()
+        assertTrue(vm.state.value.busy)
+
+        conn.emitEvent(StreamEvent.Running(live, running = false)); advanceUntilIdle()
+
+        assertFalse(vm.state.value.busy)
+    }
+
+    @Test
     fun `on reconnected calls resume again for its session and REPLACES messages no duplicates`() = runTest {
         val conn = FakeConnection()
         val vm = ChatViewModel(conn, ids, listOf(ChatMessage(id = "old", role = Role.Assistant, text = "po")))  // partial "po"

@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import app.conduit.android.data.AttachmentText
+import app.conduit.android.data.SplitPrompt
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
@@ -130,20 +131,30 @@ object Parse {
             }
 
             val rawText = stringOf(obj["text"]) ?: stringOf(obj["content"]) ?: ""
+            val id = nonBlank(stringOf(obj["row_id"]))
+                ?: nonBlank(stringOf(obj["id"]))
+                ?: nonBlank(stringOf(obj["message_id"]))
+                ?: index.toString()
+            val rowId = longOf(obj["row_id"]) ?: longOf(obj["id"]) ?: longOf(obj["message_id"])
+            // A persisted prompt's pictures are the pictures under its bubble,
+            // and their `@image:` references (and Hermes' stand-ins, files and
+            // context footer) are not the user's words (iOS
+            // `splitUserAttachmentReferences`, HermesClient.swift:7473-7505,
+            // 7749-7890).
+            val prompt = if (role == Role.User) {
+                AttachmentText.splitUserAttachmentReferences(rawText, id, stored = rowId != null)
+            } else {
+                SplitPrompt(rawText, emptyList())
+            }
             val incoming = ChatMessage(
-                id = nonBlank(stringOf(obj["row_id"]))
-                    ?: nonBlank(stringOf(obj["id"]))
-                    ?: nonBlank(stringOf(obj["message_id"]))
-                    ?: index.toString(),
+                id = id,
                 role = role,
-                // A user prompt's files and Hermes' context footer are not
-                // the user's words (iOS `visibleUserText`,
-                // HermesClient.swift:7457-7474).
-                text = if (role == Role.User) AttachmentText.visibleUserText(rawText) else rawText,
+                text = prompt.text,
                 reasoning = stringOf(obj["reasoning"]) ?: stringOf(obj["reasoning_content"]),
                 timestamp = numberOf(obj["timestamp"]),
-                rowId = longOf(obj["row_id"]) ?: longOf(obj["id"]) ?: longOf(obj["message_id"]),
+                rowId = rowId,
                 reactions = messageReactions(displayMetadata(obj["display_metadata"])?.get("reactions")),
+                attachments = prompt.attachments,
             )
 
             // Hermes stores a turn's steps as several assistant rows with the
@@ -329,6 +340,15 @@ object Parse {
                 sessionId = sessionId,
                 busy = boolOf(payload["busy"]) ?: false,
             )
+
+            // `session.info`'s payload is the whole live-session snapshot
+            // (`server.py:_session_info`), and its `running` is the authority
+            // on the turn (iOS `SessionRuntimeSnapshot.running`,
+            // HermesClient.swift:621; `.sessionInfo` applies it,
+            // AppState+StreamEvents.swift:778-803). A snapshot without the
+            // flag says nothing about the turn.
+            "session.info" -> boolOf(payload["running"])
+                ?.let { StreamEvent.Running(sessionId = sessionId, running = it) }
 
             "message.interrupted", "session.interrupted", "interrupted" ->
                 StreamEvent.Interrupted(sessionId = sessionId)

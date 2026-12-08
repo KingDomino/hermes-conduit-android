@@ -1,5 +1,6 @@
 package app.conduit.android.proto
 
+import app.conduit.android.data.AttachmentKind
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -76,6 +77,40 @@ class ParseTest {
         )
         val user = Parse.transcript(resume).first { it.role == Role.User }
         assertEquals("please read this", user.text)
+    }
+
+    @Test
+    fun transcriptTurnsAUserPromptsPictureReferencesIntoAttachments() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","row_id":41,
+                 "text":"Look at this\n@image:/home/redna/.hermes/images/upload_ab12.jpg\n[image]"},
+                {"role":"assistant","text":"A cat.","row_id":42}
+            ]}"""
+        )
+        val user = Parse.transcript(resume).first { it.role == Role.User }
+        // The reference is the picture, never the bubble's words (iOS
+        // `splitUserImageReferences`, HermesClient.swift:7749-7890).
+        assertEquals("Look at this", user.text)
+        assertEquals(listOf("/home/redna/.hermes/images/upload_ab12.jpg"), user.attachments.map { it.uri })
+        assertEquals(AttachmentKind.Image, user.attachments.single().kind)
+    }
+
+    @Test
+    fun transcriptKeepsSeveralPicturesInOrder() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","row_id":10,
+                 "text":"@image:/root/.hermes/images/a.png\n@image:`/root/.hermes/images/my photo.jpg`\n[image]\n[image]"},
+                {"role":"assistant","text":"Both seen.","row_id":11}
+            ]}"""
+        )
+        val user = Parse.transcript(resume).first { it.role == Role.User }
+        assertEquals("", user.text)
+        assertEquals(
+            listOf("/root/.hermes/images/a.png", "/root/.hermes/images/my photo.jpg"),
+            user.attachments.map { it.uri },
+        )
     }
 
     @Test
@@ -444,6 +479,24 @@ class ParseTest {
     fun interrupted() {
         assertEquals(StreamEvent.Interrupted(sessionId = "s1"), Parse.event(event("message.interrupted")))
         assertEquals(StreamEvent.Interrupted(sessionId = "s1"), Parse.event(event("session.interrupted")))
+    }
+
+    @Test
+    fun sessionInfoCarriesTheGatewaysRunningFlag() {
+        // `session.info`'s payload is the whole session snapshot
+        // (`server.py:_session_info`), whose `running` is the authority on
+        // whether a turn is still going. iOS reads the same field
+        // (`AppState+StreamEvents.swift:778-803`).
+        assertEquals(
+            StreamEvent.Running(sessionId = "s1", running = true),
+            Parse.event(event("session.info", payload = """{"model":"m","running":true}"""))
+        )
+        assertEquals(
+            StreamEvent.Running(sessionId = "s1", running = false),
+            Parse.event(event("session.info", payload = """{"model":"m","running":false}"""))
+        )
+        // A snapshot without `running` says nothing about the turn.
+        assertNull(Parse.event(event("session.info", payload = """{"model":"m"}""")))
     }
 
     @Test

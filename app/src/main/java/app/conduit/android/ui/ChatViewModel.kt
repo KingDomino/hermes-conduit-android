@@ -132,6 +132,13 @@ class ChatViewModel(
 
     private var pendingPublish: Job? = null
 
+    /**
+     * Turn-state edges that arrived while a resume was in flight, applied
+     * after its answer is seeded (see [withResumeGap]).
+     */
+    private val resumeEdges = mutableListOf<StreamEvent>()
+    private var resumesInFlight = 0
+
     /** The chat's held sends are keyed by its STORED id, which outlives one screen (iOS keeps them per chat). */
     private val heldKey: String
         get() = ids.stored.takeIf { it.isNotBlank() } ?: ids.live.orEmpty()
@@ -188,26 +195,28 @@ class ChatViewModel(
 
     private suspend fun load(src: ChatSource) {
         try {
-            when (src) {
-                is ChatSource.Stored -> {
-                    val resumed = connection.resume(src.stored)   // session.resume
-                    ids = resumed.ids
-                    applyImmediate {
-                        val seeded = it.copy(
-                            messages = resumed.messages,
-                            busy = resumed.running,
-                            streaming = false,
-                            approval = resumed.approval,
-                        )
-                        // A question still waiting is a row after the turn that
-                        // asked it, as the live request would have put it.
-                        resumed.pendingClarify?.let { card -> ChatReducer.upsertClarify(seeded, card) } ?: seeded
+            withResumeGap {
+                when (src) {
+                    is ChatSource.Stored -> {
+                        val resumed = connection.resume(src.stored)   // session.resume
+                        ids = resumed.ids
+                        applyImmediate {
+                            val seeded = it.copy(
+                                messages = resumed.messages,
+                                busy = resumed.running,
+                                streaming = false,
+                                approval = resumed.approval,
+                            )
+                            // A question still waiting is a row after the turn that
+                            // asked it, as the live request would have put it.
+                            resumed.pendingClarify?.let { card -> ChatReducer.upsertClarify(seeded, card) } ?: seeded
+                        }
                     }
-                }
-                ChatSource.New -> {
-                    val newIds = connection.createSession()        // session.create -> ChatIds; empty transcript
-                    ids = newIds
-                    applyImmediate { it.copy(messages = emptyList(), busy = false, streaming = false) }
+                    ChatSource.New -> {
+                        val newIds = connection.createSession()        // session.create -> ChatIds; empty transcript
+                        ids = newIds
+                        applyImmediate { it.copy(messages = emptyList(), busy = false, streaming = false) }
+                    }
                 }
             }
         } catch (t: Throwable) {
@@ -217,6 +226,33 @@ class ChatViewModel(
             _loading.value = false
         }
         loadSessionRow()
+    }
+
+    /**
+     * Runs a resume and the seeding of its answer, holding the turn-state
+     * edges the gateway writes meanwhile. Hermes persists a reply's last words
+     * and then emits `message.complete`; an event written between the resume
+     * answer and this phone applying it would otherwise be dropped (this chat
+     * has no live id yet) or overwritten by the seeded snapshot, leaving a
+     * finished turn looking busy. Held edges are applied after the seed, in
+     * order.
+     */
+    private suspend fun withResumeGap(block: suspend () -> Unit) {
+        resumesInFlight++
+        try {
+            block()
+        } finally {
+            resumesInFlight--
+            if (resumesInFlight == 0) drainResumeEdges()
+        }
+    }
+
+    private fun drainResumeEdges() {
+        if (resumeEdges.isEmpty()) return
+        val held = resumeEdges.toList()
+        resumeEdges.clear()
+        held.forEach { edge -> _source.value = ChatReducer.reduce(_source.value, ids, edge) }
+        scheduleThrottledPublish()
     }
 
     // --- slash commands ---
@@ -1123,19 +1159,21 @@ class ChatViewModel(
         if (connection.state.value != SocketState.Open) return
         viewModelScope.launch {
             try {
-                val resumed = connection.resume(ids.stored)
-                ids = resumed.ids
-                applyImmediate {
-                    val seeded = it.copy(
-                        messages = resumed.messages,
-                        busy = resumed.running,
-                        streaming = false,
-                        error = null,
-                        approval = resumed.approval,
-                        turnId = null,
-                        segmentBase = 0,
-                    )
-                    resumed.pendingClarify?.let { card -> ChatReducer.upsertClarify(seeded, card) } ?: seeded
+                withResumeGap {
+                    val resumed = connection.resume(ids.stored)
+                    ids = resumed.ids
+                    applyImmediate {
+                        val seeded = it.copy(
+                            messages = resumed.messages,
+                            busy = resumed.running,
+                            streaming = false,
+                            error = null,
+                            approval = resumed.approval,
+                            turnId = null,
+                            segmentBase = 0,
+                        )
+                        resumed.pendingClarify?.let { card -> ChatReducer.upsertClarify(seeded, card) } ?: seeded
+                    }
                 }
                 restoreHeldRows()
             } catch (t: Throwable) {
@@ -1152,58 +1190,79 @@ class ChatViewModel(
     // --- internals ---
 
     private fun onEvent(event: StreamEvent) {
+        // The gateway's word on the turn, held across a resume so a turn that
+        // ended while its answer was on the way still settles (see
+        // [withResumeGap]).
+        if (resumesInFlight > 0 && settlesTurn(event)) {
+            resumeEdges += event
+            return
+        }
         _source.value = ChatReducer.reduce(_source.value, ids, event)
         scheduleThrottledPublish()
+    }
+
+    /** Whether [event] says how the turn ended, rather than carrying its words. */
+    private fun settlesTurn(event: StreamEvent): Boolean = when (event) {
+        is StreamEvent.MessageComplete, is StreamEvent.Interrupted, is StreamEvent.Error,
+        is StreamEvent.Busy, is StreamEvent.Running -> true
+        else -> false
     }
 
     private fun onReconnected() {
         viewModelScope.launch {
             try {
-                val resumed = connection.resume(ids.stored)   // resume again for its session
-                ids = resumed.ids
-                val key = heldKey
-                val held = HeldSends.all(key)
-                // A send that may have been written is resent only when the resumed
-                // transcript shows it did not arrive (iOS keeps such a send out of
-                // the transcript; AppState+PendingSend.swift:307-360, 367-391).
-                val ambiguous = held.filter { it.possiblySent }
-                val delivered = alreadyArrived(ambiguous, resumed.messages)
-                delivered.forEach { HeldSends.remove(key, it.id) }
-                val stillHeld = HeldSends.all(key)
-                val prev = _source.value
-                // A question still waiting goes after the turn that asked it,
-                // before this phone's held rows.
-                val seededMessages = resumed.pendingClarify?.let { card ->
-                    ChatReducer.upsertClarify(ChatState(messages = resumed.messages), card).messages
-                } ?: resumed.messages
-                val lastIsAssistant = seededMessages.lastOrNull()?.role == Role.Assistant
-                // busy if resumed running OR previous state was streaming/busy
-                val busy = resumed.running || prev.streaming || prev.busy || stillHeld.isNotEmpty()
-                // continue an in-flight assistant message instead of a duplicate
-                val streaming = resumed.running && lastIsAssistant
-                // REPLACE messages (no duplicates), then the held sends wait below them
-                val messages = seededMessages + stillHeld.map { pending ->
-                    ChatMessage(
-                        id = pending.id,
-                        role = Role.User,
-                        text = pending.text,
-                        timestamp = System.currentTimeMillis() / 1000.0,
-                        pending = true,
-                    )
-                }
-                applyImmediate {
-                    it.copy(
-                        messages = messages,
-                        busy = busy,
-                        streaming = streaming,
-                        // A resumed reply's later segment completes with only
-                        // its own words; keep the text already saved above them.
-                        segmentBase = if (streaming) seededMessages.lastOrNull()?.text?.length ?: 0 else 0,
-                        turnId = null,
-                        // The resume is the whole truth: a card it no longer
-                        // lists was answered, timed out or ended while away.
-                        approval = resumed.approval,
-                    )
+                var stillHeld: List<HeldSends.Held> = emptyList()
+                withResumeGap {
+                    val resumed = connection.resume(ids.stored)   // resume again for its session
+                    ids = resumed.ids
+                    val key = heldKey
+                    val held = HeldSends.all(key)
+                    // A send that may have been written is resent only when the resumed
+                    // transcript shows it did not arrive (iOS keeps such a send out of
+                    // the transcript; AppState+PendingSend.swift:307-360, 367-391).
+                    val ambiguous = held.filter { it.possiblySent }
+                    val delivered = alreadyArrived(ambiguous, resumed.messages)
+                    delivered.forEach { HeldSends.remove(key, it.id) }
+                    stillHeld = HeldSends.all(key)
+                    // A question still waiting goes after the turn that asked it,
+                    // before this phone's held rows.
+                    val seededMessages = resumed.pendingClarify?.let { card ->
+                        ChatReducer.upsertClarify(ChatState(messages = resumed.messages), card).messages
+                    } ?: resumed.messages
+                    val lastIsAssistant = seededMessages.lastOrNull()?.role == Role.Assistant
+                    // The resume snapshot is the truth about the turn: a turn
+                    // that ended while this phone was away must not keep the
+                    // local Stop lit (iOS "The resume snapshot is authoritative
+                    // about the turn state", AppState+Reconciliation.swift:3390-3411).
+                    // A send this phone still holds goes out below and keeps the
+                    // chat busy the way sending does.
+                    val busy = resumed.running || stillHeld.isNotEmpty()
+                    // continue an in-flight assistant message instead of a duplicate
+                    val streaming = resumed.running && lastIsAssistant
+                    // REPLACE messages (no duplicates), then the held sends wait below them
+                    val messages = seededMessages + stillHeld.map { pending ->
+                        ChatMessage(
+                            id = pending.id,
+                            role = Role.User,
+                            text = pending.text,
+                            timestamp = System.currentTimeMillis() / 1000.0,
+                            pending = true,
+                        )
+                    }
+                    applyImmediate {
+                        it.copy(
+                            messages = messages,
+                            busy = busy,
+                            streaming = streaming,
+                            // A resumed reply's later segment completes with only
+                            // its own words; keep the text already saved above them.
+                            segmentBase = if (streaming) seededMessages.lastOrNull()?.text?.length ?: 0 else 0,
+                            turnId = null,
+                            // The resume is the whole truth: a card it no longer
+                            // lists was answered, timed out or ended while away.
+                            approval = resumed.approval,
+                        )
+                    }
                 }
                 deliverHeld(stillHeld, ids.live ?: ids.stored)
                 loadBusyInputMode()

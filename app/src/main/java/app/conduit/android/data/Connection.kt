@@ -798,7 +798,10 @@ class Connection(
     /**
      * A picture's bytes for the viewer's Share and Save, bounded like every
      * downloaded picture (iOS `BoundedRemoteImage`/`DataURLLimits`). A
-     * `data:` URL is decoded within its bounds; a dashboard file is fetched
+     * `data:` URL is decoded within its bounds; a path on the gateway is read
+     * through the signed-in dashboard, as iOS reads a gateway picture
+     * (`GatewayMediaDataURLResolver.dataURL(for:)`,
+     * GatewayMediaDataURLResolver.swift:206-223); a dashboard file is fetched
      * with the sign-in; any other http(s) picture is fetched unsigned.
      */
     suspend fun readPicture(url: String): ByteArray? {
@@ -808,6 +811,14 @@ class Connection(
             when {
                 trimmed.startsWith("data:", ignoreCase = true) ->
                     DataURLLimits.decodeBase64DataUrl(trimmed)
+                // A picture a stored prompt names by its place on the gateway
+                // (`/home/redna/.hermes/images/upload_x.jpg`): the dashboard's
+                // file route hands it over as a data URL the way it does a
+                // preview page (iOS `gatewayMediaRead`).
+                trimmed.startsWith("/") -> when (val read = readPreviewDataUrl(trimmed)) {
+                    is PreviewRead.DataUrl -> DataURLLimits.decodeBase64DataUrl(read.dataUrl)
+                    else -> null
+                }
                 trimmed.startsWith("file:", ignoreCase = true) -> {
                     val path = java.net.URI(trimmed).path ?: return null
                     val file = java.io.File(path)
