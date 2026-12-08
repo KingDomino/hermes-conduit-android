@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -12,6 +13,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -20,6 +22,8 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.conduit.android.ConduitApp
 import app.conduit.android.net.AuthError
+import app.conduit.android.push.PushTapBus
+import app.conduit.android.push.VisibleChat
 
 /** Navigation host. All ViewModels created via `viewModel(factory=…)`, scoped to their nav entry. */
 @Composable
@@ -36,6 +40,18 @@ fun AppNav(
             nav.navigate(ROUTE_SIGNIN) { launchSingleTop = true }
         }
     }
+
+    // A notification's tap opens the chat it names, once the app is signed in
+    // (iOS routes a push's target to its conversation).
+    val pendingTap by PushTapBus.pending.collectAsStateWithLifecycle()
+    val currentRoute by nav.currentBackStackEntryAsState()
+    LaunchedEffect(pendingTap, currentRoute?.destination?.route) {
+        val tap = pendingTap ?: return@LaunchedEffect
+        if (currentRoute?.destination?.route == null || currentRoute?.destination?.route == ROUTE_SIGNIN) return@LaunchedEffect
+        nav.navigate(chatStoredRoute(tap.sessionId)) { launchSingleTop = true }
+        PushTapBus.consume()
+    }
+    val profile = app.credentialStore.load()?.profile
 
     NavHost(
         navController = nav,
@@ -86,6 +102,7 @@ fun AppNav(
                 viewModel = vm,
                 connection = connection,
                 socketState = socketState,
+                pushClient = app.pushClient,
                 dashboardUrl = connection.savedCredentials()?.baseUrl ?: app.credentialStore.load()?.baseUrl ?: "",
                 // chat route carries data as nav args; open existing chat by STORED id
                 onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
@@ -106,7 +123,7 @@ fun AppNav(
                     initializer { ChatViewModel.forNew(connection) }
                 },
             )
-            ChatRoute(viewModel = vm, nav = nav)
+            ChatRoute(viewModel = vm, nav = nav, profile = profile)
         }
 
         // --- Chat: existing chat "chat/{stored}" ---
@@ -121,15 +138,25 @@ fun AppNav(
                     initializer { ChatViewModel.forStored(connection, stored) }
                 },
             )
-            ChatRoute(viewModel = vm, nav = nav)
+            ChatRoute(viewModel = vm, nav = nav, profile = profile)
         }
 
     }
 }
 
 @Composable
-private fun ChatRoute(viewModel: ChatViewModel, nav: NavHostController) {
+private fun ChatRoute(viewModel: ChatViewModel, nav: NavHostController, profile: String?) {
+    // The chat on screen, so a push about it never interrupts it (iOS keeps
+    // every remote push quiet while the app is in front).
     val loading by viewModel.loading.collectAsStateWithLifecycle()
+    LifecycleStartEffect(viewModel, loading) {
+        VisibleChat.show(
+            live = viewModel.ids.live,
+            stored = viewModel.ids.stored,
+            profile = profile,
+        )
+        onStopOrDispose { VisibleChat.clear() }
+    }
     if (loading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     } else {

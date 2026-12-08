@@ -763,6 +763,21 @@ class Connection(
     }
 
     /**
+     * A JSON request to a plugin route over this sign-in's dashboard client,
+     * for the push pairing and encryption-key routes (iOS
+     * `dashboardRequest`, which `PushNotificationService` passes every call
+     * through). [profile] selects the profile the plugin acts for; [query]
+     * adds parameters beside `profile`.
+     */
+    suspend fun dashboardPluginRequest(
+        method: String,
+        path: String,
+        profile: String,
+        query: List<Pair<String, String>> = emptyList(),
+        body: JsonObject? = null,
+    ): JsonObject = restClient().json(method, path, profileQuery(profile) + query, body)
+
+    /**
      * A review's round from the plugin (`GET /boards/reviews?id=…&round=…`),
      * as iOS' `RichReviewLoader.readPath` asks (`RichReviewCard.swift:275-281`);
      * nil when Hermes couldn't be asked or the answer isn't a round. The

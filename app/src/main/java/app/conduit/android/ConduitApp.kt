@@ -8,12 +8,21 @@ import app.conduit.android.data.AttachmentStaging
 import app.conduit.android.data.Connection
 import app.conduit.android.data.EncryptedCredentialStore
 import app.conduit.android.data.InstallationId
+import app.conduit.android.push.DashboardRequest
+import app.conduit.android.push.EncryptedPushStore
+import app.conduit.android.push.FileSeenStore
+import app.conduit.android.push.FirebaseMessagingToken
+import app.conduit.android.push.PushNotifier
+import app.conduit.android.push.PushPairingClient
+import app.conduit.android.push.PushService
+import app.conduit.android.push.RelayClient
 import app.conduit.android.ui.ConduitConnection
 import app.conduit.android.ui.ConnectionAdapter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import okhttp3.OkHttpClient
+import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
@@ -43,6 +52,17 @@ class ConduitApp : Application() {
     lateinit var credentialStore: EncryptedCredentialStore
         private set
 
+    /** The push pairing service: relay registration, pairing and encryption keys. */
+    lateinit var pushService: PushService
+        private set
+
+    /** What Settings > Notifications calls to turn notifications on, pair and check. */
+    val pushClient: PushPairingClient get() = pushService
+
+    /** Draws a delivered push on the notification channels. */
+    lateinit var pushNotifier: PushNotifier
+        private set
+
     override fun onCreate() {
         super.onCreate()
 
@@ -67,6 +87,23 @@ class ConduitApp : Application() {
         )
 
         conduitConnection = ConnectionAdapter(connection)
+
+        // FCM notifications: the relay registration and pairing keys live in
+        // their own encrypted store, and every dashboard call for pairing
+        // goes over the signed-in connection, as iOS's do.
+        val pushStore = EncryptedPushStore(this)
+        pushService = PushService(
+            store = pushStore,
+            relay = RelayClient(httpClient),
+            tokens = FirebaseMessagingToken(this),
+            dashboard = DashboardRequest { method, path, profile, query, body ->
+                connection.dashboardPluginRequest(method, path, profile, query, body)
+            },
+            deviceName = android.os.Build.MODEL.orEmpty(),
+            baseUrl = { connection.savedCredentials()?.baseUrl ?: credentialStore.load()?.baseUrl },
+            onPaired = { connection.reportPresentedCapabilities() },
+        )
+        pushNotifier = PushNotifier(this, pushStore, FileSeenStore(File(filesDir, "e2e-seen.json")))
 
         // Staged files outlive their drafts (a sent bubble previews from
         // them), so the old ones go at launch (iOS `sweepStaleFiles`).
