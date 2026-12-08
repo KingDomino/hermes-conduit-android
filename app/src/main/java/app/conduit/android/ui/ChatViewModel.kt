@@ -9,6 +9,7 @@ import app.conduit.android.data.AttachmentStaging
 import app.conduit.android.data.AttachmentText
 import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.data.BusyInputMode
+import app.conduit.android.data.ChatCache
 import app.conduit.android.data.ComposerSendChoice
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ChatReducer
@@ -28,11 +29,15 @@ import app.conduit.android.proto.ClarifyActivity
 import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.ClarifyQuestion
 import app.conduit.android.proto.ClarifyStatus
+import app.conduit.android.proto.ContextBreakdown
+import app.conduit.android.proto.ContextReading
 import app.conduit.android.proto.MessageReaction
 import app.conduit.android.proto.Parse
+import app.conduit.android.proto.PromptCacheReading
 import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.ReviewRounds
 import app.conduit.android.proto.Role
+import app.conduit.android.proto.SessionUsageReadout
 import app.conduit.android.proto.SlashCommand
 import app.conduit.android.proto.StreamEvent
 import kotlinx.coroutines.CancellationException
@@ -43,6 +48,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -51,6 +57,21 @@ import kotlinx.serialization.json.JsonPrimitive
 import java.util.Base64
 import java.util.UUID
 import okhttp3.OkHttpClient
+
+/**
+ * The open chat's context window and prompt cache, for the composer's ring
+ * and the Context sheet (plan 2, task 2.7 slice A; iOS
+ * `chatRuntimeState` and `promptCacheWarmUntilOnScreen`).
+ */
+data class ContextMeter(
+    val percent: Double = 0.0,
+    val used: Int = 0,
+    val max: Int = 0,
+    /** The prompt cache's deadline in epoch seconds; nil while unknown. */
+    val promptCacheWarmUntil: Double? = null,
+    /** A `session.compress` is on the wire. */
+    val compressing: Boolean = false,
+)
 
 /**
  * One open chat. Holds [ids] (live + stored), seeds [ChatState] from
@@ -69,6 +90,10 @@ class ChatViewModel(
     private val source: ChatSource? = null,
     /** Disk and bitmap work's dispatcher; tests pass their own. */
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** The offline copy this chat is kept in (plan 2, task 2.8); null keeps it online-only. */
+    private val cache: ChatCache? = null,
+    private val cacheDashboard: String? = null,
+    private val cacheProfile: String? = null,
 ) : ViewModel() {
 
     /** Live + stored ids for this chat. `send`/`interrupt` use `live ?: stored`. */
@@ -85,6 +110,12 @@ class ChatViewModel(
 
     /** Coalesced [ChatState]; at most one emission per [COALESCE_MS] while streaming. */
     val state: StateFlow<ChatState> = _state.asStateFlow()
+
+    // the chat's context window and prompt cache (plan 2, task 2.7 slice A)
+    private val _contextMeter = MutableStateFlow(ContextMeter())
+
+    /** How full the chat's window is, and when its prompt cache goes cold. */
+    val contextMeter: StateFlow<ContextMeter> = _contextMeter.asStateFlow()
 
     // composer text
     private val _composer = MutableStateFlow("")
@@ -136,12 +167,35 @@ class ChatViewModel(
 
     private var pendingPublish: Job? = null
 
+    /** Coalesces writes of the offline copy; cancelled by the next change. */
+    private var cacheWrite: Job? = null
+
     /**
      * Turn-state edges that arrived while a resume was in flight, applied
      * after its answer is seeded (see [withResumeGap]).
      */
     private val resumeEdges = mutableListOf<StreamEvent>()
     private var resumesInFlight = 0
+
+    /**
+     * Leaving the chat writes its rows now, as iOS records a chat when it is
+     * left (OfflineChatCache.swift:456-470): the queued write above may
+     * still be waiting out [CACHE_WRITE_DELAY_MS] when the screen goes.
+     */
+    override fun onCleared() {
+        cacheWrite?.cancel()
+        val snapshot = _state.value
+        val cache = cache
+        val dashboard = cacheDashboard
+        val profile = cacheProfile
+        val stored = ids.stored
+        if (cache != null && dashboard != null && profile != null && stored.isNotBlank() &&
+            !snapshot.streaming && snapshot.messages.isNotEmpty()
+        ) {
+            runCatching { cache.saveTranscript(dashboard, profile, stored, snapshot.messages) }
+        }
+        super.onCleared()
+    }
 
     /** What keeps one chat's cards' typed values and taps apart from another's (`RichCardActionContext.chat`). */
     val cardChat: String get() = heldKey
@@ -150,8 +204,10 @@ class ChatViewModel(
     private val heldKey: String
         get() = ids.stored.takeIf { it.isNotBlank() } ?: ids.live.orEmpty()
 
-    // loading state while the VM factory resolves resume/createSession
-    private val _loading = MutableStateFlow(source != null)
+    // loading state while the VM factory resolves resume/createSession. A
+    // chat seeded from the offline copy draws at once and refreshes under it
+    // (iOS `OfflineChatCache`, see OfflineChatCache.swift:7-20).
+    private val _loading = MutableStateFlow(source != null && initialMessages.isEmpty())
 
     /** true while [ChatSource] is being resolved (resume / createSession). */
     val loading: StateFlow<Boolean> = _loading.asStateFlow()
@@ -177,6 +233,22 @@ class ChatViewModel(
 
     /** true once the chat was archived or deleted: the screen leaves it. */
     val closed: StateFlow<Boolean> = _closed.asStateFlow()
+
+    /**
+     * true while a chat drawn from the offline copy waits for its first
+     * resume: the composer is up, but there is no live id to send to yet.
+     */
+    private var opening = source is ChatSource.Stored && initialMessages.isNotEmpty()
+
+    /**
+     * Sends held before this screen opened keep waiting for a reconnect; only
+     * the ones typed while it opens go out right after the resume.
+     */
+    private val heldBeforeOpen: Set<String> = HeldSends.all(ids.stored).map { it.id }.toSet()
+
+    /** A send made now waits: the socket is down, or the chat is still opening. */
+    private val mustHold: Boolean
+        get() = opening || connection.state.value != SocketState.Open
 
     /** The profile the dashboard runs as, for the REST mutations. */
     val profile: String get() = connection.savedCredentials()?.profile ?: "default"
@@ -204,12 +276,15 @@ class ChatViewModel(
     }
 
     private suspend fun load(src: ChatSource) {
+        var opened = false
+        val wasOpening = opening
         try {
             withResumeGap {
                 when (src) {
                     is ChatSource.Stored -> {
                         val resumed = connection.resume(src.stored)   // session.resume
                         ids = resumed.ids
+                        seedContext(resumed)
                         applyImmediate {
                             val seeded = it.copy(
                                 messages = resumed.messages,
@@ -225,17 +300,43 @@ class ChatViewModel(
                     ChatSource.New -> {
                         val newIds = connection.createSession()        // session.create -> ChatIds; empty transcript
                         ids = newIds
+                        _contextMeter.value = ContextMeter()
                         applyImmediate { it.copy(messages = emptyList(), busy = false, streaming = false) }
                     }
                 }
             }
+            opened = true
         } catch (t: Throwable) {
             applyImmediate { it.copy(error = t.message ?: "Couldn't open chat.") }
         } finally {
+            opening = false
             restoreHeldRows()
             _loading.value = false
         }
+        if (opened && wasOpening) {
+            val typed = HeldSends.all(heldKey).filterNot { it.id in heldBeforeOpen }
+            if (typed.isNotEmpty()) {
+                applyImmediate { it.copy(busy = true) }
+                deliverHeld(typed, ids.live ?: ids.stored)
+            }
+        }
+        if (source is ChatSource.Stored) {
+            // Opening the chat reads it: Hermes' shared watermark is cleared
+            // so Desktop and other phones see it read (docs/protocol/plan2.md
+            // §12). A host without the write just answers an error here.
+            markOpenedRead()
+        }
+        cacheTranscript()
         loadSessionRow()
+    }
+
+    /** `PATCH /api/sessions/{id} {unread:false}`, ignored when the host refuses it. */
+    private fun markOpenedRead() {
+        val stored = ids.stored.takeIf { it.isNotBlank() } ?: return
+        val profile = connection.savedCredentials()?.profile ?: return
+        viewModelScope.launch {
+            runCatching { connection.setUnread(stored, unread = false, profile = profile) }
+        }
     }
 
     /**
@@ -426,7 +527,7 @@ class ChatViewModel(
         }
         val reference = referenceFor(text)
         val outbound = reference?.outboundText(text) ?: text
-        if (connection.state.value != SocketState.Open) {
+        if (mustHold) {
             hold(outbound, HeldSendMode.Steer, draftText = text, reference = reference)
             return
         }
@@ -521,7 +622,7 @@ class ChatViewModel(
         }
         val reference = referenceFor(text)
         val outbound = reference?.outboundText(text) ?: text
-        if (connection.state.value != SocketState.Open) {
+        if (mustHold) {
             hold(outbound, HeldSendMode.Interrupt, draftText = text, reference = reference)
             return
         }
@@ -578,7 +679,7 @@ class ChatViewModel(
         reference: ComposerReplyReference?,
         attachments: List<Attachment>,
     ) {
-        if (connection.state.value != SocketState.Open) {
+        if (mustHold) {
             applyImmediate {
                 it.copy(error = "Attachment failed: Gateway connection is unavailable.")
             }
@@ -672,7 +773,7 @@ class ChatViewModel(
         mode: HeldSendMode,
         reference: ComposerReplyReference?,
     ) {
-        if (connection.state.value != SocketState.Open) {
+        if (mustHold) {
             hold(outbound, mode, draftText = draft, reference = reference)
             return
         }
@@ -945,6 +1046,116 @@ class ChatViewModel(
 
     /** Clear the current error. */
     fun clearError() = applyImmediate { it.copy(error = null) }
+
+    // --- context meter and compression (plan 2, task 2.7 slice A) ---
+
+    /**
+     * Compress Now's enablement, as the Context sheet's rules
+     * (AuxiliaryViews.swift:158-164): not while it already compresses, while
+     * a reply runs (Hermes refuses one mid-turn), or while the composer
+     * can't act at all (reconnecting, a chat still opening).
+     */
+    val canCompress: Boolean
+        get() = !_contextMeter.value.compressing &&
+            !_source.value.busy &&
+            connection.state.value == SocketState.Open &&
+            !opening
+
+    /**
+     * The chat's `/compress`, from where its fullness shows
+     * (AuxiliaryViews.swift:129-153): the dedicated `session.compress` RPC,
+     * its result written where the chat shows command output, then the
+     * window the compression left.
+     */
+    fun compressNow() {
+        if (!canCompress) return
+        val target = ids.live ?: ids.stored.takeIf { it.isNotBlank() } ?: return
+        _contextMeter.update { it.copy(compressing = true) }
+        viewModelScope.launch {
+            try {
+                val result = connection.compressSession(target)
+                // A gateway that carries the post-compress history replaces the
+                // transcript with it (iOS `adoptCompressedTranscript`,
+                // AppState+Compression.swift:459-470), then the record lands
+                // under the rows.
+                if (result.messages.isNotEmpty() && !result.isPending && !result.lockHeld) {
+                    val adopted = result.messages
+                    applyImmediate {
+                        it.copy(
+                            messages = adopted,
+                            streaming = false,
+                            busy = false,
+                            segmentBase = 0,
+                            turnId = null,
+                        )
+                    }
+                }
+                result.record?.let { words ->
+                    val id = "compress-" + System.currentTimeMillis()
+                    applyImmediate { ChatReducer.systemNote(it, words, id) }
+                }
+                if (!result.isPending && !result.lockHeld) refreshContextMeter()
+            } catch (t: CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                applyImmediate { it.copy(error = reason(t)) }
+            } finally {
+                _contextMeter.update { it.copy(compressing = false) }
+            }
+        }
+    }
+
+    /** `session.context_breakdown`, or null when the host can't answer it. */
+    suspend fun loadContextBreakdown(): ContextBreakdown? {
+        val target = ids.live ?: ids.stored.takeIf { it.isNotBlank() } ?: return null
+        val breakdown = try {
+            connection.contextBreakdown(target)
+        } catch (t: CancellationException) {
+            throw t
+        } catch (_: Throwable) {
+            return null
+        }
+        // The ring shows what the breakdown measured (iOS
+        // `applyContextBreakdown`, AppState+Reconciliation.swift:4155).
+        _contextMeter.update {
+            it.copy(
+                percent = breakdown.resolvedPercent,
+                used = breakdown.resolvedUsed,
+                max = breakdown.contextMax,
+            )
+        }
+        return breakdown
+    }
+
+    /** One chat's tokens and cost from the notifier plugin, for the sheet's Usage card. */
+    suspend fun loadSessionUsage(): SessionUsageReadout {
+        val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return SessionUsageReadout.Failed
+        return try {
+            connection.sessionUsage(target, profile)
+        } catch (t: CancellationException) {
+            throw t
+        } catch (_: Throwable) {
+            SessionUsageReadout.Failed
+        }
+    }
+
+    /** The window a compression or a fresh crossing left (iOS `refreshContextUsage`). */
+    private suspend fun refreshContextMeter() {
+        loadContextBreakdown()
+    }
+
+    /** A resume or `session.info` snapshot seeds the ring and the cache pill. */
+    private fun seedContext(resumed: Resumed) {
+        val context = resumed.context
+        _contextMeter.update {
+            it.copy(
+                percent = context?.normalizedPercent ?: it.percent,
+                used = context?.used ?: it.used,
+                max = context?.max ?: it.max,
+                promptCacheWarmUntil = resumed.promptCacheWarmUntil ?: it.promptCacheWarmUntil,
+            )
+        }
+    }
 
     // --- pictures in replies (plan 2, task 2.3) ---
 
@@ -1223,6 +1434,8 @@ class ChatViewModel(
     // --- internals ---
 
     private fun onEvent(event: StreamEvent) {
+        // The window and the cache pill follow every tick, held or not.
+        applyContextEvent(event)
         // The gateway's word on the turn, held across a resume so a turn that
         // ended while its answer was on the way still settles (see
         // [withResumeGap]).
@@ -1232,6 +1445,41 @@ class ChatViewModel(
         }
         _source.value = ChatReducer.reduce(_source.value, ids, event)
         scheduleThrottledPublish()
+    }
+
+    /**
+     * `session.usage` / `context.update` / a `session.info` snapshot on this
+     * chat: the ring's fullness and the prompt cache's deadline (plan2.md §10;
+     * iOS `AppState+StreamEvents.swift:891-908`).
+     */
+    private fun applyContextEvent(event: StreamEvent) {
+        if (event.sessionId != ids.live && event.sessionId != ids.stored) return
+        when (event) {
+            is StreamEvent.ContextUpdated -> _contextMeter.update {
+                it.copy(
+                    percent = ContextReading(event.percent, event.used, event.max).normalizedPercent,
+                    used = event.used,
+                    max = event.max,
+                )
+            }
+            is StreamEvent.UsageTick -> _contextMeter.update {
+                it.copy(
+                    percent = event.context?.normalizedPercent ?: it.percent,
+                    used = event.context?.used ?: it.used,
+                    max = event.context?.max ?: it.max,
+                    promptCacheWarmUntil = event.promptCache.applied(it.promptCacheWarmUntil),
+                )
+            }
+            is StreamEvent.Running -> _contextMeter.update {
+                it.copy(
+                    percent = event.context?.normalizedPercent ?: it.percent,
+                    used = event.context?.used ?: it.used,
+                    max = event.context?.max ?: it.max,
+                    promptCacheWarmUntil = event.promptCache.applied(it.promptCacheWarmUntil),
+                )
+            }
+            else -> Unit
+        }
     }
 
     /** Whether [event] says how the turn ended, rather than carrying its words. */
@@ -1248,6 +1496,7 @@ class ChatViewModel(
                 withResumeGap {
                     val resumed = connection.resume(ids.stored)   // resume again for its session
                     ids = resumed.ids
+                    seedContext(resumed)
                     val key = heldKey
                     val held = HeldSends.all(key)
                     // A send that may have been written is resent only when the resumed
@@ -1377,6 +1626,7 @@ class ChatViewModel(
         pendingPublish?.cancel()
         pendingPublish = null
         _state.value = _source.value   // immediate, no coalescing for user actions
+        cacheTranscript()
     }
 
     /** At most one trailing emission per [COALESCE_MS]. */
@@ -1387,12 +1637,38 @@ class ChatViewModel(
             delay(COALESCE_MS)
             _state.value = _source.value
             pendingPublish = null
+            cacheTranscript()
+        }
+    }
+
+    /**
+     * Keeps the offline copy up to date after a pause in the transcript. A
+     * turn still streaming is not written (iOS stores settled rows only);
+     * [ChatCache.saveTranscript] itself refuses a snapshot older than the
+     * copy already on disk. Held sends and clarify cards are left out.
+     */
+    private fun cacheTranscript() {
+        val cache = cache ?: return
+        val dashboard = cacheDashboard ?: return
+        val profile = cacheProfile ?: return
+        val stored = ids.stored.takeIf { it.isNotBlank() } ?: return
+        cacheWrite?.cancel()
+        cacheWrite = viewModelScope.launch {
+            delay(CACHE_WRITE_DELAY_MS)
+            val snapshot = _state.value
+            if (snapshot.streaming || snapshot.messages.isEmpty()) return@launch
+            withContext(ioDispatcher) {
+                cache.saveTranscript(dashboard, profile, stored, snapshot.messages)
+            }
         }
     }
 
     companion object {
         /** Coalescing window: at most one state emission per 50 ms while streaming. */
         const val COALESCE_MS = 50L
+
+        /** Pause after the last change before the offline copy is written. */
+        const val CACHE_WRITE_DELAY_MS = 500L
 
         /** The agent's name in this app, as the transcript's header shows it. */
         const val AGENT_NAME = "Hermes"
@@ -1423,15 +1699,38 @@ class ChatViewModel(
         fun new(connection: ConduitConnection, ids: ChatIds): ChatViewModel =
             ChatViewModel(connection = connection, ids = ids, initialMessages = emptyList(), initialBusy = false)
 
-        /** nav "chat/{stored}": VM factory calls `connection.resume(stored)`. */
-        fun forStored(connection: ConduitConnection, stored: String): ChatViewModel =
-            ChatViewModel(
+        /**
+         * nav "chat/{stored}": the saved transcript draws at once (plan 2,
+         * task 2.8), then `connection.resume(stored)` refreshes it. The live
+         * answer replaces the copy by id, so the screen still opens at the
+         * newest row.
+         */
+        fun forStored(
+            connection: ConduitConnection,
+            stored: String,
+            cache: ChatCache? = null,
+            ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+        ): ChatViewModel {
+            val credentials = connection.savedCredentials()
+            val dashboard = credentials?.baseUrl
+            val profile = credentials?.profile
+            val cached = if (cache != null && dashboard != null && profile != null) {
+                cache.loadTranscript(dashboard, profile, stored)
+            } else {
+                null
+            }
+            return ChatViewModel(
                 connection = connection,
                 ids = ChatIds(live = null, stored = stored),
-                initialMessages = emptyList(),
+                initialMessages = cached?.messages.orEmpty(),
                 initialBusy = false,
                 source = ChatSource.Stored(stored),
+                ioDispatcher = ioDispatcher,
+                cache = cache,
+                cacheDashboard = dashboard,
+                cacheProfile = profile,
             )
+        }
 
         /** nav "chat/new": VM factory calls `connection.createSession()`. */
         fun forNew(connection: ConduitConnection): ChatViewModel =

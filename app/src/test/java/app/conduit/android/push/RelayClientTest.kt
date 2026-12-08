@@ -34,6 +34,17 @@ class RelayClientTest {
     private fun relayUrl(): String = server.url("/").toString().trimEnd('/')
 
     @Test
+    fun `relay calls time out and refuse to follow redirects off https`() {
+        val shared = OkHttpClient.Builder().readTimeout(0, java.util.concurrent.TimeUnit.MILLISECONDS).build()
+        val derived = RelayClient(shared).client
+
+        assertEquals(RelayClient.CALL_TIMEOUT_SECONDS * 1000, derived.readTimeoutMillis.toLong())
+        assertEquals(RelayClient.CALL_TIMEOUT_SECONDS * 1000, derived.callTimeoutMillis.toLong())
+        assertFalse(derived.followSslRedirects)
+        assertEquals(0, shared.readTimeoutMillis)
+    }
+
+    @Test
     fun `registration posts the app id, token and preferences`() = runBlocking {
         server.enqueue(
             MockResponse().setResponseCode(201).setBody(

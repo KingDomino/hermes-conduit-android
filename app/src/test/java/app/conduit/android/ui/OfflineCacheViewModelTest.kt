@@ -1,0 +1,199 @@
+package app.conduit.android.ui
+
+import app.conduit.android.data.ChatCache
+import app.conduit.android.data.ChatIds
+import app.conduit.android.data.Credentials
+import app.conduit.android.data.InMemoryCredentialStore
+import app.conduit.android.net.AuthMode
+import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.Role
+import app.conduit.android.proto.SessionSummary
+import java.io.File
+import java.nio.file.Files
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.StandardTestDispatcher
+import kotlinx.coroutines.test.advanceUntilIdle
+import kotlinx.coroutines.test.resetMain
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.test.setMain
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/**
+ * Plan 2, task 2.8: the Chats list and opened chats draw from the offline
+ * copy at once, then the live answer replaces it.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+class OfflineCacheViewModelTest {
+
+    private val dispatcher = StandardTestDispatcher()
+    private lateinit var root: File
+    private lateinit var cache: ChatCache
+    private val store = InMemoryCredentialStore().apply {
+        save(Credentials(baseUrl = "https://dash.example", mode = AuthMode.Token("t"), profile = "default"))
+    }
+
+    @Before fun setUp() {
+        Dispatchers.setMain(dispatcher)
+        root = Files.createTempDirectory("chat-cache-vm").toFile()
+        cache = ChatCache(root)
+    }
+
+    @After fun tearDown() {
+        Dispatchers.resetMain()
+        root.deleteRecursively()
+    }
+
+    private fun row(id: String, title: String) = SessionSummary(
+        id = id,
+        title = title,
+        preview = null,
+        updatedAt = 1.0,
+        profile = "default",
+        archived = false,
+    )
+
+    private fun message(id: String, text: String, timestamp: Double = 1.0) = ChatMessage(
+        id = id,
+        role = Role.Assistant,
+        text = text,
+        timestamp = timestamp,
+    )
+
+    private fun connection() = FakeConnection().apply { saved = store.load() }
+
+    @Test
+    fun `the list opens from cache before the live answer lands`() = runTest {
+        cache.saveList("https://dash.example", "default", listOf(row("s1", "Cached")))
+        val conn = connection().apply { sessionsError = RuntimeException("offline") }
+        val vm = SessionsViewModel(conn, store, cache)
+
+        assertEquals("Cached", vm.state.value.sessions.single().title)
+        assertFalse(vm.state.value.loading)
+
+        advanceUntilIdle()
+        // The live listing failed; the saved list stays on screen.
+        assertEquals("Cached", vm.state.value.sessions.single().title)
+    }
+
+    @Test
+    fun `a live listing replaces the saved one and is saved`() = runTest {
+        cache.saveList("https://dash.example", "default", listOf(row("s1", "Cached")))
+        val conn = connection().apply { sessionsResult = listOf(row("s1", "Live")) }
+        val vm = SessionsViewModel(conn, store, cache)
+
+        assertEquals("Cached", vm.state.value.sessions.single().title)
+        advanceUntilIdle()
+
+        assertEquals("Live", vm.state.value.sessions.single().title)
+        assertEquals("Live", cache.loadList("https://dash.example", "default")!!.sessions.single().title)
+    }
+
+    @Test
+    fun `sign out wipes the saved chats`() = runTest {
+        cache.saveList("https://dash.example", "default", listOf(row("s1", "Cached")))
+        val vm = SessionsViewModel(connection(), store, cache)
+        advanceUntilIdle()
+
+        vm.signOut()
+
+        assertNull(cache.loadList("https://dash.example", "default"))
+    }
+
+    @Test
+    fun `an opened chat draws from cache at once then the live transcript replaces it`() = runTest {
+        val cached = listOf(message("a1", "cached words", timestamp = 1.0))
+        cache.saveTranscript("https://dash.example", "default", "s1", cached)
+        val live = listOf(message("a1", "cached words", 1.0), message("a2", "live reply", 2.0))
+        val conn = connection().apply { resumeMessages = live }
+
+        val vm = ChatViewModel(
+            connection = conn,
+            ids = ChatIds(live = null, stored = "s1"),
+            initialMessages = cache.loadTranscript("https://dash.example", "default", "s1")!!.messages,
+            source = ChatSource.Stored("s1"),
+            ioDispatcher = dispatcher,
+            cache = cache,
+            cacheDashboard = "https://dash.example",
+            cacheProfile = "default",
+        )
+
+        // The saved rows are on screen before resume answers, and the screen
+        // is not a spinner (a chat opened from cache still lands at its newest row).
+        assertEquals(cached, vm.state.value.messages)
+        assertFalse(vm.loading.value)
+
+        advanceUntilIdle()
+        assertEquals(live, vm.state.value.messages)
+        assertEquals(listOf("s1"), conn.resumeCalls)
+        // Opening the chat cleared Hermes' shared read flag.
+        assertEquals(
+            FakeConnection.UnreadCall("s1", unread = false, profile = "default"),
+            conn.unreadCalls.single(),
+        )
+    }
+
+    @Test
+    fun `a failed resume keeps the cached rows`() = runTest {
+        val cached = listOf(message("a1", "cached words"))
+        cache.saveTranscript("https://dash.example", "default", "s1", cached)
+        val conn = connection().apply { resumeError = RuntimeException("offline") }
+
+        val vm = ChatViewModel.forStored(conn, "s1", cache, dispatcher)
+        assertFalse(vm.loading.value)
+        advanceUntilIdle()
+
+        assertEquals(cached, vm.state.value.messages)
+        assertTrue(vm.state.value.error != null)
+    }
+
+    @Test
+    fun `a chat just opened keeps its live rows in the cache, not the stale copy`() = runTest {
+        val stale = listOf(message("a1", "stale", timestamp = 1.0))
+        cache.saveTranscript("https://dash.example", "default", "s1", stale)
+        val live = listOf(message("a1", "stale", 1.0), message("a2", "newer", 2.0))
+        val conn = connection().apply { resumeMessages = live }
+
+        val vm = ChatViewModel(
+            connection = conn,
+            ids = ChatIds(live = null, stored = "s1"),
+            initialMessages = stale,
+            source = ChatSource.Stored("s1"),
+            ioDispatcher = dispatcher,
+            cache = cache,
+            cacheDashboard = "https://dash.example",
+            cacheProfile = "default",
+        )
+        advanceUntilIdle()
+
+        assertEquals(live, cache.loadTranscript("https://dash.example", "default", "s1")!!.messages)
+    }
+
+    @Test
+    fun `a message typed while a cached chat is still opening goes out once, after resume`() = runTest {
+        HeldSends.clear()
+        val cached = listOf(message("a1", "cached words"))
+        cache.saveTranscript("https://dash.example", "default", "s1", cached)
+        val conn = connection().apply { resumeMessages = cached }
+        val vm = ChatViewModel.forStored(conn, "s1", cache, dispatcher)
+
+        vm.send("typed early")
+
+        // No live id yet: nothing is sent, and the words wait on screen.
+        assertEquals("typed early", vm.state.value.messages.last().text)
+        assertTrue(vm.state.value.messages.last().pending)
+        assertTrue(conn.sendCalls.isEmpty())
+
+        advanceUntilIdle()
+
+        assertEquals(listOf("live-s1" to "typed early"), conn.sendCalls)
+        assertEquals("typed early", vm.state.value.messages.last().text)
+        assertFalse(vm.state.value.messages.last().pending)
+    }
+}

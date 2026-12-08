@@ -8,20 +8,31 @@ import app.conduit.android.net.DashboardHttpException
 import app.conduit.android.net.DashboardResponseTooLargeException
 import app.conduit.android.net.RpcSocket
 import app.conduit.android.net.RpcSocketClosedException
+import app.conduit.android.net.RpcError
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.ClarifyActivity
 import app.conduit.android.proto.ClarifyOutcome
+import app.conduit.android.proto.ContextBreakdown
+import app.conduit.android.proto.ContextParse
+import app.conduit.android.proto.ContextReading
 import app.conduit.android.proto.MutationIdentity
 import app.conduit.android.proto.Parse
+import app.conduit.android.proto.ProjectSessionDetail
+import app.conduit.android.proto.ProjectSummary
+import app.conduit.android.proto.ProjectsParse
 import app.conduit.android.proto.ReactionResult
 import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.RedirectOutcome
 import app.conduit.android.proto.ReviewRounds
+import app.conduit.android.proto.SessionCompress
 import app.conduit.android.proto.SessionSummary
+import app.conduit.android.proto.SessionUsageParse
+import app.conduit.android.proto.SessionUsageReadout
 import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
+import app.conduit.android.proto.WorkspaceFolders
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
@@ -84,6 +95,14 @@ data class Resumed(
      * (`AppState+StreamEvents.swift:779-781`).
      */
     val pendingClarify: ClarifyActivity? = null,
+    /**
+     * The resume snapshot's context window (`info.context_*`, else
+     * `info.usage.*`), so the composer's ring is full before the first
+     * usage tick (iOS `SessionRuntimeSnapshot`, HermesClient.swift:621-690).
+     */
+    val context: ContextReading? = null,
+    /** The prompt cache's deadline from the same snapshot (`info.usage.cache_warm_until`). */
+    val promptCacheWarmUntil: Double? = null,
 )
 
 class Connection(
@@ -382,6 +401,184 @@ class Connection(
 
     suspend fun profiles(): List<String> = Parse.profiles(socket.call(METHOD_PROFILES_LIST))
 
+    // ------------------------------------------------------------------
+    // context and compression (plan 2, task 2.7 slice A)
+    // ------------------------------------------------------------------
+
+    /**
+     * `session.context_breakdown {session_id}` (docs/protocol/plan2.md §8;
+     * iOS `contextBreakdown`, HermesClient.swift:5218).
+     */
+    suspend fun contextBreakdown(id: String): ContextBreakdown {
+        val result = socket.call(
+            METHOD_CONTEXT_BREAKDOWN,
+            buildJsonObject { put("session_id", liveIdFor(id)) },
+        )
+        return ContextParse.breakdown(result)
+            ?: throw IllegalStateException("session.context_breakdown returned no breakdown")
+    }
+
+    /**
+     * `session.compress {session_id}` — the dedicated manual-compression RPC
+     * the chat's `/compress` runs (docs/protocol/plan2.md §9; iOS
+     * `compressSession`, HermesClient.swift:5417-5442). Its LLM-scale budget
+     * lets a large chat finish; a gateway older than the method falls back to
+     * the typed command through `slash.exec`, as iOS does.
+     */
+    suspend fun compressSession(id: String): SessionCompress {
+        val params = buildJsonObject { put("session_id", liveIdFor(id)) }
+        val result = try {
+            socket.call(METHOD_SESSION_COMPRESS, params, timeoutMs = SESSION_COMPRESS_TIMEOUT_MS)
+        } catch (e: RpcError) {
+            if (e.code == METHOD_NOT_FOUND) {
+                return SessionCompress(status = "compressed", headline = slashExec(id, "compress"))
+            }
+            throw e
+        }
+        return ContextParse.compressResult(result)
+    }
+
+    /**
+     * One chat's tokens and cost from the notifier plugin
+     * (`GET /api/plugins/conduit_push/sessions/usage`, iOS `SessionUsage.path`
+     * and `SessionUsageReadout`, SessionUsage.swift:29-109).
+     */
+    suspend fun sessionUsage(sessionId: String, profile: String): SessionUsageReadout {
+        val http = try {
+            restClient()
+        } catch (_: Throwable) {
+            return SessionUsageReadout.Failed
+        }
+        return try {
+            val answer = http.json(
+                "GET",
+                SESSION_USAGE_PATH,
+                listOf("session_id" to sessionId) + profileQuery(profile),
+            )
+            SessionUsageReadout.Loaded(SessionUsageParse.sessionUsage(answer))
+        } catch (e: DashboardHttpException) {
+            when {
+                // Hermes has no row for the chat yet: nothing has run in it.
+                e.status == 404 && e.detail.contains(SessionUsageParse.MISSING_SESSION_DETAIL, ignoreCase = true) ->
+                    SessionUsageReadout.NothingYet
+                // No such route, or the plugin is off for this profile.
+                e.status == 404 -> SessionUsageReadout.NeedsPluginUpdate
+                else -> SessionUsageReadout.Failed
+            }
+        } catch (_: Throwable) {
+            SessionUsageReadout.Failed
+        }
+    }
+
+    // ------------------------------------------------------------------
+    // projects (plan 2, task 2.7 slice B)
+    // ------------------------------------------------------------------
+
+    /**
+     * `projects.tree {preview_limit: 3, profile?}` (docs/protocol/plan2.md
+     * §11; iOS `projects`, HermesClient.swift:3284). An explicit [profile]
+     * reads another profile's projects.db for a project's page.
+     */
+    suspend fun projects(profile: String? = null): List<ProjectSummary> {
+        val params = buildJsonObject {
+            put("preview_limit", 3)
+            if (!profile.isNullOrBlank()) put("profile", profile)
+        }
+        return ProjectsParse.tree(socket.call(METHOD_PROJECTS_TREE, params), profile)
+    }
+
+    /** `projects.project_sessions {project_id, profile?}` (iOS `projectSessions`, HermesClient.swift:3291). */
+    suspend fun projectSessions(projectId: String, profile: String? = null): ProjectSessionDetail? {
+        val params = buildJsonObject {
+            put("project_id", projectId)
+            if (!profile.isNullOrBlank()) put("profile", profile)
+        }
+        return ProjectsParse.projectSessions(socket.call(METHOD_PROJECTS_PROJECT_SESSIONS, params), profile)
+    }
+
+    /**
+     * `projects.create {name, folders, primary_path, use: true}`
+     * (docs/protocol/plan2.md §11; iOS `createProject`,
+     * HermesClient.swift:3298).
+     */
+    suspend fun createProject(name: String, folders: List<String>): ProjectSummary? {
+        val result = socket.call(
+            METHOD_PROJECTS_CREATE,
+            buildJsonObject {
+                put("name", name)
+                put("folders", JsonArray(folders.map { JsonPrimitive(it) }))
+                put("primary_path", folders.firstOrNull() ?: "")
+                put("use", true)
+            },
+        )
+        return ProjectsParse.createdProject(result, profileName())
+    }
+
+    /** `projects.update {id, name}` (iOS `renameProject`, HermesClient.swift:3310). */
+    suspend fun renameProject(projectId: String, name: String) {
+        socket.call(
+            METHOD_PROJECTS_UPDATE,
+            buildJsonObject {
+                put("id", projectId)
+                put("name", name)
+            },
+        )
+    }
+
+    /** `projects.delete {id}`: the record and folder list go; files and chats stay (iOS `deleteProject`). */
+    suspend fun deleteProject(projectId: String) {
+        socket.call(METHOD_PROJECTS_DELETE, buildJsonObject { put("id", projectId) })
+    }
+
+    /**
+     * A folder of the Hermes host's filesystem, for the project folder
+     * picker: `GET /api/fs/list?path=` (iOS `workspaceDirectoryEntries`,
+     * AppState+Workspace.swift:380-410).
+     */
+    suspend fun workspaceFolders(path: String, profile: String): WorkspaceFolders {
+        val http = try {
+            restClient()
+        } catch (t: Throwable) {
+            return WorkspaceFolders(error = t.message ?: "Hermes is not reachable.")
+        }
+        return try {
+            val answer = http.json("GET", FS_LIST_PATH, listOf("path" to path) + profileQuery(profile))
+            val error = (answer["error"] as? JsonPrimitive)?.contentOrNull?.trim()
+            if (!error.isNullOrEmpty()) {
+                WorkspaceFolders(error = error)
+            } else {
+                WorkspaceFolders(entries = ProjectsParse.workspaceListing(answer))
+            }
+        } catch (e: DashboardHttpException) {
+            WorkspaceFolders(error = e.userMessage)
+        } catch (t: Throwable) {
+            WorkspaceFolders(error = t.message ?: "Couldn't read this folder.")
+        }
+    }
+
+    /**
+     * A new folder in [folder] through the plugin's workspace route
+     * (`POST /workspace/mkdir`, iOS `WorkspaceFilesClient.makeFolder`,
+     * WorkspaceFiles.swift:106-108). Nil when it couldn't be made.
+     */
+    suspend fun makeFolder(root: String, folder: String, name: String, profile: String): String? {
+        val http = try {
+            restClient()
+        } catch (_: Throwable) {
+            return null
+        }
+        val body = buildJsonObject {
+            put("root", root)
+            put("path", folder)
+            put("name", name)
+        }
+        return try {
+            ProjectsParse.madeFolder(http.json("POST", WORKSPACE_MKDIR_PATH, profileQuery(profile), body))?.path
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     /** `session.create {}` -> ChatIds(live = session_id, stored = stored_session_id). */
     suspend fun createSession(): ChatIds {
         val result = socket.call(METHOD_SESSION_CREATE, JsonObject(emptyMap()))
@@ -414,8 +611,21 @@ class Connection(
         val messages = Parse.transcript(result)
         val approval = Parse.pendingApproval(result)
         val pendingClarify = Parse.pendingClarify(result)
+        // The snapshot's window and prompt cache deadline (iOS parses them off
+        // `session.info`/resume; PromptCache.swift:53-60).
+        val info = obj["info"] as? JsonObject
+        val context = info?.let { ContextParse.snapshotContext(it) }
+        val promptCacheWarmUntil = info?.let { ContextParse.snapshotPromptCache(it) }
         log("resume ids=${ids.live}/${ids.stored} messages=${messages.size} running=$running approval=${approval?.requestId} clarify=${pendingClarify?.requestId}")
-        return Resumed(ids = ids, messages = messages, running = running, approval = approval, pendingClarify = pendingClarify)
+        return Resumed(
+            ids = ids,
+            messages = messages,
+            running = running,
+            approval = approval,
+            pendingClarify = pendingClarify,
+            context = context,
+            promptCacheWarmUntil = promptCacheWarmUntil,
+        )
     }
 
     /** `prompt.submit {session_id (LIVE), text}`. */
@@ -688,6 +898,20 @@ class Connection(
             sessionId = sessionId,
             profile = profile,
             change = buildJsonObject { put("archived", archived) },
+        )
+    }
+
+    /**
+     * `PATCH /api/sessions/{id} {unread}`: Hermes' shared read watermark
+     * (`docs/protocol/plan2.md` §12; iOS `writeSessionUnreadFlag`,
+     * `Conduit/Services/AppState+ChatList.swift:1371-1391`). Opening a chat
+     * clears the flag, so Desktop and other phones see it read too.
+     */
+    suspend fun setUnread(sessionId: String, unread: Boolean, profile: String) {
+        mutateSession(
+            sessionId = sessionId,
+            profile = profile,
+            change = buildJsonObject { put("unread", unread) },
         )
     }
 
@@ -1298,6 +1522,28 @@ class Connection(
         private const val METHOD_IMAGE_ATTACH_BYTES = "image.attach_bytes"
         private const val METHOD_IMAGE_DETACH = "image.detach"
         private const val METHOD_FILE_ATTACH = "file.attach"
+        private const val METHOD_CONTEXT_BREAKDOWN = "session.context_breakdown"
+        private const val METHOD_SESSION_COMPRESS = "session.compress"
+        private const val METHOD_PROJECTS_TREE = "projects.tree"
+        private const val METHOD_PROJECTS_PROJECT_SESSIONS = "projects.project_sessions"
+        private const val METHOD_PROJECTS_CREATE = "projects.create"
+        private const val METHOD_PROJECTS_UPDATE = "projects.update"
+        private const val METHOD_PROJECTS_DELETE = "projects.delete"
+
+        /** JSON-RPC's "method not found" (`-32601`), an older gateway's signal. */
+        private const val METHOD_NOT_FOUND = -32601
+
+        /** The LLM-scale budget a manual compression gets (iOS `sessionCompressTimeout`, HermesClient.swift:1520). */
+        private const val SESSION_COMPRESS_TIMEOUT_MS = 660_000L
+
+        /** One chat's usage on the notifier plugin (iOS `SessionUsage.path`). */
+        private const val SESSION_USAGE_PATH = "/api/plugins/conduit_push/sessions/usage"
+
+        /** Hermes' own folder listing (iOS `workspaceDirectoryEntries`). */
+        private const val FS_LIST_PATH = "/api/fs/list"
+
+        /** The plugin's new-folder route (iOS `WorkspaceFilesClient`). */
+        private const val WORKSPACE_MKDIR_PATH = "/api/plugins/conduit_push/workspace/mkdir"
 
         /** The server→client request method a clarification arrives as. */
         private const val CLARIFY_METHOD = "clarify"
