@@ -109,6 +109,13 @@ fun ChatScreen(
         }
     }
 
+    // Show reply speed: each reply's tokens per second, and the newest reply's id
+    // (iOS `ChatRowState.replySpeed(for:)`).
+    val replySpeeds by viewModel.replySpeeds.collectAsStateWithLifecycle()
+    val latestAssistantId = remember(state.messages) {
+        state.messages.lastOrNull { it.role == Role.Assistant && it.clarify == null }?.id
+    }
+
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
     var deleteOpen by remember { mutableStateOf(false) }
@@ -308,6 +315,11 @@ fun ChatScreen(
                                             resolvePicture = viewModel::pictureUrl,
                                             onOpenPicture = openViewer,
                                             liveRows = liveRows,
+                                            replySpeed = replySpeeds?.speedFor(
+                                                rowId = msg.rowId,
+                                                isLatestAssistant = msg.id == latestAssistantId,
+                                                busy = state.busy,
+                                            ),
                                         )
                                     }
                                 }

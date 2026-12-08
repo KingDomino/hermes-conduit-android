@@ -11,6 +11,7 @@ import app.conduit.android.data.ProfileSettingValue
 import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ReplySpeeds
 import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.ContextBreakdown
 import app.conduit.android.proto.ProjectSessionDetail
@@ -69,6 +70,12 @@ interface ConduitConnection {
 
     /** `session.create {}` -> ChatIds(live, stored). */
     suspend fun createSession(): ChatIds
+
+    /**
+     * `session.create` in a project's folder (iOS `createNewSession(cwd:inProfile:)`).
+     * A connection with no folder support starts a plain chat.
+     */
+    suspend fun createSessionIn(cwd: String, profile: String?): ChatIds = createSession()
 
     /** `session.resume {session_id, cols:96, source:"desktop"}`. */
     suspend fun resume(stored: String): Resumed
@@ -173,6 +180,9 @@ interface ConduitConnection {
     /** One chat's tokens and cost from the notifier plugin. */
     suspend fun sessionUsage(sessionId: String, profile: String): SessionUsageReadout
 
+    /** Each reply's tokens per second (Settings > Chat > Reply speed); null when unavailable. */
+    suspend fun replySpeeds(sessionId: String, profile: String): ReplySpeeds? = null
+
     // --- projects (plan 2, task 2.7 slice B) ---
 
     /** `projects.tree {preview_limit, profile?}`. */
@@ -235,6 +245,9 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun sessions(): List<SessionSummary> = inner.sessions()
     override suspend fun profiles(): List<String> = inner.profiles()
     override suspend fun createSession(): ChatIds = inner.createSession()
+
+    override suspend fun createSessionIn(cwd: String, profile: String?): ChatIds =
+        inner.createSessionIn(cwd, profile)
     override suspend fun resume(stored: String): Resumed = inner.resume(stored)
     override suspend fun send(id: String, text: String) = inner.send(id, text)
     override suspend fun sendQueued(id: String, text: String) = inner.sendQueued(id, text)
@@ -295,6 +308,9 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override suspend fun sessionUsage(sessionId: String, profile: String): SessionUsageReadout =
         inner.sessionUsage(sessionId, profile)
+
+    override suspend fun replySpeeds(sessionId: String, profile: String): ReplySpeeds? =
+        inner.replySpeeds(sessionId, profile)
 
     override suspend fun projects(profile: String?): List<ProjectSummary> = inner.projects(profile)
 

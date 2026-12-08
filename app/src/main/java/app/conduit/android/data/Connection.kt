@@ -11,6 +11,7 @@ import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.RpcError
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.ReplySpeeds
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.ClarifyActivity
 import app.conduit.android.proto.ClarifyOutcome
@@ -470,6 +471,28 @@ class Connection(
         }
     }
 
+    /**
+     * Each reply's tokens per second from the notifier plugin
+     * (`GET /api/plugins/conduit_push/sessions/reply-speeds`, iOS
+     * `AppState.loadOpenChatReplySpeeds`, AppState+ReplySpeeds.swift:15-31).
+     * Null when there is nothing to show: no route (a plugin older than
+     * 0.204.0), a chat Hermes has no row for yet, or a failed read.
+     */
+    suspend fun replySpeeds(sessionId: String, profile: String): ReplySpeeds? {
+        val http = try {
+            restClient()
+        } catch (_: Throwable) {
+            return null
+        }
+        return try {
+            ReplySpeeds.parse(
+                http.json("GET", ReplySpeeds.PATH, listOf("session_id" to sessionId) + profileQuery(profile)),
+            )
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     // ------------------------------------------------------------------
     // projects (plan 2, task 2.7 slice B)
     // ------------------------------------------------------------------
@@ -582,6 +605,34 @@ class Connection(
     /** `session.create {}` -> ChatIds(live = session_id, stored = stored_session_id). */
     suspend fun createSession(): ChatIds {
         val result = socket.call(METHOD_SESSION_CREATE, JsonObject(emptyMap()))
+        val obj = result as? JsonObject ?: JsonObject(emptyMap())
+        val live = stringOf(obj["session_id"])
+        val stored = stringOf(obj["stored_session_id"]) ?: live ?: ""
+        val ids = ChatIds(live = live, stored = stored)
+        registerChat(ids)
+        return ids
+    }
+
+    /**
+     * New conversation in a project's folder: `session.create {cwd, cwd_explicit,
+     * profile?}` (iOS `HermesClient.createSession(cwd:inProfile:)`,
+     * HermesClient.swift:3690-3740). `cwd_explicit` makes the chat land in the
+     * folder even on a gateway whose profile configures `terminal.cwd`; a
+     * Hermes from before it refuses the unknown key, so it goes again once
+     * without it.
+     */
+    suspend fun createSessionIn(cwd: String, profile: String?): ChatIds {
+        fun params(explicit: Boolean) = buildJsonObject {
+            if (!profile.isNullOrBlank()) put("profile", profile)
+            put("cwd", cwd)
+            if (explicit) put("cwd_explicit", true)
+        }
+        val result = try {
+            socket.call(METHOD_SESSION_CREATE, params(explicit = true))
+        } catch (e: RpcError) {
+            if (!e.message.contains("cwd_explicit")) throw e
+            socket.call(METHOD_SESSION_CREATE, params(explicit = false))
+        }
         val obj = result as? JsonObject ?: JsonObject(emptyMap())
         val live = stringOf(obj["session_id"])
         val stored = stringOf(obj["stored_session_id"]) ?: live ?: ""

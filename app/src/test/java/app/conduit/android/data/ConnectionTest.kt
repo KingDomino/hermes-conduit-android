@@ -263,6 +263,23 @@ class ConnectionTest {
     }
 
     @Test
+    fun `create session in a folder sends cwd, cwd_explicit and the profile`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"session_id":"live1","stored_session_id":"stored1"}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val ids = conn.createSessionIn("/srv/app", "work")
+
+        assertEquals(ChatIds(live = "live1", stored = "stored1"), ids)
+        val params = listener.jsonFrames
+            .last { it["method"]?.jsonPrimitive?.contentOrNull == "session.create" }["params"]!!.jsonObject
+        assertEquals("/srv/app", params["cwd"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("true", params["cwd_explicit"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("work", params["profile"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
     fun `resume calls session resume with stored id cols 96 source desktop and returns ChatIds plus messages`() = runBlocking {
         val resumeResult = """
             {"session_id":"e7d5f071","resumed":"20261201_102828_12a6b6","running":false,

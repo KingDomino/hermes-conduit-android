@@ -44,6 +44,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -58,6 +60,7 @@ import app.conduit.android.data.ProfileSettingField
 import app.conduit.android.data.ProfileSettingValue
 import app.conduit.android.data.ProfileSettings
 import app.conduit.android.data.ProfileSettingsPage
+import app.conduit.android.data.ReplySpeedSetting
 import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -150,6 +153,67 @@ fun ProfileSettingsScreen(
                 Text(message, color = ConduitColors.Attention, fontSize = 13.sp)
             }
             cards.forEach { (title, fields) -> SettingsFieldCard(title, fields, state) }
+        }
+        // Kept on this device, so it shows without Hermes' answer (iOS `ReplySpeedSettings`).
+        if (page == ProfileSettingsPage.CHAT) ReplySpeedCard()
+    }
+}
+
+/**
+ * Show reply speed (iOS `ReplySpeedSettings`, AuxiliaryViews.swift:2115-2135):
+ * each reply's tokens per second beside its time, as the plugin measured it.
+ * Kept on this device, off by default.
+ */
+@Composable
+private fun ReplySpeedCard() {
+    val context = LocalContext.current
+    val enabled by ReplySpeedSetting.enabled.collectAsStateWithLifecycle()
+    Column {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(horizontal = 16.dp),
+        ) {
+            Box(Modifier.size(6.dp).background(ConduitColors.Aura, CircleShape))
+            Spacer(Modifier.width(7.dp))
+            Text(
+                text = "Reply speed",
+                color = ConduitColors.TextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
+                .border(0.5.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                text = "Shows how fast each reply was written, in tokens per second, at the start of its row. " +
+                    "The Conduit plugin measures it from your provider's token counts and the time the model " +
+                    "spent writing, so replies from before plugin 0.204.0 show none.",
+                color = ConduitColors.TextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Show reply speed",
+                    color = ConduitColors.TextPrimary,
+                    fontSize = 16.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(Modifier.width(12.dp))
+                Switch(
+                    checked = enabled,
+                    onCheckedChange = { ReplySpeedSetting.set(context, it) },
+                    colors = accentSwitchColors(),
+                )
+            }
         }
     }
 }

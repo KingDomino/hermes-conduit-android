@@ -3,7 +3,9 @@ package app.conduit.android.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,13 +29,23 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SwapVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +61,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import app.conduit.android.data.ProjectSort
 import app.conduit.android.proto.ProjectSessionLane
+import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.ProjectSummary
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
@@ -67,6 +83,10 @@ fun ProjectsScreen(
     viewModel: ProjectsViewModel,
     onBack: () -> Unit,
     onOpenChat: (storedId: String) -> Unit,
+    /** New conversation in a project's folder, in a profile (iOS `createNewSession(cwd:inProfile:)`). */
+    onNewChatIn: (cwd: String, profile: String?) -> Unit = { _, _ -> },
+    /** New conversation on Home's page, which has no folder (iOS `startNewChat(inProfile:)`). */
+    onNewChat: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -74,6 +94,10 @@ fun ProjectsScreen(
     var page by remember { mutableStateOf<ProjectPageState?>(null) }
     var pageLoading by remember { mutableStateOf(false) }
     var createOpen by remember { mutableStateOf(false) }
+    var renameProject by remember { mutableStateOf<ProjectSummary?>(null) }
+    var deleteProject by remember { mutableStateOf<ProjectSummary?>(null) }
+    var renameSession by remember { mutableStateOf<SessionSummary?>(null) }
+    var deleteSession by remember { mutableStateOf<SessionSummary?>(null) }
 
     fun loadPage(project: ProjectSummary) {
         opened = project
@@ -105,6 +129,16 @@ fun ProjectsScreen(
             onBack = { closePage() },
             onRetry = { loadPage(shown) },
             onOpenChat = onOpenChat,
+            ownerProfile = shown.listedProfile ?: viewModel.currentProfile,
+            onNewConversation = { profile ->
+                val folder = shown.primaryPath?.trim().orEmpty()
+                when {
+                    folder.isNotEmpty() -> onNewChatIn(folder, profile)
+                    shown.isHome -> onNewChat()
+                }
+            },
+            onRenameSession = { renameSession = it },
+            onDeleteSession = { deleteSession = it },
         )
     } else {
         ConduitBackdrop {
@@ -112,7 +146,23 @@ fun ProjectsScreen(
                 ProjectsHeader(
                     onBack = onBack,
                     onNewProject = { createOpen = true },
+                    sort = state.sort,
+                    onSort = viewModel::setSort,
                 )
+                if (state.projects.isNotEmpty()) {
+                    ProjectSearchField(query = state.query, onQuery = viewModel::setQuery)
+                }
+                state.error?.let { message ->
+                    Text(
+                        text = message,
+                        color = ConduitColors.Attention,
+                        fontSize = 13.sp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { viewModel.dismissError() }
+                            .padding(horizontal = 16.dp, vertical = 6.dp),
+                    )
+                }
                 PullToRefreshBox(
                     isRefreshing = state.loading && state.projects.isNotEmpty(),
                     onRefresh = viewModel::refresh,
@@ -125,15 +175,21 @@ fun ProjectsScreen(
                             onRetry = viewModel::refresh,
                         )
                         state.projects.isEmpty() -> NoProjects(onNewProject = { createOpen = true })
+                        // iOS "No Matching Projects" / "Try a different search."
+                        state.shown.isEmpty() -> NoMatchingProjects()
                         else -> LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(bottom = 24.dp),
                         ) {
-                            items(items = state.projects, key = { it.listId }) { project ->
+                            items(items = state.shown, key = { it.listId }) { project ->
                                 ProjectRow(
                                     project = project,
                                     unread = project.listId in state.unread,
                                     onClick = { openProject(project) },
+                                    editable = viewModel.isEditable(project),
+                                    busy = state.mutating,
+                                    onRename = { renameProject = project },
+                                    onDelete = { deleteProject = project },
                                 )
                             }
                         }
@@ -141,6 +197,50 @@ fun ProjectsScreen(
                 }
             }
         }
+    }
+
+    renameProject?.let { project ->
+        RenameProjectDialog(
+            initialName = project.title,
+            onDismiss = { renameProject = null },
+            onRename = { name ->
+                renameProject = null
+                scope.launch { viewModel.renameProject(project, name) }
+            },
+        )
+    }
+    deleteProject?.let { project ->
+        DeleteProjectDialog(
+            title = project.title,
+            onDismiss = { deleteProject = null },
+            onDelete = {
+                deleteProject = null
+                scope.launch { viewModel.deleteProject(project) }
+            },
+        )
+    }
+    renameSession?.let { session ->
+        RenameSessionDialog(
+            initialTitle = session.title,
+            onDismiss = { renameSession = null },
+            onRename = { title ->
+                renameSession = null
+                scope.launch {
+                    if (viewModel.renameSession(session, title)) opened?.let { loadPage(it) }
+                }
+            },
+        )
+    }
+    deleteSession?.let { session ->
+        DeleteSessionDialog(
+            onDismiss = { deleteSession = null },
+            onDelete = {
+                deleteSession = null
+                scope.launch {
+                    if (viewModel.deleteSession(session)) opened?.let { loadPage(it) }
+                }
+            },
+        )
     }
 
     if (createOpen) {
@@ -156,7 +256,12 @@ fun ProjectsScreen(
 }
 
 @Composable
-private fun ProjectsHeader(onBack: () -> Unit, onNewProject: () -> Unit) {
+private fun ProjectsHeader(
+    onBack: () -> Unit,
+    onNewProject: () -> Unit,
+    sort: ProjectSort,
+    onSort: (ProjectSort) -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -181,6 +286,40 @@ private fun ProjectsHeader(onBack: () -> Unit, onNewProject: () -> Unit) {
                 .weight(1f)
                 .padding(start = 12.dp),
         )
+        // The sort button (iOS `projectSortMenu`, V2ChatsView.swift:2997-3021): Recent or Name.
+        var sortOpen by remember { mutableStateOf(false) }
+        Box {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clickable { sortOpen = true },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Icons.Filled.SwapVert,
+                    contentDescription = "Sort Projects, ${sort.title}",
+                    tint = ConduitColors.TextSecondary,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+            DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                ProjectSort.entries.forEach { option ->
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                option.title,
+                                fontWeight = if (option == sort) FontWeight.SemiBold else FontWeight.Normal,
+                            )
+                        },
+                        onClick = {
+                            sortOpen = false
+                            onSort(option)
+                        },
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.width(4.dp))
         // Bots Home's glass +, as the heading's New Project has it
         // (V2ChatsView.swift:2894-2904).
         Box(
@@ -200,13 +339,28 @@ private fun ProjectsHeader(onBack: () -> Unit, onNewProject: () -> Unit) {
     }
 }
 
-/** One project: its tile, title, Discovered badge, path and conversation count. */
+/**
+ * One project: its tile, title, Discovered badge, path and conversation
+ * count. Touch and hold renames or deletes it when Hermes lets it
+ * (iOS `projectActionsMenu`, SidebarView.swift:730-748).
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ProjectRow(project: ProjectSummary, unread: Boolean, onClick: () -> Unit) {
+private fun ProjectRow(
+    project: ProjectSummary,
+    unread: Boolean,
+    onClick: () -> Unit,
+    editable: Boolean,
+    busy: Boolean,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    Box {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(onClick = onClick, onLongClick = { if (editable) menuOpen = true })
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -264,6 +418,104 @@ private fun ProjectRow(project: ProjectSummary, unread: Boolean, onClick: () -> 
             fontSize = 15.sp,
         )
     }
+    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+        DropdownMenuItem(
+            text = { Text("Rename…") },
+            leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+            enabled = !busy,
+            onClick = { menuOpen = false; onRename() },
+        )
+        DropdownMenuItem(
+            text = { Text("Delete", color = DestructiveRed) },
+            leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = DestructiveRed) },
+            enabled = !busy,
+            onClick = { menuOpen = false; onDelete() },
+        )
+    }
+    }
+}
+
+/** iOS's destructive red. */
+private val DestructiveRed = Color(0xFFFF453A)
+
+/** The search above the list (iOS `searchable`, "Search projects"). */
+@Composable
+private fun ProjectSearchField(query: String, onQuery: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        placeholder = { Text("Search projects") },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+}
+
+/** A search with no match (iOS "No Matching Projects", "Try a different search."). */
+@Composable
+private fun NoMatchingProjects() {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
+    ) {
+        Text(
+            text = "No Matching Projects",
+            color = ConduitColors.TextPrimary,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            text = "Try a different search.",
+            color = ConduitColors.TextSecondary,
+            fontSize = 14.sp,
+        )
+    }
+}
+
+/** iOS `RenameSheet` for a project: "Rename project", placeholder "Project name". */
+@Composable
+private fun RenameProjectDialog(
+    initialName: String,
+    onDismiss: () -> Unit,
+    onRename: (String) -> Unit,
+) {
+    var draft by remember(initialName) { mutableStateOf(initialName) }
+    val focus = remember { FocusRequester() }
+    val trimmed = draft.trim()
+    val changed = trimmed.isNotEmpty() && trimmed != initialName.trim()
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Rename project") },
+        text = {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                placeholder = { Text("Project name") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().focusRequester(focus),
+            )
+        },
+        confirmButton = {
+            TextButton(enabled = changed, onClick = { onRename(trimmed) }) { Text("Rename") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+    LaunchedEffect(Unit) { focus.requestFocus() }
+}
+
+/** iOS's "Delete project?" alert (SidebarView.swift:572-583). */
+@Composable
+private fun DeleteProjectDialog(title: String, onDismiss: () -> Unit, onDelete: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete project?") },
+        text = { Text("This removes $title from Hermes. Its folders, files and conversations are kept.") },
+        confirmButton = { TextButton(onClick = onDelete) { Text("Delete", color = DestructiveRed) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
 }
 
 /** A project's colored folder tile; Home gets a house (iOS `V2ProjectTile`). */
@@ -366,6 +618,10 @@ private fun ProjectPageScreen(
     onBack: () -> Unit,
     onRetry: () -> Unit,
     onOpenChat: (String) -> Unit,
+    ownerProfile: String,
+    onNewConversation: (profile: String?) -> Unit,
+    onRenameSession: (SessionSummary) -> Unit,
+    onDeleteSession: (SessionSummary) -> Unit,
 ) {
     val collapsed = remember(project.id) { mutableStateOf(setOf<String>()) }
     var profileFilter by remember(project.id) { mutableStateOf<String?>(null) }
@@ -373,6 +629,16 @@ private fun ProjectPageScreen(
     val shownFilter = profileFilter?.takeIf { filter -> mixed.any { it.equals(filter, ignoreCase = true) } }
     val lanes = page?.lanes(shownFilter).orEmpty()
     val allSessions = page?.parts.orEmpty().flatMap { it.lanes }.flatMap { it.sessions }
+    // New conversation starts in the project's folder; Home has none, so its chat is a plain
+    // one, and a folderless project offers none, since the chat wouldn't show in it
+    // (iOS `canStartConversation`, V2ProjectPage.swift:72-81).
+    val hasFolder = !project.primaryPath.isNullOrBlank()
+    val canStartConversation = hasFolder || project.isHome
+    // The profiles it can start in: the page's, then each other with this project.
+    val newChatProfiles = (listOf(ownerProfile) + page?.parts.orEmpty().map { it.profile })
+        .distinctBy { it.lowercase() }
+    val newConversationLabel =
+        if (!hasFolder && project.isHome) "New Chat" else "New conversation in ${project.title}"
 
     ConduitBackdrop {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -402,6 +668,15 @@ private fun ProjectPageScreen(
                         .weight(1f)
                         .padding(start = 12.dp, end = 12.dp),
                 )
+                if (canStartConversation) {
+                    NewConversationButton(
+                        label = newConversationLabel,
+                        profiles = newChatProfiles.takeIf { shownFilter == null && it.size > 1 }.orEmpty(),
+                        pageProfile = shownFilter ?: ownerProfile,
+                        onStart = onNewConversation,
+                        asText = false,
+                    )
+                }
             }
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
@@ -523,6 +798,15 @@ private fun ProjectPageScreen(
                                 color = ConduitColors.TextSecondary,
                                 fontSize = 14.sp,
                             )
+                            if (canStartConversation) {
+                                NewConversationButton(
+                                    label = "New conversation",
+                                    profiles = newChatProfiles.takeIf { shownFilter == null && it.size > 1 }.orEmpty(),
+                                    pageProfile = shownFilter ?: ownerProfile,
+                                    onStart = onNewConversation,
+                                    asText = true,
+                                )
+                            }
                         }
                     }
                     else -> lanes.forEach { lane ->
@@ -558,12 +842,31 @@ private fun ProjectPageScreen(
                                             .width(1.5.dp)
                                             .background(ConduitColors.TextPrimary.copy(alpha = 0.16f)),
                                     )
-                                    SessionRow(
-                                        session = session,
-                                        done = false,
-                                        onClick = { onOpenChat(session.id) },
-                                        onLongClick = {},
-                                    )
+                                    var rowMenu by remember { mutableStateOf(false) }
+                                    Box {
+                                        SessionRow(
+                                            session = session,
+                                            done = false,
+                                            onClick = { onOpenChat(session.id) },
+                                            onLongClick = { rowMenu = true },
+                                        )
+                                        // A chat's touch-and-hold Rename… and Delete on the page
+                                        // (iOS `V2ProjectPage` rows, onRename / onDelete).
+                                        DropdownMenu(expanded = rowMenu, onDismissRequest = { rowMenu = false }) {
+                                            DropdownMenuItem(
+                                                text = { Text("Rename…") },
+                                                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                                                onClick = { rowMenu = false; onRenameSession(session) },
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Delete", color = DestructiveRed) },
+                                                leadingIcon = {
+                                                    Icon(Icons.Filled.Delete, contentDescription = null, tint = DestructiveRed)
+                                                },
+                                                onClick = { rowMenu = false; onDeleteSession(session) },
+                                            )
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -571,6 +874,56 @@ private fun ProjectPageScreen(
                 }
             }
             Spacer(Modifier.navigationBarsPadding())
+        }
+    }
+}
+
+/**
+ * New conversation (iOS `newConversationButton`, V2ProjectPage.swift:540-570):
+ * one tap starts it in the page's profile; with two or more profiles that
+ * have this project, a menu asks which. [asText] is the empty page's button.
+ */
+@Composable
+private fun NewConversationButton(
+    label: String,
+    profiles: List<String>,
+    pageProfile: String,
+    onStart: (String?) -> Unit,
+    asText: Boolean,
+) {
+    var menuOpen by remember { mutableStateOf(false) }
+    val onClick: () -> Unit = {
+        if (profiles.size > 1) {
+            menuOpen = true
+        } else {
+            onStart(pageProfile)
+        }
+    }
+    Box {
+        if (asText) {
+            TextButton(onClick = onClick) { Text("New conversation") }
+        } else {
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clickable(onClick = onClick),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    ConduitIcons.Compose,
+                    contentDescription = label,
+                    tint = ConduitColors.Accent,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
+        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+            profiles.forEach { profile ->
+                DropdownMenuItem(
+                    text = { Text(profileDisplayName(profile)) },
+                    onClick = { menuOpen = false; onStart(profile) },
+                )
+            }
         }
     }
 }
