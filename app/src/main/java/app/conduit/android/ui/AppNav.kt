@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -102,6 +102,7 @@ fun AppNav(
                 viewModel = vm,
                 connection = connection,
                 socketState = socketState,
+                pushClient = app.pushClient,
                 dashboardUrl = connection.savedCredentials()?.baseUrl ?: app.credentialStore.load()?.baseUrl ?: "",
                 // chat route carries data as nav args; open existing chat by STORED id
                 onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
@@ -147,15 +148,15 @@ fun AppNav(
 private fun ChatRoute(viewModel: ChatViewModel, nav: NavHostController, profile: String?) {
     // The chat on screen, so a push about it never interrupts it (iOS keeps
     // every remote push quiet while the app is in front).
-    DisposableEffect(viewModel) {
+    val loading by viewModel.loading.collectAsStateWithLifecycle()
+    LifecycleStartEffect(viewModel, loading) {
         VisibleChat.show(
             live = viewModel.ids.live,
             stored = viewModel.ids.stored,
             profile = profile,
         )
-        onDispose { VisibleChat.clear() }
+        onStopOrDispose { VisibleChat.clear() }
     }
-    val loading by viewModel.loading.collectAsStateWithLifecycle()
     if (loading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     } else {

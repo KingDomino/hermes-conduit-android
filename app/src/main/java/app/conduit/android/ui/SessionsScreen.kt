@@ -75,6 +75,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.ProfileSettingsPage
+import app.conduit.android.push.PushPairingClient
 import app.conduit.android.data.SessionsFilter
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.SessionSummary
@@ -101,6 +102,7 @@ fun SessionsScreen(
     onSignOut: () -> Unit,
     socketState: SocketState = SocketState.Open,
     dashboardUrl: String = "",
+    pushClient: PushPairingClient? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableStateOf(0) }
@@ -115,6 +117,8 @@ fun SessionsScreen(
     var reorderOpen by remember { mutableStateOf(false) }
     // The Settings rows that open a config-driven page (Chat, Memory & delegation, …).
     var openSettingsPage by rememberSaveable { mutableStateOf<ProfileSettingsPage?>(null) }
+
+    var openNotifications by rememberSaveable { mutableStateOf(false) }
 
     fun perform(session: SessionSummary, action: SessionAction) {
         when (action) {
@@ -131,7 +135,13 @@ fun SessionsScreen(
     ConduitBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
             val openPage = openSettingsPage
-            if (openPage != null) {
+            if (openNotifications && pushClient != null) {
+                PairingScreen(
+                    pairing = pushClient,
+                    profile = state.currentProfile,
+                    onBack = { openNotifications = false },
+                )
+            } else if (openPage != null) {
                 ProfileSettingsScreen(
                     connection = connection,
                     page = openPage,
@@ -177,6 +187,7 @@ fun SessionsScreen(
                                 onOpenProfiles = { profileSheetOpen = true },
                                 onSignOut = onSignOut,
                                 onOpenPage = { openSettingsPage = it },
+                                onOpenNotifications = { openNotifications = true },
                             )
                         }
                         // Rows that may be out of date say they're being read
@@ -843,6 +854,7 @@ private fun SettingsTab(
     onOpenProfiles: () -> Unit,
     onSignOut: () -> Unit,
     onOpenPage: (ProfileSettingsPage) -> Unit,
+    onOpenNotifications: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     val host = remember(dashboardUrl) {
@@ -883,7 +895,7 @@ private fun SettingsTab(
             rows = listOf(
                 SettingsRow("Profiles", "Rename, reorder, or change profile photos", Icons.Outlined.Group, onClick = onOpenProfiles),
                 SettingsRow("Appearance", "Theme and interface preferences", Icons.Outlined.Contrast) { comingSoon() },
-                SettingsRow("Notifications", "Delivery status and setup", Icons.Outlined.Notifications) { comingSoon() },
+                SettingsRow("Notifications", "Delivery status and setup", Icons.Outlined.Notifications, onClick = onOpenNotifications),
             ),
         ),
         SettingsGroup(
