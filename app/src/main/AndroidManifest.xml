@@ -6,11 +6,19 @@
     <!-- Asked for before notifications are turned on (Settings > Notifications). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- The composer's dictate mic (SpeechRecognizer). -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.microphone" android:required="false" />
+
     <!-- The composer's Camera item: the system camera app, where there is one. -->
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <queries>
         <intent>
             <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+        <!-- Dictation: the phone's speech recognition service (needed to see it on Android 11+). -->
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
         </intent>
     </queries>
 
@@ -49,6 +57,21 @@
                 <action android:name="com.google.firebase.MESSAGING_EVENT" />
             </intent-filter>
         </service>
+
+        <!-- Approve or Reject on an approval's notification, answered in the
+             background on the push's dashboard. -->
+        <receiver
+            android:name=".push.ApprovalActionReceiver"
+            android:exported="false" />
+
+        <!-- A reply's Reply: no UI, only reads the typed words and opens the
+             chat with them. Not exported, and out of the recents list. -->
+        <activity
+            android:name=".push.ReplyActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.Conduit.NoDisplay" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

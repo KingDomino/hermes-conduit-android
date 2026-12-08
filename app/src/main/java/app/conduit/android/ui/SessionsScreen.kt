@@ -123,6 +123,7 @@ fun SessionsScreen(
     var openNotifications by rememberSaveable { mutableStateOf(false) }
     // The info pages that need no Hermes call: "help", "connection", "dashboards".
     var openInfoPage by rememberSaveable { mutableStateOf<String?>(null) }
+    var openVoice by rememberSaveable { mutableStateOf(false) }
 
     fun perform(session: SessionSummary, action: SessionAction) {
         when (action) {
@@ -139,7 +140,9 @@ fun SessionsScreen(
     ConduitBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
             val openPage = openSettingsPage
-            if (openNotifications && pushClient != null) {
+            if (openVoice) {
+                DictationSettingsScreen(onBack = { openVoice = false })
+            } else if (openNotifications && pushClient != null) {
                 PairingScreen(
                     pairing = pushClient,
                     profile = state.currentProfile,
@@ -221,6 +224,7 @@ fun SessionsScreen(
                                 onOpenPage = { openSettingsPage = it },
                                 onOpenNotifications = { openNotifications = true },
                                 onOpenInfo = { openInfoPage = it },
+                                onOpenVoice = { openVoice = true },
                             )
                         }
                         // Rows that may be out of date say they're being read
@@ -900,6 +904,7 @@ private fun SettingsTab(
     onOpenPage: (ProfileSettingsPage) -> Unit,
     onOpenNotifications: () -> Unit = {},
     onOpenInfo: (String) -> Unit = {},
+    onOpenVoice: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     val host = remember(dashboardUrl) {
@@ -917,7 +922,7 @@ private fun SettingsTab(
             tint = ConduitColors.Accent,
             rows = listOf(
                 SettingsRow("Chat", "Response behavior, visibility, and timezone", Icons.Outlined.Chat) { onOpenPage(ProfileSettingsPage.CHAT) },
-                SettingsRow("Voice", "Voice mode, who listens and speaks, Read Aloud, calls", Icons.Outlined.Mic) { comingSoon() },
+                SettingsRow("Voice", "Voice mode, who listens and speaks, Read Aloud, calls", Icons.Outlined.Mic, onClick = onOpenVoice),
             ),
         ),
         SettingsGroup(

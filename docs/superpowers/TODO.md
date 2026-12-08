@@ -15,4 +15,7 @@
 
 ## Settings pages (2026-12-08, written in a cloud sandbox, never built)
 - Done in `SettingsInfoScreens.kt`: Help & privacy, Connection (status, Reconnect, Sign Out), Saved Dashboards (the one saved dashboard, Remove Dashboard).
-- Still "Coming soon": Voice, Models & providers, Skills & tools, Appearance (needs ConduitColors made dynamic for theme/accent), Connection Setup, and the device-only Chat sections (text size, font style, keyboard, long replies, attachment limit, takeover, step summaries, reply speed, cron reports, haptics).
+- Still "Coming soon": Models & providers, Skills & tools, Appearance (needs ConduitColors made dynamic for theme/accent), Connection Setup, and the device-only Chat sections (text size, font style, keyboard, long replies, attachment limit, takeover, step summaries, reply speed, cron reports, haptics).
+# Plan 4 (Voice) — dictation slice, written in the cloud and NOT yet built
+- Branch `claude/project-thread-adaer5`: composer mic dictation (Android `SpeechRecognizer`), Stop/Cancel/Done button in Send's slot, custom words, Settings > Voice page. Needs a PC build + phone test.
+- Not ported yet: Hermes STT engine, voice message engine, wake phrase, Read Aloud, live voice (gold button, still "Coming soon"), call bar, saved calls.
