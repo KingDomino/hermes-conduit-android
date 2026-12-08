@@ -74,6 +74,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.data.username
 import app.conduit.android.data.ProfileSettingsPage
 import app.conduit.android.push.PushPairingClient
 import app.conduit.android.data.SessionsFilter
@@ -120,6 +121,8 @@ fun SessionsScreen(
     var openSettingsPage by rememberSaveable { mutableStateOf<ProfileSettingsPage?>(null) }
 
     var openNotifications by rememberSaveable { mutableStateOf(false) }
+    // The info pages that need no Hermes call: "help", "connection", "dashboards".
+    var openInfoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var openVoice by rememberSaveable { mutableStateOf(false) }
 
     fun perform(session: SessionSummary, action: SessionAction) {
@@ -144,6 +147,32 @@ fun SessionsScreen(
                     pairing = pushClient,
                     profile = state.currentProfile,
                     onBack = { openNotifications = false },
+                )
+            } else if (openInfoPage == "help") {
+                HelpPrivacyScreen(
+                    profileName = profileDisplayName(state.currentProfile),
+                    onDeleteSavedChats = viewModel::deleteSavedChats,
+                    onBack = { openInfoPage = null },
+                )
+            } else if (openInfoPage == "connection") {
+                ConnectionSettingsScreen(
+                    server = dashboardUrl,
+                    socketState = socketState,
+                    onReconnect = { connection.savedCredentials()?.let { connection.resumeSaved(it) } },
+                    onSignOut = { openInfoPage = null; onSignOut() },
+                    onBack = { openInfoPage = null },
+                )
+            } else if (openInfoPage == "dashboards") {
+                SavedDashboardsScreen(
+                    dashboardUrl = dashboardUrl,
+                    username = connection.savedCredentials()?.username.orEmpty(),
+                    socketState = socketState,
+                    onRemove = {
+                        openInfoPage = null
+                        viewModel.removeDashboard()
+                        onSignOut()
+                    },
+                    onBack = { openInfoPage = null },
                 )
             } else if (openPage != null) {
                 ProfileSettingsScreen(
@@ -194,6 +223,7 @@ fun SessionsScreen(
                                 onSignOut = onSignOut,
                                 onOpenPage = { openSettingsPage = it },
                                 onOpenNotifications = { openNotifications = true },
+                                onOpenInfo = { openInfoPage = it },
                                 onOpenVoice = { openVoice = true },
                             )
                         }
@@ -873,6 +903,7 @@ private fun SettingsTab(
     onSignOut: () -> Unit,
     onOpenPage: (ProfileSettingsPage) -> Unit,
     onOpenNotifications: () -> Unit = {},
+    onOpenInfo: (String) -> Unit = {},
     onOpenVoice: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
@@ -927,10 +958,10 @@ private fun SettingsTab(
                     connectionDetail,
                     Icons.Outlined.SettingsInputAntenna,
                     statusDot = if (connected) ConduitColors.Success else ConduitColors.Attention,
-                ) { comingSoon() },
-                SettingsRow("Saved Dashboards", dashboardUrl.ifBlank { "No dashboard saved" }, Icons.Outlined.Storage) { comingSoon() },
+                ) { onOpenInfo("connection") },
+                SettingsRow("Saved Dashboards", dashboardUrl.ifBlank { "No dashboard saved" }, Icons.Outlined.Storage) { onOpenInfo("dashboards") },
                 SettingsRow("Connection Setup", "Test, troubleshoot, or change your connection", Icons.Outlined.CheckCircle) { comingSoon() },
-                SettingsRow("Help & privacy", "App information and data handling", Icons.Outlined.HelpOutline) { comingSoon() },
+                SettingsRow("Help & privacy", "App information and data handling", Icons.Outlined.HelpOutline) { onOpenInfo("help") },
                 SettingsRow("Sign out", profileDisplayName(state.currentProfile), Icons.AutoMirrored.Outlined.Logout, tint = ConduitColors.Attention, onClick = onSignOut),
             ),
         ),
