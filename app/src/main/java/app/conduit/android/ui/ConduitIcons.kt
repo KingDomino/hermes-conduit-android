@@ -315,8 +315,8 @@ object ConduitIcons {
             arcTo(4.8f, 4.8f, 0f, false, true, 8.6f, 3.6f)
             close()
             // Its two marks, side by side in the middle.
-            quoteMark(7.4f, 7.6f, 5.2f, 3.2f)
-            quoteMark(13.6f, 7.6f, 5.2f, 3.2f)
+            quoteMark(7.3f, 7.6f, 5.2f, 2.4f)
+            quoteMark(13.9f, 7.6f, 5.2f, 2.4f)
         },
         fill = {
             moveTo(9.6f, 16.4f)
@@ -328,8 +328,8 @@ object ConduitIcons {
 
     /** `text.quote`: the two marks a sent message's Quote stands on. */
     val TextQuote: ImageVector = outline("TextQuote", 1.9f) {
-        quoteMark(6f, 5f, 14f, 4.6f)
-        quoteMark(15.8f, 5f, 14f, 4.6f)
+        quoteMark(7.2f, 5f, 14f, 2.8f)
+        quoteMark(16.8f, 5f, 14f, 2.8f)
     }
 
     /** `arrow.triangle.branch`: one stem parting into two headed branches. */

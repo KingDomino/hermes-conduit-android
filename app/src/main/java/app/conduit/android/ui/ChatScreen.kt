@@ -36,11 +36,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -156,25 +158,30 @@ fun ChatScreen(
             Column(modifier = Modifier.fillMaxSize()) {
                 val listState = rememberLazyListState()
                 val density = LocalDensity.current
-                val atBottom by remember(density) {
-                    // iOS' near-bottom tolerance (TranscriptScroller.swift:205):
-                    // a last row still peeking in by this much is the end.
-                    val tolerance = with(density) { 40.dp.toPx() }
-                    derivedStateOf {
-                        val info = listState.layoutInfo
-                        if (info.totalItemsCount == 0) return@derivedStateOf true
-                        val last = info.visibleItemsInfo.lastOrNull() ?: return@derivedStateOf true
-                        last.index >= info.totalItemsCount - 1 &&
-                            last.offset + last.size <= info.viewportEndOffset + tolerance
-                    }
-                }
                 // iOS `TranscriptScroller` (TranscriptScroller.swift:133-148):
-                // following the newest row, or browsing. Only moving the list
-                // leaves following, and only the end brings the reader back;
-                // opening a row above doesn't move them. The old else-branch
-                // re-scrolled to the first visible row on every change, which
-                // pushed a browsing reader back up the list.
-                var followsNewest by remember { mutableStateOf(true) }
+                // following the newest row, or browsing. Opening a chat
+                // follows it whatever the first pass shows; only the reader
+                // leaves following, and only the end brings them back. A row
+                // growing taller never counts as the reader leaving.
+                //
+                // iOS' near-bottom tolerance (:205): a last row still peeking
+                // in by this much is the end for what the reader does; putting
+                // the newest row at the very end asks `canScrollForward`.
+                val nearBottomTolerance = remember(density) { with(density) { 40.dp.toPx() } }
+                fun nearEnd(): Boolean {
+                    val info = listState.layoutInfo
+                    if (info.totalItemsCount == 0) return true
+                    val last = info.visibleItemsInfo.lastOrNull() ?: return true
+                    if (last.index < info.totalItemsCount - 1) return false
+                    return last.offset + last.size - info.viewportEndOffset <= nearBottomTolerance
+                }
+                var follow by rememberSaveable(
+                    stateSaver = listSaver<TranscriptFollow, Boolean>(
+                        save = { listOf(it.followsNewest) },
+                        // A finger can't stay down across recreation.
+                        restore = { TranscriptFollow(followsNewest = it[0]) },
+                    ),
+                ) { mutableStateOf(TranscriptFollow()) }
                 val dragged by listState.interactionSource.collectIsDraggedAsState()
                 // Which message may still be writing a `::preview` line; its
                 // page is read once the line is complete (iOS isComplete,
@@ -183,18 +190,43 @@ fun ChatScreen(
                 val readPreview: suspend (String) -> String? = remember(viewModel) {
                     { path: String -> viewModel.readPreview(path) }
                 }
-                LaunchedEffect(dragged) {
-                    // The reader's own drag leaves following at once, so a
-                    // streaming row can't pull the list out of their hands;
-                    // letting go at the end follows again, as iOS' scroller
-                    // reads the end (TranscriptScroller.swift:145-148). A row
-                    // growing taller never counts as the reader leaving.
-                    followsNewest = if (dragged) false else atBottom
+                suspend fun scrollToNewest() {
+                    val last = listState.layoutInfo.totalItemsCount - 1
+                    if (last >= 0) listState.scrollToItem(last, scrollOffset = Int.MAX_VALUE)
                 }
-                LaunchedEffect(state.messages.size, state.messages.lastOrNull()?.text) {
-                    if (state.messages.isEmpty()) return@LaunchedEffect
-                    if (!followsNewest) return@LaunchedEffect
-                    listState.scrollToItem(state.messages.size - 1, scrollOffset = Int.MAX_VALUE)
+                LaunchedEffect(dragged) {
+                    // A finger on the transcript takes it over, and letting go
+                    // near the end gives the newest row back (iOS
+                    // `userDragBegan`/`userDragEnded`,
+                    // TranscriptScroller.swift:560-607).
+                    follow = if (dragged) follow.dragBegan() else follow.dragEnded(nearEnd())
+                    if (follow.pinToNewest() && listState.canScrollForward) scrollToNewest()
+                }
+                LaunchedEffect(listState) {
+                    // Every layout pass, not only a new message: a picture or
+                    // a web preview loading makes its row taller, and
+                    // following lands at the very end again (iOS
+                    // `layoutChanged`, TranscriptScroller.swift:442-478). A
+                    // finger's momentum up past the end is the reader browsing
+                    // (:490-515); a row growing taller is never that.
+                    var previous: Pair<Int, Int>? = null
+                    snapshotFlow { listState.layoutInfo to listState.isScrollInProgress }
+                        .collect { (info, scrolling) ->
+                            val first = info.visibleItemsInfo.firstOrNull()
+                            val position = first?.let { it.index to it.offset }
+                            val last = previous
+                            if (info.totalItemsCount > 0) {
+                                if (scrolling && !dragged && last != null && position != null &&
+                                    scrolledUp(last, position)
+                                ) {
+                                    follow = follow.flingingUp(nearEnd())
+                                } else if (!scrolling) {
+                                    follow = follow.restedAtEnd(nearEnd())
+                                    if (follow.pinToNewest() && listState.canScrollForward) scrollToNewest()
+                                }
+                            }
+                            previous = position ?: last
+                        }
                 }
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -354,6 +386,14 @@ fun ChatScreen(
 
 /** What the viewer shows, and which of its pictures was tapped. */
 private data class ViewerRequest(val pictures: List<Picture>, val index: Int)
+
+/**
+ * The list moved toward older messages: the first row on screen went up, or
+ * the same row did (iOS `contentOffsetY < previousOffsetY`,
+ * TranscriptScroller.swift:490-493).
+ */
+private fun scrolledUp(previous: Pair<Int, Int>, now: Pair<Int, Int>): Boolean =
+    now.first < previous.first || (now.first == previous.first && now.second < previous.second - 1)
 
 /**
  * The floating chat header: round glass back, the real chat title in a thin
