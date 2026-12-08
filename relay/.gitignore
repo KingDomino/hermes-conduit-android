@@ -1,0 +1,10 @@
+# Local relay state and credentials: never commit these.
+data/
+*.jsonl
+relay-data*.json
+*service-account*.json
+service-account.json
+.env
+*.p8
+*.key
+*.pem
