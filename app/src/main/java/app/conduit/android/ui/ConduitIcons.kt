@@ -75,6 +75,11 @@ object ConduitIcons {
         lineTo(15f, 12f); lineTo(2f, 14f); close()
     }
 
+    /** `paperplane.fill`: Send text, a card's note on its way. */
+    val Paperplane: ImageVector = build("Paperplane") {
+        moveTo(2.6f, 11.1f); lineTo(21.6f, 3.2f); lineTo(14.3f, 21.2f); lineTo(11.1f, 13.7f); close()
+    }
+
     val ArrowUp: ImageVector = build("ArrowUp") {
         moveTo(12f, 4f); lineTo(19f, 11f); lineTo(17.6f, 12.4f)
         lineTo(13f, 7.8f); verticalLineTo(20f); horizontalLineTo(11f)
@@ -407,6 +412,231 @@ object ConduitIcons {
         dot(4.9f, 12f, 1.9f)
         dot(12f, 12f, 1.9f)
         dot(19.1f, 12f, 1.9f)
+    }
+
+    // ---- Rich cards (Plan 2 Task 2.6, iOS Conduit/Cards) ----
+
+    /** `mappin`: a pin's head and its foot, for a place. */
+    val Mappin: ImageVector = outline("Mappin", 1.9f) {
+        moveTo(12f, 21f)
+        curveTo(9.1f, 17.1f, 5.5f, 13.5f, 5.5f, 9.9f)
+        arcTo(6.5f, 6.5f, 0f, true, true, 18.5f, 9.9f)
+        curveTo(18.5f, 13.5f, 14.9f, 17.1f, 12f, 21f)
+        close()
+        circle(12f, 9.8f, 2.2f)
+    }
+
+    /** `map`: a folded map with its two folds. */
+    val Map: ImageVector = outline("Map", 1.9f) {
+        moveTo(3.2f, 6.4f)
+        lineTo(9f, 4f)
+        lineTo(15f, 6.4f)
+        lineTo(20.8f, 4f)
+        verticalLineTo(17.6f)
+        lineTo(15f, 20f)
+        lineTo(9f, 17.6f)
+        lineTo(3.2f, 20f)
+        close()
+        moveTo(9f, 4f); verticalLineTo(17.6f)
+        moveTo(15f, 6.4f); verticalLineTo(20f)
+    }
+
+    /** `banknote`: a note and its printed circle. */
+    val Banknote: ImageVector = outline("Banknote", 1.9f) {
+        roundRect(2.4f, 6.2f, 19.2f, 11.6f, 2.2f)
+        circle(12f, 12f, 2.6f)
+    }
+
+    /** `clock`: the face and its hands. */
+    val Clock: ImageVector = outline("Clock", 2f) {
+        circle(12f, 12f, 8.6f)
+        moveTo(12f, 6.8f); verticalLineTo(12.2f); lineTo(16.2f, 14.6f)
+    }
+
+    /** `star`: the rating's empty star. */
+    val Star: ImageVector = outline("Star", 1.7f) {
+        star(12f, 12.4f, 8.4f, 3.8f)
+    }
+
+    /** `star.fill`: the rating's filled star. */
+    val StarFill: ImageVector = build("StarFill") {
+        star(12f, 12.4f, 8.4f, 3.8f)
+    }
+
+    /** `phone.fill`: a handset held across the diagonal. */
+    val Phone: ImageVector = build("Phone") {
+        moveTo(4.2f, 8.4f)
+        curveTo(4.2f, 5.8f, 5.8f, 4.2f, 8.4f, 4.2f)
+        horizontalLineTo(9.6f)
+        curveTo(10.3f, 4.2f, 10.9f, 4.8f, 10.9f, 5.5f)
+        verticalLineTo(8.2f)
+        curveTo(10.9f, 8.9f, 10.3f, 9.5f, 9.6f, 9.5f)
+        horizontalLineTo(8.6f)
+        curveTo(8.1f, 9.5f, 7.7f, 9.9f, 7.7f, 10.4f)
+        curveTo(7.7f, 13.2f, 10.8f, 16.3f, 13.6f, 16.3f)
+        curveTo(14.1f, 16.3f, 14.5f, 15.9f, 14.5f, 15.4f)
+        verticalLineTo(14.4f)
+        curveTo(14.5f, 13.7f, 15.1f, 13.1f, 15.8f, 13.1f)
+        horizontalLineTo(18.5f)
+        curveTo(19.2f, 13.1f, 19.8f, 13.7f, 19.8f, 14.4f)
+        verticalLineTo(15.6f)
+        curveTo(19.8f, 18.2f, 18.2f, 19.8f, 15.6f, 19.8f)
+        curveTo(9.3f, 19.8f, 4.2f, 14.7f, 4.2f, 8.4f)
+        close()
+    }
+
+    /** `envelope`: the envelope and its flap. */
+    val Envelope: ImageVector = outline("Envelope", 1.9f) {
+        roundRect(2.6f, 5.2f, 18.8f, 13.6f, 2.2f)
+        moveTo(3.8f, 6.6f); lineTo(12f, 12.4f); lineTo(20.2f, 6.6f)
+    }
+
+    /** `safari.fill`: a compass ring and its needle. */
+    val Globe: ImageVector = outlineWithFill(
+        name = "Globe",
+        width = 1.9f,
+        stroke = { circle(12f, 12f, 8.6f) },
+        fill = {
+            moveTo(16.2f, 7.8f)
+            lineTo(13.4f, 13.4f)
+            lineTo(7.8f, 16.2f)
+            lineTo(10.6f, 10.6f)
+            close()
+        },
+    )
+
+    /** `person.crop.circle.badge.plus`: a person and the plus beside them. */
+    val PersonAdd: ImageVector = outline("PersonAdd", 1.9f) {
+        moveTo(10.5f, 4.6f)
+        arcTo(3.5f, 3.5f, 0f, true, true, 3.5f, 4.6f)
+        arcTo(3.5f, 3.5f, 0f, true, true, 10.5f, 4.6f)
+        close()
+        moveTo(2.6f, 20f)
+        verticalLineTo(18.2f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 7.2f, 13.6f)
+        horizontalLineTo(7.4f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 12f, 18.2f)
+        verticalLineTo(20f)
+        moveTo(18.4f, 13f); verticalLineTo(19.6f)
+        moveTo(15.1f, 16.3f); horizontalLineTo(21.7f)
+    }
+
+    /** `link`: two interlocked links. */
+    val Link: ImageVector = outline("Link", 1.8f) {
+        roundRect(2.2f, 8.8f, 10f, 6.4f, 3.2f)
+        roundRect(11.8f, 8.8f, 10f, 6.4f, 3.2f)
+        moveTo(9.4f, 12f); horizontalLineTo(14.6f)
+    }
+
+    /** `doc.text`: a page with a folded corner and its lines. */
+    val DocText: ImageVector = outline("DocText", 1.8f) {
+        moveTo(6.2f, 3.2f)
+        horizontalLineTo(13.4f)
+        lineTo(18.2f, 8f)
+        verticalLineTo(18.8f)
+        arcTo(2.2f, 2.2f, 0f, false, true, 16f, 21f)
+        horizontalLineTo(6.2f)
+        arcTo(2.2f, 2.2f, 0f, false, true, 4f, 18.8f)
+        verticalLineTo(5.4f)
+        arcTo(2.2f, 2.2f, 0f, false, true, 6.2f, 3.2f)
+        close()
+        moveTo(13.2f, 3.4f); verticalLineTo(8f); horizontalLineTo(18f)
+        moveTo(7.2f, 12.2f); horizontalLineTo(15f)
+        moveTo(7.2f, 15.8f); horizontalLineTo(15f)
+    }
+
+    /** `text.bubble`: a bubble with two lines, for Hermes' own words. */
+    val TextBubble: ImageVector = outline("TextBubble", 1.8f) {
+        moveTo(8.4f, 4f)
+        horizontalLineTo(15.6f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 20.2f, 8.6f)
+        verticalLineTo(13.4f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 15.6f, 18f)
+        horizontalLineTo(8.4f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 3.8f, 13.4f)
+        verticalLineTo(8.6f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 8.4f, 4f)
+        close()
+        moveTo(7.4f, 9.2f); horizontalLineTo(16.6f)
+        moveTo(7.4f, 12.8f); horizontalLineTo(13.4f)
+    }
+
+    /** `lightbulb`: a callout's tip. */
+    val Lightbulb: ImageVector = outline("Lightbulb", 1.9f) {
+        moveTo(8.9f, 14.2f)
+        curveTo(7.6f, 13.2f, 6.8f, 11.6f, 6.8f, 9.8f)
+        arcTo(5.2f, 5.2f, 0f, true, true, 17.2f, 9.8f)
+        curveTo(17.2f, 11.6f, 16.4f, 13.2f, 15.1f, 14.2f)
+        curveTo(14.6f, 14.6f, 14.3f, 15.2f, 14.3f, 15.8f)
+        verticalLineTo(16.4f)
+        horizontalLineTo(9.7f)
+        verticalLineTo(15.8f)
+        curveTo(9.7f, 15.2f, 9.4f, 14.6f, 8.9f, 14.2f)
+        close()
+        moveTo(9.9f, 18.6f); horizontalLineTo(14.1f)
+        moveTo(10.6f, 20.8f); horizontalLineTo(13.4f)
+    }
+
+    /** `info.circle`: a callout's note. */
+    val InfoCircle: ImageVector = outlineWithFill(
+        name = "InfoCircle",
+        width = 2f,
+        stroke = {
+            circle(12f, 12f, 8.6f)
+            moveTo(12f, 10.8f); verticalLineTo(16.6f)
+        },
+        fill = { dot(12f, 7.9f, 1f) },
+    )
+
+    /** `exclamationmark.triangle`: a callout's warning. */
+    val WarningTriangle: ImageVector = outlineWithFill(
+        name = "WarningTriangle",
+        width = 1.9f,
+        stroke = {
+            moveTo(12f, 3.6f)
+            lineTo(21.4f, 19.8f)
+            horizontalLineTo(2.6f)
+            close()
+            moveTo(12f, 9.2f); verticalLineTo(14.2f)
+        },
+        fill = { dot(12f, 17f, 1.05f) },
+    )
+
+    /** `arrow.down.circle`: where a live card was brought up to date. */
+    val ArrowDownCircle: ImageVector = outline("ArrowDownCircle", 1.9f) {
+        circle(12f, 12f, 8.6f)
+        moveTo(12f, 6.8f); verticalLineTo(15.4f)
+        moveTo(8.8f, 12.4f); lineTo(12f, 15.6f); lineTo(15.2f, 12.4f)
+    }
+
+    /** `circle`: a milestone not yet done. */
+    val CircleOutline: ImageVector = outline("CircleOutline", 1.8f) {
+        circle(12f, 12f, 8.4f)
+    }
+
+    private fun PathBuilder.roundRect(x: Float, y: Float, width: Float, height: Float, radius: Float) {
+        moveTo(x + radius, y)
+        horizontalLineTo(x + width - radius)
+        arcTo(radius, radius, 0f, false, true, x + width, y + radius)
+        verticalLineTo(y + height - radius)
+        arcTo(radius, radius, 0f, false, true, x + width - radius, y + height)
+        horizontalLineTo(x + radius)
+        arcTo(radius, radius, 0f, false, true, x, y + height - radius)
+        verticalLineTo(y + radius)
+        arcTo(radius, radius, 0f, false, true, x + radius, y)
+        close()
+    }
+
+    /** A five-pointed star: its ten corners, alternating outer and inner. */
+    private fun PathBuilder.star(cx: Float, cy: Float, outer: Float, inner: Float) {
+        for (index in 0 until 10) {
+            val angle = Math.toRadians((-90 + index * 36).toDouble())
+            val radius = if (index % 2 == 0) outer else inner
+            val x = cx + (radius * kotlin.math.cos(angle)).toFloat()
+            val y = cy + (radius * kotlin.math.sin(angle)).toFloat()
+            if (index == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
     }
 
     private fun PathBuilder.roundSquare(x: Float, y: Float, size: Float, radius: Float) {

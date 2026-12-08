@@ -63,6 +63,7 @@ import app.conduit.android.data.ConnectionStatus
 import app.conduit.android.data.ReplyPictures
 import app.conduit.android.data.composerAction
 import app.conduit.android.net.SocketState
+import app.conduit.android.proto.Cards
 import app.conduit.android.proto.Role
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
@@ -93,6 +94,17 @@ fun ChatScreen(
     val replyReference by viewModel.replyReference.collectAsStateWithLifecycle()
     val busyInputMode by viewModel.busyInputMode.collectAsStateWithLifecycle()
     val attachments by viewModel.attachments.collectAsStateWithLifecycle()
+
+    // A live card draws only where it was last brought up to date (iOS
+    // `latestLiveRows`, RichCard.swift:257-268). Read only when a row holds
+    // cards, and again only when a row's tools change.
+    val liveRows = remember(state.messages.map { it.id to it.tools }) {
+        if (state.messages.none { message -> message.tools.any { it.name.lowercase() == Cards.ToolName } }) {
+            emptyMap()
+        } else {
+            Cards.latestLiveRows(state.messages)
+        }
+    }
 
     var menuOpen by remember { mutableStateOf(false) }
     var renameOpen by remember { mutableStateOf(false) }
@@ -272,6 +284,7 @@ fun ChatScreen(
                                         imageLoader = pictureLoader,
                                         resolvePicture = viewModel::pictureUrl,
                                         onOpenPicture = openViewer,
+                                        liveRows = liveRows,
                                     )
                                 }
                             }
