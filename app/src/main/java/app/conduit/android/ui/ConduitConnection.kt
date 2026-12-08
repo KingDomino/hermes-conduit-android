@@ -213,6 +213,9 @@ interface ConduitConnection {
 
     /** The dashboard's Kanban plugin, for the Tasks tab; null when there is no dashboard. */
     fun kanbanApi(): app.conduit.android.data.KanbanApi? = null
+
+    /** The dashboard's scheduled-job routes, for the Tasks tab; null when there is no dashboard. */
+    fun cronApi(): app.conduit.android.data.CronApi? = null
 }
 
 /** Adapts the real [Connection] to [ConduitConnection]. */
@@ -324,4 +327,7 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override fun kanbanApi(): app.conduit.android.data.KanbanApi? =
         try { inner.kanbanApi() } catch (e: IllegalStateException) { null }
+
+    override fun cronApi(): app.conduit.android.data.CronApi? =
+        try { inner.cronApi() } catch (e: IllegalStateException) { null }
 }
