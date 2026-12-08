@@ -19,11 +19,14 @@ import kotlinx.serialization.json.JsonPrimitive
  * card is dropped, and text is cleaned and cut to its schema length.
  *
  * **The one extension point for more kinds:** this slice draws map, place,
- * places, contact, status and callout. Add a later kind by giving [CardKind]
- * its wire value, adding its data class under [RichCard], and adding its
- * branch to [parseCard]; the `when` over [CardKind] then fails to compile
- * until the branch is there. Its view joins the `when` over [RichCard] in
- * `ui/cards/CardFrame.kt`.
+ * places, contact, status and callout, and slice B adds stats, chart,
+ * weather, comparison, steps and the board kinds (table, timeline,
+ * checklist, list, progress). Add a later kind by giving [CardKind] its wire
+ * value, adding its data class under [RichCard], and adding its branch to
+ * [parseCard]; the `when` over [CardKind] then fails to compile until the
+ * branch is there. Its view joins the `when` over [RichCard] in
+ * `ui/cards/CardFrame.kt`. The information kinds' parsing lives in
+ * `proto/InfoCards.kt` and the board kinds' in `proto/BoardCards.kt`.
  */
 object Cards {
 
@@ -143,6 +146,16 @@ object Cards {
             CardKind.Contact -> contactCard(obj, id, title, live, source)
             CardKind.Status -> statusCard(obj, id, title, live, source)
             CardKind.Callout -> calloutCard(obj, id, title, live, source)
+            CardKind.Stats -> statsCard(obj, id, title, live, source)
+            CardKind.Chart -> chartCard(obj, id, title, live, source)
+            CardKind.Weather -> weatherCard(obj, id, title, live, source)
+            CardKind.Comparison -> comparisonCard(obj, id, title, live, source)
+            CardKind.Steps -> stepsCard(obj, id, title, live, source)
+            CardKind.Table -> tableCard(obj, id, title, live, source)
+            CardKind.Timeline -> timelineCard(obj, id, title, live, source)
+            CardKind.Checklist -> checklistCard(obj, id, title, live, source)
+            CardKind.List -> listCard(obj, id, title, live, source)
+            CardKind.Progress -> progressCard(obj, id, title, live, source)
         }
     }
 
@@ -391,95 +404,12 @@ object Cards {
         return text.takeIf { first == '[' || first == '{' }
     }
 
-    // MARK: Text and values, as the schema cleans them
+    // MARK: Text and values
 
-    private fun isHidden(c: Char): Boolean = when (c.code) {
-        in 0x202A..0x202E, in 0x2066..0x2069, 0x200B, 0x2060, 0xFEFF -> true
-        else -> false
-    }
+    // The schema's text and value cleaning lives in `CardJson.kt`, shared
+    // with the information and board kinds' parsers.
 
-    private fun cleaned(text: String, hidden: Char? = null, keeping: Set<Char> = emptySet()): String {
-        val out = StringBuilder(text.length)
-        for (c in text) {
-            when {
-                c in keeping -> out.append(c)
-                Character.getType(c) == Character.CONTROL.toInt() -> out.append(' ')
-                isHidden(c) -> hidden?.let { out.append(it) }
-                else -> out.append(c)
-            }
-        }
-        return out.toString()
-    }
-
-    /** Control characters become spaces and hidden ones are dropped; trimmed (`RichCardSchema.swift:301-304`). */
-    private fun cleanText(text: String): String = cleaned(text).trim()
-
-    /**
-     * A board's Markdown fallback: a hidden character becomes U+FFFD and
-     * control characters other than line breaks and tabs become spaces, so
-     * the Markdown keeps its lines (`RichCardSchema.swift:312-317`).
-     */
-    private fun cleanMarkdown(text: String): String =
-        cleaned(text, hidden = '\uFFFD', keeping = setOf('\n', '\r', '\t'))
-
-    private fun cut(text: String, max: Int): String {
-        if (text.codePointCount(0, text.length) <= max) return text
-        return text.substring(0, text.offsetByCodePoints(0, max)).trimEnd()
-    }
-
-    private fun JsonObject.string(key: String): String? =
-        (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
-
-    /** A cleaned, non-empty string, cut to its schema length. */
-    private fun JsonObject.text(key: String, max: Int? = null): String? {
-        val text = string(key)?.let(::cleanText)?.takeIf { it.isNotEmpty() } ?: return null
-        return if (max != null) cut(text, max) else text
-    }
-
-    private fun JsonObject.number(key: String): Double? =
-        (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toDoubleOrNull()?.takeIf { it.isFinite() }
-
-    private fun JsonObject.integer(key: String): Int? {
-        val number = number(key) ?: return null
-        if (number != number.toInt().toDouble()) return null
-        return number.toInt()
-    }
-
-    private fun JsonObject.boolean(key: String): Boolean? =
-        (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.content?.toBooleanStrictOrNull()
-
-    private fun JsonObject.obj(key: String): JsonObject? = this[key] as? JsonObject
-
-    /** A link the phone may open or load: http(s), and nothing that ends one early (`RichCardSchema.swift:343-350`). */
-    private fun JsonObject.webUrl(key: String): String? {
-        val text = string(key)?.let(::cleanText) ?: return null
-        if (text.codePointCount(0, text.length) > 500) return null
-        return text.takeIf(::isURI)
-    }
-
-    private fun isURI(text: String): Boolean {
-        val lowered = text.lowercase()
-        val rest = when {
-            lowered.startsWith("https://") -> text.substring(8)
-            lowered.startsWith("http://") -> text.substring(7)
-            else -> return false
-        }
-        return rest.isNotEmpty() && rest.none { it.isWhitespace() || it in "()<>[]{}\"'`\\" }
-    }
-
-    private val phonePattern = Regex("^[0-9+\\-(). ]+$")
-    private val emailPattern = Regex(
-        "^[^@\\s<>()\\[\\]\"'`,;:\\\\?#%&=]+@[^@\\s<>()\\[\\]\"'`,;:\\\\?#%&=]+\\.[^@\\s<>()\\[\\]\"'`,;:\\\\?#%&=.]+$",
-    )
     private val followUpMention = Regex("@[\\w/.~]")
-
-    /** A phone number's characters, and three to twenty digits (`RichCardSchema.swift:381-384`). */
-    internal fun isPhone(text: String): Boolean {
-        val digits = text.count { it in '0'..'9' }
-        return phonePattern.matches(text) && digits in 3..20
-    }
-
-    internal fun isEmail(text: String): Boolean = emailPattern.matches(text)
 
     /** Follow-ups a tap may send (`RichCardSchema.swift:815-836, 599-601`). */
     private fun followUps(value: JsonElement?): List<String> {
@@ -525,6 +455,16 @@ enum class CardKind(val wire: String, val placeType: Boolean = false) {
     Contact("contact"),
     Status("status"),
     Callout("callout"),
+    Stats("stats"),
+    Chart("chart"),
+    Weather("weather"),
+    Comparison("comparison"),
+    Steps("steps"),
+    Table("table"),
+    Timeline("timeline"),
+    Checklist("checklist"),
+    List("list"),
+    Progress("progress"),
 }
 
 /** A rich card as the views read it (`RichCard.swift:22-159`). */

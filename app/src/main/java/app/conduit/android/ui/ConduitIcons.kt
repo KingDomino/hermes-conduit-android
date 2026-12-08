@@ -614,6 +614,54 @@ object ConduitIcons {
         circle(12f, 12f, 8.4f)
     }
 
+    /** `arrow.up.right`: a stat that rose. */
+    val ArrowUpRight: ImageVector = outline("ArrowUpRight", 2f) {
+        moveTo(7f, 17f); lineTo(17f, 7f)
+        moveTo(8.5f, 7f); horizontalLineTo(17f); verticalLineTo(15.5f)
+    }
+
+    /** `arrow.down.right`: a stat that fell. */
+    val ArrowDownRight: ImageVector = outline("ArrowDownRight", 2f) {
+        moveTo(7f, 7f); lineTo(17f, 17f)
+        moveTo(17f, 8.5f); verticalLineTo(17f); horizontalLineTo(8.5f)
+    }
+
+    /** `arrow.right`: a stat that held. */
+    val ArrowRight: ImageVector = outline("ArrowRight", 2f) {
+        moveTo(4f, 12f); horizontalLineTo(20f)
+        moveTo(13.5f, 5.5f); lineTo(20f, 12f); lineTo(13.5f, 18.5f)
+    }
+
+    /** `plus.circle`: an option's good point. */
+    val PlusCircle: ImageVector = outline("PlusCircle", 1.8f) {
+        circle(12f, 12f, 8.4f)
+        moveTo(12f, 7.8f); verticalLineTo(16.2f)
+        moveTo(7.8f, 12f); horizontalLineTo(16.2f)
+    }
+
+    /** `minus.circle`: an option's drawback. */
+    val MinusCircle: ImageVector = outline("MinusCircle", 1.8f) {
+        circle(12f, 12f, 8.4f)
+        moveTo(7.8f, 12f); horizontalLineTo(16.2f)
+    }
+
+    /** `timer`: a step's countdown, ready to start. */
+    val Timer: ImageVector = outline("Timer", 1.9f) {
+        circle(12f, 13.4f, 7.2f)
+        moveTo(12f, 3.2f); verticalLineTo(6.2f)
+        moveTo(9.4f, 2.4f); horizontalLineTo(14.6f)
+        moveTo(12f, 13.4f); verticalLineTo(9.6f)
+    }
+
+    /** `drop.fill`: a chance of rain or snow. */
+    val Drop: ImageVector = build("Drop") {
+        moveTo(12f, 3.4f)
+        curveTo(9.4f, 7.4f, 6.4f, 10.6f, 6.4f, 14f)
+        arcTo(5.6f, 5.6f, 0f, false, false, 17.6f, 14f)
+        curveTo(17.6f, 10.6f, 14.6f, 7.4f, 12f, 3.4f)
+        close()
+    }
+
     private fun PathBuilder.roundRect(x: Float, y: Float, width: Float, height: Float, radius: Float) {
         moveTo(x + radius, y)
         horizontalLineTo(x + width - radius)

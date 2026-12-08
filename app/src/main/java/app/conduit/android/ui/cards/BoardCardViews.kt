@@ -1,0 +1,498 @@
+package app.conduit.android.ui.cards
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Divider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.conduit.android.proto.CardChecklistItem
+import app.conduit.android.proto.CardListItem
+import app.conduit.android.proto.CardProgress
+import app.conduit.android.proto.CardTable
+import app.conduit.android.proto.CardTimelineStop
+import app.conduit.android.proto.ChecklistCard
+import app.conduit.android.proto.ChecklistKey
+import app.conduit.android.proto.ListCard
+import app.conduit.android.proto.ProgressCard
+import app.conduit.android.proto.TableCard
+import app.conduit.android.proto.TimelineCard
+import app.conduit.android.ui.ConduitIcons
+import app.conduit.android.ui.theme.ConduitColors
+import coil3.compose.AsyncImage
+import java.text.NumberFormat
+import java.util.Locale
+import kotlin.math.max
+
+/*
+ * How the board kinds look (iOS `Conduit/Cards/RichBoardCardViews.swift`): a
+ * table to sort, a timeline, a checklist, a list and progress. Each sits on
+ * the same surface as the other rich cards and says where its information is
+ * from. The board's layout (one under another, or tabs) is `CardBoardView`.
+ */
+
+// MARK: - Table (`RichTableCard`, RichBoardCardViews.swift:175-253)
+
+/** Rows shown before Show all. */
+private const val TableShownRows = 12
+
+@Composable
+fun TableCardView(card: TableCard) {
+    val table = card.table
+    var sort by remember(card.id) { mutableStateOf<Pair<Int, Boolean>?>(null) }
+    var showsAll by remember(card.id) { mutableStateOf(false) }
+    val rows = sort?.let { table.sorted(by = it.first, ascending = it.second) } ?: table.rows
+    val shown = if (showsAll) rows else rows.take(TableShownRows)
+    val widths = table.columns.indices.map { column ->
+        val longest = max(table.columns[column].length, table.rows.maxOfOrNull { it[column].length } ?: 0)
+        (longest * 7.2f).coerceIn(72f, 220f).dp
+    }
+    CardFrame(title = card.title, source = card.source) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                Column {
+                    Row {
+                        table.columns.forEachIndexed { column, name ->
+                            TableHeader(
+                                name = name,
+                                width = widths[column],
+                                sort = sort,
+                                column = column,
+                                onSort = {
+                                    val current = sort
+                                    sort = if (current != null && current.first == column) {
+                                        column to !current.second
+                                    } else {
+                                        // Numbers start biggest first, text from A.
+                                        column to !table.isNumeric(column)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    Divider(color = ConduitColors.TextSecondary.copy(alpha = 0.25f))
+                    shown.forEach { row ->
+                        Row {
+                            row.forEachIndexed { column, cell ->
+                                Text(
+                                    text = cell,
+                                    color = if (cell == CardTable.blankCell) {
+                                        ConduitColors.TextSecondary
+                                    } else {
+                                        ConduitColors.TextPrimary
+                                    },
+                                    fontSize = 13.sp,
+                                    maxLines = 3,
+                                    textAlign = if (table.isNumeric(column)) TextAlign.End else TextAlign.Start,
+                                    modifier = Modifier
+                                        .width(widths[column])
+                                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            if (rows.size > TableShownRows) {
+                Text(
+                    text = if (showsAll) "Show fewer" else "Show all",
+                    color = ConduitColors.Accent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { showsAll = !showsAll }
+                        .padding(vertical = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TableHeader(
+    name: String,
+    width: androidx.compose.ui.unit.Dp,
+    sort: Pair<Int, Boolean>?,
+    column: Int,
+    onSort: () -> Unit,
+) {
+    val active = sort?.first == column
+    Row(
+        modifier = Modifier
+            .width(width)
+            .semantics { contentDescription = "$name. Sorts the table by this column" }
+            .clickable(onClick = onSort)
+            .padding(vertical = 6.dp, horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Text(
+            text = name,
+            color = ConduitColors.TextSecondary,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (active) {
+            Icon(
+                imageVector = ConduitIcons.ChevronDown,
+                contentDescription = null,
+                modifier = Modifier
+                    .size(9.dp)
+                    .rotate(if (sort?.second == true) 180f else 0f),
+                tint = ConduitColors.TextSecondary,
+            )
+        }
+    }
+}
+
+// MARK: - Timeline (`RichTimelineCard`, RichBoardCardViews.swift:255-347)
+
+@Composable
+fun TimelineCardView(card: TimelineCard) {
+    val context = LocalContext.current
+    CardFrame(title = card.title, source = card.source) {
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            card.timeline.forEach { day ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(
+                            text = day.label,
+                            color = ConduitColors.Accent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        day.title?.let {
+                            Text(
+                                text = it,
+                                color = ConduitColors.TextPrimary,
+                                fontSize = 14.sp,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                    day.stops.forEachIndexed { index, stop ->
+                        TimelineStop(
+                            stop = stop,
+                            last = index == day.stops.lastIndex,
+                            onOpen = { place -> openMapsSearch(context, place) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimelineStop(stop: CardTimelineStop, last: Boolean, onOpen: (String) -> Unit) {
+    Row(
+        modifier = Modifier.height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .width(8.dp)
+                .fillMaxHeight(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Box(
+                Modifier
+                    .padding(top = 6.dp)
+                    .size(8.dp)
+                    .clip(CircleShape)
+                    .background(ConduitColors.Accent),
+            )
+            if (!last) {
+                Box(
+                    Modifier
+                        .width(2.dp)
+                        .weight(1f)
+                        .background(ConduitColors.Accent.copy(alpha = 0.3f)),
+                )
+            }
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(bottom = if (last) 0.dp else 6.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                stop.time?.let {
+                    Text(
+                        text = it,
+                        color = ConduitColors.TextSecondary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+                Text(
+                    text = stop.text,
+                    color = ConduitColors.TextPrimary,
+                    fontSize = 14.sp,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+            stop.place?.let { place ->
+                Row(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .clickable { onOpen(place) }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Icon(
+                        ConduitIcons.Mappin,
+                        contentDescription = null,
+                        modifier = Modifier.size(11.dp),
+                        tint = ConduitColors.Accent,
+                    )
+                    Text(place, color = ConduitColors.Accent, fontSize = 12.sp)
+                }
+            }
+            stop.note?.let {
+                Text(it, color = ConduitColors.TextSecondary, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+// MARK: - Checklist (`RichChecklistCard`, RichBoardCardViews.swift:349-432)
+
+@Composable
+fun ChecklistCardView(card: ChecklistCard) {
+    val key = ChecklistKey.of(card)
+    val ticked = CardTicks.checklists[key] ?: emptySet()
+    val done = card.checklist.count { ticked.contains(it.text.lowercase()) }
+    CardFrame(title = card.title, source = card.source) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = "$done of ${card.checklist.size} done",
+                color = ConduitColors.TextSecondary,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            checklistGroups(card.checklist).forEach { (name, items) ->
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    name?.let {
+                        Text(
+                            text = it.uppercase(),
+                            color = ConduitColors.TextSecondary,
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    items.forEach { item ->
+                        val checked = ticked.contains(item.text.lowercase())
+                        ChecklistRow(
+                            item = item,
+                            done = checked,
+                            onToggle = { CardTicks.toggleChecklist(key, item.text) },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ChecklistRow(item: CardChecklistItem, done: Boolean, onToggle: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(CircleShape)
+            .clickable(onClick = onToggle)
+            .padding(vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Icon(
+            imageVector = if (done) ConduitIcons.CheckCircle else ConduitIcons.CircleOutline,
+            contentDescription = if (done) "Done" else null,
+            modifier = Modifier.size(20.dp),
+            tint = if (done) ConduitColors.Accent else ConduitColors.TextSecondary,
+        )
+        Text(
+            text = item.text,
+            color = if (done) ConduitColors.TextSecondary else ConduitColors.TextPrimary,
+            fontSize = 14.sp,
+            textDecoration = if (done) TextDecoration.LineThrough else null,
+        )
+    }
+}
+
+/**
+ * Items under their group headings, in the order Hermes gave: a group that
+ * comes back later continues where it first appeared
+ * (`RichChecklistCard.groups`).
+ */
+private fun checklistGroups(items: List<CardChecklistItem>): List<Pair<String?, List<CardChecklistItem>>> {
+    val order = mutableListOf<String?>()
+    val grouped = LinkedHashMap<String, MutableList<CardChecklistItem>>()
+    items.forEach { item ->
+        val name = item.group ?: ""
+        if (name !in grouped) order += item.group
+        grouped.getOrPut(name) { mutableListOf() } += item
+    }
+    return order.map { name -> name to (grouped[name ?: ""] ?: emptyList()) }
+}
+
+// MARK: - List (`RichListCard`, RichBoardCardViews.swift:434-501)
+
+@Composable
+fun ListCardView(card: ListCard) {
+    val context = LocalContext.current
+    CardFrame(title = card.title, source = card.source) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            card.list.forEachIndexed { index, item ->
+                val opens = item.url != null
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(
+                            if (opens) {
+                                Modifier.clickable { openUrl(context, item.url!!) }
+                            } else {
+                                Modifier
+                            },
+                        )
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (card.ranked) {
+                        Text(
+                            text = (index + 1).toString(),
+                            color = ConduitColors.Accent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            textAlign = TextAlign.End,
+                            modifier = Modifier.width(22.dp),
+                        )
+                    }
+                    item.photo?.let { photo ->
+                        AsyncImage(
+                            model = photo.url,
+                            contentDescription = "Source: ${photo.source}",
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(RoundedCornerShape(8.dp)),
+                        )
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = item.title,
+                            color = if (opens) ConduitColors.Accent else ConduitColors.TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        item.detail?.let {
+                            Text(it, color = ConduitColors.TextSecondary, fontSize = 12.sp)
+                        }
+                    }
+                    item.value?.let {
+                        Text(
+                            text = it,
+                            color = ConduitColors.TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+// MARK: - Progress (`RichProgressCard`, RichBoardCardViews.swift:503-539)
+
+@Composable
+fun ProgressCardView(card: ProgressCard) {
+    CardFrame(title = card.title, source = card.source) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            card.progress.forEach { item ->
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = item.label,
+                            color = ConduitColors.TextPrimary,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = progressAmount(item),
+                            color = ConduitColors.TextSecondary,
+                            fontSize = 12.sp,
+                        )
+                    }
+                    LinearProgressIndicator(
+                        progress = { item.fraction.toFloat() },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .semantics { contentDescription = "${(item.fraction * 100).toInt()}%" },
+                        color = if (item.fraction >= 1) ConduitColors.Success else ConduitColors.Accent,
+                        trackColor = ConduitColors.Accent.copy(alpha = 0.20f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** "1,250 of 5,000 USD", in the user's number format (`RichProgressCard.amount`). */
+private fun progressAmount(item: CardProgress): String {
+    val unit = item.unit?.let { " $it" } ?: ""
+    return "${number(item.value)} of ${number(item.goal)}$unit"
+}
+
+private fun number(value: Double): String {
+    val format = NumberFormat.getNumberInstance(Locale.getDefault())
+    format.maximumFractionDigits = 2
+    return format.format(value)
+}
+
+/** A stop's place opened on the phone's maps, the Android translation of iOS' Apple Maps search. */
+private fun openMapsSearch(context: Context, place: String) {
+    launch(context, Intent(Intent.ACTION_VIEW, Uri.parse("geo:0,0?q=" + Uri.encode(place))))
+}

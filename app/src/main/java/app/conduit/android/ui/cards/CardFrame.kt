@@ -50,12 +50,22 @@ import app.conduit.android.proto.CardPlacePhoto
 import app.conduit.android.proto.CardPlaceRating
 import app.conduit.android.proto.CardSourcedFact
 import app.conduit.android.proto.CardSource
+import app.conduit.android.proto.ChartCard
+import app.conduit.android.proto.ChecklistCard
+import app.conduit.android.proto.ComparisonCard
 import app.conduit.android.proto.ContactCard
+import app.conduit.android.proto.ListCard
 import app.conduit.android.proto.MapCard
 import app.conduit.android.proto.PlaceCard
 import app.conduit.android.proto.PlacesCard
+import app.conduit.android.proto.ProgressCard
 import app.conduit.android.proto.RichCard
+import app.conduit.android.proto.StatsCard
 import app.conduit.android.proto.StatusCard
+import app.conduit.android.proto.StepsCard
+import app.conduit.android.proto.TableCard
+import app.conduit.android.proto.TimelineCard
+import app.conduit.android.proto.WeatherCard
 import app.conduit.android.ui.ConduitIcons
 import app.conduit.android.ui.theme.ConduitColors
 import coil3.compose.AsyncImage
@@ -196,6 +206,16 @@ fun RichCardView(card: RichCard) {
         is ContactCard -> ContactCardView(card)
         is StatusCard -> StatusCardView(card)
         is CalloutCard -> CalloutCardView(card)
+        is StatsCard -> StatsCardView(card)
+        is ChartCard -> ChartCardView(card)
+        is WeatherCard -> WeatherCardView(card)
+        is ComparisonCard -> ComparisonCardView(card)
+        is StepsCard -> StepsCardView(card)
+        is TableCard -> TableCardView(card)
+        is TimelineCard -> TimelineCardView(card)
+        is ChecklistCard -> ChecklistCardView(card)
+        is ListCard -> ListCardView(card)
+        is ProgressCard -> ProgressCardView(card)
     }
 }
 
