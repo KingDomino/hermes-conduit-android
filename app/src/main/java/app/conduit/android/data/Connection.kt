@@ -190,6 +190,12 @@ class Connection(
     /** REST client for the session mutations that live on HTTP; rebuilt on sign-in. */
     @Volatile private var rest: DashboardHttp? = null
 
+    /**
+     * The profile settings API, sharing [rest]'s client so its writes stay
+     * serialized; rebuilt with it.
+     */
+    @Volatile private var configApi: ProfileConfigApi? = null
+
     // ------------------------------------------------------------------
     // sign in / out
     // ------------------------------------------------------------------
@@ -203,6 +209,7 @@ class Connection(
         log("signIn")
         manualClose = false
         rest = null
+        configApi = null
         _lastError.value = null
         try {
             connect(c)
@@ -231,6 +238,7 @@ class Connection(
         log("resumeSaved")
         manualClose = false
         rest = null
+        configApi = null
         _lastError.value = null
         signedIn = true
         credentials = c
@@ -251,6 +259,7 @@ class Connection(
         socket.close()
         store.clear()
         rest = null
+        configApi = null
         _lastError.value = null
         endQuietReturn()
         publishStatus()
@@ -951,6 +960,29 @@ class Connection(
             ?: throw IllegalStateException(RECONNECT_NOTICE)
         return DashboardHttp(c.baseUrl, c.mode, http).also { rest = it }
     }
+
+    /** The profile settings API over the current dashboard; one instance per sign-in. */
+    @Synchronized
+    private fun profileConfigApi(): ProfileConfigApi {
+        configApi?.let { return it }
+        return ProfileConfigApi(restClient()).also { configApi = it }
+    }
+
+    /** The active profile's config values for [keys]; unset keys are left out. */
+    suspend fun profileSettings(keys: List<String>): Map<String, ProfileSettingValue> =
+        profileConfigApi().readValues(profileName(), keys)
+
+    /** `GET /api/config/schema` for the active profile. */
+    suspend fun profileConfigSchema(): ProfileConfigSchema =
+        profileConfigApi().schema(profileName())
+
+    /** The choices `memory.provider` / `context.engine` / Personality gain from the dashboard. */
+    suspend fun profileConfigOptions(): ProfileConfigOptions =
+        profileConfigApi().options(profileName())
+
+    /** Saves one config setting for the active profile; false when it can't be written. */
+    suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean =
+        profileConfigApi().save(profileName(), key, value)
 
     private fun sessionPath(sessionId: String): String = "/api/sessions/$sessionId"
 

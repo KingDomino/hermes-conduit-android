@@ -5,6 +5,9 @@ import app.conduit.android.data.BusyInputMode
 import app.conduit.android.data.Connection
 import app.conduit.android.data.ConnectionStatus
 import app.conduit.android.data.Credentials
+import app.conduit.android.data.ProfileConfigOptions
+import app.conduit.android.data.ProfileConfigSchema
+import app.conduit.android.data.ProfileSettingValue
 import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
@@ -141,6 +144,21 @@ interface ConduitConnection {
 
     /** A picture's bounded bytes, for the viewer's Share and Save. */
     suspend fun readPicture(url: String): ByteArray?
+
+    // --- profile settings (Settings > Chat / Memory & delegation /
+    // Approvals & safety / Advanced) ---
+
+    /** The active profile's config values for [keys]; unset keys are left out. */
+    suspend fun profileSettings(keys: List<String>): Map<String, ProfileSettingValue> = emptyMap()
+
+    /** `GET /api/config/schema`; empty means show every setting. */
+    suspend fun profileConfigSchema(): ProfileConfigSchema = ProfileConfigSchema()
+
+    /** The choices dynamic settings gain from the dashboard. */
+    suspend fun profileConfigOptions(): ProfileConfigOptions = ProfileConfigOptions()
+
+    /** Saves one config setting; false when it can't be written. */
+    suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean = false
 }
 
 /** Adapts the real [Connection] to [ConduitConnection]. */
@@ -205,4 +223,14 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun pictureClient(): okhttp3.OkHttpClient? = inner.pictureClient()
 
     override suspend fun readPicture(url: String): ByteArray? = inner.readPicture(url)
+
+    override suspend fun profileSettings(keys: List<String>): Map<String, ProfileSettingValue> =
+        inner.profileSettings(keys)
+
+    override suspend fun profileConfigSchema(): ProfileConfigSchema = inner.profileConfigSchema()
+
+    override suspend fun profileConfigOptions(): ProfileConfigOptions = inner.profileConfigOptions()
+
+    override suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean =
+        inner.setProfileSetting(key, value)
 }
