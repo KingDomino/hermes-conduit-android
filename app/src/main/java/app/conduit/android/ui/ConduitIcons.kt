@@ -38,6 +38,14 @@ import androidx.compose.ui.unit.dp
  * - pin.fill → [Pin] (ChatView.swift:3233)
  * - pencil → [Pencil] (ChatView.swift:2040, Edit and resend)
  * - ellipsis → [Ellipsis] (ChatView.swift:3245, the row's More menu)
+ * - play.circle.fill → [PlayCircleFill] (RichMediaCardViews.swift:114-119, 431-437)
+ * - checkmark → [Checkmark] (RichReviewCardViews.swift:451, a picked option)
+ * - forward.circle → [ForwardCircle] (RichReviewCardViews.swift:363, 399, a skip)
+ * - pencil.circle.fill → [PencilCircleFill] (RichReviewCardViews.swift:398, a change)
+ * - hand.tap → [HandTap] (RichReviewCardViews.swift:329, a quick pick's head)
+ * - rectangle.split.2x1 → [RectangleSplit] (RichReviewCardViews.swift:329, a review's head)
+ * - arrow.up.left.and.arrow.down.right → [Expand] (RichReviewCardViews.swift:437, 796)
+ * - iphone / ipad / desktopcomputer → [Iphone], [Ipad], [Desktop] (RichReviewCardViews.swift:496-502)
  */
 object ConduitIcons {
 
@@ -73,6 +81,11 @@ object ConduitIcons {
     val Send: ImageVector = build("Send") {
         moveTo(2.01f, 21f); lineTo(23f, 12f); lineTo(2.01f, 3f); lineTo(2f, 10f)
         lineTo(15f, 12f); lineTo(2f, 14f); close()
+    }
+
+    /** `paperplane.fill`: Send text, a card's note on its way. */
+    val Paperplane: ImageVector = build("Paperplane") {
+        moveTo(2.6f, 11.1f); lineTo(21.6f, 3.2f); lineTo(14.3f, 21.2f); lineTo(11.1f, 13.7f); close()
     }
 
     val ArrowUp: ImageVector = build("ArrowUp") {
@@ -407,6 +420,493 @@ object ConduitIcons {
         dot(4.9f, 12f, 1.9f)
         dot(12f, 12f, 1.9f)
         dot(19.1f, 12f, 1.9f)
+    }
+
+    // ---- Rich cards (Plan 2 Task 2.6, iOS Conduit/Cards) ----
+
+    /** `mappin`: a pin's head and its foot, for a place. */
+    val Mappin: ImageVector = outline("Mappin", 1.9f) {
+        moveTo(12f, 21f)
+        curveTo(9.1f, 17.1f, 5.5f, 13.5f, 5.5f, 9.9f)
+        arcTo(6.5f, 6.5f, 0f, true, true, 18.5f, 9.9f)
+        curveTo(18.5f, 13.5f, 14.9f, 17.1f, 12f, 21f)
+        close()
+        circle(12f, 9.8f, 2.2f)
+    }
+
+    /** `map`: a folded map with its two folds. */
+    val Map: ImageVector = outline("Map", 1.9f) {
+        moveTo(3.2f, 6.4f)
+        lineTo(9f, 4f)
+        lineTo(15f, 6.4f)
+        lineTo(20.8f, 4f)
+        verticalLineTo(17.6f)
+        lineTo(15f, 20f)
+        lineTo(9f, 17.6f)
+        lineTo(3.2f, 20f)
+        close()
+        moveTo(9f, 4f); verticalLineTo(17.6f)
+        moveTo(15f, 6.4f); verticalLineTo(20f)
+    }
+
+    /** `banknote`: a note and its printed circle. */
+    val Banknote: ImageVector = outline("Banknote", 1.9f) {
+        roundRect(2.4f, 6.2f, 19.2f, 11.6f, 2.2f)
+        circle(12f, 12f, 2.6f)
+    }
+
+    /** `clock`: the face and its hands. */
+    val Clock: ImageVector = outline("Clock", 2f) {
+        circle(12f, 12f, 8.6f)
+        moveTo(12f, 6.8f); verticalLineTo(12.2f); lineTo(16.2f, 14.6f)
+    }
+
+    /** `star`: the rating's empty star. */
+    val Star: ImageVector = outline("Star", 1.7f) {
+        star(12f, 12.4f, 8.4f, 3.8f)
+    }
+
+    /** `star.fill`: the rating's filled star. */
+    val StarFill: ImageVector = build("StarFill") {
+        star(12f, 12.4f, 8.4f, 3.8f)
+    }
+
+    /** `phone.fill`: a handset held across the diagonal. */
+    val Phone: ImageVector = build("Phone") {
+        moveTo(4.2f, 8.4f)
+        curveTo(4.2f, 5.8f, 5.8f, 4.2f, 8.4f, 4.2f)
+        horizontalLineTo(9.6f)
+        curveTo(10.3f, 4.2f, 10.9f, 4.8f, 10.9f, 5.5f)
+        verticalLineTo(8.2f)
+        curveTo(10.9f, 8.9f, 10.3f, 9.5f, 9.6f, 9.5f)
+        horizontalLineTo(8.6f)
+        curveTo(8.1f, 9.5f, 7.7f, 9.9f, 7.7f, 10.4f)
+        curveTo(7.7f, 13.2f, 10.8f, 16.3f, 13.6f, 16.3f)
+        curveTo(14.1f, 16.3f, 14.5f, 15.9f, 14.5f, 15.4f)
+        verticalLineTo(14.4f)
+        curveTo(14.5f, 13.7f, 15.1f, 13.1f, 15.8f, 13.1f)
+        horizontalLineTo(18.5f)
+        curveTo(19.2f, 13.1f, 19.8f, 13.7f, 19.8f, 14.4f)
+        verticalLineTo(15.6f)
+        curveTo(19.8f, 18.2f, 18.2f, 19.8f, 15.6f, 19.8f)
+        curveTo(9.3f, 19.8f, 4.2f, 14.7f, 4.2f, 8.4f)
+        close()
+    }
+
+    /** `envelope`: the envelope and its flap. */
+    val Envelope: ImageVector = outline("Envelope", 1.9f) {
+        roundRect(2.6f, 5.2f, 18.8f, 13.6f, 2.2f)
+        moveTo(3.8f, 6.6f); lineTo(12f, 12.4f); lineTo(20.2f, 6.6f)
+    }
+
+    /** `safari.fill`: a compass ring and its needle. */
+    val Globe: ImageVector = outlineWithFill(
+        name = "Globe",
+        width = 1.9f,
+        stroke = { circle(12f, 12f, 8.6f) },
+        fill = {
+            moveTo(16.2f, 7.8f)
+            lineTo(13.4f, 13.4f)
+            lineTo(7.8f, 16.2f)
+            lineTo(10.6f, 10.6f)
+            close()
+        },
+    )
+
+    /** `person.crop.circle.badge.plus`: a person and the plus beside them. */
+    val PersonAdd: ImageVector = outline("PersonAdd", 1.9f) {
+        moveTo(10.5f, 4.6f)
+        arcTo(3.5f, 3.5f, 0f, true, true, 3.5f, 4.6f)
+        arcTo(3.5f, 3.5f, 0f, true, true, 10.5f, 4.6f)
+        close()
+        moveTo(2.6f, 20f)
+        verticalLineTo(18.2f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 7.2f, 13.6f)
+        horizontalLineTo(7.4f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 12f, 18.2f)
+        verticalLineTo(20f)
+        moveTo(18.4f, 13f); verticalLineTo(19.6f)
+        moveTo(15.1f, 16.3f); horizontalLineTo(21.7f)
+    }
+
+    /** `link`: two interlocked links. */
+    val Link: ImageVector = outline("Link", 1.8f) {
+        roundRect(2.2f, 8.8f, 10f, 6.4f, 3.2f)
+        roundRect(11.8f, 8.8f, 10f, 6.4f, 3.2f)
+        moveTo(9.4f, 12f); horizontalLineTo(14.6f)
+    }
+
+    /** `doc.text`: a page with a folded corner and its lines. */
+    val DocText: ImageVector = outline("DocText", 1.8f) {
+        moveTo(6.2f, 3.2f)
+        horizontalLineTo(13.4f)
+        lineTo(18.2f, 8f)
+        verticalLineTo(18.8f)
+        arcTo(2.2f, 2.2f, 0f, false, true, 16f, 21f)
+        horizontalLineTo(6.2f)
+        arcTo(2.2f, 2.2f, 0f, false, true, 4f, 18.8f)
+        verticalLineTo(5.4f)
+        arcTo(2.2f, 2.2f, 0f, false, true, 6.2f, 3.2f)
+        close()
+        moveTo(13.2f, 3.4f); verticalLineTo(8f); horizontalLineTo(18f)
+        moveTo(7.2f, 12.2f); horizontalLineTo(15f)
+        moveTo(7.2f, 15.8f); horizontalLineTo(15f)
+    }
+
+    /** `text.bubble`: a bubble with two lines, for Hermes' own words. */
+    val TextBubble: ImageVector = outline("TextBubble", 1.8f) {
+        moveTo(8.4f, 4f)
+        horizontalLineTo(15.6f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 20.2f, 8.6f)
+        verticalLineTo(13.4f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 15.6f, 18f)
+        horizontalLineTo(8.4f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 3.8f, 13.4f)
+        verticalLineTo(8.6f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 8.4f, 4f)
+        close()
+        moveTo(7.4f, 9.2f); horizontalLineTo(16.6f)
+        moveTo(7.4f, 12.8f); horizontalLineTo(13.4f)
+    }
+
+    /** `lightbulb`: a callout's tip. */
+    val Lightbulb: ImageVector = outline("Lightbulb", 1.9f) {
+        moveTo(8.9f, 14.2f)
+        curveTo(7.6f, 13.2f, 6.8f, 11.6f, 6.8f, 9.8f)
+        arcTo(5.2f, 5.2f, 0f, true, true, 17.2f, 9.8f)
+        curveTo(17.2f, 11.6f, 16.4f, 13.2f, 15.1f, 14.2f)
+        curveTo(14.6f, 14.6f, 14.3f, 15.2f, 14.3f, 15.8f)
+        verticalLineTo(16.4f)
+        horizontalLineTo(9.7f)
+        verticalLineTo(15.8f)
+        curveTo(9.7f, 15.2f, 9.4f, 14.6f, 8.9f, 14.2f)
+        close()
+        moveTo(9.9f, 18.6f); horizontalLineTo(14.1f)
+        moveTo(10.6f, 20.8f); horizontalLineTo(13.4f)
+    }
+
+    /** `info.circle`: a callout's note. */
+    val InfoCircle: ImageVector = outlineWithFill(
+        name = "InfoCircle",
+        width = 2f,
+        stroke = {
+            circle(12f, 12f, 8.6f)
+            moveTo(12f, 10.8f); verticalLineTo(16.6f)
+        },
+        fill = { dot(12f, 7.9f, 1f) },
+    )
+
+    /** `exclamationmark.triangle`: a callout's warning. */
+    val WarningTriangle: ImageVector = outlineWithFill(
+        name = "WarningTriangle",
+        width = 1.9f,
+        stroke = {
+            moveTo(12f, 3.6f)
+            lineTo(21.4f, 19.8f)
+            horizontalLineTo(2.6f)
+            close()
+            moveTo(12f, 9.2f); verticalLineTo(14.2f)
+        },
+        fill = { dot(12f, 17f, 1.05f) },
+    )
+
+    /** `arrow.down.circle`: where a live card was brought up to date. */
+    val ArrowDownCircle: ImageVector = outline("ArrowDownCircle", 1.9f) {
+        circle(12f, 12f, 8.6f)
+        moveTo(12f, 6.8f); verticalLineTo(15.4f)
+        moveTo(8.8f, 12.4f); lineTo(12f, 15.6f); lineTo(15.2f, 12.4f)
+    }
+
+    /** `circle`: a milestone not yet done. */
+    val CircleOutline: ImageVector = outline("CircleOutline", 1.8f) {
+        circle(12f, 12f, 8.4f)
+    }
+
+    /** `arrow.up.right`: a stat that rose. */
+    val ArrowUpRight: ImageVector = outline("ArrowUpRight", 2f) {
+        moveTo(7f, 17f); lineTo(17f, 7f)
+        moveTo(8.5f, 7f); horizontalLineTo(17f); verticalLineTo(15.5f)
+    }
+
+    /** `arrow.down.right`: a stat that fell. */
+    val ArrowDownRight: ImageVector = outline("ArrowDownRight", 2f) {
+        moveTo(7f, 7f); lineTo(17f, 17f)
+        moveTo(17f, 8.5f); verticalLineTo(17f); horizontalLineTo(8.5f)
+    }
+
+    /** `arrow.right`: a stat that held. */
+    val ArrowRight: ImageVector = outline("ArrowRight", 2f) {
+        moveTo(4f, 12f); horizontalLineTo(20f)
+        moveTo(13.5f, 5.5f); lineTo(20f, 12f); lineTo(13.5f, 18.5f)
+    }
+
+    /** `plus.circle`: an option's good point. */
+    val PlusCircle: ImageVector = outline("PlusCircle", 1.8f) {
+        circle(12f, 12f, 8.4f)
+        moveTo(12f, 7.8f); verticalLineTo(16.2f)
+        moveTo(7.8f, 12f); horizontalLineTo(16.2f)
+    }
+
+    /** `minus.circle`: an option's drawback. */
+    val MinusCircle: ImageVector = outline("MinusCircle", 1.8f) {
+        circle(12f, 12f, 8.4f)
+        moveTo(7.8f, 12f); horizontalLineTo(16.2f)
+    }
+
+    /** `timer`: a step's countdown, ready to start. */
+    val Timer: ImageVector = outline("Timer", 1.9f) {
+        circle(12f, 13.4f, 7.2f)
+        moveTo(12f, 3.2f); verticalLineTo(6.2f)
+        moveTo(9.4f, 2.4f); horizontalLineTo(14.6f)
+        moveTo(12f, 13.4f); verticalLineTo(9.6f)
+    }
+
+    /** `drop.fill`: a chance of rain or snow. */
+    val Drop: ImageVector = build("Drop") {
+        moveTo(12f, 3.4f)
+        curveTo(9.4f, 7.4f, 6.4f, 10.6f, 6.4f, 14f)
+        arcTo(5.6f, 5.6f, 0f, false, false, 17.6f, 14f)
+        curveTo(17.6f, 10.6f, 14.6f, 7.4f, 12f, 3.4f)
+        close()
+    }
+
+    /** `doc.fill`: a diff's binary file, a filled page with its folded corner cut out (`RichDiffCardViews.swift:229`). */
+    val DocFill: ImageVector = ImageVector.Builder(
+        name = "DocFill",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+            moveTo(6.4f, 3f)
+            horizontalLineTo(13.4f)
+            lineTo(18.6f, 8.2f)
+            verticalLineTo(18.6f)
+            arcTo(2.4f, 2.4f, 0f, false, true, 16.2f, 21f)
+            horizontalLineTo(6.4f)
+            arcTo(2.4f, 2.4f, 0f, false, true, 4f, 18.6f)
+            verticalLineTo(5.4f)
+            arcTo(2.4f, 2.4f, 0f, false, true, 6.4f, 3f)
+            close()
+            moveTo(13.6f, 3.4f)
+            verticalLineTo(7.8f)
+            horizontalLineTo(18.2f)
+            close()
+        }
+    }.build()
+
+    /** `plus.square`: a diff's new file (`RichDiffCardViews.swift:231`). */
+    val PlusSquare: ImageVector = outline("PlusSquare", 1.9f) {
+        roundSquare(3.6f, 3.6f, 16.8f, 3.4f)
+        moveTo(12f, 8.4f); verticalLineTo(15.6f)
+        moveTo(8.4f, 12f); horizontalLineTo(15.6f)
+    }
+
+    /** `minus.square`: a diff's deleted file (`RichDiffCardViews.swift:232`). */
+    val MinusSquare: ImageVector = outline("MinusSquare", 1.9f) {
+        roundSquare(3.6f, 3.6f, 16.8f, 3.4f)
+        moveTo(8.4f, 12f); horizontalLineTo(15.6f)
+    }
+
+    /** `arrow.right.square`: a diff's renamed file (`RichDiffCardViews.swift:233`). */
+    val ArrowRightSquare: ImageVector = outline("ArrowRightSquare", 1.9f) {
+        roundSquare(3.6f, 3.6f, 16.8f, 3.4f)
+        moveTo(8.2f, 12f); horizontalLineTo(15.6f)
+        moveTo(12.6f, 9f); lineTo(15.6f, 12f); lineTo(12.6f, 15f)
+    }
+
+    /** `ellipsis.circle`: a diff sheet's More menu (`RichDiffCardViews.swift:517`). */
+    val EllipsisCircle: ImageVector = outlineWithFill(
+        name = "EllipsisCircle",
+        width = 1.9f,
+        stroke = { circle(12f, 12f, 8.6f) },
+        fill = {
+            dot(8.2f, 12f, 1.2f)
+            dot(12f, 12f, 1.2f)
+            dot(15.8f, 12f, 1.2f)
+        },
+    )
+
+    /** `text.word.spacing`: the Wrap Lines toggle, two lines and their double arrow (`RichDiffCardViews.swift:503`). */
+    val TextWordSpacing: ImageVector = outline("TextWordSpacing", 1.9f) {
+        moveTo(4.6f, 6.2f); horizontalLineTo(19.4f)
+        moveTo(4.6f, 17.8f); horizontalLineTo(19.4f)
+        moveTo(7.2f, 12f); horizontalLineTo(16.8f)
+        moveTo(9.4f, 9.8f); lineTo(7.2f, 12f); lineTo(9.4f, 14.2f)
+        moveTo(14.6f, 9.8f); lineTo(16.8f, 12f); lineTo(14.6f, 14.2f)
+    }
+
+    /** `play.circle.fill`: the play button of an audio row (`RichMediaCardViews.swift:431-437`). */
+    val PlayCircleFill: ImageVector = ImageVector.Builder(
+        name = "PlayCircleFill",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            fill = SolidColor(Color.Black),
+            pathFillType = PathFillType.EvenOdd,
+        ) {
+            circle(12f, 12f, 8.6f)
+            moveTo(10f, 8.3f)
+            lineTo(16.4f, 12f)
+            lineTo(10f, 15.7f)
+            close()
+        }
+    }.build()
+
+    /** `play.fill`: the badge over a video's still (`RichMediaCardViews.swift:114-120`). */
+    val Play: ImageVector = build("Play") {
+        moveTo(9.2f, 6.6f)
+        lineTo(18f, 12f)
+        lineTo(9.2f, 17.4f)
+        close()
+    }
+
+    /** `waveform`: an audio item with no cover (`RichMediaCardViews.swift:405-412`). */
+    val Waveform: ImageVector = outline("Waveform", 1.9f) {
+        moveTo(5.2f, 10.2f); verticalLineTo(13.8f)
+        moveTo(8.6f, 7.4f); verticalLineTo(16.6f)
+        moveTo(12f, 4.8f); verticalLineTo(19.2f)
+        moveTo(15.4f, 7.4f); verticalLineTo(16.6f)
+        moveTo(18.8f, 10.2f); verticalLineTo(13.8f)
+    }
+
+    // ---- Review cards (Plan 2 Task 2.6 slice E, iOS Conduit/Cards/RichReviewCardViews.swift) ----
+
+    /** `checkmark`: a picked option's tick (`RichReviewCardViews.swift:451`). */
+    val Checkmark: ImageVector = outline("Checkmark", 2.2f) {
+        moveTo(4.8f, 12.6f); lineTo(9.8f, 17.6f); lineTo(19.2f, 6.4f)
+    }
+
+    /** `forward.circle`: a decision skipped, a ring around a right arrow (`RichReviewCardViews.swift:363, 399`). */
+    val ForwardCircle: ImageVector = outline("ForwardCircle", 1.7f) {
+        circle(12f, 12f, 8.6f)
+        moveTo(9.6f, 8.1f); lineTo(13.5f, 12f); lineTo(9.6f, 15.9f)
+    }
+
+    /** `pencil.circle.fill`: a decision changed, a disc with the pencil cut out (`RichReviewCardViews.swift:398`). */
+    val PencilCircleFill: ImageVector = ImageVector.Builder(
+        name = "PencilCircleFill",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            fill = SolidColor(Color.Black),
+            pathFillType = PathFillType.EvenOdd,
+        ) {
+            circle(12f, 12f, 8.4f)
+            moveTo(7.9f, 16.4f)
+            lineTo(8.5f, 13.3f)
+            lineTo(14.9f, 6.9f)
+            lineTo(17.4f, 9.4f)
+            lineTo(11f, 15.8f)
+            close()
+        }
+    }.build()
+
+    /** `hand.tap`: a hand with its finger tapping, for a quick pick (`RichReviewCardViews.swift:329`). */
+    val HandTap: ImageVector = outline("HandTap", 1.7f) {
+        // The index finger and the palm's left edge under it.
+        moveTo(10.2f, 12.4f); verticalLineTo(4.6f)
+        arcTo(1.7f, 1.7f, 0f, false, true, 13.6f, 4.6f)
+        verticalLineTo(11.4f)
+        // The thumb, and the palm's right edge closing under the fingers.
+        moveTo(13.6f, 8.6f); lineTo(16.2f, 10.4f)
+        arcTo(2.4f, 2.4f, 0f, false, true, 18.2f, 12.8f)
+        verticalLineTo(15.2f)
+        arcTo(5.4f, 5.4f, 0f, false, true, 12.8f, 20.6f)
+        horizontalLineTo(10.6f)
+        arcTo(2.4f, 2.4f, 0f, false, true, 8.2f, 18.2f)
+        verticalLineTo(12.4f)
+        // The tap's arc above the finger.
+        moveTo(16.4f, 3.4f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 20.6f, 7.6f)
+    }
+
+    /** `rectangle.split.2x1`: a rectangle split in two, for a review (`RichReviewCardViews.swift:329`). */
+    val RectangleSplit: ImageVector = outline("RectangleSplit", 1.8f) {
+        moveTo(3.2f, 5.8f)
+        horizontalLineTo(20.8f)
+        verticalLineTo(18.2f)
+        horizontalLineTo(3.2f)
+        close()
+        moveTo(12f, 5.8f); verticalLineTo(18.2f)
+    }
+
+    /** `arrow.up.left.and.arrow.down.right`: an option opening full screen (`RichReviewCardViews.swift:437`). */
+    val Expand: ImageVector = outline("Expand", 2f) {
+        moveTo(13.4f, 10.6f); lineTo(4.8f, 2.4f)
+        moveTo(4.8f, 8.2f); verticalLineTo(2.4f); horizontalLineTo(10.6f)
+        moveTo(10.6f, 13.4f); lineTo(19.2f, 21.6f)
+        moveTo(13.4f, 21.6f); horizontalLineTo(19.2f); verticalLineTo(15.8f)
+    }
+
+    /** `iphone`: the review sheet's page at a phone's width (`RichReviewCardViews.swift:499`). */
+    val Iphone: ImageVector = outline("Iphone", 1.7f) {
+        moveTo(8.4f, 2.8f); horizontalLineTo(15.6f)
+        arcTo(2f, 2f, 0f, false, true, 17.6f, 4.8f)
+        verticalLineTo(19.2f)
+        arcTo(2f, 2f, 0f, false, true, 15.6f, 21.2f)
+        horizontalLineTo(8.4f)
+        arcTo(2f, 2f, 0f, false, true, 6.4f, 19.2f)
+        verticalLineTo(4.8f)
+        arcTo(2f, 2f, 0f, false, true, 8.4f, 2.8f)
+        close()
+        moveTo(10.6f, 4.9f); horizontalLineTo(13.4f)
+    }
+
+    /** `ipad`: the review sheet's page at a tablet's width (`RichReviewCardViews.swift:500`). */
+    val Ipad: ImageVector = outline("Ipad", 1.7f) {
+        moveTo(6.6f, 2.8f); horizontalLineTo(17.4f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 19f, 4.4f)
+        verticalLineTo(19.6f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 17.4f, 21.2f)
+        horizontalLineTo(6.6f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 5f, 19.6f)
+        verticalLineTo(4.4f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 6.6f, 2.8f)
+        close()
+    }
+
+    /** `desktopcomputer`: the review sheet's page at a desktop's width (`RichReviewCardViews.swift:501`). */
+    val Desktop: ImageVector = outline("Desktop", 1.7f) {
+        moveTo(3.2f, 4.4f)
+        horizontalLineTo(20.8f)
+        verticalLineTo(15.4f)
+        horizontalLineTo(3.2f)
+        close()
+        moveTo(12f, 15.4f); verticalLineTo(19.6f)
+        moveTo(8.4f, 19.6f); horizontalLineTo(15.6f)
+    }
+
+    private fun PathBuilder.roundRect(x: Float, y: Float, width: Float, height: Float, radius: Float) {
+        moveTo(x + radius, y)
+        horizontalLineTo(x + width - radius)
+        arcTo(radius, radius, 0f, false, true, x + width, y + radius)
+        verticalLineTo(y + height - radius)
+        arcTo(radius, radius, 0f, false, true, x + width - radius, y + height)
+        horizontalLineTo(x + radius)
+        arcTo(radius, radius, 0f, false, true, x, y + height - radius)
+        verticalLineTo(y + radius)
+        arcTo(radius, radius, 0f, false, true, x + radius, y)
+        close()
+    }
+
+    /** A five-pointed star: its ten corners, alternating outer and inner. */
+    private fun PathBuilder.star(cx: Float, cy: Float, outer: Float, inner: Float) {
+        for (index in 0 until 10) {
+            val angle = Math.toRadians((-90 + index * 36).toDouble())
+            val radius = if (index % 2 == 0) outer else inner
+            val x = cx + (radius * kotlin.math.cos(angle)).toFloat()
+            val y = cy + (radius * kotlin.math.sin(angle)).toFloat()
+            if (index == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
     }
 
     private fun PathBuilder.roundSquare(x: Float, y: Float, size: Float, radius: Float) {
