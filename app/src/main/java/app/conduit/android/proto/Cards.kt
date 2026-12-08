@@ -26,8 +26,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * [parseCard]; the `when` over [CardKind] then fails to compile until the
  * branch is there. Its view joins the `when` over [RichCard] in
  * `ui/cards/CardFrame.kt`. The information kinds' parsing lives in
- * `proto/InfoCards.kt`, the board kinds' in `proto/BoardCards.kt` and the
- * diff's in `proto/DiffCards.kt`.
+ * `proto/InfoCards.kt`, the board kinds' in `proto/BoardCards.kt`, the
+ * diff's in `proto/DiffCards.kt` and the media kind's in `proto/MediaCards.kt`.
  */
 object Cards {
 
@@ -152,6 +152,7 @@ object Cards {
             CardKind.Weather -> weatherCard(obj, id, title, live, source)
             CardKind.Comparison -> comparisonCard(obj, id, title, live, source)
             CardKind.Steps -> stepsCard(obj, id, title, live, source)
+            CardKind.Media -> mediaCard(obj, id, title, live, source)
             CardKind.Table -> tableCard(obj, id, title, live, source)
             CardKind.Timeline -> timelineCard(obj, id, title, live, source)
             CardKind.Checklist -> checklistCard(obj, id, title, live, source)
@@ -462,6 +463,7 @@ enum class CardKind(val wire: String, val placeType: Boolean = false) {
     Weather("weather"),
     Comparison("comparison"),
     Steps("steps"),
+    Media("media"),
     Table("table"),
     Timeline("timeline"),
     Checklist("checklist"),

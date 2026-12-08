@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.dp
  * - pin.fill → [Pin] (ChatView.swift:3233)
  * - pencil → [Pencil] (ChatView.swift:2040, Edit and resend)
  * - ellipsis → [Ellipsis] (ChatView.swift:3245, the row's More menu)
+ * - play.circle.fill → [PlayCircleFill] (RichMediaCardViews.swift:114-119, 431-437)
  */
 object ConduitIcons {
 
@@ -727,6 +728,43 @@ object ConduitIcons {
         moveTo(7.2f, 12f); horizontalLineTo(16.8f)
         moveTo(9.4f, 9.8f); lineTo(7.2f, 12f); lineTo(9.4f, 14.2f)
         moveTo(14.6f, 9.8f); lineTo(16.8f, 12f); lineTo(14.6f, 14.2f)
+    }
+
+    /** `play.circle.fill`: the play button of an audio row (`RichMediaCardViews.swift:431-437`). */
+    val PlayCircleFill: ImageVector = ImageVector.Builder(
+        name = "PlayCircleFill",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            fill = SolidColor(Color.Black),
+            pathFillType = PathFillType.EvenOdd,
+        ) {
+            circle(12f, 12f, 8.6f)
+            moveTo(10f, 8.3f)
+            lineTo(16.4f, 12f)
+            lineTo(10f, 15.7f)
+            close()
+        }
+    }.build()
+
+    /** `play.fill`: the badge over a video's still (`RichMediaCardViews.swift:114-120`). */
+    val Play: ImageVector = build("Play") {
+        moveTo(9.2f, 6.6f)
+        lineTo(18f, 12f)
+        lineTo(9.2f, 17.4f)
+        close()
+    }
+
+    /** `waveform`: an audio item with no cover (`RichMediaCardViews.swift:405-412`). */
+    val Waveform: ImageVector = outline("Waveform", 1.9f) {
+        moveTo(5.2f, 10.2f); verticalLineTo(13.8f)
+        moveTo(8.6f, 7.4f); verticalLineTo(16.6f)
+        moveTo(12f, 4.8f); verticalLineTo(19.2f)
+        moveTo(15.4f, 7.4f); verticalLineTo(16.6f)
+        moveTo(18.8f, 10.2f); verticalLineTo(13.8f)
     }
 
     private fun PathBuilder.roundRect(x: Float, y: Float, width: Float, height: Float, radius: Float) {

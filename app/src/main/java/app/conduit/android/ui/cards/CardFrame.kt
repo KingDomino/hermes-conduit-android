@@ -57,6 +57,7 @@ import app.conduit.android.proto.ContactCard
 import app.conduit.android.proto.DiffCard
 import app.conduit.android.proto.ListCard
 import app.conduit.android.proto.MapCard
+import app.conduit.android.proto.MediaCard
 import app.conduit.android.proto.PlaceCard
 import app.conduit.android.proto.PlacesCard
 import app.conduit.android.proto.ProgressCard
@@ -212,6 +213,7 @@ fun RichCardView(card: RichCard) {
         is WeatherCard -> WeatherCardView(card)
         is ComparisonCard -> ComparisonCardView(card)
         is StepsCard -> StepsCardView(card)
+        is MediaCard -> MediaCardView(card)
         is TableCard -> TableCardView(card)
         is TimelineCard -> TimelineCardView(card)
         is ChecklistCard -> ChecklistCardView(card)
