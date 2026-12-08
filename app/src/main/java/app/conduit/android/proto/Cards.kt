@@ -27,7 +27,8 @@ import kotlinx.serialization.json.JsonPrimitive
  * branch is there. Its view joins the `when` over [RichCard] in
  * `ui/cards/CardFrame.kt`. The information kinds' parsing lives in
  * `proto/InfoCards.kt`, the board kinds' in `proto/BoardCards.kt`, the
- * diff's in `proto/DiffCards.kt` and the media kind's in `proto/MediaCards.kt`.
+ * diff's in `proto/DiffCards.kt`, the media kind's in `proto/MediaCards.kt`
+ * and the review's in `proto/ReviewCards.kt`.
  */
 object Cards {
 
@@ -159,6 +160,7 @@ object Cards {
             CardKind.List -> listCard(obj, id, title, live, source)
             CardKind.Progress -> progressCard(obj, id, title, live, source)
             CardKind.Diff -> diffCard(obj, id, title, live, source)
+            CardKind.Review -> reviewCard(obj, id, title, live, source)
         }
     }
 
@@ -412,8 +414,6 @@ object Cards {
     // The schema's text and value cleaning lives in `CardJson.kt`, shared
     // with the information and board kinds' parsers.
 
-    private val followUpMention = Regex("@[\\w/.~]")
-
     /** Follow-ups a tap may send (`RichCardSchema.swift:815-836, 599-601`). */
     private fun followUps(value: JsonElement?): List<String> {
         val list = value as? JsonArray ?: return emptyList()
@@ -448,6 +448,17 @@ object Cards {
     }
 }
 
+// MARK: - A tap's message
+
+private val followUpMention = Regex("@[\\w/.~]")
+
+/**
+ * A message a tap may send as the user's: never a command, a file reference
+ * or a shell line (`RichCardSchema.swift:596-601`).
+ */
+internal fun isPlainMessage(text: String): Boolean =
+    !(text.startsWith("/") || text.startsWith("!") || text.contains("`") || followUpMention.containsMatchIn(text))
+
 // MARK: - The card
 
 /** The card kinds this slice draws; a later slice adds its kind here (see [Cards]). */
@@ -470,6 +481,7 @@ enum class CardKind(val wire: String, val placeType: Boolean = false) {
     List("list"),
     Progress("progress"),
     Diff("diff"),
+    Review("review"),
 }
 
 /** A rich card as the views read it (`RichCard.swift:22-159`). */

@@ -396,7 +396,7 @@ private fun PreviewWebView(
 }
 
 /** A Compose color as the `rgba(…)` the page's CSS variables take (iOS `HTMLPreviewTheme.css`, HTMLPreviewBlock.swift:502-508). */
-private fun Color.css(): String {
+internal fun Color.css(): String {
     fun channel(value: Float): Int = (min(max(value, 0f), 1f) * 255f).roundToInt()
     val opacity = String.format(Locale.US, "%.3f", min(max(alpha, 0f), 1f))
     return "rgba(${channel(red)},${channel(green)},${channel(blue)},$opacity)"

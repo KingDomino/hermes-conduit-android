@@ -128,6 +128,14 @@ interface ConduitConnection {
      */
     suspend fun readPreview(path: String): String?
 
+    // --- review cards (plan 2, task 2.6) ---
+
+    /** A review's round from the plugin (`GET /boards/reviews`), or null. */
+    suspend fun reviewRound(id: String, round: Int?): kotlinx.serialization.json.JsonObject?
+
+    /** Posts a card's tap (`POST /boards/taps`); true when the plugin took it. */
+    suspend fun tapCard(body: kotlinx.serialization.json.JsonObject): Boolean
+
     // --- attachments and pictures (plan 2, task 2.3) ---
 
     /** `image.attach_bytes {session_id, content_base64, filename}` -> staged path. */
@@ -211,6 +219,11 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
         inner.setDone(sessionIds, done, profile)
 
     override suspend fun readPreview(path: String): String? = inner.readPreview(path)
+
+    override suspend fun reviewRound(id: String, round: Int?): kotlinx.serialization.json.JsonObject? =
+        inner.reviewRound(id, round)
+
+    override suspend fun tapCard(body: kotlinx.serialization.json.JsonObject): Boolean = inner.tapCard(body)
 
     override suspend fun attachImage(id: String, base64: String, filename: String): String? =
         inner.attachImage(id, base64, filename)

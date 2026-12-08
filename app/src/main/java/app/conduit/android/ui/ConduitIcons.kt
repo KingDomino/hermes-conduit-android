@@ -39,6 +39,13 @@ import androidx.compose.ui.unit.dp
  * - pencil → [Pencil] (ChatView.swift:2040, Edit and resend)
  * - ellipsis → [Ellipsis] (ChatView.swift:3245, the row's More menu)
  * - play.circle.fill → [PlayCircleFill] (RichMediaCardViews.swift:114-119, 431-437)
+ * - checkmark → [Checkmark] (RichReviewCardViews.swift:451, a picked option)
+ * - forward.circle → [ForwardCircle] (RichReviewCardViews.swift:363, 399, a skip)
+ * - pencil.circle.fill → [PencilCircleFill] (RichReviewCardViews.swift:398, a change)
+ * - hand.tap → [HandTap] (RichReviewCardViews.swift:329, a quick pick's head)
+ * - rectangle.split.2x1 → [RectangleSplit] (RichReviewCardViews.swift:329, a review's head)
+ * - arrow.up.left.and.arrow.down.right → [Expand] (RichReviewCardViews.swift:437, 796)
+ * - iphone / ipad / desktopcomputer → [Iphone], [Ipad], [Desktop] (RichReviewCardViews.swift:496-502)
  */
 object ConduitIcons {
 
@@ -765,6 +772,116 @@ object ConduitIcons {
         moveTo(12f, 4.8f); verticalLineTo(19.2f)
         moveTo(15.4f, 7.4f); verticalLineTo(16.6f)
         moveTo(18.8f, 10.2f); verticalLineTo(13.8f)
+    }
+
+    // ---- Review cards (Plan 2 Task 2.6 slice E, iOS Conduit/Cards/RichReviewCardViews.swift) ----
+
+    /** `checkmark`: a picked option's tick (`RichReviewCardViews.swift:451`). */
+    val Checkmark: ImageVector = outline("Checkmark", 2.2f) {
+        moveTo(4.8f, 12.6f); lineTo(9.8f, 17.6f); lineTo(19.2f, 6.4f)
+    }
+
+    /** `forward.circle`: a decision skipped, a ring around a right arrow (`RichReviewCardViews.swift:363, 399`). */
+    val ForwardCircle: ImageVector = outline("ForwardCircle", 1.7f) {
+        circle(12f, 12f, 8.6f)
+        moveTo(9.6f, 8.1f); lineTo(13.5f, 12f); lineTo(9.6f, 15.9f)
+    }
+
+    /** `pencil.circle.fill`: a decision changed, a disc with the pencil cut out (`RichReviewCardViews.swift:398`). */
+    val PencilCircleFill: ImageVector = ImageVector.Builder(
+        name = "PencilCircleFill",
+        defaultWidth = 24.dp,
+        defaultHeight = 24.dp,
+        viewportWidth = 24f,
+        viewportHeight = 24f,
+    ).apply {
+        path(
+            fill = SolidColor(Color.Black),
+            pathFillType = PathFillType.EvenOdd,
+        ) {
+            circle(12f, 12f, 8.4f)
+            moveTo(7.9f, 16.4f)
+            lineTo(8.5f, 13.3f)
+            lineTo(14.9f, 6.9f)
+            lineTo(17.4f, 9.4f)
+            lineTo(11f, 15.8f)
+            close()
+        }
+    }.build()
+
+    /** `hand.tap`: a hand with its finger tapping, for a quick pick (`RichReviewCardViews.swift:329`). */
+    val HandTap: ImageVector = outline("HandTap", 1.7f) {
+        // The index finger and the palm's left edge under it.
+        moveTo(10.2f, 12.4f); verticalLineTo(4.6f)
+        arcTo(1.7f, 1.7f, 0f, false, true, 13.6f, 4.6f)
+        verticalLineTo(11.4f)
+        // The thumb, and the palm's right edge closing under the fingers.
+        moveTo(13.6f, 8.6f); lineTo(16.2f, 10.4f)
+        arcTo(2.4f, 2.4f, 0f, false, true, 18.2f, 12.8f)
+        verticalLineTo(15.2f)
+        arcTo(5.4f, 5.4f, 0f, false, true, 12.8f, 20.6f)
+        horizontalLineTo(10.6f)
+        arcTo(2.4f, 2.4f, 0f, false, true, 8.2f, 18.2f)
+        verticalLineTo(12.4f)
+        // The tap's arc above the finger.
+        moveTo(16.4f, 3.4f)
+        arcTo(4.6f, 4.6f, 0f, false, true, 20.6f, 7.6f)
+    }
+
+    /** `rectangle.split.2x1`: a rectangle split in two, for a review (`RichReviewCardViews.swift:329`). */
+    val RectangleSplit: ImageVector = outline("RectangleSplit", 1.8f) {
+        moveTo(3.2f, 5.8f)
+        horizontalLineTo(20.8f)
+        verticalLineTo(18.2f)
+        horizontalLineTo(3.2f)
+        close()
+        moveTo(12f, 5.8f); verticalLineTo(18.2f)
+    }
+
+    /** `arrow.up.left.and.arrow.down.right`: an option opening full screen (`RichReviewCardViews.swift:437`). */
+    val Expand: ImageVector = outline("Expand", 2f) {
+        moveTo(13.4f, 10.6f); lineTo(4.8f, 2.4f)
+        moveTo(4.8f, 8.2f); verticalLineTo(2.4f); horizontalLineTo(10.6f)
+        moveTo(10.6f, 13.4f); lineTo(19.2f, 21.6f)
+        moveTo(13.4f, 21.6f); horizontalLineTo(19.2f); verticalLineTo(15.8f)
+    }
+
+    /** `iphone`: the review sheet's page at a phone's width (`RichReviewCardViews.swift:499`). */
+    val Iphone: ImageVector = outline("Iphone", 1.7f) {
+        moveTo(8.4f, 2.8f); horizontalLineTo(15.6f)
+        arcTo(2f, 2f, 0f, false, true, 17.6f, 4.8f)
+        verticalLineTo(19.2f)
+        arcTo(2f, 2f, 0f, false, true, 15.6f, 21.2f)
+        horizontalLineTo(8.4f)
+        arcTo(2f, 2f, 0f, false, true, 6.4f, 19.2f)
+        verticalLineTo(4.8f)
+        arcTo(2f, 2f, 0f, false, true, 8.4f, 2.8f)
+        close()
+        moveTo(10.6f, 4.9f); horizontalLineTo(13.4f)
+    }
+
+    /** `ipad`: the review sheet's page at a tablet's width (`RichReviewCardViews.swift:500`). */
+    val Ipad: ImageVector = outline("Ipad", 1.7f) {
+        moveTo(6.6f, 2.8f); horizontalLineTo(17.4f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 19f, 4.4f)
+        verticalLineTo(19.6f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 17.4f, 21.2f)
+        horizontalLineTo(6.6f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 5f, 19.6f)
+        verticalLineTo(4.4f)
+        arcTo(1.6f, 1.6f, 0f, false, true, 6.6f, 2.8f)
+        close()
+    }
+
+    /** `desktopcomputer`: the review sheet's page at a desktop's width (`RichReviewCardViews.swift:501`). */
+    val Desktop: ImageVector = outline("Desktop", 1.7f) {
+        moveTo(3.2f, 4.4f)
+        horizontalLineTo(20.8f)
+        verticalLineTo(15.4f)
+        horizontalLineTo(3.2f)
+        close()
+        moveTo(12f, 15.4f); verticalLineTo(19.6f)
+        moveTo(8.4f, 19.6f); horizontalLineTo(15.6f)
     }
 
     private fun PathBuilder.roundRect(x: Float, y: Float, width: Float, height: Float, radius: Float) {

@@ -18,6 +18,7 @@ import app.conduit.android.proto.Parse
 import app.conduit.android.proto.ReactionResult
 import app.conduit.android.proto.ReactionTarget
 import app.conduit.android.proto.RedirectOutcome
+import app.conduit.android.proto.ReviewRounds
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.SlashCatalog
 import app.conduit.android.proto.StreamEvent
@@ -701,6 +702,43 @@ class Connection(
     }
 
     /**
+     * A review's round from the plugin (`GET /boards/reviews?id=…&round=…`),
+     * as iOS' `RichReviewLoader.readPath` asks (`RichReviewCard.swift:275-281`);
+     * nil when Hermes couldn't be asked or the answer isn't a round. The
+     * round's own checks are `ReviewCards.round`.
+     */
+    suspend fun reviewRound(id: String, round: Int?): JsonObject? {
+        credentials ?: store.load() ?: return null
+        val query = mutableListOf("id" to id)
+        round?.let { query += "round" to it.toString() }
+        return try {
+            restClient().json("GET", ReviewRounds.Path, query)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            null
+        }
+    }
+
+    /**
+     * Posts a card's tap, the marks of a review (`POST /boards/taps`), as iOS'
+     * `RichCardActionContext.tapPath` sends it (`RichComposedCard.swift:213-220`);
+     * true when the plugin took it.
+     */
+    suspend fun tapCard(body: JsonObject): Boolean {
+        val profile = credentials?.profile ?: store.load()?.profile ?: return false
+        return try {
+            // iOS' tap path always names the profile, the default one included.
+            restClient().json("POST", TAP_PATH, listOf("profile" to profile), body)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (t: Throwable) {
+            false
+        }
+    }
+
+    /**
      * A `::preview` page's host file as a data URL, or why there's none:
      * Hermes answered that it can't give the file ([PreviewRead.Gone]), or it
      * couldn't be asked just now ([PreviewRead.Failed]: no connection, a
@@ -1190,6 +1228,9 @@ class Connection(
 
         /** A `::preview` page's file, as a data URL (iOS `AppState+ChatSupport.swift:137`). */
         private const val PREVIEW_DATA_URL_PATH = "/api/fs/read-data-url"
+
+        /** A card's tap, the marks of a review (iOS `RichCardActionContext.path`). */
+        private const val TAP_PATH = "/api/plugins/conduit_push/boards/taps"
 
         /** The profile the dashboard runs as; its routes take no `profile` parameter. */
         private const val DEFAULT_PROFILE = "default"

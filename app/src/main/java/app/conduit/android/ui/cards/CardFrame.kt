@@ -61,6 +61,7 @@ import app.conduit.android.proto.MediaCard
 import app.conduit.android.proto.PlaceCard
 import app.conduit.android.proto.PlacesCard
 import app.conduit.android.proto.ProgressCard
+import app.conduit.android.proto.ReviewCard
 import app.conduit.android.proto.RichCard
 import app.conduit.android.proto.StatsCard
 import app.conduit.android.proto.StatusCard
@@ -220,6 +221,7 @@ fun RichCardView(card: RichCard) {
         is ListCard -> ListCardView(card)
         is ProgressCard -> ProgressCardView(card)
         is DiffCard -> DiffCardView(card)
+        is ReviewCard -> ReviewCardView(card)
     }
 }
 

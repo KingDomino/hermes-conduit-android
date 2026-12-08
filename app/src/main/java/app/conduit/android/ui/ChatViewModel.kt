@@ -31,6 +31,7 @@ import app.conduit.android.proto.ClarifyStatus
 import app.conduit.android.proto.MessageReaction
 import app.conduit.android.proto.Parse
 import app.conduit.android.proto.RedirectOutcome
+import app.conduit.android.proto.ReviewRounds
 import app.conduit.android.proto.Role
 import app.conduit.android.proto.SlashCommand
 import app.conduit.android.proto.StreamEvent
@@ -44,6 +45,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.JsonObject
 import java.util.Base64
 import java.util.UUID
 import okhttp3.OkHttpClient
@@ -187,6 +189,9 @@ class ChatViewModel(
         }
         viewModelScope.launch { loadSlashCommands() }
         viewModelScope.launch { loadBusyInputMode() }
+        // A review card reads its rounds from this chat's Hermes, as iOS
+        // installs its reader (`AppState+Boards.swift:212-219`).
+        ReviewRounds.shared.read = { id, round -> readReviewRound(id, round) }
         // Held sends outlive the screen: show them again when the chat reopens.
         restoreHeldRows()
         // The title, pin and Done mark come from the list's row for this chat.
@@ -909,6 +914,26 @@ class ChatViewModel(
      * `HTMLPreviewBlock.loadDocument`, `HTMLPreviewBlock.swift:308-373`).
      */
     suspend fun readPreview(path: String): String? = connection.readPreview(path)
+
+    // --- review cards (plan 2, task 2.6) ---
+
+    /**
+     * A review card's round from the plugin, with its pages and marks; null
+     * when the host has none (iOS `RichReviewLoader.round`,
+     * `RichReviewCard.swift:287-310`).
+     */
+    suspend fun readReviewRound(id: String, round: Int?): JsonObject? = connection.reviewRound(id, round)
+
+    /**
+     * Posts a review's marks as a card tap, then sends the user's message
+     * about them, as iOS `RichReviewSender.send` does
+     * (`RichReviewCardViews.swift:292-321`). True when the host took them.
+     */
+    suspend fun sendReviewTap(body: JsonObject, message: String): Boolean {
+        if (!connection.tapCard(body)) return false
+        send(message)
+        return true
+    }
 
     /** Clear the current error. */
     fun clearError() = applyImmediate { it.copy(error = null) }
