@@ -293,6 +293,26 @@ class ChatViewModel(
     /** The profile the dashboard runs as, for the REST mutations. */
     val profile: String get() = connection.savedCredentials()?.profile ?: "default"
 
+    private val _botRoster = MutableStateFlow<List<app.conduit.android.proto.BotProfile>>(emptyList())
+
+    /**
+     * The bots read for @mentions, as state: the chat's top bar wears the open
+     * profile's face, picture and starter face alike (iOS `BotChatAgentFace`).
+     */
+    val botRoster: StateFlow<List<app.conduit.android.proto.BotProfile>> = _botRoster.asStateFlow()
+
+    /**
+     * The profile's bot picture for the chat's top bar (`profiles.get_asset`,
+     * as Bots Home reads it); null when it has none.
+     */
+    suspend fun botPicture(name: String): ByteArray? = try {
+        connection.botAvatar(name)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
     /** The bot roster @mentions resolve against, read when the chat opens. */
     @Volatile private var mentionRoster: List<app.conduit.android.proto.BotProfile> = emptyList()
 
@@ -601,6 +621,7 @@ class ChatViewModel(
         viewModelScope.launch {
             try {
                 mentionRoster = connection.botRoster()?.bots.orEmpty()
+                _botRoster.value = mentionRoster
                 // The roster arrives after the first keystrokes: offer again.
                 refreshSuggestions(_composer.value)
             } catch (e: CancellationException) {

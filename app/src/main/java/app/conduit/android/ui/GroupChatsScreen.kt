@@ -4,6 +4,7 @@ import app.conduit.android.data.tr
 import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,9 +22,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -47,9 +50,11 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.GroupMemberStatus
 import app.conduit.android.data.GroupMentions
@@ -145,6 +150,7 @@ fun GroupChatsScreen(connection: ConduitConnection, onBack: () -> Unit) {
         GroupRoomScreen(
             api = api,
             room = room,
+            connection = connection,
             pluginRequest = pluginRequest,
             capabilities = controller.capabilities,
             onBack = { open = null; scope.launch { controller.load() } },
@@ -180,8 +186,7 @@ fun GroupChatsScreen(connection: ConduitConnection, onBack: () -> Unit) {
             when {
                 controller.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 controller.unsupported -> CenteredNote("This Hermes has no Group Chat yet.")
-                controller.rooms.isEmpty() && controller.inviteRows.isEmpty() ->
-                    CenteredNote("No group chats yet. Tap + to start one with two or more bots.")
+                controller.rooms.isEmpty() && controller.inviteRows.isEmpty() -> EmptyGroupChats()
                 else -> LazyColumn(Modifier.fillMaxSize()) {
                     items(controller.inviteRows, key = { "invite:" + it.id }) { invite ->
                         RoomInviteRow(invite) { openInvite = invite }
@@ -231,6 +236,39 @@ private fun CenteredNote(text: String) {
     }
 }
 
+/** iOS `ContentUnavailableView`: the people glyph, what is missing, and how to start one (as EmptyScheduledJobs). */
+@Composable
+private fun EmptyGroupChats() {
+    Column(
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Spacer(Modifier.height(60.dp))
+        Icon(
+            ConduitIcons.People,
+            contentDescription = null,
+            tint = ConduitColors.TextSecondary,
+            modifier = Modifier.size(44.dp),
+        )
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = tr("No group chats yet"),
+            color = ConduitColors.TextPrimary,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = tr("Tap + to start one with two or more bots."),
+            color = ConduitColors.TextSecondary,
+            fontSize = 13.sp,
+            lineHeight = 17.sp,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
 @Composable
 private fun RoomRow(room: GroupRoom, onClick: () -> Unit) {
     Row(
@@ -269,6 +307,7 @@ private fun NewGroupSheet(
     // One id per logical room, so a retry of an ambiguous create never forks a twin.
     val roomId = remember { "conduit-${UUID.randomUUID().toString().lowercase()}" }
     val scope = rememberCoroutineScope()
+    val pictures = rememberBotPictures { botName -> connection.botAvatar(botName) }
 
     LaunchedEffect(connection) {
         bots = try {
@@ -287,7 +326,7 @@ private fun NewGroupSheet(
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ConduitColors.Surface).padding(12.dp),
             ) {
-                if (name.isEmpty()) Text(tr("Name"), color = ConduitColors.TextSecondary)
+                if (name.isEmpty()) Text(tr("Group name"), color = ConduitColors.TextSecondary)
                 BasicTextField(
                     value = name, onValueChange = { name = it }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = ConduitColors.TextPrimary),
@@ -296,7 +335,7 @@ private fun NewGroupSheet(
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                "Pick ${GroupRoomLimits.MIN_MEMBERS} to ${GroupRoomLimits.MAX_MEMBERS} bots",
+                tr("Pick 2 to 6 bots for a group chat."),
                 color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelMedium,
             )
             Spacer(Modifier.height(4.dp))
@@ -317,6 +356,9 @@ private fun NewGroupSheet(
                             }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
+                            // The bot's picture, as Bots Home and iOS' picker draw it.
+                            BotPictureFace(bot, size = 32.dp, pictures = pictures)
+                            Spacer(Modifier.width(10.dp))
                             Text(tr(bot.displayLabel), color = ConduitColors.TextPrimary, modifier = Modifier.weight(1f))
                             if (on) Text("✓", color = ConduitColors.Accent, fontWeight = FontWeight.Bold)
                         }
@@ -326,6 +368,10 @@ private fun NewGroupSheet(
             error?.let { Text(it, color = ConduitColors.Attention, style = MaterialTheme.typography.bodySmall) }
             Spacer(Modifier.height(8.dp))
             val ready = name.isNotBlank() && GroupMentions.canCreate(picked.size) && !busy
+            // An enabled Create is the accent itself, with the theme's on-accent
+            // text, so it can't be mistaken for the muted pill a disabled one is
+            // (iOS `GroupCreateSheet.canCreate`: a name and 2–6 bots, no create
+            // in flight).
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
                     .background(if (ready) ConduitColors.Accent else ConduitColors.Accent.copy(alpha = 0.3f))
@@ -347,7 +393,13 @@ private fun NewGroupSheet(
                         }
                     }.padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(tr("Create"), color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold) }
+            ) {
+                Text(
+                    tr("Create"),
+                    color = if (ready) ConduitColors.Background else ConduitColors.TextSecondary,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -360,6 +412,7 @@ private fun roster_find(bots: List<BotProfile>?, name: String): BotProfile? = bo
 private fun GroupRoomScreen(
     api: GroupsApi,
     room: GroupRoom,
+    connection: ConduitConnection,
     pluginRequest: app.conduit.android.data.RoomPluginRequest?,
     capabilities: GroupCapabilities?,
     onBack: () -> Unit,
@@ -368,6 +421,10 @@ private fun GroupRoomScreen(
     val state by session.state.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
+    // The roster and its pictures: a member's face, as iOS draws each bot's
+    // (`groupMemberBot` + `BotAvatarView`), with the fallback BotFace keeps.
+    val pictures = rememberBotPictures { botName -> connection.botAvatar(botName) }
+    var roster by remember { mutableStateOf<List<BotProfile>>(emptyList()) }
     var draft by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDisband by remember { mutableStateOf(false) }
@@ -391,6 +448,15 @@ private fun GroupRoomScreen(
         }
     }
 
+    LaunchedEffect(connection) {
+        roster = try {
+            connection.botRoster()?.bots.orEmpty()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            emptyList()
+        }
+    }
     LaunchedEffect(session) {
         session.open()
         while (true) {
@@ -415,7 +481,7 @@ private fun GroupRoomScreen(
             Column(Modifier.weight(1f)) {
                 Text(state.room.name, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleMedium,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                MemberPills(state.room.members, state.statuses)
+                MemberPills(state.room.members, state.statuses, roster, pictures)
             }
             if (state.working && session.canStop) {
                 Icon(
@@ -473,6 +539,8 @@ private fun GroupRoomScreen(
                     items(state.rows, key = { it.key }) { row ->
                         RoomMessage(
                             row, state.room.members,
+                            roster = roster,
+                            pictures = pictures,
                             pause = state.pauses[row.key],
                             continuing = state.pauses[row.key]?.let { it.discussionEventId in state.continuing } == true,
                             onContinue = { id -> scope.launch { session.continueDiscussion(id) } },
@@ -530,7 +598,7 @@ private fun GroupRoomScreen(
                 Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(ConduitColors.Surface)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                if (draft.isEmpty()) Text("Message the group", color = ConduitColors.TextSecondary)
+                if (draft.isEmpty()) Text(tr("Message the room"), color = ConduitColors.TextSecondary)
                 BasicTextField(
                     value = draft, onValueChange = { draft = it }, maxLines = 6,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = ConduitColors.TextPrimary),
@@ -619,18 +687,69 @@ private fun GroupRoomScreen(
     }
 }
 
-/** The members under the title, each with its status words (iOS member pills). */
+/**
+ * The members under the title, each a pill with its picture, its name and how
+ * its turn went, scrolling sideways when they don't fit (iOS
+ * `GroupRoomStatusStrip` + `GroupRoomStatusPill`).
+ */
 @Composable
-private fun MemberPills(members: List<GroupMember>, statuses: Map<String, GroupMemberStatus>) {
-    val text = members.joinToString("   ") { m -> m.label + (statuses[m.identityKey]?.label?.let { " $it" } ?: "") }
-    Text(text, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelSmall,
-        maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun MemberPills(
+    members: List<GroupMember>,
+    statuses: Map<String, GroupMemberStatus>,
+    roster: List<BotProfile>,
+    pictures: BotPictureCache,
+) {
+    if (members.isEmpty()) return
+    Row(
+        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        members.forEach { member ->
+            val bot = rosterBot(member, roster)
+            Row(
+                Modifier.clip(RoundedCornerShape(14.dp)).background(ConduitColors.Accent.copy(alpha = 0.06f))
+                    .padding(start = 3.dp, end = 10.dp, top = 3.dp, bottom = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (bot != null) BotPictureFace(bot, size = 20.dp, pictures = pictures) else InitialFace(member.label, 20.dp)
+                Spacer(Modifier.width(5.dp))
+                Text(
+                    member.label, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                )
+                statuses[member.identityKey]?.let {
+                    Text(" ${it.label}", color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** The roster bot a member is (iOS `GroupRoomTurns.rosterBot`); a peer's bot isn't one of ours. */
+private fun rosterBot(member: GroupMember?, roster: List<BotProfile>): BotProfile? {
+    if (member == null || member.isPeer) return null
+    val profile = member.profile?.trim().orEmpty()
+    if (profile.isNotEmpty()) roster.firstOrNull { it.name == profile }?.let { return it }
+    val label = member.label.trim()
+    if (label.isEmpty()) return null
+    return roster.firstOrNull { it.name == label }
+        ?: roster.firstOrNull { it.displayLabel == label && !it.displayLabel.equals(it.name, true) }
+        ?: roster.firstOrNull { it.displayLabel == label }
+}
+
+/** The member a message row's actor is, matched on member id then profile (as the approvals match). */
+private fun memberOf(row: GroupRow.Member, members: List<GroupMember>): GroupMember? {
+    val id = row.event.actor.id.trim()
+    if (id.isEmpty()) return null
+    return members.firstOrNull { it.memberId.equals(id, true) || it.profile.equals(id, true) }
 }
 
 @Composable
 private fun RoomMessage(
     row: GroupRow,
     members: List<GroupMember>,
+    pictures: BotPictureCache,
+    roster: List<BotProfile> = emptyList(),
     pause: app.conduit.android.data.GroupPause? = null,
     continuing: Boolean = false,
     onContinue: (String) -> Unit = {},
@@ -649,13 +768,20 @@ private fun RoomMessage(
                 )
             }
         }
-        is GroupRow.Member -> Column(Modifier.fillMaxWidth()) {
-            Text(row.author, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelMedium)
-            Column(
-                Modifier.clip(RoundedCornerShape(18.dp)).background(ConduitColors.Surface)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-            ) {
-                Text(mentioned(row.text, members, tagColor = ConduitColors.Accent), color = ConduitColors.TextPrimary)
+        is GroupRow.Member -> {
+            val bot = rosterBot(memberOf(row, members), roster)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Its face beside the name, as iOS' group bubble header draws it.
+                if (bot != null) BotPictureFace(bot, size = 28.dp, pictures = pictures) else InitialFace(row.author, 28.dp)
+                Column(Modifier.weight(1f)) {
+                    Text(row.author, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelMedium)
+                    Column(
+                        Modifier.clip(RoundedCornerShape(18.dp)).background(ConduitColors.Surface)
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                    ) {
+                        Text(mentioned(row.text, members, tagColor = ConduitColors.Accent), color = ConduitColors.TextPrimary)
+                    }
+                }
             }
         }
         is GroupRow.Caption -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

@@ -410,6 +410,19 @@ fun SessionsScreen(
         }
 
         if (profileSheetOpen) {
+            // The profiles' pictures: read as Bots Home reads a bot's (iOS
+            // ProfilePickerSheet's `ProfileAvatarView`), with the initials fallback.
+            val profilePictures = rememberBotPictures { name -> connection.botAvatar(name) }
+            var profileBots by remember { mutableStateOf<Map<String, app.conduit.android.proto.BotProfile>>(emptyMap()) }
+            LaunchedEffect(Unit) {
+                profileBots = try {
+                    connection.botRoster()?.bots.orEmpty().associateBy { it.name }
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    emptyMap()
+                }
+            }
             ModalBottomSheet(onDismissRequest = { profileSheetOpen = false }, sheetState = profileSheetState) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(tr("Profiles"), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
@@ -427,10 +440,11 @@ fun SessionsScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.padding(12.dp),
                             ) {
-                                Surface(shape = CircleShape, color = ConduitColors.Accent, modifier = Modifier.size(32.dp)) {
-                                    Box(contentAlignment = Alignment.Center) {
-                                        Text(profileDisplayName(profile).take(1).uppercase(), color = ConduitColors.Background)
-                                    }
+                                val bot = profileBots[profile]
+                                if (bot != null) {
+                                    BotPictureFace(bot, size = 32.dp, pictures = profilePictures)
+                                } else {
+                                    NamedFace(profile, profileDisplayName(profile), size = 32.dp, pictures = profilePictures)
                                 }
                                 Spacer(Modifier.width(12.dp))
                                 Text(profileDisplayName(profile), color = ConduitColors.TextPrimary)

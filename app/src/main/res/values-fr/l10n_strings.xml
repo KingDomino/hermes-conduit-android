@@ -109,6 +109,7 @@
     <string name="l_127b36cf76a3" formatted="false">"Inclut les compressions de la discussion et les agents qu’elle a lancés."</string>
     <string name="l_127f2e2feaa0" formatted="false">"Approbation requise"</string>
     <string name="l_12adc2372fbc" formatted="false">"Limite de points de contrôle"</string>
+    <string name="l_12b71c3e0fe5" formatted="false">"Résumé"</string>
     <string name="l_12d711968057" formatted="false">"Attribué à tout le monde."</string>
     <string name="l_130cd7fe3334" formatted="false">"Classique"</string>
     <string name="l_134635e9a2a6" formatted="false">"Ouvrir Réglages"</string>
@@ -168,6 +169,7 @@
     <string name="l_1bf459356ce0" formatted="false">"%1$s dit que c’est déplacé vers %2$s"</string>
     <string name="l_1c1ac13ed072" formatted="false">"Aucun problème trouvé"</string>
     <string name="l_1cc7820a08e2" formatted="false">"Cercle"</string>
+    <string name="l_1ccb649bbad1" formatted="false">"Les sessions apparaîtront ici une fois créées."</string>
     <string name="l_1cd1bdad468f" formatted="false">"Planifié"</string>
     <string name="l_1cf6d898360d" formatted="false">"Apprise"</string>
     <string name="l_1d5008ba9006" formatted="false">"Rechercher dans %s"</string>
@@ -208,6 +210,7 @@
     <string name="l_219f3bcc3900" formatted="false">"Déplacer vers %s"</string>
     <string name="l_2210cbe5913b" formatted="false">"Tous les jours à %s"</string>
     <string name="l_221ca63005ea" formatted="false">"Synchronisation…"</string>
+    <string name="l_225757371be8" formatted="false">"Réponses épinglées"</string>
     <string name="l_227e5ccc0528" formatted="false">"Les délégués approuvent les commandes"</string>
     <string name="l_22c733428b79" formatted="false">"La mise à jour n'a pas abouti."</string>
     <string name="l_2302763846d4" formatted="false">"Garder l'écran allumé pendant les conversations vocales"</string>
@@ -216,6 +219,7 @@
     <string name="l_237dfa0a21c8" formatted="false">"Privé"</string>
     <string name="l_23afb2647972" formatted="false">"Historique sur l'hôte"</string>
     <string name="l_24345a14377f" formatted="false">"Aujourd’hui"</string>
+    <string name="l_24544bebed36" formatted="false">"Réponse épinglée"</string>
     <string name="l_24e60d9e7c31" formatted="false">"Demander à Hermes de configurer Tailscale Serve"</string>
     <string name="l_24f096b221f9" formatted="false">"Entrée"</string>
     <string name="l_252c2cefded7" formatted="false">"Réorganiser les chats épinglés"</string>
@@ -602,6 +606,7 @@
     <string name="l_67300d0fed7c" formatted="false">"Effacer la recherche"</string>
     <string name="l_674df7316b2d" formatted="false">"Neige fondue"</string>
     <string name="l_67661a0c868d" formatted="false">"Jours sans activité avant l'archivage d'une discussion."</string>
+    <string name="l_6771ade6e896" formatted="false">"Pièces jointes"</string>
     <string name="l_67c8f0b1bf0b" formatted="false">"Cette plateforme n'a pas encore de canal principal. Définissez-en un dans Hermes, sinon l'exécution est seulement enregistrée."</string>
     <string name="l_687c82861c95" formatted="false">"Documents"</string>
     <string name="l_688d40c43862" formatted="false">"%s s’en charge."</string>
@@ -636,6 +641,7 @@
     <string name="l_6d1704748e0c" formatted="false">"Développé"</string>
     <string name="l_6d5e2a4aa7ad" formatted="false">"Écran de %s"</string>
     <string name="l_6d80c1036e80" formatted="false">"Utiliser mon vrai profil de navigateur"</string>
+    <string name="l_6da0f9eafd47" formatted="false">"Désépingler cette réponse"</string>
     <string name="l_6e157c5da441" formatted="false">"Créer"</string>
     <string name="l_6e3d91710cfa" formatted="false">"Votre job est terminé."</string>
     <string name="l_6e6a6f2086bb" formatted="false">"Autre"</string>
@@ -957,6 +963,7 @@
     <string name="l_a58ddf50c5ea" formatted="false">"Largeur"</string>
     <string name="l_a5b79f5961a2" formatted="false">"Artefacts"</string>
     <string name="l_a5b95d20f173" formatted="false">"Vous aurez besoin de :"</string>
+    <string name="l_a5c78a86fab1" formatted="false">"Serif"</string>
     <string name="l_a615f3415335" formatted="false">"Inclus dans votre forfait"</string>
     <string name="l_a68ba60896fb" formatted="false">"Besoin d'un accès hors de chez vous sans accès à distance existant ? Choisissez Tailscale, l'option sécurisée la plus simple."</string>
     <string name="l_a69fcdcb8891" formatted="false">"Mémoire et délégation"</string>
@@ -981,6 +988,7 @@
     <string name="l_a902933ed323" formatted="false">"Impossible de charger les conversations de ce projet."</string>
     <string name="l_a91bcce893b5" formatted="false">"Toujours"</string>
     <string name="l_a95e85aed563" formatted="false">"Maximal"</string>
+    <string name="l_a9a9871eb3db" formatted="false">"Écrire au salon"</string>
     <string name="l_a9b59783a976" formatted="false">"Conversation vocale"</string>
     <string name="l_a9f8e4fd0a2c" formatted="false">"Comme les autres bots"</string>
     <string name="l_aa635ccc5316" formatted="false">"Un client natif, pensé pour le tactile, pour votre passerelle Hermes."</string>
@@ -1037,6 +1045,7 @@
     <string name="l_b013d0796330_other" formatted="false">"%s agents en cours"</string>
     <string name="l_b0555bc229ec" formatted="false">"Voici ce dont vous aurez besoin pour connecter Conduit via votre réseau local :"</string>
     <string name="l_b0ae61778d5c" formatted="false">"Ces fichiers dépassent les %1$s Mo qu'un salon avec les agents d'autres personnes peut partager avec elles : %2$s."</string>
+    <string name="l_b0baa915a1e7" formatted="false">"Retour haptique"</string>
     <string name="l_b0dc22f042a7" formatted="false">"Hermes ne permet de modifier cette ancienne conversation que depuis l'ordinateur où il tourne. Modifiez-la là-bas."</string>
     <string name="l_b0e759858492" formatted="false">"Après 3 secondes"</string>
     <string name="l_b136d30708cf" formatted="false">"Terminé"</string>
@@ -1077,6 +1086,7 @@
     <string name="l_b7132a7ae678" formatted="false">"Taper sur l’écran"</string>
     <string name="l_b7372871c73a" formatted="false">"Choisissez l'apparence de Conduit sur cet appareil."</string>
     <string name="l_b74c7f2dabb6" formatted="false">"Supprimer le job planifié ?"</string>
+    <string name="l_b76151e6b3b2" formatted="false">"La touche Retour envoie"</string>
     <string name="l_b76a48ec9804" formatted="false">"Connecter un profil Hermes"</string>
     <string name="l_b77a751c451b" formatted="false">"Mettez à jour le plugin Conduit sur cet hôte pour voir les jetons et le coût de cette discussion."</string>
     <string name="l_b77e3eeab7be" formatted="false">"Gemini Live n'est pas disponible sur ce serveur Hermes : %s"</string>
@@ -1094,6 +1104,7 @@
     <string name="l_b8d012c2004f" formatted="false">"Approbation requise"</string>
     <string name="l_b8d7acaede1f" formatted="false">"Messages récents protégés"</string>
     <string name="l_b8f7bb7e4988" formatted="false">"Chargement des projets…"</string>
+    <string name="l_b8fc01f5df19" formatted="false">"Choisissez de 2 à 6 bots pour une discussion de groupe."</string>
     <string name="l_b90e486d6ac2" formatted="false">"Afficher les agents et processus en arrière-plan de cette discussion"</string>
     <string name="l_b94d7e06d98e" formatted="false">"Impossible de poursuivre cette conversation : %s"</string>
     <string name="l_b95ef36d323e" formatted="false">"Le tableau de bord est prêt"</string>
@@ -1161,6 +1172,7 @@
     <string name="l_c518fb067439" formatted="false">"Écouter"</string>
     <string name="l_c570dadef53d" formatted="false">"Demander à Hermes vos informations de connexion"</string>
     <string name="l_c5a6e005088e" formatted="false">"Deux de ces bots revendiqueraient le même @identifiant. Renommez le titre de l'un des bots, puis réessayez."</string>
+    <string name="l_c5aa340f7ece" formatted="false">"Arrondie"</string>
     <string name="l_c614ba7c453c" formatted="false">"Auto"</string>
     <string name="l_c660895c8e21" formatted="false">"Messages récents laissés intacts par la compression."</string>
     <string name="l_c6947fa5e04a" formatted="false">"· en attente"</string>
@@ -1390,6 +1402,7 @@
     <string name="l_eafb556167bc" formatted="false">"Lecture à voix haute"</string>
     <string name="l_eba4d104fa2a" formatted="false">"Conduit n'a pas pu joindre Hermes à temps. Touchez pour répondre dans la discussion."</string>
     <string name="l_ebb617f368dc" formatted="false">"Supprimer %s ?"</string>
+    <string name="l_ebb7e14b1c9c" formatted="false">"Nom du groupe"</string>
     <string name="l_ebd767809c05" formatted="false">"Mettez à jour le plugin Conduit sur votre hôte Hermes pour partager les données de santé."</string>
     <string name="l_ebf9b78344e7" formatted="false">"Partiellement nuageux"</string>
     <string name="l_ebff91eb0fc5" formatted="false">"Hermes demande une confirmation avant d'utiliser ce modèle."</string>
@@ -1467,6 +1480,7 @@
     <string name="l_f94225dae379" formatted="false">"Pièces d’identité"</string>
     <string name="l_f9442961fd8c" formatted="false">"Archive les discussions auxquelles personne n'a touché depuis un moment. Les discussions épinglées restent, et rien n'est supprimé."</string>
     <string name="l_f9504a1a3370" formatted="false">"Nouveau bot"</string>
+    <string name="l_f9a0ebd4c8a8" formatted="false">"Aucune session"</string>
     <string name="l_f9cf0fb32204" formatted="false">"Demander à Hermes de confirmer votre adresse HTTPS"</string>
     <string name="l_f9dca6b23bc4" formatted="false">"Thème et préférences de l'interface"</string>
     <string name="l_f9ddd8d0778d" formatted="false">"Le Hermes de l'hôte n'a pas pu le démarrer"</string>

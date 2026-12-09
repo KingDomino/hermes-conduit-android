@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -163,6 +164,12 @@ fun MessageItem(
  * amber gradient, corner 21, a 1 pt white 20% rim and the accent's own glow;
  * a whole-reply envelope heads it with a compact "Replying to" card; the
  * footer is the time, Copy and ⋯ (ChatView.swift:1754-1791).
+ *
+ * It hugs its words like iOS: the row leaves a 40 pt gap at its leading edge
+ * (`UserBubble`'s `Spacer(minLength: 40)`, ChatView.swift:1769) and the
+ * bubble takes the width of its content, up to that gap (`HugsIdealWidth`,
+ * ChatView.swift:2377). The padding is iOS' own, 17 by 11
+ * (ChatView.swift:2314-2315).
  */
 @Composable
 private fun UserBubble(
@@ -187,8 +194,9 @@ private fun UserBubble(
         Box {
             Box(
                 modifier = Modifier
-                    .widthIn(max = 320.dp)
-                    .padding(vertical = 4.dp)
+                    // iOS' leading gap: the bubble may take the row's width
+                    // less this 40 pt, and only what its words need of it.
+                    .padding(start = 40.dp, top = 4.dp, bottom = 4.dp)
                     .shadow(
                         elevation = 10.dp,
                         shape = RoundedCornerShape(21.dp),
@@ -223,7 +231,11 @@ private fun UserBubble(
                     if (displayText.isNotEmpty()) {
                         MarkdownContent(
                             content = displayText,
-                            modifier = Modifier.fillMaxWidth(),
+                            // Hug the words: a short message keeps its own
+                            // width (iOS `HugsIdealWidth`, ChatView.swift:2377)
+                            // and long text still wraps inside the row's width
+                            // less the 40 pt gap.
+                            modifier = Modifier.width(IntrinsicSize.Max),
                             textColor = Color.White,
                             usesAccentSurface = true,
                             readPreview = readPreview,

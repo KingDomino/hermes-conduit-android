@@ -76,6 +76,7 @@ import app.conduit.android.data.PinnedReplies
 import app.conduit.android.data.ReplyPictures
 import app.conduit.android.data.composerAction
 import app.conduit.android.net.SocketState
+import app.conduit.android.proto.BotProfile
 import app.conduit.android.proto.Cards
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.Role
@@ -174,6 +175,15 @@ fun ChatScreen(
     LaunchedEffect(closed) { if (closed) onBack() }
 
     val shownTitle = chatTitle?.takeIf { it.isNotBlank() } ?: title
+
+    // The top bar's face: the open profile's bot, its picture, else the
+    // starter face BotFace draws (iOS `BotChatAgentFace`).
+    val botRoster by viewModel.botRoster.collectAsStateWithLifecycle()
+    val profileName = viewModel.profile
+    val chatBot = remember(botRoster, profileName) {
+        botRoster.firstOrNull { it.name.equals(profileName, ignoreCase = true) }
+    }
+    val botPictures = rememberBotPictures { name -> viewModel.botPicture(name) }
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val action = composerAction(
         hasText = composerText.isNotBlank() || attachments.isNotEmpty(),
@@ -480,6 +490,9 @@ fun ChatScreen(
 
             ChatHeader(
                 title = shownTitle,
+                faceBot = chatBot,
+                faceName = profileName,
+                facePictures = botPictures,
                 status = connectionStatus,
                 menuOpen = menuOpen,
                 onMenuOpenChange = { menuOpen = it },
@@ -569,6 +582,9 @@ private fun scrolledUp(previous: Pair<Int, Int>, now: Pair<Int, Int>): Boolean =
 @Composable
 private fun ChatHeader(
     title: String,
+    faceBot: BotProfile?,
+    faceName: String,
+    facePictures: BotPictureCache,
     status: ConnectionStatus,
     menuOpen: Boolean,
     onMenuOpenChange: (Boolean) -> Unit,
@@ -611,15 +627,27 @@ private fun ChatHeader(
                 .padding(horizontal = 8.dp)
                 .widthIn(max = 280.dp),
         ) {
-            Text(
-                text = tr(title),
-                color = ConduitColors.TextPrimary,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 7.dp, end = 12.dp, top = 5.dp, bottom = 5.dp),
+            ) {
+                // The profile's face beside the title, as iOS' agent face
+                // (ChatView.swift's row mark) wears it.
+                if (faceBot != null) {
+                    BotPictureFace(faceBot, size = 22.dp, pictures = facePictures)
+                } else {
+                    NamedFace(faceName, faceName, size = 22.dp, pictures = facePictures)
+                }
+                Spacer(Modifier.width(7.dp))
+                Text(
+                    text = tr(title),
+                    color = ConduitColors.TextPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
 
         Box(modifier = Modifier.align(Alignment.CenterEnd)) {
