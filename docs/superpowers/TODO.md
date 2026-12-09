@@ -15,7 +15,14 @@
 
 ## Settings pages (2026-12-08, written in a cloud sandbox, never built)
 - Done in `SettingsInfoScreens.kt`: Help & privacy, Connection (status, Reconnect, Sign Out), Saved Dashboards (the one saved dashboard, Remove Dashboard).
-- Still "Coming soon": Models & providers, Skills & tools, Appearance (needs ConduitColors made dynamic for theme/accent), Connection Setup, and the device-only Chat sections (text size, font style, keyboard, long replies, attachment limit, takeover, step summaries, reply speed, cron reports, haptics).
+- Still "Coming soon": the device-only Chat sections (text size, font style, keyboard, long replies, attachment limit, takeover, step summaries, reply speed, cron reports, haptics).
+
+## Models, Skills & tools, Appearance, Connection Setup (2026-12-09, written in a cloud sandbox, NOT built on a phone)
+- Branch `claude/project-thread-nm1aif`. The data layer (`ModelDefaults.kt`, `Capabilities.kt`, `ProfileConfigApi`) and its tests were compiled and run on the JVM in a scratch project (55 tests green); the Compose screens and `ConduitTheme` were not compiled. Build first, fix, then phone-test.
+- Models & providers: `ProfileSettingsPage.MODEL` (Speed & limits fields) + `ModelDefaultsSection` (provider/model/reasoning menus, Save). Not built: fallback models, helper models, image generation, Ultrafast choice, iOS's chooser page.
+- Skills & tools: `CapabilitiesScreen` with Skills and Tools tabs (search, category, sort, switches). Not built: Skill Hub/updates, detail pages, bulk switches, Connectors, Plugins.
+- Appearance: Theme (Dark/Light/System) and Accent color (6 presets). `ConduitColors` is now dynamic (reads `AppearanceSettings`). About 178 hardcoded `Color.White`/`Color(0xFF…)` remain, mostly inside chat bubbles and cards: check Light mode screen by screen. `Color.White.copy(alpha)` surfaces in chrome files were switched to `ConduitColors.overlay(alpha)`. Not built: custom accent color, avatar shape, moving background (the Android backdrop has no drift), app language, app icon, tabs, sessions bar, chat voice button, layout.
+- Connection Setup: the three reach-Hermes checklists (iOS strings), Test Connection, Change Connection (signs out). iOS's step-by-step assistant is not built.
 # Plan 4 (Voice) — dictation slice, written in the cloud and NOT yet built
 - Branch `claude/project-thread-adaer5`: composer mic dictation (Android `SpeechRecognizer`), Stop/Cancel/Done button in Send's slot, custom words, Settings > Voice page. Needs a PC build + phone test.
 - Not ported yet: Hermes STT engine, voice message engine, wake phrase, Read Aloud, live voice (gold button, still "Coming soon"), call bar, saved calls.

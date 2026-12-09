@@ -139,6 +139,9 @@ fun ProfileSettingsScreen(
             )
         }
 
+        // The default model comes first, then the page's own fields (iOS `leadingSection`).
+        if (page == ProfileSettingsPage.MODEL) ModelDefaultsSection(connection)
+
         if (state.loading) {
             Column(
                 modifier = Modifier.fillMaxWidth().height(180.dp),
@@ -187,8 +190,8 @@ private fun ReplySpeedCard() {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
-                .border(0.5.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
+                .background(ConduitColors.overlay(0.05f), RoundedCornerShape(20.dp))
+                .border(0.5.dp, ConduitColors.overlay(0.07f), RoundedCornerShape(20.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -384,8 +387,8 @@ private fun SettingsFieldCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
-                .border(0.5.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp)),
+                .background(ConduitColors.overlay(0.05f), RoundedCornerShape(20.dp))
+                .border(0.5.dp, ConduitColors.overlay(0.07f), RoundedCornerShape(20.dp)),
         ) {
             fields.forEachIndexed { index, field ->
                 if (index > 0) {
@@ -515,8 +518,8 @@ private fun ChoiceMenu(field: ProfileSettingField, state: SettingsPageState, ena
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
-                    .border(0.5.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+                    .background(ConduitColors.overlay(0.06f))
+                    .border(0.5.dp, ConduitColors.overlay(0.08f), RoundedCornerShape(14.dp))
                     .clickable(enabled = enabled && choices.isNotEmpty()) { expanded = true }
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             ) {
@@ -662,7 +665,7 @@ private fun SaveStatus(field: ProfileSettingField, state: SettingsPageState) {
 }
 
 @Composable
-private fun accentSwitchColors() = SwitchDefaults.colors(
+internal fun accentSwitchColors() = SwitchDefaults.colors(
     checkedThumbColor = ConduitColors.Background,
     checkedTrackColor = ConduitColors.Accent,
     uncheckedThumbColor = ConduitColors.TextSecondary,

@@ -158,7 +158,7 @@ internal fun DictationStopButton(service: ComposerDictationService) {
             .width(112.dp)
             .height(32.dp)
             .background(
-                if (waits) Color.White.copy(alpha = 0.04f) else Color(0xFFFF453A),
+                if (waits) ConduitColors.overlay(0.04f) else Color(0xFFFF453A),
                 RoundedCornerShape(16.dp),
             )
             // Its last words are on their way: stopping now would lose them.

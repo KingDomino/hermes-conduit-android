@@ -252,7 +252,7 @@ private fun SheetSection(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
+            .background(ConduitColors.overlay(0.05f), RoundedCornerShape(20.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -275,7 +275,7 @@ private fun sheetFieldColors() = TextFieldDefaults.colors(
     focusedTextColor = ConduitColors.TextPrimary,
     unfocusedTextColor = ConduitColors.TextPrimary,
     focusedIndicatorColor = ConduitColors.Accent,
-    unfocusedIndicatorColor = Color.White.copy(alpha = 0.18f),
+    unfocusedIndicatorColor = ConduitColors.overlay(0.18f),
     focusedPlaceholderColor = ConduitColors.TextSecondary,
     unfocusedPlaceholderColor = ConduitColors.TextSecondary,
 )

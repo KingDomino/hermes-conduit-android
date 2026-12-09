@@ -337,3 +337,17 @@ class ProfileSettingsTest {
         assertEquals("Advanced", ProfileSettingsPage.ADVANCED.title)
     }
 }
+
+/** The Models & providers page's own fields (iOS `SettingsView.modelFields`). */
+class ProfileSettingsModelPageTest {
+    @Test
+    fun `the model page lists Fast mode and Context window under Speed and limits`() {
+        val page = ProfileSettingsPage.MODEL
+        assertEquals("Models & providers", page.title)
+        assertEquals("Speed & limits", page.fieldsHeader)
+        assertEquals(listOf("agent.service_tier", "model_context_length"), page.keys)
+        assertEquals(emptyList<ProfileSettingSection>(), page.sections)
+        assertEquals("Fast mode", page.fields[0].label)
+        assertEquals(true, page.fields.all { it.requiresSchema })
+    }
+}

@@ -3,33 +3,44 @@ package app.conduit.android.ui.theme
 import androidx.compose.ui.graphics.Color
 
 /**
- * Colors copied from /tmp/hc/Conduit/Theme.swift (iOS), dark-mode values.
- * Dark theme is the default on Android (matches iOS default appearance).
+ * Colors copied from /tmp/hc/Conduit/Theme.swift (iOS). Dark is the default;
+ * the light values are iOS's light-mode ones. Each color reads
+ * [AppearanceSettings] (Compose state), so a new theme or accent redraws
+ * whatever read it while composing.
  */
 object ConduitColors {
-    // Backgrounds
-    val Background = Color(0xFF0B0D12)        // 0.045,0.052,0.072
-    val Surface = Color(0xFF1C1C1E)           // secondarySystemBackground dark
-    val SurfaceVariant = Color(0xFF2C2C2E)
+    private val dark: Boolean get() = AppearanceSettings.isDark
 
-    // Accent (amber default)
-    val Accent = Color(0xFFE0AA47)           // 0.88,0.67,0.28
-    val AccentSoft = Color(0xFFFACF7A)       // 0.98,0.83,0.48
+    // Backgrounds
+    val Background: Color get() = if (dark) Color(0xFF0B0D12) else Color(0xFFFFFFFF)   // systemBackground
+    val Surface: Color get() = if (dark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)      // secondarySystemBackground
+    val SurfaceVariant: Color get() = if (dark) Color(0xFF2C2C2E) else Color(0xFFE5E5EA)
+
+    /** A quiet fill or hairline over the backdrop: white in dark mode, black in light (iOS `.white.opacity` on glass). */
+    fun overlay(alpha: Float): Color = if (dark) Color.White.copy(alpha = alpha) else Color.Black.copy(alpha = alpha)
+
+    // Accent (amber by default; Settings > Appearance picks another)
+    val Accent: Color get() = AppearanceSettings.accent.color(dark)
+    val AccentSoft: Color get() = AppearanceSettings.accent.softColor(dark)
     val Aura = Color(0xFF6194FA)             // 0.38,0.58,0.98
 
     // Status
-    val Attention = Color(0xFFF5A63D)        // 0.96,0.65,0.24
-    val Success = Color(0xFF61CD80)          // 0.38,0.80,0.50
-    val Scheduled = Color(0xFFAB8FFA)        // 0.67,0.56,0.98
-    val Voice = Color(0xFFBD87FA)            // 0.74,0.53,0.98
+    val Attention: Color get() = if (dark) Color(0xFFF5A63D) else Color(0xFFBD6B0A)
+    val Success: Color get() = if (dark) Color(0xFF61CD80) else Color(0xFF218745)
+    val Scheduled: Color get() = if (dark) Color(0xFFAB8FFA) else Color(0xFF7052CC)
+    val Voice: Color get() = if (dark) Color(0xFFBD87FA) else Color(0xFF824FD1)
 
     // Text
-    val TextPrimary = Color(0xFFF5F5F7)
-    val TextSecondary = Color(0xFF8E8E93)
-    val TextTertiary = Color(0xFF48484A)
+    val TextPrimary: Color get() = if (dark) Color(0xFFF5F5F7) else Color(0xFF000000)
+    val TextSecondary: Color get() = if (dark) Color(0xFF8E8E93) else Color(0xFF6C6C70)
+    val TextTertiary: Color get() = if (dark) Color(0xFF48484A) else Color(0xFFC7C7CC)
 
     // User bubble gradient stops: the light-mode accent, in dark mode too
-    // (Theme.swift bubbleColor 0.55,0.37,0.13; the shade is *0.8).
-    val UserBubble = Color(0xFF8C5E21)        // accent bubbleColor
-    val UserBubbleShade = Color(0xFF704A1A)   // *0.8
+    // (Theme.swift bubbleColor; the shade is *0.8).
+    val UserBubble: Color get() = AppearanceSettings.accent.color(false)
+    val UserBubbleShade: Color
+        get() {
+            val c = UserBubble
+            return Color(c.red * 0.8f, c.green * 0.8f, c.blue * 0.8f, 1f)
+        }
 }

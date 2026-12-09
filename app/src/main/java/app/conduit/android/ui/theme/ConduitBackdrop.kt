@@ -45,7 +45,7 @@ fun ConduitBackdrop(modifier: Modifier = Modifier, content: @Composable BoxScope
                 intensities = AuraProfile,
             )
             // LinearGradient black.opacity(0.18) → clear, bottom → center.
-            drawRect(
+            if (AppearanceSettings.isDark) drawRect(
                 brush = Brush.verticalGradient(
                     0.5f to Color.Transparent,
                     1f to Color.Black.copy(alpha = 0.18f),

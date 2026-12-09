@@ -87,7 +87,7 @@ import kotlinx.coroutines.withContext
 
 /** iOS's composer foundation on dark (`ComposerBar.swift:1310`). */
 private val ComposerFoundation = Color(0xFF12141B)
-private val ComposerStroke = Color.White.copy(alpha = 0.14f)
+private val ComposerStroke: Color get() = ConduitColors.overlay(0.14f)
 
 /**
  * How the composer lays itself out, copied from iOS V2
@@ -487,7 +487,7 @@ fun ComposerAttachmentChip(
     Row(
         modifier = Modifier
             .background(ConduitColors.Accent.copy(alpha = 0.09f), RoundedCornerShape(14.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.08f), RoundedCornerShape(14.dp))
+            .border(1.dp, ConduitColors.overlay(0.08f), RoundedCornerShape(14.dp))
             .padding(start = 5.dp, end = 2.dp, top = 5.dp, bottom = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -499,7 +499,7 @@ fun ComposerAttachmentChip(
                 modifier = Modifier
                     .size(40.dp)
                     .clip(RoundedCornerShape(9.dp))
-                    .background(Color.White.copy(alpha = 0.06f)),
+                    .background(ConduitColors.overlay(0.06f)),
                 contentAlignment = Alignment.Center,
             ) {
                 when (attachment.kind) {
@@ -646,7 +646,7 @@ private fun AttachButton(
             modifier = Modifier
                 .size(32.dp)
                 .background(ConduitColors.Accent.copy(alpha = 0.08f), CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                .border(1.dp, ConduitColors.overlay(0.16f), CircleShape)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -691,14 +691,14 @@ private fun RoundComposerControl(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
     tint: Color,
-    background: Color = Color.White.copy(alpha = 0.04f),
+    background: Color = ConduitColors.overlay(0.04f),
     onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
             .size(32.dp)
             .background(background, CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+            .border(1.dp, ConduitColors.overlay(0.16f), CircleShape)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -739,7 +739,7 @@ private fun ComposerActionButton(
             modifier = Modifier
                 .size(32.dp)
                 .background(tint, CircleShape)
-                .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                .border(1.dp, ConduitColors.overlay(0.16f), CircleShape)
                 .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
@@ -796,7 +796,7 @@ fun ReplyReferenceChip(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(16.dp))
+            .background(ConduitColors.overlay(0.05f), RoundedCornerShape(16.dp))
             .padding(start = 12.dp, top = 6.dp, bottom = 6.dp, end = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

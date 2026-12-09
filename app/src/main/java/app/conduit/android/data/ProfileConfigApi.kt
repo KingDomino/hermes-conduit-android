@@ -84,6 +84,26 @@ class ProfileConfigApi(private val http: DashboardHttp) {
             true
         }
 
+    /** Runs [block] in turn with every other config save (iOS `ProfileConfigWriteQueue`). */
+    suspend fun <T> inWriteQueue(block: suspend () -> T): T = writeQueue.withLock { block() }
+
+    /**
+     * A fresh read of the profile's config, [change] applied, and the whole
+     * thing PUT back: for a page that changes several keys at once (the Model
+     * page's default model). One write at a time.
+     */
+    suspend fun update(profile: String, change: (JsonObject) -> JsonObject) {
+        writeQueue.withLock {
+            val config = http.json("GET", CONFIG_PATH, profileQuery(profile))
+            if (config.isEmpty()) throw IOException("The dashboard returned no config.")
+            val body = buildJsonObject {
+                put("config", change(config))
+                put("profile", profile)
+            }
+            http.json("PUT", CONFIG_PATH, profileQuery(profile), body)
+        }
+    }
+
     private fun profileQuery(profile: String): List<Pair<String, String>> =
         if (profile == DEFAULT_PROFILE) emptyList() else listOf("profile" to profile)
 

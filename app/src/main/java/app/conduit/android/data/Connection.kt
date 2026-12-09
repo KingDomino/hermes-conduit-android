@@ -1373,6 +1373,24 @@ class Connection(
     suspend fun setProfileSetting(key: String, value: ProfileSettingValue): Boolean =
         profileConfigApi().save(profileName(), key, value)
 
+    /** Settings > Models & providers: the catalog and the saved default model. */
+    suspend fun modelDefaults(): ProfileModelDefaults =
+        ModelApi(restClient(), profileConfigApi()).load(profileName())
+
+    /** Saves the main model and reasoning effort for the active profile. */
+    suspend fun setMainModel(provider: String, model: String, reasoning: String) =
+        ModelApi(restClient(), profileConfigApi()).setMain(profileName(), provider, model, reasoning)
+
+    // Settings > Skills & tools.
+    suspend fun skills(): List<CapabilitySkill> = CapabilitiesApi(restClient()).skills(profileName())
+    suspend fun toolsets(): List<CapabilityToolset> = CapabilitiesApi(restClient()).toolsets(profileName())
+    suspend fun setSkillEnabled(name: String, enabled: Boolean) =
+        CapabilitiesApi(restClient()).setSkillEnabled(profileName(), name, enabled)
+    suspend fun setSkillLocked(name: String, locked: Boolean) =
+        CapabilitiesApi(restClient()).setSkillLocked(profileName(), name, locked)
+    suspend fun setToolsetEnabled(name: String, enabled: Boolean) =
+        CapabilitiesApi(restClient()).setToolsetEnabled(profileName(), name, enabled)
+
     /** The Kanban plugin over the current dashboard (the Tasks tab). */
     fun kanbanApi(): KanbanApi = KanbanApi(restClient())
 

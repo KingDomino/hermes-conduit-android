@@ -121,7 +121,7 @@ fun SessionsScreen(
     var openSettingsPage by rememberSaveable { mutableStateOf<ProfileSettingsPage?>(null) }
 
     var openNotifications by rememberSaveable { mutableStateOf(false) }
-    // The info pages that need no Hermes call: "help", "connection", "dashboards".
+    // Settings pages that are not config-driven: "help", "connection", "dashboards", "skills", "appearance", "setup".
     var openInfoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var openVoice by rememberSaveable { mutableStateOf(false) }
 
@@ -160,6 +160,18 @@ fun SessionsScreen(
                     socketState = socketState,
                     onReconnect = { connection.savedCredentials()?.let { connection.resumeSaved(it) } },
                     onSignOut = { openInfoPage = null; onSignOut() },
+                    onBack = { openInfoPage = null },
+                )
+            } else if (openInfoPage == "skills") {
+                CapabilitiesScreen(connection = connection, onBack = { openInfoPage = null })
+            } else if (openInfoPage == "appearance") {
+                AppearanceSettingsScreen(onBack = { openInfoPage = null })
+            } else if (openInfoPage == "setup") {
+                ConnectionSetupScreen(
+                    connection = connection,
+                    dashboardUrl = dashboardUrl,
+                    socketState = socketState,
+                    onChangeConnection = { openInfoPage = null; onSignOut() },
                     onBack = { openInfoPage = null },
                 )
             } else if (openInfoPage == "dashboards") {
@@ -362,7 +374,7 @@ private fun ChatsHeader(
         Surface(
             shape = RoundedCornerShape(22.dp),
             color = ConduitColors.Surface.copy(alpha = 0.78f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, ConduitColors.overlay(0.16f)),
         ) {
             Row(modifier = Modifier.padding(horizontal = 2.dp)) {
                 HeaderIconButton(ConduitIcons.Folder, "Folders") { comingSoon() }
@@ -404,7 +416,7 @@ private fun ProfileChip(profile: String, onProfile: () -> Unit) {
     Row(
         modifier = Modifier
             .background(ConduitColors.Surface.copy(alpha = 0.78f), RoundedCornerShape(22.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
+            .border(1.dp, ConduitColors.overlay(0.16f), RoundedCornerShape(22.dp))
             .clickable(onClick = onProfile)
             .padding(start = 3.dp, end = 12.dp, top = 3.dp, bottom = 3.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -509,7 +521,7 @@ private fun ChatsTab(
                 .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 6.dp)
                 .heightIn(min = 40.dp)
                 .background(ConduitColors.Surface.copy(alpha = 0.78f), RoundedCornerShape(20.dp))
-                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(20.dp))
+                .border(1.dp, ConduitColors.overlay(0.16f), RoundedCornerShape(20.dp))
                 .padding(start = 14.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -840,7 +852,7 @@ private fun BottomTabBar(selectedTab: Int, onSelect: (Int) -> Unit, onVoice: () 
         Surface(
             shape = RoundedCornerShape(28.dp),
             color = ConduitColors.Surface.copy(alpha = 0.78f),
-            border = androidx.compose.foundation.BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+            border = androidx.compose.foundation.BorderStroke(1.dp, ConduitColors.overlay(0.16f)),
             modifier = Modifier.weight(1f),
             shadowElevation = 6.dp,
         ) {
@@ -863,7 +875,7 @@ private fun RowScope.TabItem(label: String, icon: ImageVector, selected: Boolean
             .weight(1f)
             .heightIn(min = 48.dp)
             .background(
-                if (selected) Color.White.copy(alpha = 0.08f) else Color.Transparent,
+                if (selected) ConduitColors.overlay(0.08f) else Color.Transparent,
                 RoundedCornerShape(24.dp),
             )
             .clickable(onClick = onClick)
@@ -930,10 +942,10 @@ private fun SettingsTab(
             icon = ConduitIcons.Gear,
             tint = ConduitColors.Aura,
             rows = listOf(
-                SettingsRow("Models & providers", "Default model, reasoning, and providers", Icons.Outlined.Memory) { comingSoon() },
+                SettingsRow("Models & providers", "Default model, reasoning, and providers", Icons.Outlined.Memory) { onOpenPage(ProfileSettingsPage.MODEL) },
                 SettingsRow("Edit profile", "Profile-specific preferences", Icons.Outlined.Person) { onOpenProfiles() },
                 SettingsRow("Memory & delegation", "Memory, compression, and child agents", Icons.Outlined.Psychology) { onOpenPage(ProfileSettingsPage.MEMORY) },
-                SettingsRow("Skills & tools", "Skills, tools, connectors, and plugins", Icons.Outlined.Extension) { comingSoon() },
+                SettingsRow("Skills & tools", "Skills, tools, connectors, and plugins", Icons.Outlined.Extension) { onOpenInfo("skills") },
                 SettingsRow("Approvals & safety", "Working directory, approvals, and privacy", Icons.Outlined.VerifiedUser) { onOpenPage(ProfileSettingsPage.WORKSPACE) },
                 SettingsRow("Advanced", "Turn limits, terminal, and tool output", Icons.Outlined.Build) { onOpenPage(ProfileSettingsPage.ADVANCED) },
             ),
@@ -944,7 +956,7 @@ private fun SettingsTab(
             tint = ConduitColors.Accent,
             rows = listOf(
                 SettingsRow("Profiles", "Rename, reorder, or change profile photos", Icons.Outlined.Group, onClick = onOpenProfiles),
-                SettingsRow("Appearance", "Theme and interface preferences", Icons.Outlined.Contrast) { comingSoon() },
+                SettingsRow("Appearance", "Theme and interface preferences", Icons.Outlined.Contrast) { onOpenInfo("appearance") },
                 SettingsRow("Notifications", "Delivery status and setup", Icons.Outlined.Notifications, onClick = onOpenNotifications),
             ),
         ),
@@ -960,7 +972,7 @@ private fun SettingsTab(
                     statusDot = if (connected) ConduitColors.Success else ConduitColors.Attention,
                 ) { onOpenInfo("connection") },
                 SettingsRow("Saved Dashboards", dashboardUrl.ifBlank { "No dashboard saved" }, Icons.Outlined.Storage) { onOpenInfo("dashboards") },
-                SettingsRow("Connection Setup", "Test, troubleshoot, or change your connection", Icons.Outlined.CheckCircle) { comingSoon() },
+                SettingsRow("Connection Setup", "Test, troubleshoot, or change your connection", Icons.Outlined.CheckCircle) { onOpenInfo("setup") },
                 SettingsRow("Help & privacy", "App information and data handling", Icons.Outlined.HelpOutline) { onOpenInfo("help") },
                 SettingsRow("Sign out", profileDisplayName(state.currentProfile), Icons.AutoMirrored.Outlined.Logout, tint = ConduitColors.Attention, onClick = onSignOut),
             ),
@@ -1008,7 +1020,7 @@ private fun SettingsSearchField(query: String, onQuery: (String) -> Unit) {
             .fillMaxWidth()
             .heightIn(min = 40.dp)
             .background(ConduitColors.Surface.copy(alpha = 0.78f), RoundedCornerShape(20.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(20.dp))
+            .border(1.dp, ConduitColors.overlay(0.16f), RoundedCornerShape(20.dp))
             .padding(start = 14.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1068,8 +1080,8 @@ private fun SettingsGroupCard(group: SettingsGroup) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
-                .border(0.5.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp)),
+                .background(ConduitColors.overlay(0.05f), RoundedCornerShape(20.dp))
+                .border(0.5.dp, ConduitColors.overlay(0.07f), RoundedCornerShape(20.dp)),
         ) {
             group.rows.forEachIndexed { index, row ->
                 SettingsRowLabel(row = row, first = index == 0)

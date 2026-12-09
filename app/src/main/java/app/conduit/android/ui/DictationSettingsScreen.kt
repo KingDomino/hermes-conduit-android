@@ -114,8 +114,8 @@ fun DictationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
-                        .border(0.5.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
+                        .background(ConduitColors.overlay(0.05f), RoundedCornerShape(20.dp))
+                        .border(0.5.dp, ConduitColors.overlay(0.07f), RoundedCornerShape(20.dp))
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -158,7 +158,7 @@ fun DictationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         Box(
                             modifier = Modifier
                                 .weight(1f)
-                                .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(10.dp))
+                                .background(ConduitColors.overlay(0.06f), RoundedCornerShape(10.dp))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
                             if (draft.isEmpty()) {
