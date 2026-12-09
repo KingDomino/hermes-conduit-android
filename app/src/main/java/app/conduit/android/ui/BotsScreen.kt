@@ -69,6 +69,8 @@ import java.util.Calendar
 fun BotsScreen(
     viewModel: BotsViewModel,
     onOpenChat: (String) -> Unit,
+    /** Opens Group Chats (iOS Bots Home's "Group Chats" heading). */
+    onOpenGroups: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var layout by rememberSaveable { mutableStateOf(BotsLayout.Grid) }
@@ -81,6 +83,7 @@ fun BotsScreen(
             showSearchButton = state.offersSearch && !searchOpen && state.query.isEmpty(),
             onSearch = { searchOpen = true },
             hasBots = state.visible.isNotEmpty(),
+            onOpenGroups = onOpenGroups,
         )
         if (searchOpen || state.query.isNotEmpty()) {
             BotSearchField(
@@ -130,12 +133,29 @@ private fun BotsBar(
     showSearchButton: Boolean,
     onSearch: () -> Unit,
     hasBots: Boolean,
+    onOpenGroups: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.End,
     ) {
+        if (onOpenGroups != null) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(ConduitColors.Surface.copy(alpha = 0.78f))
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
+                    .clickable(onClick = onOpenGroups)
+                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(ConduitIcons.People, null, tint = ConduitColors.Accent, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Group Chats", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
+            }
+            Spacer(Modifier.weight(1f))
+        }
         if (hasBots) {
             Surface(
                 shape = RoundedCornerShape(22.dp),

@@ -238,6 +238,9 @@ interface ConduitConnection {
     /** The dashboard's scheduled-job routes, for the Tasks tab; null when there is no dashboard. */
     fun cronApi(): app.conduit.android.data.CronApi? = null
 
+    /** Hosted Group Chat calls; null when there is no connection. */
+    fun groupsApi(): app.conduit.android.data.GroupsApi? = null
+
     // --- Settings > Models & providers, Skills & tools ---
 
     /** The Model page's catalog and saved default model; null when it can't be read. */
@@ -379,6 +382,8 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override fun cronApi(): app.conduit.android.data.CronApi? =
         try { inner.cronApi() } catch (e: IllegalStateException) { null }
+
+    override fun groupsApi(): app.conduit.android.data.GroupsApi? = inner.groupsApi()
 
     override suspend fun modelDefaults(): app.conduit.android.data.ProfileModelDefaults? = inner.modelDefaults()
 
