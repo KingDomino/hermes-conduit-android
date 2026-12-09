@@ -9,6 +9,7 @@ import app.conduit.android.data.AttachmentStaging
 import app.conduit.android.data.AttachmentText
 import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.data.BusyInputMode
+import app.conduit.android.data.BotMentions
 import app.conduit.android.data.ChatCache
 import app.conduit.android.data.ComposerSendChoice
 import app.conduit.android.data.ChatIds
@@ -272,7 +273,11 @@ class ChatViewModel(
     /** The profile the dashboard runs as, for the REST mutations. */
     val profile: String get() = connection.savedCredentials()?.profile ?: "default"
 
+    /** The bot roster @mentions resolve against, read when the chat opens. */
+    @Volatile private var mentionRoster: List<app.conduit.android.proto.BotProfile> = emptyList()
+
     init {
+        loadMentionRoster()
         // A chat handed over already open has nothing to wait on; the stored
         // route's [load] answers when its resume is done.
         if (source == null) openedChat.complete(true)
@@ -550,12 +555,26 @@ class ChatViewModel(
             return
         }
         val reference = referenceFor(text)
-        val outbound = reference?.outboundText(text, attachments.isNotEmpty()) ?: text
+        // @mentions of bots: the words go unchanged plus a note that names whom each tag means (iOS `BotMentions`).
+        val mentioned = BotMentions.middlewareAnnotation(text, mentionRoster, cacheProfile) ?: text
+        val outbound = reference?.outboundText(mentioned, attachments.isNotEmpty()) ?: mentioned
         if (attachments.isNotEmpty()) {
             sendWithAttachments(text, outbound, HeldSendMode.Send, reference, attachments)
             return
         }
         sendOrHold(text, outbound, HeldSendMode.Send, reference)
+    }
+
+    private fun loadMentionRoster() {
+        viewModelScope.launch {
+            try {
+                mentionRoster = connection.botRoster()?.bots.orEmpty()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A gateway without Bot Mode has no roster: mentions stay plain text.
+            }
+        }
     }
 
     /** Convenience: send current composer text. */

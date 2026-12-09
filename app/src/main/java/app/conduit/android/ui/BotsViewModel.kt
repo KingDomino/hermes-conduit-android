@@ -6,11 +6,19 @@ import app.conduit.android.data.BotCategories
 import app.conduit.android.data.BotCategorySection
 import app.conduit.android.data.BotChatGateway
 import app.conduit.android.data.BotChatOpener
+import app.conduit.android.data.BotEditorDraft
+import app.conduit.android.data.BotManager
 import app.conduit.android.data.BotOrder
+import app.conduit.android.data.BotPortraitStatus
+import app.conduit.android.data.BotProfileDetails
+import app.conduit.android.data.BotSaveResult
 import app.conduit.android.data.BotSearch
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.BotChatLookupRow
 import app.conduit.android.proto.BotProfile
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,9 +38,24 @@ data class BotsUiState(
     /** The bot whose chat is opening. */
     val opening: String? = null,
     val error: String? = null,
+    /** The order the person set by moving portraits; empty follows Hermes' (pinned, then newest activity). */
+    val order: BotOrder = BotOrder(),
+    /** Bot pictures read from `profiles.get_asset`, by profile name. */
+    val pictures: Map<String, ImageBitmap> = emptyMap(),
+    /** What each bot is doing now, by profile name; a bot with no entry is idle. */
+    val statuses: Map<String, BotPortraitStatus> = emptyMap(),
+    /** A sentence about the last management action (Made a copy, Could not update...). */
+    val notice: String? = null,
 ) {
-    /** The bots Bots Home can draw: not hidden by their own settings. */
-    val visible: List<BotProfile> get() = BotProfile.displayOrder(roster.filter { !it.isHiddenByMeta })
+    /**
+     * The bots Bots Home can draw: not hidden by their own settings, in the
+     * person's order with pinned bots first, each group in that order (iOS
+     * `AppState.orderedBots`).
+     */
+    val visible: List<BotProfile> get() {
+        val arranged = order.arrange(BotProfile.displayOrder(roster.filter { !it.isHiddenByMeta })) { it.name }
+        return arranged.filter { it.isPinned } + arranged.filterNot { it.isPinned }
+    }
 
     /** The bots the search leaves (iOS `BotSearch.matches`). */
     val shown: List<BotProfile> get() = visible.filter { BotSearch.matches(it, query) }
@@ -45,8 +68,15 @@ data class BotsUiState(
         BotCategories.sections(shown, BotOrder()) { it.category?.name }
 }
 
+/** Where the bots' order is kept on this device (iOS keeps it in `bots.order`). */
+interface BotOrderStore {
+    fun load(): List<String>
+    fun save(names: List<String>)
+}
+
 class BotsViewModel(
     private val connection: ConduitConnection,
+    private val orderStore: BotOrderStore? = null,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(BotsUiState())
@@ -61,7 +91,14 @@ class BotsViewModel(
         },
     )
 
+    /** The pictures being fetched or fetched already for the roster's current `has_avatar` set. */
+    private val pictureRequested = HashSet<String>()
+
+    /** Whether this Hermes injects the bot-to-bot protocol into every session itself. */
+    private var serverInjectsProtocol = false
+
     init {
+        orderStore?.let { store -> _state.update { it.copy(order = BotOrder(store.load())) } }
         // A saved sign-in's socket opens later: load again once it reopens.
         viewModelScope.launch { connection.reconnected.collect { reload() } }
         reload()
@@ -79,6 +116,10 @@ class BotsViewModel(
                 _state.update {
                     if (snapshot == null) it.copy(loading = false, loadFailed = true)
                     else it.copy(roster = snapshot.bots, loading = false, unsupported = false)
+                }
+                if (snapshot != null) {
+                    serverInjectsProtocol = snapshot.supportsBotProtocol
+                    loadPictures(snapshot.bots)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -106,5 +147,201 @@ class BotsViewModel(
                 onFailure = { e -> _state.update { it.copy(error = e.message ?: "Couldn't open the chat.") } },
             )
         }
+    }
+
+    // --- pictures (iOS `loadBotAvatarIfNeeded`) ---
+
+    /** Reads the pictures of the bots that have one and aren't read yet. */
+    private fun loadPictures(bots: List<BotProfile>) {
+        for (bot in bots) {
+            if (!bot.hasAvatar) {
+                // A picture removed elsewhere stops showing.
+                if (pictureRequested.remove(bot.name)) _state.update { it.copy(pictures = it.pictures - bot.name) }
+                continue
+            }
+            if (!pictureRequested.add(bot.name)) continue
+            fetchPicture(bot.name)
+        }
+    }
+
+    private fun fetchPicture(name: String) {
+        viewModelScope.launch {
+            val bitmap = try {
+                connection.botAvatar(name)?.let { bytes ->
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (bitmap == null) {
+                // Read again with the next roster.
+                pictureRequested.remove(name)
+            } else {
+                _state.update { it.copy(pictures = it.pictures + (name to bitmap)) }
+            }
+        }
+    }
+
+    /** Reads [name]'s picture again after the person changed it. */
+    fun reloadPicture(name: String) {
+        pictureRequested.add(name)
+        fetchPicture(name)
+    }
+
+    // --- order (iOS `AppState+BotOrder`) ---
+
+    /** A portrait dropped before [target] (null: at the end), among the bots [shown]. */
+    fun moveBot(moved: String, before: String?, shown: List<String>) = setOrder(_state.value.order.moving(moved, before, shown))
+
+    /** Moves [name] one place earlier (-1) or later (+1) among [shown]: Reorder Bots' steps. */
+    fun stepBot(name: String, delta: Int, shown: List<String>) {
+        val at = shown.indexOf(name)
+        if (at < 0) return
+        val to = at + delta
+        if (to !in shown.indices) return
+        // Moving before the one it passes, or before the one after it, or to the end.
+        val before = if (delta < 0) shown[to] else shown.getOrNull(to + 1)
+        moveBot(name, before, shown)
+    }
+
+    private fun setOrder(order: BotOrder) {
+        _state.update { it.copy(order = order) }
+        orderStore?.save(order.names)
+    }
+
+    // --- management (iOS `AppState+BotMode`) ---
+
+    fun showNotice(message: String) = _state.update { it.copy(notice = message) }
+
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+
+    private suspend fun afterWrite() {
+        // The roster read again so what was written shows.
+        try {
+            connection.botRoster()?.let { snapshot ->
+                _state.update { it.copy(roster = snapshot.bots) }
+                loadPictures(snapshot.bots)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // The next reload brings it.
+        }
+    }
+
+    fun setPinned(bot: BotProfile, pinned: Boolean) = manage { manager ->
+        manager.setPinned(bot, pinned)?.let { message -> _state.update { it.copy(error = message) } }
+    }
+
+    fun setHidden(bot: BotProfile, hidden: Boolean) = manage { manager ->
+        manager.setHidden(bot, hidden)?.let { message -> _state.update { it.copy(error = message) } }
+    }
+
+    fun duplicate(bot: BotProfile) = manage { manager ->
+        val taken = _state.value.roster.map { it.name }
+        val message = manager.duplicate(bot, taken)
+        _state.update { it.copy(notice = message) }
+    }
+
+    fun canDelete(bot: BotProfile): Boolean =
+        connection.botManager()?.canDelete(bot, connection.savedCredentials()?.profile ?: "default") ?: false
+
+    fun delete(bot: BotProfile) = manage { manager ->
+        val message = manager.delete(bot, connection.savedCredentials()?.profile ?: "default")
+        if (message != null) _state.update { it.copy(error = message) }
+        else _state.update { it.copy(pictures = it.pictures - bot.name) }
+    }
+
+    private fun manage(block: suspend (BotManager) -> Unit) {
+        val manager = connection.botManager() ?: run {
+            _state.update { it.copy(error = "Connect to Hermes to manage bots.") }
+            return
+        }
+        viewModelScope.launch {
+            try {
+                block(manager)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.message ?: "Couldn't update the bot.") }
+            }
+            afterWrite()
+        }
+    }
+
+    /** `profiles.describe` for the editor; null when it can't be read. */
+    suspend fun describe(bot: BotProfile): BotProfileDetails? = try {
+        connection.botManager()?.describe(bot.name)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    /** A new bot's Start From capabilities read from [profile]; null when they can't be read. */
+    suspend fun capabilitiesOf(profile: String) = describe(profileName = profile)?.capabilities
+
+    private suspend fun describe(profileName: String): BotProfileDetails? = try {
+        connection.botManager()?.describe(profileName)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Creates a bot (iOS `createBot`). */
+    suspend fun create(draft: BotEditorDraft): BotSaveResult {
+        val manager = connection.botManager() ?: return BotSaveResult.Failed("Connect to Hermes to manage bots.")
+        val roster = _state.value.roster
+        val profiles = try { connection.profiles() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+        val result = manager.createBot(draft, roster, profiles, serverInjectsProtocol)
+        if (result is BotSaveResult.Saved) {
+            afterWrite()
+            // The bot's name is its slug: its picture (if any) is read for the tile.
+            val slug = app.conduit.android.data.BotProfileSlug.slug(draft.name)
+            if (draft.newAvatarPng != null) reloadPicture(slug)
+        }
+        return result
+    }
+
+    /** Saves an edit (iOS `updateBot`). */
+    suspend fun update(bot: BotProfile, draft: BotEditorDraft, loaded: BotProfileDetails?): BotSaveResult {
+        val manager = connection.botManager() ?: return BotSaveResult.Failed("Connect to Hermes to manage bots.")
+        val result = manager.updateBot(bot, draft, loaded)
+        if (result is BotSaveResult.Saved) {
+            if (draft.newAvatarPng != null) reloadPicture(bot.name)
+            if (draft.removesAvatar && draft.newAvatarPng == null) {
+                pictureRequested.remove(bot.name)
+                _state.update { it.copy(pictures = it.pictures - bot.name) }
+            }
+            afterWrite()
+        }
+        return result
+    }
+
+    /** Confirms a model pin the gateway asked about. */
+    suspend fun confirmModel(bot: BotProfile, provider: String, model: String): BotSaveResult {
+        val manager = connection.botManager() ?: return BotSaveResult.Failed("Connect to Hermes to manage bots.")
+        val result = manager.saveModel(bot.name, provider, model, confirmed = true)
+        afterWrite()
+        return result
+    }
+}
+
+/** The bots' order kept on this device (iOS keeps it as the synced `bots.order`). */
+class DeviceBotOrderStore(context: android.content.Context) : BotOrderStore {
+    private val prefs = context.applicationContext.getSharedPreferences("conduit_device", android.content.Context.MODE_PRIVATE)
+
+    override fun load(): List<String> =
+        prefs.getString(KEY, null)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
+
+    override fun save(names: List<String>) {
+        prefs.edit().putString(KEY, names.joinToString("\n")).apply()
+    }
+
+    private companion object {
+        const val KEY = "conduit.bots.order"
     }
 }
