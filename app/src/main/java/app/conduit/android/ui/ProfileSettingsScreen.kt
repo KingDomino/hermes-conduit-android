@@ -164,7 +164,10 @@ fun ProfileSettingsScreen(
             cards.forEach { (title, fields) -> SettingsFieldCard(title, fields, state) }
         }
         // Kept on this device, so it shows without Hermes' answer (iOS `ReplySpeedSettings`).
-        if (page == ProfileSettingsPage.CHAT) ReplySpeedCard()
+        if (page == ProfileSettingsPage.CHAT) {
+            ReplySpeedCard()
+            ChatDeviceSettingsCards()
+        }
     }
 }
 

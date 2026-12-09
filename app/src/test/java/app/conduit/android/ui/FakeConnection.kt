@@ -201,6 +201,27 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     }
 
     override suspend fun interrupt(id: String) { interruptCalls += id }
+
+    // retry and branch
+    val retryCalls = mutableListOf<String>()
+    var retryError: Throwable? = null
+
+    data class BranchCall(val id: String, val throughCount: Int?, val idempotencyKey: String?)
+    var branchResult: String? = null
+    var branchError: Throwable? = null
+    val branchCalls = mutableListOf<BranchCall>()
+
+    override suspend fun retry(id: String) {
+        retryCalls += id
+        retryError?.let { throw it }
+    }
+
+    override suspend fun branchSession(id: String, throughCount: Int?, idempotencyKey: String?): String {
+        branchCalls += BranchCall(id, throughCount, idempotencyKey)
+        branchError?.let { throw it }
+        return branchResult ?: "branched-stored"
+    }
+
     override suspend fun answerApproval(a: Approval, choice: String) {
         approvalCalls += a to choice
         approvalError?.let { throw it }

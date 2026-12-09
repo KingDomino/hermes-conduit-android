@@ -928,6 +928,40 @@ class Connection(
     }
 
     /**
+     * `session.undo {session_id (LIVE), intent: "retry"}`: Hermes rewinds the
+     * last user turn so the same words can be sent again.
+     */
+    suspend fun retry(id: String) {
+        socket.call(
+            METHOD_SESSION_UNDO,
+            buildJsonObject {
+                put("session_id", liveIdFor(id))
+                put("intent", "retry")
+            },
+        )
+    }
+
+    /**
+     * `session.branch {session_id (LIVE), count?, name?, idempotency_key?}`:
+     * a copy of this chat's first [throughCount] user/assistant messages (the
+     * whole chat when null). Returns the new chat's STORED id.
+     */
+    suspend fun branchSession(id: String, throughCount: Int?, idempotencyKey: String?): String {
+        val params = buildJsonObject {
+            put("session_id", liveIdFor(id))
+            if (throughCount != null) put("count", throughCount)
+            if (!idempotencyKey.isNullOrBlank()) put("idempotency_key", idempotencyKey)
+        }
+        val result = socket.call(METHOD_SESSION_BRANCH, params)
+        val obj = result as? JsonObject ?: JsonObject(emptyMap())
+        val live = stringOf(obj["session_id"])
+        val stored = stringOf(obj["stored_session_id"]) ?: live
+            ?: throw IllegalStateException("session.branch returned no session")
+        if (live != null) registerChat(ChatIds(live = live, stored = stored))
+        return stored
+    }
+
+    /**
      * Answers an approval. A card that arrived as a live `approval` server
      * request answers with that request's own result frame — the contract's
      * `ApprovalResult {choice}` (`tui_gateway/contracts/server_requests.py:234`)
@@ -1855,6 +1889,8 @@ class Connection(
         private const val METHOD_SESSION_RESUME = "session.resume"
         private const val METHOD_PROMPT_SUBMIT = "prompt.submit"
         private const val METHOD_SESSION_INTERRUPT = "session.interrupt"
+        private const val METHOD_SESSION_UNDO = "session.undo"
+        private const val METHOD_SESSION_BRANCH = "session.branch"
         private const val METHOD_SESSION_REDIRECT = "session.redirect"
         private const val METHOD_MESSAGE_REACT = "message.react"
         private const val METHOD_COMMANDS_CATALOG = "commands.catalog"

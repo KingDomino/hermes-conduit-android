@@ -115,6 +115,15 @@ interface ConduitConnection {
     /** `session.interrupt {session_id (live)}`. */
     suspend fun interrupt(id: String)
 
+    /** `session.undo {session_id (live), intent: "retry"}`: rewind the last user turn. */
+    suspend fun retry(id: String)
+
+    /**
+     * `session.branch {session_id (live), count?, idempotency_key?}`: a copy of
+     * the chat through [throughCount] user/assistant messages; the new STORED id.
+     */
+    suspend fun branchSession(id: String, throughCount: Int?, idempotencyKey: String?): String
+
     /** `approval.respond {session_id, request_id, choice}`. */
     suspend fun answerApproval(a: Approval, choice: String)
 
@@ -354,6 +363,9 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun slashCatalog(id: String?): SlashCatalog = inner.slashCatalog(id)
     override suspend fun slashExec(id: String, command: String): String? = inner.slashExec(id, command)
     override suspend fun interrupt(id: String) = inner.interrupt(id)
+    override suspend fun retry(id: String) = inner.retry(id)
+    override suspend fun branchSession(id: String, throughCount: Int?, idempotencyKey: String?): String =
+        inner.branchSession(id, throughCount, idempotencyKey)
     override suspend fun answerApproval(a: Approval, choice: String) = inner.answerApproval(a, choice)
 
     override suspend fun answerClarify(requestId: String, questionId: String?, answer: String): ClarifyOutcome =

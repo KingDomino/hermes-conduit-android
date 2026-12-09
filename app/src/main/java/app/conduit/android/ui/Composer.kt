@@ -32,6 +32,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
@@ -63,15 +65,20 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.Attachment
 import app.conduit.android.data.AttachmentKind
 import app.conduit.android.data.AttachmentStaging
 import app.conduit.android.data.AttachmentTypePolicy
 import app.conduit.android.data.BusyInputMode
+import app.conduit.android.data.ChatDeviceSettings
 import app.conduit.android.data.ComposerAction
 import app.conduit.android.data.ComposerSendChoice
 import app.conduit.android.data.PastedText
@@ -165,6 +172,7 @@ fun Composer(
 ) {
     var focused by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    val device by ChatDeviceSettings.values.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val stagePaste: (String) -> Unit = { pasted ->
         scope.launch {
@@ -213,6 +221,18 @@ fun Composer(
                 fontSize = 17.sp,
                 lineHeight = 22.sp,
             ),
+            // Settings › Chat's typing choices: Return sends when asked to,
+            // else it starts a new line in this multi-line field.
+            keyboardOptions = KeyboardOptions(
+                capitalization = if (device.autocorrect) {
+                    KeyboardCapitalization.Sentences
+                } else {
+                    KeyboardCapitalization.None
+                },
+                autoCorrectEnabled = device.autocorrect,
+                imeAction = if (device.returnKeySends) ImeAction.Send else ImeAction.Default,
+            ),
+            keyboardActions = KeyboardActions(onSend = { onSend() }),
             maxLines = 6,
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterStart) {
@@ -579,6 +599,7 @@ private fun TrailingControls(
     dictation: ComposerDictationController,
 ) {
     val service = dictation.service
+    val view = LocalView.current
     val holdsSlot = ComposerDictation.holdsSendSlot(service.isDictating, service.isStarting)
     Row(horizontalArrangement = Arrangement.spacedBy(ComposerLayoutPolicy.CONTROL_SPACING)) {
         if (onOpenContext != null) {
@@ -614,7 +635,10 @@ private fun TrailingControls(
                 isSlashCommand = isSlashCommand,
                 onTap = {
                     when (action) {
-                        ComposerAction.Send -> onSend()
+                        ComposerAction.Send -> {
+                            Haptics.tap(view)
+                            onSend()
+                        }
                         ComposerAction.Stop -> onStop()
                         ComposerAction.Steer -> onSubmitMode(BusyInputMode.Steer)
                         ComposerAction.Interrupt -> onSubmitMode(BusyInputMode.Interrupt)

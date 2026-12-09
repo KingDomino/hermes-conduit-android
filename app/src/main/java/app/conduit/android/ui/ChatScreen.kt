@@ -4,7 +4,10 @@ import app.conduit.android.data.tr
 import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -31,16 +34,19 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -64,10 +70,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.AttachmentKind
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ConnectionStatus
+import app.conduit.android.data.PinnedReplies
 import app.conduit.android.data.ReplyPictures
 import app.conduit.android.data.composerAction
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Cards
+import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.Role
 import app.conduit.android.ui.cards.CardActions
 import app.conduit.android.ui.cards.ProvideCardActions
@@ -75,6 +83,7 @@ import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
 import coil3.ImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import kotlinx.coroutines.launch
 import okhttp3.OkHttpClient
 
 /**
@@ -87,6 +96,8 @@ fun ChatScreen(
     viewModel: ChatViewModel,
     title: String = tr("Chat"),
     onBack: () -> Unit,
+    /** Open another chat (a Branch): its STORED session id. */
+    onOpenChat: (String) -> Unit = {},
 ) {
     var voiceOpen by remember { mutableStateOf(VoiceLaunch.take()) }
     LaunchedEffect(Unit) { VoiceLaunch.requests.collect { voiceOpen = true } }
@@ -105,6 +116,18 @@ fun ChatScreen(
     val attachments by viewModel.attachments.collectAsStateWithLifecycle()
     val contextMeter by viewModel.contextMeter.collectAsStateWithLifecycle()
 
+    // The transcript's list state is shared with the pinned-replies sheet,
+    // which scrolls it to a pinned reply.
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    val pinnedRepliesBySession by PinnedReplies.bySession.collectAsStateWithLifecycle()
+    var pinnedSheetOpen by remember { mutableStateOf(false) }
+
+    // A Branch opens its new chat through here.
+    LaunchedEffect(viewModel) {
+        viewModel.openChat.collect { stored -> onOpenChat(stored) }
+    }
+
     // A live card draws only where it was last brought up to date (iOS
     // `latestLiveRows`, RichCard.swift:257-268). Read only when a row holds
     // cards, and again only when a row's tools change.
@@ -121,6 +144,13 @@ fun ChatScreen(
     val replySpeeds by viewModel.replySpeeds.collectAsStateWithLifecycle()
     val latestAssistantId = remember(state.messages) {
         state.messages.lastOrNull { it.role == Role.Assistant && it.clarify == null }?.id
+    }
+
+    // Pin reply is device-local, keyed by the chat's STORED id.
+    val chatKey = viewModel.ids.stored.ifBlank { viewModel.ids.live.orEmpty() }
+    val pinnedReplyIds = pinnedRepliesBySession[chatKey].orEmpty()
+    val pinnedMessages = remember(state.messages, pinnedReplyIds) {
+        state.messages.filter { it.id in pinnedReplyIds }
     }
 
     var menuOpen by remember { mutableStateOf(false) }
@@ -186,7 +216,6 @@ fun ChatScreen(
     ConduitBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize()) {
-                val listState = rememberLazyListState()
                 val density = LocalDensity.current
                 // iOS `TranscriptScroller` (TranscriptScroller.swift:133-148):
                 // following the newest row, or browsing. Opening a chat
@@ -287,7 +316,7 @@ fun ChatScreen(
                             contentPadding = PaddingValues(
                                 start = 18.dp,
                                 end = 18.dp,
-                                top = statusTop + 56.dp,
+                                top = statusTop + 56.dp + (if (pinnedMessages.isNotEmpty()) 38.dp else 0.dp),
                                 bottom = 18.dp,
                             ),
                             verticalArrangement = Arrangement.spacedBy(18.dp),
@@ -316,6 +345,14 @@ fun ChatScreen(
                                             onQuote = viewModel::quote,
                                             onReply = viewModel::replyTo,
                                             onReact = { emoji -> viewModel.react(msg.id, emoji) },
+                                            onBranch = viewModel::branch,
+                                            onRetry = viewModel::retry,
+                                            onPinReply = { id ->
+                                                if (chatKey.isNotBlank()) PinnedReplies.toggle(context, chatKey, id)
+                                            },
+                                            onEditAndResend = viewModel::editAndResend,
+                                            canRetry = msg.id == latestAssistantId,
+                                            pinned = msg.id in pinnedReplyIds,
                                             readPreview = readPreview,
                                             isComplete = msg.id != streamingId,
                                             imageLoader = pictureLoader,
@@ -333,6 +370,33 @@ fun ChatScreen(
                             }
                         }
                     }
+                    if (pinnedMessages.isNotEmpty()) {
+                        PinnedRepliesStrip(
+                            count = pinnedMessages.size,
+                            onClick = { pinnedSheetOpen = true },
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .fillMaxWidth()
+                                .padding(start = 18.dp, end = 18.dp, top = statusTop + 58.dp),
+                        )
+                    }
+                }
+
+                if (pinnedSheetOpen && pinnedMessages.isNotEmpty()) {
+                    PinnedRepliesDialog(
+                        messages = pinnedMessages,
+                        onDismiss = { pinnedSheetOpen = false },
+                        onPick = { id ->
+                            pinnedSheetOpen = false
+                            val index = state.messages.indexOfFirst { it.id == id }
+                            if (index >= 0) {
+                                // The reader takes over, so the scroll does not
+                                // snap back to the newest row.
+                                follow = TranscriptFollow(followsNewest = false)
+                                scope.launch { listState.scrollToItem(index) }
+                            }
+                        },
+                    )
                 }
 
                 state.approval?.let { approval ->
@@ -681,3 +745,60 @@ fun EmptyState(text: String) {
         Text(text = text, color = ConduitColors.TextSecondary)
     }
 }
+
+/** The slim strip over the transcript: how many replies are pinned here. */
+@Composable
+private fun PinnedRepliesStrip(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .background(ConduitColors.Surface.copy(alpha = 0.86f), RoundedCornerShape(14.dp))
+            .border(1.dp, ConduitColors.Accent.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            ConduitIcons.Pin,
+            contentDescription = null,
+            tint = ConduitColors.Accent,
+            modifier = Modifier.size(13.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(text = tr("Pinned"), color = ConduitColors.TextPrimary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.weight(1f))
+        Text(text = trf("%s pinned", count), color = ConduitColors.TextSecondary, fontSize = 12.sp)
+    }
+}
+
+/** The pinned replies list: each reply's first lines; a tap scrolls to it. */
+@Composable
+private fun PinnedRepliesDialog(
+    messages: List<ChatMessage>,
+    onDismiss: () -> Unit,
+    onPick: (String) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Pinned replies")) },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                messages.forEach { message ->
+                    Text(
+                        text = message.text.trim().ifEmpty { tr("Reply") },
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        color = ConduitColors.TextPrimary,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onPick(message.id) }
+                            .padding(vertical = 8.dp),
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(tr("Done")) }
+        },
+    )
+}
+

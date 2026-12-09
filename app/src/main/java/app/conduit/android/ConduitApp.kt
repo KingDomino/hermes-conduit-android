@@ -9,11 +9,13 @@ import app.conduit.android.data.ChatCache
 import app.conduit.android.data.Connection
 import app.conduit.android.data.AppLock
 import app.conduit.android.data.CredentialStore
+import app.conduit.android.data.ChatDeviceSettings
 import app.conduit.android.data.DashboardRegistry
 import app.conduit.android.data.EncryptedCredentialStore
 import app.conduit.android.data.EncryptedRegistryStorage
 import app.conduit.android.data.RegistryCredentialStore
 import app.conduit.android.data.InstallationId
+import app.conduit.android.data.PinnedReplies
 import app.conduit.android.data.ReplySpeedSetting
 import app.conduit.android.push.DashboardRequest
 import app.conduit.android.push.EncryptedPushStore
@@ -209,6 +211,8 @@ class ConduitApp : Application() {
         dashboardRegistry = DashboardRegistry(EncryptedRegistryStorage(this))
         credentialStore = RegistryCredentialStore(EncryptedCredentialStore(this), dashboardRegistry)
         ReplySpeedSetting.init(this)
+        ChatDeviceSettings.init(this)
+        PinnedReplies.init(this)
         voicePrefs = app.conduit.android.voice.VoicePrefs(this)
         readAloud = app.conduit.android.voice.ReadAloudController(this, voicePrefs) { voiceBackend }
         wake = app.conduit.android.voice.WakeController(this, voicePrefs) { connection.savedCredentials()?.profile ?: "default" }
