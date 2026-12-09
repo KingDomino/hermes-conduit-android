@@ -1455,9 +1455,11 @@ class ChatViewModel(
     // --- chat management (plan 2, task 2.2) ---
 
     /**
-     * Read this chat's row from `session.list`: its title, whether it is
-     * pinned, and the plugin's Done marks. A failed read leaves what is
-     * known (iOS reads the same row from the list's catalog).
+     * Read this chat's row from the profile's listing (the dashboard's
+     * `GET /api/profiles/sessions`, the gateway's `session.list` on an older
+     * host): its title, whether it is pinned, and the plugin's Done marks. A
+     * failed read leaves what is known (iOS reads the same row from the
+     * list's catalog).
      */
     private suspend fun loadSessionRow() {
         val stored = ids.stored.takeIf { it.isNotBlank() } ?: return

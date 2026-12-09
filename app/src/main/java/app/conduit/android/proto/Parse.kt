@@ -53,6 +53,49 @@ object Parse {
         }
     }
 
+    /**
+     * One page of the dashboard's profile-scoped listing
+     * (`GET /api/profiles/sessions`, `web_routers/profiles.py:570-664`) as
+     * [SessionSummary] rows.
+     *
+     * The gateway's `session.list` reads the main DB, which on a host serving
+     * several profiles says nothing for one of them (iOS `HermesClient.swift:25`),
+     * so the chat list reads this route instead. Every row is tagged with its
+     * owning `profile`, and iOS keeps only the requested profile's rows, and
+     * only those holding a message (`dashboardOwnedSessions`,
+     * AppState+SessionCatalog.swift:804-816).
+     *
+     * @param answer the route's `{ "sessions": [...] }`.
+     * @param profile the profile whose rows to keep.
+     */
+    fun dashboardSessions(answer: JsonObject, profile: String): List<SessionSummary> {
+        val rows = answer["sessions"] as? JsonArray ?: return emptyList()
+        return rows.mapNotNull { row ->
+            val obj = row as? JsonObject ?: return@mapNotNull null
+            val id = nonBlank(stringOf(obj["id"])) ?: return@mapNotNull null
+            // Never relabel a row the host tagged as another profile's (or with
+            // no owner at all): it isn't this list's to show.
+            val owner = nonBlank(stringOf(obj["profile"])) ?: return@mapNotNull null
+            if (!profilesMatch(owner, profile)) return@mapNotNull null
+            // Hermes Desktop's sidebar asks `min_messages=1`; an older host may
+            // ignore it, and an empty shadow row must not leak in either.
+            if ((numberOf(obj["message_count"]) ?: 0.0) == 0.0) return@mapNotNull null
+            SessionSummary(
+                id = id,
+                title = stringOf(obj["title"]) ?: "",
+                preview = nonBlank(stringOf(obj["preview"])),
+                updatedAt = numberOf(obj["last_active"])
+                    ?: numberOf(obj["started_at"]),
+                profile = owner,
+                archived = boolOf(obj["archived"]) ?: false,
+                pinned = boolOf(obj["pinned"]) ?: false,
+                model = nonBlank(stringOf(obj["model"])),
+                source = nonBlank(stringOf(obj["source"])),
+                unread = boolOf(obj["unread"]),
+            )
+        }
+    }
+
     // ------------------------------------------------------------------
     // profiles.list
     // ------------------------------------------------------------------
@@ -968,6 +1011,10 @@ object Parse {
     }
 
     private fun nonBlank(value: String?): String? = value?.takeIf { it.isNotBlank() }
+
+    /** Profile names as Hermes tags them: trimmed, case-insensitively equal (iOS `profilesMatch`, AppState+SessionCatalog.swift:457-460). */
+    private fun profilesMatch(lhs: String, rhs: String): Boolean =
+        lhs.trim().equals(rhs.trim(), ignoreCase = true)
 
     /** String content, or a raw number/bool, or JSON for object/array; null otherwise. */
     private fun displayString(el: JsonElement?): String? = when (el) {
