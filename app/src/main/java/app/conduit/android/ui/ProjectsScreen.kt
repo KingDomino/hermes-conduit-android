@@ -395,7 +395,7 @@ private fun ProjectRow(
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
                         modifier = Modifier
-                            .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(50))
+                            .border(1.dp, ConduitColors.overlay(0.18f), RoundedCornerShape(50))
                             .padding(horizontal = 6.dp, vertical = 1.dp),
                     )
                 }
@@ -1004,7 +1004,7 @@ private fun ProfileFilterChip(label: String, selected: Boolean, onClick: () -> U
             )
             .border(
                 1.dp,
-                if (selected) Color.Transparent else Color.White.copy(alpha = 0.14f),
+                if (selected) Color.Transparent else ConduitColors.overlay(0.14f),
                 RoundedCornerShape(16.dp),
             )
             .clickable(onClick = onClick)

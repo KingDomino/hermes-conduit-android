@@ -226,6 +226,24 @@ interface ConduitConnection {
 
     /** The dashboard's scheduled-job routes, for the Tasks tab; null when there is no dashboard. */
     fun cronApi(): app.conduit.android.data.CronApi? = null
+
+    // --- Settings > Models & providers, Skills & tools ---
+
+    /** The Model page's catalog and saved default model; null when it can't be read. */
+    suspend fun modelDefaults(): app.conduit.android.data.ProfileModelDefaults? = null
+
+    /** Saves the main model and reasoning effort; throws with Hermes' reason when it can't. */
+    suspend fun setMainModel(provider: String, model: String, reasoning: String) {}
+
+    /** The profile's installed skills (`GET /api/skills`). */
+    suspend fun skills(): List<app.conduit.android.data.CapabilitySkill> = emptyList()
+
+    /** The profile's toolsets (`GET /api/tools/toolsets`). */
+    suspend fun toolsets(): List<app.conduit.android.data.CapabilityToolset> = emptyList()
+
+    suspend fun setSkillEnabled(name: String, enabled: Boolean) {}
+    suspend fun setSkillLocked(name: String, locked: Boolean) {}
+    suspend fun setToolsetEnabled(name: String, enabled: Boolean) {}
 }
 
 /** Adapts the real [Connection] to [ConduitConnection]. */
@@ -346,4 +364,15 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override fun cronApi(): app.conduit.android.data.CronApi? =
         try { inner.cronApi() } catch (e: IllegalStateException) { null }
+
+    override suspend fun modelDefaults(): app.conduit.android.data.ProfileModelDefaults? = inner.modelDefaults()
+
+    override suspend fun setMainModel(provider: String, model: String, reasoning: String) =
+        inner.setMainModel(provider, model, reasoning)
+
+    override suspend fun skills(): List<app.conduit.android.data.CapabilitySkill> = inner.skills()
+    override suspend fun toolsets(): List<app.conduit.android.data.CapabilityToolset> = inner.toolsets()
+    override suspend fun setSkillEnabled(name: String, enabled: Boolean) = inner.setSkillEnabled(name, enabled)
+    override suspend fun setSkillLocked(name: String, locked: Boolean) = inner.setSkillLocked(name, locked)
+    override suspend fun setToolsetEnabled(name: String, enabled: Boolean) = inner.setToolsetEnabled(name, enabled)
 }

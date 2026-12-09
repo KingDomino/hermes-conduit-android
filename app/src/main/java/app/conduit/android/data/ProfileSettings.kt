@@ -206,6 +206,24 @@ object ProfileSettings {
         "pirate", "shakespeare", "surfer", "noir", "uwu", "philosopher", "hype",
     )
 
+    /** Settings > Models & providers' "Speed & limits" fields (iOS `SettingsView.modelFields`). */
+    val modelFields: List<ProfileSettingField> = listOf(
+        ProfileSettingField(
+            key = "agent.service_tier",
+            label = "Fast mode",
+            help = "When Hermes asks the provider for faster priority processing, on models that offer it.",
+            control = ProfileSettingControl.Options(emptyList(), ""),
+            requiresSchema = true,
+        ),
+        ProfileSettingField(
+            key = "model_context_length",
+            label = "Context window",
+            help = "Overrides the main model's context window, in tokens. 0 uses the model's own size.",
+            control = ProfileSettingControl.Number(0.0),
+            requiresSchema = true,
+        ),
+    )
+
     /** Settings > Chat's Hermes fields (iOS `ChatSettingsDetail.fields`). */
     val chatFields: List<ProfileSettingField> = listOf(
         ProfileSettingField(
@@ -939,9 +957,10 @@ object ProfileSettings {
     }
 }
 
-/** The four Settings rows that open a config-driven page. */
+/** The Settings rows that open a config-driven page. */
 enum class ProfileSettingsPage {
     CHAT,
+    MODEL,
     MEMORY,
     WORKSPACE,
     ADVANCED;
@@ -949,6 +968,7 @@ enum class ProfileSettingsPage {
     val title: String
         get() = when (this) {
             CHAT -> "Chat"
+            MODEL -> "Models & providers"
             MEMORY -> "Memory & delegation"
             WORKSPACE -> "Approvals & safety"
             ADVANCED -> "Advanced"
@@ -956,7 +976,7 @@ enum class ProfileSettingsPage {
 
     val subtitle: String
         get() = when (this) {
-            CHAT -> ""
+            CHAT, MODEL -> ""
             MEMORY -> "Long-term context and delegate-agent defaults."
             WORKSPACE -> "Working defaults and safeguards for this profile."
             ADVANCED -> "Limits and runtime defaults for this profile. Most profiles never need to change these."
@@ -964,17 +984,25 @@ enum class ProfileSettingsPage {
 
     /** The card's own title above its rows, as iOS names it when other sections share the page. */
     val fieldsHeader: String?
-        get() = if (this == CHAT) "Hermes" else null
+        get() = when (this) {
+            CHAT -> "Hermes"
+            MODEL -> "Speed & limits"
+            else -> null
+        }
 
     val fields: List<ProfileSettingField>
-        get() = if (this == CHAT) ProfileSettings.chatFields else emptyList()
+        get() = when (this) {
+            CHAT -> ProfileSettings.chatFields
+            MODEL -> ProfileSettings.modelFields
+            else -> emptyList()
+        }
 
     val sections: List<ProfileSettingSection>
         get() = when (this) {
             MEMORY -> ProfileSettings.memorySections
             WORKSPACE -> ProfileSettings.workspaceSections
             ADVANCED -> ProfileSettings.advancedSections
-            CHAT -> emptyList()
+            CHAT, MODEL -> emptyList()
         }
 
     /** Every key on the page, in screen order. */

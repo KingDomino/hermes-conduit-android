@@ -263,8 +263,8 @@ private fun PairingSection(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
-                .border(0.5.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
+                .background(ConduitColors.overlay(0.05f), RoundedCornerShape(20.dp))
+                .border(0.5.dp, ConduitColors.overlay(0.07f), RoundedCornerShape(20.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -536,7 +536,7 @@ private fun GlassButton(text: String, icon: ImageVector, enabled: Boolean, onCli
             .heightIn(min = 46.dp)
             .clip(RoundedCornerShape(16.dp))
             .background(ConduitColors.Accent.copy(alpha = if (enabled) 0.16f else 0.07f))
-            .border(0.5.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(16.dp))
+            .border(0.5.dp, ConduitColors.overlay(0.10f), RoundedCornerShape(16.dp))
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 6.dp),
     ) {

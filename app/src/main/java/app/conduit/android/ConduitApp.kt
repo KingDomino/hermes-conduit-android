@@ -81,6 +81,8 @@ class ConduitApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // Theme and accent first: the first frame already draws in them.
+        app.conduit.android.ui.theme.AppearanceSettings.load(this)
 
         httpClient = OkHttpClient.Builder()
             .pingInterval(10, TimeUnit.SECONDS)   // websocket protocol pings

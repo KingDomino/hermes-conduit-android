@@ -60,7 +60,7 @@ private const val GITHUB_URL = "https://github.com/kaishi00/hermes-conduit-notif
 
 /** A settings page's frame: back arrow and title over a scrolling column of cards. */
 @Composable
-private fun InfoPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun InfoPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     BackHandler(onBack = onBack)
     Column(
         modifier = Modifier
@@ -95,7 +95,7 @@ private fun InfoPage(title: String, onBack: () -> Unit, content: @Composable Col
 
 /** A titled card, as `ConduitSettingsSection`: the name over a quiet rounded card. */
 @Composable
-private fun InfoSection(title: String, content: @Composable ColumnScope.() -> Unit) {
+internal fun InfoSection(title: String, content: @Composable ColumnScope.() -> Unit) {
     Column {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -115,8 +115,8 @@ private fun InfoSection(title: String, content: @Composable ColumnScope.() -> Un
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
-                .border(0.5.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(20.dp))
+                .background(ConduitColors.overlay(0.05f), RoundedCornerShape(20.dp))
+                .border(0.5.dp, ConduitColors.overlay(0.07f), RoundedCornerShape(20.dp))
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
             content = content,
@@ -125,13 +125,13 @@ private fun InfoSection(title: String, content: @Composable ColumnScope.() -> Un
 }
 
 @Composable
-private fun Footnote(text: String) {
+internal fun Footnote(text: String) {
     Text(text, color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp)
 }
 
 /** `SettingsMetricRow`: a label with its value on the right. */
 @Composable
-private fun MetricRow(label: String, value: String, valueColor: Color = ConduitColors.TextPrimary, dot: Color? = null) {
+internal fun MetricRow(label: String, value: String, valueColor: Color = ConduitColors.TextPrimary, dot: Color? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(label, color = ConduitColors.TextSecondary, fontSize = 15.sp, modifier = Modifier.width(110.dp))
         Spacer(Modifier.weight(1f))
@@ -166,7 +166,7 @@ private fun LinkRow(title: String, url: String) {
 }
 
 @Composable
-private fun ActionButton(label: String, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun ActionButton(label: String, tint: Color, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()

@@ -152,7 +152,7 @@ fun ContextRing(percent: Double, modifier: Modifier = Modifier) {
             val stroke = 3.dp.toPx()
             val radius = (size.minDimension - stroke) / 2f
             drawCircle(
-                color = Color.White.copy(alpha = 0.2f),
+                color = ConduitColors.overlay(0.2f),
                 radius = radius,
                 style = Stroke(width = stroke),
             )
@@ -238,7 +238,7 @@ private fun ContextSection(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
+            .background(ConduitColors.overlay(0.05f), RoundedCornerShape(20.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -299,7 +299,7 @@ private fun PromptCachePill(warmUntil: Double?) {
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         modifier = Modifier
             .background(
-                if (live) ConduitColors.Accent.copy(alpha = 0.16f) else Color.White.copy(alpha = 0.06f),
+                if (live) ConduitColors.Accent.copy(alpha = 0.16f) else ConduitColors.overlay(0.06f),
                 RoundedCornerShape(50),
             )
             .padding(horizontal = 9.dp, vertical = 4.dp),
@@ -348,7 +348,7 @@ private fun ContextWindowBar(segments: List<ContextSegment>, capacity: Double, f
         modifier = Modifier
             .fillMaxWidth()
             .height(10.dp)
-            .background(Color.White.copy(alpha = 0.08f), RoundedCornerShape(50)),
+            .background(ConduitColors.overlay(0.08f), RoundedCornerShape(50)),
     ) {
         Canvas(modifier = Modifier.fillMaxWidth().height(10.dp)) {
             if (shown.isEmpty()) {
@@ -466,7 +466,7 @@ private fun UsageSection(readout: SessionUsageReadout?) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(20.dp))
+            .background(ConduitColors.overlay(0.05f), RoundedCornerShape(20.dp))
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -525,7 +525,7 @@ private fun UsageTile(label: String, value: String, tinted: Boolean = false) {
         modifier = Modifier
             .heightIn(min = 52.dp)
             .background(
-                if (tinted) ConduitColors.Accent.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.04f),
+                if (tinted) ConduitColors.Accent.copy(alpha = 0.12f) else ConduitColors.overlay(0.04f),
                 RoundedCornerShape(12.dp),
             )
             .padding(horizontal = 11.dp, vertical = 9.dp),

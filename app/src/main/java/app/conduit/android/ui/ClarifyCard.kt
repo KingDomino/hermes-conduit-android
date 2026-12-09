@@ -239,7 +239,7 @@ fun ClarifyCard(
                     label = "Skip all",
                     icon = Icons.Filled.SkipNext,
                     enabled = true,
-                    background = Color.White.copy(alpha = 0.06f),
+                    background = ConduitColors.overlay(0.06f),
                     foreground = ConduitColors.TextSecondary,
                     onClick = onSkipAll,
                 )
@@ -320,7 +320,7 @@ private fun ClarifyQuestionRow(
             .fillMaxWidth()
             .then(
                 if (showsTitle) {
-                    Modifier.background(Color.White.copy(alpha = 0.04f), RoundedCornerShape(14.dp)).padding(12.dp)
+                    Modifier.background(ConduitColors.overlay(0.04f), RoundedCornerShape(14.dp)).padding(12.dp)
                 } else {
                     Modifier
                 },
@@ -659,7 +659,7 @@ private fun SingleChoiceControls(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(14.dp))
+                .background(ConduitColors.overlay(0.05f), RoundedCornerShape(14.dp))
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -740,7 +740,7 @@ private fun MultiSelectControls(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(14.dp))
+                .background(ConduitColors.overlay(0.05f), RoundedCornerShape(14.dp))
                 .padding(8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),

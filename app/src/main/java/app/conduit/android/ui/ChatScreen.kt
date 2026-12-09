@@ -600,7 +600,7 @@ fun GlassCircleButton(
         modifier = modifier
             .size(40.dp)
             .background(ConduitColors.Surface.copy(alpha = 0.55f), CircleShape)
-            .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+            .border(1.dp, ConduitColors.overlay(0.16f), CircleShape)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
