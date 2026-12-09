@@ -29,6 +29,8 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.data.ChatDeviceSettings
 import app.conduit.android.ui.render.HtmlSegment
 import app.conduit.android.ui.render.MarkdownSegment
 import app.conduit.android.ui.render.MathSegment
@@ -47,6 +49,11 @@ import coil3.compose.AsyncImage
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.MarkdownTokenTypes
 import org.intellij.markdown.ast.ASTNode
+
+/** The body's size and leading at the default text size; Settings › Chat scales both. */
+private val MESSAGE_TEXT_SIZE = 17.sp
+private val MESSAGE_LINE_HEIGHT = 22.sp
+private val CODE_TEXT_SIZE = 13.sp
 
 @Composable
 fun MarkdownContent(
@@ -93,6 +100,12 @@ private fun RenderSegment(
     resolvePicture: ((String) -> String?)?,
     onOpenPicture: ((String) -> Unit)?,
 ) {
+    // Settings › Chat's text size and font, read here so a message redraws
+    // the moment either moves (a CompositionLocal would need ChatScreen).
+    val device by ChatDeviceSettings.values.collectAsStateWithLifecycle()
+    val scale = device.textSize.scale
+    val bodyFamily = device.fontStyle.fontFamily()
+    val bodyWeight = device.fontStyle.bodyFontWeight()
     when (seg) {
         is TextSegment -> Markdown(
             content = seg.text,
@@ -107,17 +120,29 @@ private fun RenderSegment(
                 tableBackground = if (usesAccentSurface) Color.Black.copy(alpha = 0.18f) else ConduitColors.SurfaceVariant,
             ),
             typography = markdownTypography(
-                text = TextStyle(color = textColor, fontSize = 17.sp, lineHeight = 22.sp),
-                paragraph = TextStyle(color = textColor, fontSize = 17.sp, lineHeight = 22.sp),
+                text = TextStyle(
+                    color = textColor,
+                    fontFamily = bodyFamily,
+                    fontWeight = bodyWeight,
+                    fontSize = MESSAGE_TEXT_SIZE * scale,
+                    lineHeight = MESSAGE_LINE_HEIGHT * scale,
+                ),
+                paragraph = TextStyle(
+                    color = textColor,
+                    fontFamily = bodyFamily,
+                    fontWeight = bodyWeight,
+                    fontSize = MESSAGE_TEXT_SIZE * scale,
+                    lineHeight = MESSAGE_LINE_HEIGHT * scale,
+                ),
                 inlineCode = TextStyle(
                     color = textColor,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 17.sp,
+                    fontSize = MESSAGE_TEXT_SIZE * scale,
                 ),
                 code = TextStyle(
                     color = textColor,
                     fontFamily = FontFamily.Monospace,
-                    fontSize = 13.sp,
+                    fontSize = CODE_TEXT_SIZE * scale,
                 ),
             ),
             components = markdownComponents(
@@ -312,6 +337,7 @@ private fun findMarkdownNode(node: ASTNode, type: org.intellij.markdown.IElement
 @Composable
 private fun ConduitCodeBlock(model: MarkdownComponentModel) {
     val code = remember(model.node, model.content) { extractCode(model) }
+    val device by ChatDeviceSettings.values.collectAsStateWithLifecycle()
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -323,7 +349,7 @@ private fun ConduitCodeBlock(model: MarkdownComponentModel) {
             Text(
                 text = code,
                 fontFamily = FontFamily.Monospace,
-                fontSize = 13.sp,
+                fontSize = CODE_TEXT_SIZE * device.textSize.scale,
                 softWrap = false,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

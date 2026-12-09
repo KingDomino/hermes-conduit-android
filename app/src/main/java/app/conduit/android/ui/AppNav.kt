@@ -285,7 +285,11 @@ private fun ChatRoute(
     if (loading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     } else {
-        ChatScreen(viewModel = viewModel, onBack = { nav.popBackStack() })
+        ChatScreen(
+            viewModel = viewModel,
+            onBack = { nav.popBackStack() },
+            onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
+        )
     }
 }
 

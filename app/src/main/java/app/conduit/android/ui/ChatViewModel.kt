@@ -55,7 +55,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -119,6 +122,11 @@ class ChatViewModel(
 
     /** Coalesced [ChatState]; at most one emission per [COALESCE_MS] while streaming. */
     val state: StateFlow<ChatState> = _state.asStateFlow()
+
+    private val _openChat = MutableSharedFlow<String>(extraBufferCapacity = 1)
+
+    /** A branched chat to open, by STORED session id (the screen navigates to it). */
+    val openChat: SharedFlow<String> = _openChat.asSharedFlow()
 
     // the chat's context window and prompt cache (plan 2, task 2.7 slice A)
     private val _contextMeter = MutableStateFlow(ContextMeter())
@@ -503,6 +511,15 @@ class ChatViewModel(
         val quote = ChatQuote.blockquote(text)
         if (quote.isEmpty()) return
         setComposer(ChatQuote.inserting(quote, _composer.value))
+    }
+
+    /**
+     * Edit and resend puts a sent message's own words back in the composer,
+     * ready to be changed and sent again. Nothing is deleted.
+     */
+    fun editAndResend(text: String) {
+        if (text.isBlank()) return
+        setComposer(text)
     }
 
     /**
@@ -903,8 +920,8 @@ class ChatViewModel(
                 // refused with the iOS words, before anything is read.
                 val size = attachment.byteCount
                     ?: AttachmentStaging.fileOf(attachment)?.length() ?: 0L
-                if (!AttachmentSizeLimit.allows(size)) {
-                    throw AttachmentTooLarge(AttachmentSizeLimit.tooLargeMessage(listOf(attachment.name)))
+                if (!AttachmentSizeLimit.allows(size, app.conduit.android.data.ChatDeviceSettings.attachmentLimitMegabytes())) {
+                    throw AttachmentTooLarge(AttachmentSizeLimit.tooLargeMessage(listOf(attachment.name), app.conduit.android.data.ChatDeviceSettings.attachmentLimitMegabytes()))
                 }
                 if (attachment.kind == AttachmentKind.Image) {
                     val prepared = AttachmentStaging.preparePicture(attachment)
@@ -1128,6 +1145,70 @@ class ChatViewModel(
                 connection.interrupt(target)
             } catch (t: Throwable) {
                 applyImmediate { it.copy(error = t.message ?: "Couldn't stop.") }
+            }
+        }
+    }
+
+    // --- reply actions (Retry, Branch, Pin reply) ---
+
+    /**
+     * Retry the last reply: `session.undo {intent:"retry"}` rewinds the user
+     * turn that produced it, the transcript drops those rows, and the same
+     * words go out again through the ordinary send path. A turn still running,
+     * a message that carried files, or an older reply does nothing.
+     */
+    fun retry(messageId: String) {
+        if (_source.value.busy) {
+            applyImmediate { it.copy(error = tr("Wait for the reply to finish")) }
+            return
+        }
+        val messages = _source.value.messages
+        val replyIndex = messages.indexOfFirst { it.id == messageId }
+        if (replyIndex < 0) return
+        // Only the last reply may be retried (iOS hides it on older ones).
+        val lastReplyId = messages.lastOrNull { it.role == Role.Assistant && it.clarify == null }?.id
+        if (messageId != lastReplyId) return
+        val userIndex = (replyIndex - 1 downTo 0).firstOrNull { messages[it].role == Role.User } ?: return
+        val userMessage = messages[userIndex]
+        if (userMessage.attachments.isNotEmpty()) {
+            applyImmediate { it.copy(error = tr("Retry can't resend attached files.")) }
+            return
+        }
+        val text = userMessage.text
+        if (text.isBlank()) return
+        val target = ids.live ?: ids.stored.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch {
+            try {
+                connection.retry(target)
+                applyImmediate { s -> s.copy(messages = s.messages.take(userIndex), error = null) }
+                sendOrHold(text, text, HeldSendMode.Send, reference = null)
+            } catch (t: CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                applyImmediate { it.copy(error = t.message ?: tr("Couldn't retry.")) }
+            }
+        }
+    }
+
+    /**
+     * Branch this chat at a reply: `session.branch` copies the transcript
+     * through that reply, then [openChat] asks the screen to open the new chat.
+     */
+    fun branch(messageId: String) {
+        val messages = _source.value.messages
+        val index = messages.indexOfFirst { it.id == messageId }
+        if (index < 0) return
+        val throughCount = messages.take(index + 1)
+            .count { it.role == Role.User || it.role == Role.Assistant }
+        val target = ids.live ?: ids.stored.takeIf { it.isNotBlank() } ?: return
+        viewModelScope.launch {
+            try {
+                val stored = connection.branchSession(target, throughCount, UUID.randomUUID().toString())
+                if (stored.isNotBlank()) _openChat.emit(stored)
+            } catch (t: CancellationException) {
+                throw t
+            } catch (t: Throwable) {
+                applyImmediate { it.copy(error = trf("Couldn't branch this chat: %s", reason(t))) }
             }
         }
     }

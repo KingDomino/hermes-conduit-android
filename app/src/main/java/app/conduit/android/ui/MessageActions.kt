@@ -264,6 +264,11 @@ fun MessageActionsRow(
     readAloud: ReadAloudFace = ReadAloudFace.Idle,
     onPinReply: () -> Unit = { comingSoon() },
     onRetry: () -> Unit = { comingSoon() },
+    onEditAndResend: () -> Unit = { comingSoon() },
+    /** Only the chat's last reply offers Retry (iOS hides it on older ones). */
+    canRetry: Boolean = true,
+    /** This reply is pinned on this device: its row shows the glyph. */
+    pinned: Boolean = false,
 ) {
     val sent = role == Role.User
     Row(
@@ -291,6 +296,7 @@ fun MessageActionsRow(
                 onBranch = onBranch,
                 onPinReply = onPinReply,
                 onRetry = onRetry,
+                onEditAndResend = onEditAndResend,
             )
             return@Row
         }
@@ -308,6 +314,14 @@ fun MessageActionsRow(
         SmallActionButton(tr("Copy response"), ConduitIcons.Copy, onCopy)
         SmallActionButton(tr("Quote"), MessageActionIcons.Quote, onQuote)
         SmallActionButton(tr("Branch"), ConduitIcons.Branch, onBranch)
+        if (pinned) {
+            Icon(
+                ConduitIcons.Pin,
+                contentDescription = tr("Pinned reply"),
+                tint = ConduitColors.Accent,
+                modifier = Modifier.size(13.dp),
+            )
+        }
         ReadAloudButton(readAloud, onReadAloud)
         MessageMoreMenu(
             role = role,
@@ -315,6 +329,9 @@ fun MessageActionsRow(
             onBranch = onBranch,
             onPinReply = onPinReply,
             onRetry = onRetry,
+            onEditAndResend = onEditAndResend,
+            canRetry = canRetry,
+            pinned = pinned,
         )
     }
 }
@@ -403,6 +420,9 @@ private fun MessageMoreMenu(
     onBranch: () -> Unit,
     onPinReply: () -> Unit,
     onRetry: () -> Unit,
+    onEditAndResend: () -> Unit,
+    canRetry: Boolean = true,
+    pinned: Boolean = false,
     box: Dp = 44.dp,
     glyph: Dp = 15.dp,
 ) {
@@ -421,13 +441,15 @@ private fun MessageMoreMenu(
                     leadingIcon = { Icon(ConduitIcons.Branch, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; onBranch() },
                 )
+                if (canRetry) {
+                    DropdownMenuItem(
+                        text = { Text(tr("Retry")) },
+                        leadingIcon = { Icon(ConduitIcons.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                        onClick = { moreOpen = false; onRetry() },
+                    )
+                }
                 DropdownMenuItem(
-                    text = { Text(tr("Retry")) },
-                    leadingIcon = { Icon(ConduitIcons.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    onClick = { moreOpen = false; onRetry() },
-                )
-                DropdownMenuItem(
-                    text = { Text(tr("Pin reply")) },
+                    text = { Text(if (pinned) tr("Unpin reply") else tr("Pin reply")) },
                     leadingIcon = { Icon(ConduitIcons.Pin, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; onPinReply() },
                 )
@@ -440,7 +462,7 @@ private fun MessageMoreMenu(
                 DropdownMenuItem(
                     text = { Text(tr("Edit and resend")) },
                     leadingIcon = { Icon(ConduitIcons.Pencil, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                    onClick = { moreOpen = false; comingSoon() },
+                    onClick = { moreOpen = false; onEditAndResend() },
                 )
             }
         }

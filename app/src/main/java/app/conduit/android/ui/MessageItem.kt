@@ -33,6 +33,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,6 +50,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -57,9 +59,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.Attachment
 import app.conduit.android.data.AttachmentKind
 import app.conduit.android.data.AttachmentTypePolicy
+import app.conduit.android.data.ChatDeviceSettings
+import app.conduit.android.data.ChatLongReplies
+import app.conduit.android.data.ChatStepSummary
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.Cards
 import app.conduit.android.proto.ReplySpeeds
@@ -90,6 +96,14 @@ fun MessageItem(
     onQuote: (String) -> Unit = {},
     onReply: (String) -> Unit = {},
     onReact: (String) -> Unit = {},
+    onBranch: (String) -> Unit = {},
+    onRetry: (String) -> Unit = {},
+    onPinReply: (String) -> Unit = {},
+    onEditAndResend: (String) -> Unit = {},
+    /** Only the chat's last reply offers Retry. */
+    canRetry: Boolean = false,
+    /** Whether this reply is pinned on this device. */
+    pinned: Boolean = false,
     readPreview: (suspend (String) -> String?)? = null,
     isComplete: Boolean = true,
     /** Signs the dashboard's pictures; the platform loader when null. */
@@ -110,6 +124,7 @@ fun MessageItem(
             canReact = canReact,
             onQuote = onQuote,
             onReact = onReact,
+            onEditAndResend = onEditAndResend,
             readPreview = readPreview,
             isComplete = isComplete,
             imageLoader = imageLoader,
@@ -122,6 +137,11 @@ fun MessageItem(
             canReact = canReact,
             onReply = onReply,
             onReact = onReact,
+            onBranch = onBranch,
+            onRetry = onRetry,
+            onPinReply = onPinReply,
+            canRetry = canRetry,
+            pinned = pinned,
             readPreview = readPreview,
             isComplete = isComplete,
             imageLoader = imageLoader,
@@ -150,6 +170,7 @@ private fun UserBubble(
     canReact: Boolean,
     onQuote: (String) -> Unit,
     onReact: (String) -> Unit,
+    onEditAndResend: (String) -> Unit,
     readPreview: (suspend (String) -> String?)?,
     isComplete: Boolean,
     imageLoader: coil3.ImageLoader?,
@@ -158,6 +179,7 @@ private fun UserBubble(
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboardManager.current
+    val view = LocalView.current
     var menuOpen by remember { mutableStateOf(false) }
     val reply = remember(message.text) { ReplyQuoteEnvelope.parse(message.text) }
     val displayText = reply?.message ?: message.text
@@ -182,7 +204,13 @@ private fun UserBubble(
                     // The bubble's own hairline rim (iOS
                     // `UserMessageContent`, ChatView.swift:2324-2326).
                     .border(1.dp, Color.White.copy(alpha = 0.20f), RoundedCornerShape(21.dp))
-                    .combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
+                    .combinedClickable(
+                        onClick = {},
+                        onLongClick = {
+                            Haptics.longPress(view)
+                            menuOpen = true
+                        },
+                    ),
             ) {
                 Column(
                     modifier = Modifier
@@ -248,6 +276,7 @@ private fun UserBubble(
             onReact = {},
             onCopy = { clipboard.setText(AnnotatedString(displayText)) },
             onQuote = { onQuote(displayText) },
+            onEditAndResend = { onEditAndResend(displayText) },
         )
     }
 }
@@ -307,6 +336,11 @@ private fun AssistantMessage(
     canReact: Boolean,
     onReply: (String) -> Unit,
     onReact: (String) -> Unit,
+    onBranch: (String) -> Unit,
+    onRetry: (String) -> Unit,
+    onPinReply: (String) -> Unit,
+    canRetry: Boolean,
+    pinned: Boolean,
     readPreview: (suspend (String) -> String?)?,
     isComplete: Boolean,
     imageLoader: coil3.ImageLoader?,
@@ -318,8 +352,21 @@ private fun AssistantMessage(
 ) {
     val clipboard = LocalClipboardManager.current
     val readAloud = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.conduit.android.ConduitApp).readAloud
+    val device by ChatDeviceSettings.values.collectAsStateWithLifecycle()
+    val view = LocalView.current
     var menuOpen by remember { mutableStateOf(false) }
     var pickerOpen by remember { mutableStateOf(false) }
+    var replyExpanded by remember(message.id) { mutableStateOf(false) }
+    val collapses = ChatLongReplies.shouldCollapse(
+        message.text,
+        device.collapseLongReplies,
+        device.longReplyLines,
+    )
+    val shownReply = if (collapses && !replyExpanded) {
+        ChatLongReplies.firstLines(message.text, device.longReplyLines)
+    } else {
+        message.text
+    }
     val mine = message.reactions.firstOrNull { it.isFromUser }?.emoji
     // A finished conduit_show draws its board in place of its step
     // (iOS ChatView.swift:1683-1688); a board that can't be drawn keeps it.
@@ -331,7 +378,13 @@ private fun AssistantMessage(
     Column(modifier = modifier.fillMaxWidth().padding(vertical = 0.dp)) {
         Box {
             Column(
-                modifier = Modifier.fillMaxWidth().combinedClickable(onClick = {}, onLongClick = { menuOpen = true }),
+                modifier = Modifier.fillMaxWidth().combinedClickable(
+                    onClick = {},
+                    onLongClick = {
+                        Haptics.longPress(view)
+                        menuOpen = true
+                    },
+                ),
             ) {
                 // iOS draw: the agent's 30 pt face, its name, and the time,
                 // caption semibold and caption2 medium in the accent
@@ -378,12 +431,17 @@ private fun AssistantMessage(
                     }
                 }
                 message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = tr("Thinking"), body = it, monospace = false) }
-                if (stepTools.isNotEmpty()) {
-                    CollapsibleRow(label = trf("%s steps", stepTools.size), body = stepTools.joinToString("\n") { it.name }, monospace = true)
+                if (stepTools.isNotEmpty() && device.stepSummary != ChatStepSummary.Hidden) {
+                    CollapsibleRow(
+                        label = trf("%s steps", stepTools.size),
+                        body = stepTools.joinToString("\n") { it.name },
+                        monospace = true,
+                        initiallyExpanded = device.stepSummary == ChatStepSummary.Detailed,
+                    )
                 }
                 if (message.text.isNotEmpty()) {
                     MarkdownContent(
-                        content = message.text,
+                        content = shownReply,
                         modifier = Modifier.fillMaxWidth(),
                         readPreview = readPreview,
                         isComplete = isComplete,
@@ -391,6 +449,11 @@ private fun AssistantMessage(
                         resolvePicture = resolvePicture,
                         onOpenPicture = onOpenPicture,
                     )
+                    if (collapses) {
+                        TextButton(onClick = { replyExpanded = !replyExpanded }) {
+                            Text(tr(if (replyExpanded) "Show less" else "Show more"), fontSize = 13.sp)
+                        }
+                    }
                 }
                 if (boards.isNotEmpty()) {
                     Column(
@@ -427,7 +490,7 @@ private fun AssistantMessage(
             ReactionChips(
                 reactions = message.reactions,
                 modifier = Modifier.padding(top = 2.dp),
-                onTap = if (canReact) ({ pickerOpen = true }) else null,
+                onTap = if (canReact) ({ Haptics.tap(view); pickerOpen = true }) else null,
             )
         }
         // A step with no words offers no reply actions either; iOS draws its
@@ -438,9 +501,14 @@ private fun AssistantMessage(
                 timestamp = formatMessageTime(message.timestamp),
                 canReact = canReact,
                 mine = mine,
-                onReact = { pickerOpen = true },
+                onReact = { Haptics.tap(view); pickerOpen = true },
                 onCopy = { clipboard.setText(AnnotatedString(message.text)) },
                 onQuote = { onReply(message.text) },
+                onBranch = { onBranch(message.id) },
+                onRetry = { onRetry(message.id) },
+                onPinReply = { onPinReply(message.id) },
+                canRetry = canRetry,
+                pinned = pinned,
                 readAloud = readAloud.faceOf(message.id),
                 onReadAloud = {
                     // Resume a paused reading from its own button (iOS ReadAloudButton).
@@ -498,17 +566,29 @@ private fun AssistantCardBoard(
 
 @Composable
 private fun SystemMessage(text: String, modifier: Modifier = Modifier) {
+    val device by ChatDeviceSettings.values.collectAsStateWithLifecycle()
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
+        style = MaterialTheme.typography.bodySmall.copy(
+            fontFamily = device.fontStyle.fontFamily(),
+            fontWeight = device.fontStyle.bodyFontWeight(),
+            fontSize = MaterialTheme.typography.bodySmall.fontSize * device.textSize.scale,
+        ),
         color = ConduitColors.TextSecondary,
         modifier = modifier.fillMaxWidth().padding(vertical = 4.dp),
     )
 }
 
 @Composable
-private fun CollapsibleRow(label: String, body: String, monospace: Boolean) {
-    var expanded by remember { mutableStateOf(false) }
+private fun CollapsibleRow(
+    label: String,
+    body: String,
+    monospace: Boolean,
+    /** Detailed steps open themselves; Summary keeps them folded. */
+    initiallyExpanded: Boolean = false,
+) {
+    val device by ChatDeviceSettings.values.collectAsStateWithLifecycle()
+    var expanded by remember(label, body, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Row(
             modifier = Modifier
@@ -540,7 +620,9 @@ private fun CollapsibleRow(label: String, body: String, monospace: Boolean) {
                 Text(
                     text = body.ifEmpty { "…" },
                     style = MaterialTheme.typography.bodySmall,
-                    fontFamily = if (monospace) FontFamily.Monospace else null,
+                    fontFamily = if (monospace) FontFamily.Monospace else device.fontStyle.fontFamily(),
+                    fontWeight = if (monospace) null else device.fontStyle.bodyFontWeight(),
+                    fontSize = MaterialTheme.typography.bodySmall.fontSize * device.textSize.scale,
                     color = ConduitColors.TextSecondary,
                     modifier = Modifier.padding(12.dp),
                 )
