@@ -80,6 +80,7 @@
     <string name="l_117df3eb57c3" formatted="false">"%s için mesaj…"</string>
     <string name="l_119524ae47dc" formatted="false">"MCP sunucularını yapılandırmadan yeniden yükle"</string>
     <string name="l_12359235cc85" formatted="false">"Her zaman, adımları ve araç ayrıntılarını açık tutar. Çalışırken, Hermes'in üzerinde çalıştığı adımları açar ve yanıt bitince katlar. Ben açtığımda, siz açana kadar adımları katlı tutar."</string>
+    <string name="l_124e0b083b27" formatted="false">"Panel Ekle"</string>
     <string name="l_127b36cf76a3" formatted="false">"Sohbetin sıkıştırmalarını ve başlattığı ajanları içerir."</string>
     <string name="l_127f2e2feaa0" formatted="false">"Onay gerekiyor"</string>
     <string name="l_12adc2372fbc" formatted="false">"Kontrol noktası sınırı"</string>
@@ -142,7 +143,9 @@
     <string name="l_200ea2b23dd6_other" formatted="false">"%s token"</string>
     <string name="l_203bc66d7067" formatted="false">"Yüz"</string>
     <string name="l_20518d92a5b0" formatted="false">"Bu profil buradan silinemez."</string>
+    <string name="l_20677f93a0b9" formatted="false">"Qwen Live isteği başarısız oldu. Modeli, çalışma alanını ve kotayı kontrol edin."</string>
     <string name="l_207f8ed67257" formatted="false">"Bir aramayı reddeder ya da kaçırırsanız, o sohbete bir sonraki yazışınızda Hermes bunu öğrenir."</string>
+    <string name="l_20c0143ac2ee" formatted="false">"Grok Live bu Hermes sunucusunda kullanılamıyor."</string>
     <string name="l_20c7c5522fc2" formatted="false">"Hazır"</string>
     <string name="l_20ccbc66c1be" formatted="false">"Yaratıcı"</string>
     <string name="l_215ce5dfea5c" formatted="false">"Tam ekran aç"</string>
@@ -272,6 +275,7 @@
     <string name="l_3d5fc1827381_one" formatted="false">"Hermes devam edebilmek için %s soru sordu"</string>
     <string name="l_3d5fc1827381_other" formatted="false">"Hermes devam edebilmek için %s soru sordu"</string>
     <string name="l_3d77a20eb6d6" formatted="false">"Henüz beceri yok"</string>
+    <string name="l_3d7c9cb8ee06" formatted="false">"Giriş gerekli"</string>
     <string name="l_3d9d195cd396" formatted="false">"Şu dosyalar %s MB ek sınırından büyük: %s. Sınırı Ayarlar › Sohbet bölümünden yükseltebilirsiniz."</string>
     <string name="l_3da474537ac3" formatted="false">"Atla"</string>
     <string name="l_3db64d73bf4e" formatted="false">"Hermes bunu yazıya dökemedi: %s"</string>
@@ -299,6 +303,7 @@
     <string name="l_43e47c819a99" formatted="false">"Profil ayarları yükleniyor…"</string>
     <string name="l_441bda6cd856" formatted="false">"Silindi"</string>
     <string name="l_44236eafd6b4" formatted="false">"Bu soru başka bir yerde yanıtlandı."</string>
+    <string name="l_4476bb4369ad" formatted="false">"Hermes sunucunuza bir DashScope API anahtarı ekleyin."</string>
     <string name="l_44961bce9ce8" formatted="false">"Bulutlu"</string>
     <string name="l_44bded3bad87" formatted="false">"Gemini Live, Hermes sunucunuzdaki bu anahtarla Google'a bağlanır."</string>
     <string name="l_45047f7f45b3_one" formatted="false">"Seçilen %s öğeyi onayla"</string>
@@ -334,10 +339,12 @@
     <string name="l_4ca78dd874d7" formatted="false">"Çalışma zamanı"</string>
     <string name="l_4ca88ea465a9" formatted="false">"Botlar"</string>
     <string name="l_4ca981da138c" formatted="false">"Ortam değişkeni aktarımı"</string>
+    <string name="l_4cd5be38c664" formatted="false">"Oturum açma"</string>
     <string name="l_4d064726954a" formatted="false">"Gelişmiş"</string>
     <string name="l_4d2148b4405b" formatted="false">"Bu işlem konuşmayı kalıcı olarak siler ve geri alınamaz."</string>
     <string name="l_4da9c9af9631" formatted="false">"Kamera"</string>
     <string name="l_4e04d804c274" formatted="false">"Zamanlayıcıyı durdur"</string>
+    <string name="l_4e149bb6c820" formatted="false">"Kayıtlı giriş"</string>
     <string name="l_4e65a478ff7a" formatted="false">"Eşleştirilen cihaz"</string>
     <string name="l_4e6a710d7f85" formatted="false">"Konuş"</string>
     <string name="l_4e836fdc2572" formatted="false">"Elle"</string>
@@ -356,6 +363,7 @@
     <string name="l_50ab7825aae3" formatted="false">"Güncellemede yerel değişiklikler"</string>
     <string name="l_50c8d7e397c4" formatted="false">"Şu süreden sonra arşivle (gün)"</string>
     <string name="l_50e19fda0d5b" formatted="false">"Görüntü"</string>
+    <string name="l_511a6780b180" formatted="false">"Geçersiz Qwen Live olayı."</string>
     <string name="l_5121b3da690e_one" formatted="false">"%s adım"</string>
     <string name="l_5121b3da690e_other" formatted="false">"%s adım"</string>
     <string name="l_513e5c5423b6" formatted="false">"Bu yanıtı sabitle"</string>
@@ -472,6 +480,7 @@
     <string name="l_6c55cc1f0e7e" formatted="false">"Hafta sonu saat %s"</string>
     <string name="l_6c9e84c6c121" formatted="false">"Sohbetler"</string>
     <string name="l_6ce6c512ea43" formatted="false">"Dosyalar"</string>
+    <string name="l_6ced045aa03f" formatted="false">"Qwen Live"</string>
     <string name="l_6d11dfed5050" formatted="false">"Uyandırma ifadesini dinle"</string>
     <string name="l_6d1704748e0c" formatted="false">"Genişletildi"</string>
     <string name="l_6d80c1036e80" formatted="false">"Gerçek tarayıcı profilimi kullan"</string>
@@ -484,6 +493,7 @@
     <string name="l_6f5b9f2aa57d" formatted="false">"Tarayıcının özel ağ adreslerini açmasına izin ver."</string>
     <string name="l_6f6a022384bf" formatted="false">"Üst klasör"</string>
     <string name="l_6fad7f3181b9" formatted="false">"Eşleşen Proje Yok"</string>
+    <string name="l_6fb8fd7d3003" formatted="false">"Conduit'in Kilidini Aç"</string>
     <string name="l_6fcad72ef0e2" formatted="false">"Arama ayarları yükleniyor…"</string>
     <string name="l_701c483f813c" formatted="false">"Izgara"</string>
     <string name="l_7044c3104095" formatted="false">"Sesi Aç"</string>
@@ -502,6 +512,7 @@
     <string name="l_7497930b0c2b_other" formatted="false">"%s konuşma"</string>
     <string name="l_74f0cd3774ff" formatted="false">"Çisenti"</string>
     <string name="l_74f39697ac32" formatted="false">"Önce"</string>
+    <string name="l_751a3e9771aa" formatted="false">"Qwen Live bu Hermes sunucusunda kullanılamıyor."</string>
     <string name="l_753a22b2eb61" formatted="false">"Bildirimler"</string>
     <string name="l_75c42cd1d8a6" formatted="false">"Test bildirimi gönder"</string>
     <string name="l_75f527181b57" formatted="false">"Boş"</string>
@@ -546,6 +557,7 @@
     <string name="l_80b792c442b9" formatted="false">"Geçerli çalıştırmayı yönlendir"</string>
     <string name="l_80c557e536b8" formatted="false">"Herkes yanıtlar"</string>
     <string name="l_80d7dc789e70" formatted="false">"Tur başarısız oldu"</string>
+    <string name="l_80ff2ee99a22" formatted="false">"Grok Live bağlantıyı reddetti: %s"</string>
     <string name="l_8109e6b03ffd" formatted="false">"Açıkken Hermes, Hermes Desktop’ta, panoda veya bir terminalde onunla konuşurken ya da sohbet Conduit’te açıkken aramadan önce daha uzun, en fazla 10 dakika bekler; bu durumda başarısız bir istek yalnızca bildirim gönderir."</string>
     <string name="l_817165feea39" formatted="false">"Konuşmanız Hermes'e gönderiliyor."</string>
     <string name="l_81744b31e55f" formatted="false">"Kullanılabilir eğik çizgi komutlarını göster"</string>
@@ -603,6 +615,7 @@
     <string name="l_8f0291de4c45" formatted="false">"Hermes paneli çalışıyor."</string>
     <string name="l_8f324aa47a38" formatted="false">"Oda güncellendi."</string>
     <string name="l_8f66c882ab96" formatted="false">"Konuşmalar yükleniyor…"</string>
+    <string name="l_8f937028824a" formatted="false">"Grok Live bu Hermes sunucusunda kullanılamıyor: %s"</string>
     <string name="l_905cb326c779" formatted="false">"Siz"</string>
     <string name="l_9062621a7a2a" formatted="false">"· başarısız"</string>
     <string name="l_908d95f78cdc_one" formatted="false">"%s çalışıyor"</string>
@@ -624,6 +637,7 @@
     <string name="l_93f18d8746a0" formatted="false">"Son kullanıcı mesajını yeniden dene"</string>
     <string name="l_93f3913b31fc" formatted="false">"Mikrofon ve ses"</string>
     <string name="l_93f3f5d78cee" formatted="false">"Her ayın %s. günü saat %s"</string>
+    <string name="l_9471a76add1b" formatted="false">"Grok Live bağlantısı açılamadı."</string>
     <string name="l_94a099e85026" formatted="false">"Konuşmalarda araç çağrılarını ve genişletilebilir ayrıntıları göster."</string>
     <string name="l_94ac9a58b609" formatted="false">"Yeniden Adlandır…"</string>
     <string name="l_95c4564a945f" formatted="false">"Test ediliyor…"</string>
@@ -773,6 +787,7 @@
     <string name="l_b0dc22f042a7" formatted="false">"Hermes bu eski sohbetin yalnızca çalıştığı bilgisayardan değiştirilmesine izin veriyor. Orada değiştirin."</string>
     <string name="l_b0e759858492" formatted="false">"3 saniye sonra"</string>
     <string name="l_b15a12fed329" formatted="false">"Coşku"</string>
+    <string name="l_b18b2ece95c7" formatted="false">"Grok Live bağlantıyı reddetti."</string>
     <string name="l_b1a5954a483f" formatted="false">"Yüksek"</string>
     <string name="l_b1bbd1c6f6da" formatted="false">"Devredilen ajan sıkıştırma sınırı"</string>
     <string name="l_b1e29a81c80a" formatted="false">"Dosyalar ve çıktı"</string>
@@ -818,6 +833,7 @@
     <string name="l_b9cc36a3c9f6" formatted="false">"Çalışma dizini, onaylar ve gizlilik"</string>
     <string name="l_b9ef9a7dbdca" formatted="false">"Arama küresini canlandır"</string>
     <string name="l_ba20f294bc39" formatted="false">"Bu yanıta tepki ver"</string>
+    <string name="l_bad3509736ea" formatted="false">"Hermes geçersiz bir Qwen Live token'ı döndürdü."</string>
     <string name="l_bae15ef895e9" formatted="false">"Sis"</string>
     <string name="l_bae7d5be7082" formatted="false">"Durum"</string>
     <string name="l_bb1413d2e3d2" formatted="false">"Paylaşılan notlar çok uzun. 4 KB’nin altında tut."</string>
@@ -830,6 +846,7 @@
     <string name="l_bce06414177f" formatted="false">"Ara"</string>
     <string name="l_bde601cd333f" formatted="false">"Hermes ile konuşmak için dokunun."</string>
     <string name="l_be5cca5a0e65" formatted="false">"0 9 * * 1 veya every monday 9am"</string>
+    <string name="l_bf6eb89957f0" formatted="false">"Grok Live"</string>
     <string name="l_bfd5ef2267c1" formatted="false">"Sesli Okuma"</string>
     <string name="l_c0508fdb76b2" formatted="false">"YANITLANDI"</string>
     <string name="l_c078223b5c36" formatted="false">"Bu uygulama"</string>
@@ -907,6 +924,7 @@
     <string name="l_cef2fe093b68" formatted="false">"Yeniden Dene"</string>
     <string name="l_cf4ec3d29c92" formatted="false">"İstediğimde ara"</string>
     <string name="l_cf5398d7cec6" formatted="false">"Hazır olduğunuzda Dinle'ye dokunun."</string>
+    <string name="l_cf9b77061f7b" formatted="false">"Aç"</string>
     <string name="l_cfc853bf81c3" formatted="false">"Bağlantı kurduğunuz biri sizi bir odaya davet etti."</string>
     <string name="l_d0065f31c822" formatted="false">"Bu sorular artık etkin değil — Hermes süreyi doldurdu ve devam etti."</string>
     <string name="l_d02c840ffc0d" formatted="false">"Uzun süreli bellek için kullanılan sağlayıcı."</string>
@@ -995,6 +1013,7 @@
     <string name="l_dd396f235460" formatted="false">"Pencere dolmaya başladığında eski bağlamı sıkıştır."</string>
     <string name="l_dd6551b1b900" formatted="false">"Klasörü Değiştir…"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Dikte ile aynı"</string>
+    <string name="l_de00d27f4bc5" formatted="false">"Geçersiz Qwen Live kimlik bilgisi."</string>
     <string name="l_de1ac042ae63" formatted="false">"Hermes'e soruluyor…"</string>
     <string name="l_de69d54d09d5_one" formatted="false">"%s dosya değişti"</string>
     <string name="l_de69d54d09d5_other" formatted="false">"%s dosya değişti"</string>
@@ -1092,6 +1111,8 @@
     <string name="l_f5c8d04f7345" formatted="false">"Devredilen bir ajanın kendi ajanlarını başlatıp koordine etmesine izin verin (yukarıdaki derinliğe kadar)."</string>
     <string name="l_f5d332a557db" formatted="false">"\"Her sohbette göster\", Hermes'in düşünmesini her sohbette gösterir. \"İstendiğinde\" onu gizler; bir adım dizisinin menüsünde ve bir yanıtın ⋯ menüsünde \"Düşünmeyi göster\" kalır. \"Kapalı\" her yerde gizler."</string>
     <string name="l_f5d8e220d146" formatted="false">"Conduit sizden ham bir genel bağlantı noktası açmanızı, güvenlik duvarı kuralları oluşturmanızı veya sertifika denetimlerini atlamanızı istemez."</string>
+    <string name="l_f673e54ed40e" formatted="false">"Qwen Live bağlantıyı reddetti: %s"</string>
+    <string name="l_f695225272e0" formatted="false">"Qwen Live bu Hermes sunucusunda kullanılamıyor: %s"</string>
     <string name="l_f6aba95e8add" formatted="false">"Bu soru artık etkin değil — Hermes süreyi doldurdu ve devam etti."</string>
     <string name="l_f6b9c896dc30" formatted="false">"Sonuçlar bittikçe"</string>
     <string name="l_f6bb0f468a85" formatted="false">"Gün"</string>

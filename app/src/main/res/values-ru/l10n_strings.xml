@@ -80,6 +80,7 @@
     <string name="l_117df3eb57c3" formatted="false">"Сообщение для %s…"</string>
     <string name="l_119524ae47dc" formatted="false">"Перезагрузить MCP-серверы из конфигурации"</string>
     <string name="l_12359235cc85" formatted="false">"«Всегда» держит шаги и подробности инструментов раскрытыми. «Во время работы» раскрывает шаги, над которыми работает Hermes, и сворачивает их, когда ответ готов. «Когда я их раскрою» держит шаги свёрнутыми, пока вы их не раскроете."</string>
+    <string name="l_124e0b083b27" formatted="false">"Добавить дашборд"</string>
     <string name="l_127b36cf76a3" formatted="false">"Включает сжатия чата и запущенных им агентов."</string>
     <string name="l_127f2e2feaa0" formatted="false">"Нужно разрешение"</string>
     <string name="l_12adc2372fbc" formatted="false">"Лимит контрольных точек"</string>
@@ -148,7 +149,9 @@
     <string name="l_200ea2b23dd6_other" formatted="false">"%s токена"</string>
     <string name="l_203bc66d7067" formatted="false">"Лицо"</string>
     <string name="l_20518d92a5b0" formatted="false">"Этот профиль нельзя удалить отсюда."</string>
+    <string name="l_20677f93a0b9" formatted="false">"Запрос Qwen Live не выполнен. Проверьте модель, рабочее пространство и квоту."</string>
     <string name="l_207f8ed67257" formatted="false">"Если вы отклоните или пропустите звонок, Hermes узнает об этом, когда вы в следующий раз напишете в этот чат."</string>
+    <string name="l_20c0143ac2ee" formatted="false">"Grok Live недоступен на этом сервере Hermes."</string>
     <string name="l_20c7c5522fc2" formatted="false">"Готово к работе"</string>
     <string name="l_20ccbc66c1be" formatted="false">"Творческий"</string>
     <string name="l_215ce5dfea5c" formatted="false">"Открыть на весь экран"</string>
@@ -282,6 +285,7 @@
     <string name="l_3d5fc1827381_one" formatted="false">"Hermes задал %s вопрос, прежде чем продолжить"</string>
     <string name="l_3d5fc1827381_other" formatted="false">"Hermes задал %s вопроса, прежде чем продолжить"</string>
     <string name="l_3d77a20eb6d6" formatted="false">"Пока нет навыков"</string>
+    <string name="l_3d7c9cb8ee06" formatted="false">"Нужно войти"</string>
     <string name="l_3d9d195cd396" formatted="false">"Эти файлы превышают лимит вложений (%s МБ): %s. Увеличить лимит можно в разделе «Настройки › Чат»."</string>
     <string name="l_3da474537ac3" formatted="false">"Пропустить"</string>
     <string name="l_3db64d73bf4e" formatted="false">"Hermes не смог распознать запись: %s"</string>
@@ -309,6 +313,7 @@
     <string name="l_43e47c819a99" formatted="false">"Загрузка настроек профиля…"</string>
     <string name="l_441bda6cd856" formatted="false">"Удалён"</string>
     <string name="l_44236eafd6b4" formatted="false">"На этот вопрос уже ответили в другом месте."</string>
+    <string name="l_4476bb4369ad" formatted="false">"Добавьте ключ API DashScope на вашем сервере Hermes."</string>
     <string name="l_44961bce9ce8" formatted="false">"Облачно"</string>
     <string name="l_44bded3bad87" formatted="false">"Gemini Live подключается к Google с этим ключом на вашем сервере Hermes."</string>
     <string name="l_45047f7f45b3_few" formatted="false">"Подтвердить выбранные (%s)"</string>
@@ -348,10 +353,12 @@
     <string name="l_4ca78dd874d7" formatted="false">"Запуск"</string>
     <string name="l_4ca88ea465a9" formatted="false">"Боты"</string>
     <string name="l_4ca981da138c" formatted="false">"Передача переменных окружения"</string>
+    <string name="l_4cd5be38c664" formatted="false">"Вход"</string>
     <string name="l_4d064726954a" formatted="false">"Дополнительно"</string>
     <string name="l_4d2148b4405b" formatted="false">"Чат будет удалён навсегда. Это действие нельзя отменить."</string>
     <string name="l_4da9c9af9631" formatted="false">"Камера"</string>
     <string name="l_4e04d804c274" formatted="false">"Остановить таймер"</string>
+    <string name="l_4e149bb6c820" formatted="false">"Вход сохранён"</string>
     <string name="l_4e65a478ff7a" formatted="false">"Связанное устройство"</string>
     <string name="l_4e6a710d7f85" formatted="false">"Говорить"</string>
     <string name="l_4e836fdc2572" formatted="false">"Вручную"</string>
@@ -372,6 +379,7 @@
     <string name="l_50ab7825aae3" formatted="false">"Локальные изменения при обновлении"</string>
     <string name="l_50c8d7e397c4" formatted="false">"Архивировать через (дней)"</string>
     <string name="l_50e19fda0d5b" formatted="false">"Изображение"</string>
+    <string name="l_511a6780b180" formatted="false">"Недопустимое событие Qwen Live."</string>
     <string name="l_5121b3da690e_few" formatted="false">"%s шага"</string>
     <string name="l_5121b3da690e_many" formatted="false">"%s шагов"</string>
     <string name="l_5121b3da690e_one" formatted="false">"%s шаг"</string>
@@ -492,6 +500,7 @@
     <string name="l_6c55cc1f0e7e" formatted="false">"По выходным в %s"</string>
     <string name="l_6c9e84c6c121" formatted="false">"Чаты"</string>
     <string name="l_6ce6c512ea43" formatted="false">"Файлы"</string>
+    <string name="l_6ced045aa03f" formatted="false">"Qwen Live"</string>
     <string name="l_6d11dfed5050" formatted="false">"Ждать фразу активации"</string>
     <string name="l_6d1704748e0c" formatted="false">"Развёрнуто"</string>
     <string name="l_6d80c1036e80" formatted="false">"Использовать мой настоящий профиль браузера"</string>
@@ -504,6 +513,7 @@
     <string name="l_6f5b9f2aa57d" formatted="false">"Разрешить браузеру открывать адреса частной сети."</string>
     <string name="l_6f6a022384bf" formatted="false">"Родительская папка"</string>
     <string name="l_6fad7f3181b9" formatted="false">"Нет подходящих проектов"</string>
+    <string name="l_6fb8fd7d3003" formatted="false">"Разблокировать Conduit"</string>
     <string name="l_6fcad72ef0e2" formatted="false">"Загрузка настроек звонков…"</string>
     <string name="l_701c483f813c" formatted="false">"Сетка"</string>
     <string name="l_7044c3104095" formatted="false">"Вкл. звук"</string>
@@ -524,6 +534,7 @@
     <string name="l_7497930b0c2b_other" formatted="false">"%s чата"</string>
     <string name="l_74f0cd3774ff" formatted="false">"Морось"</string>
     <string name="l_74f39697ac32" formatted="false">"До"</string>
+    <string name="l_751a3e9771aa" formatted="false">"Qwen Live недоступен на этом сервере Hermes."</string>
     <string name="l_753a22b2eb61" formatted="false">"Уведомления"</string>
     <string name="l_75c42cd1d8a6" formatted="false">"Отправить тестовое уведомление"</string>
     <string name="l_75f527181b57" formatted="false">"Свободно"</string>
@@ -568,6 +579,7 @@
     <string name="l_80b792c442b9" formatted="false">"Скорректировать текущий запуск"</string>
     <string name="l_80c557e536b8" formatted="false">"Отвечают все"</string>
     <string name="l_80d7dc789e70" formatted="false">"Ответ завершился ошибкой"</string>
+    <string name="l_80ff2ee99a22" formatted="false">"Grok Live отклонил подключение: %s"</string>
     <string name="l_8109e6b03ffd" formatted="false">"Если включено, Hermes ждёт дольше, прежде чем позвонить, до 10 минут, пока вы общаетесь с ним в Hermes Desktop, на панели или в терминале либо чат открыт в Conduit, а неудачный запрос тогда только отправляет уведомление."</string>
     <string name="l_817165feea39" formatted="false">"Ваша речь отправляется в Hermes."</string>
     <string name="l_81744b31e55f" formatted="false">"Показать доступные слэш-команды"</string>
@@ -631,6 +643,7 @@
     <string name="l_8f0291de4c45" formatted="false">"Дашборд Hermes запущен."</string>
     <string name="l_8f324aa47a38" formatted="false">"Комната обновлена."</string>
     <string name="l_8f66c882ab96" formatted="false">"Загрузка чатов…"</string>
+    <string name="l_8f937028824a" formatted="false">"Grok Live недоступен на этом сервере Hermes: %s"</string>
     <string name="l_905cb326c779" formatted="false">"Вы"</string>
     <string name="l_9062621a7a2a" formatted="false">"· ошибка"</string>
     <string name="l_908d95f78cdc_few" formatted="false">"%s в работе"</string>
@@ -654,6 +667,7 @@
     <string name="l_93f18d8746a0" formatted="false">"Повторить последнее сообщение пользователя"</string>
     <string name="l_93f3913b31fc" formatted="false">"Микрофон и звук"</string>
     <string name="l_93f3f5d78cee" formatted="false">"Ежемесячно, %s-го числа в %s"</string>
+    <string name="l_9471a76add1b" formatted="false">"Не удалось открыть соединение с Grok Live."</string>
     <string name="l_94a099e85026" formatted="false">"Показывать вызовы инструментов и раскрываемые подробности в разговорах."</string>
     <string name="l_94ac9a58b609" formatted="false">"Переименовать…"</string>
     <string name="l_95c4564a945f" formatted="false">"Проверка…"</string>
@@ -809,6 +823,7 @@
     <string name="l_b0dc22f042a7" formatted="false">"Hermes разрешает менять этот старый чат только на компьютере, где он запущен. Измените его там."</string>
     <string name="l_b0e759858492" formatted="false">"Через 3 секунды"</string>
     <string name="l_b15a12fed329" formatted="false">"Восторженный"</string>
+    <string name="l_b18b2ece95c7" formatted="false">"Grok Live отклонил подключение."</string>
     <string name="l_b1a5954a483f" formatted="false">"Высокий"</string>
     <string name="l_b1bbd1c6f6da" formatted="false">"Порог сжатия для делегатов"</string>
     <string name="l_b1e29a81c80a" formatted="false">"Файлы и вывод"</string>
@@ -854,6 +869,7 @@
     <string name="l_b9cc36a3c9f6" formatted="false">"Рабочий каталог, разрешения и конфиденциальность"</string>
     <string name="l_b9ef9a7dbdca" formatted="false">"Анимировать сферу звонка"</string>
     <string name="l_ba20f294bc39" formatted="false">"Отреагировать на этот ответ"</string>
+    <string name="l_bad3509736ea" formatted="false">"Hermes вернул недействительный токен Qwen Live."</string>
     <string name="l_bae15ef895e9" formatted="false">"Туман"</string>
     <string name="l_bae7d5be7082" formatted="false">"Состояние"</string>
     <string name="l_bb1413d2e3d2" formatted="false">"Общие заметки слишком длинные. Сократите их до 4 КБ."</string>
@@ -866,6 +882,7 @@
     <string name="l_bce06414177f" formatted="false">"Поиск"</string>
     <string name="l_bde601cd333f" formatted="false">"Нажмите, чтобы поговорить с Hermes."</string>
     <string name="l_be5cca5a0e65" formatted="false">"0 9 * * 1 или every monday 9am"</string>
+    <string name="l_bf6eb89957f0" formatted="false">"Grok Live"</string>
     <string name="l_bfd5ef2267c1" formatted="false">"Чтение вслух"</string>
     <string name="l_c0508fdb76b2" formatted="false">"ОТВЕЧЕНО"</string>
     <string name="l_c078223b5c36" formatted="false">"Это приложение"</string>
@@ -943,6 +960,7 @@
     <string name="l_cef2fe093b68" formatted="false">"Повторить"</string>
     <string name="l_cf4ec3d29c92" formatted="false">"Звонить по моей просьбе"</string>
     <string name="l_cf5398d7cec6" formatted="false">"Нажмите «Слушать», когда будете готовы."</string>
+    <string name="l_cf9b77061f7b" formatted="false">"Открыть"</string>
     <string name="l_cfc853bf81c3" formatted="false">"Связанный с вами человек пригласил вас в комнату."</string>
     <string name="l_d0065f31c822" formatted="false">"Эти вопросы больше не активны — время ожидания истекло, и Hermes продолжил работу."</string>
     <string name="l_d02c840ffc0d" formatted="false">"Провайдер для долгосрочной памяти."</string>
@@ -1033,6 +1051,7 @@
     <string name="l_dd396f235460" formatted="false">"Сжимать старый контекст, когда окно переполняется."</string>
     <string name="l_dd6551b1b900" formatted="false">"Сменить папку…"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Как у диктовки"</string>
+    <string name="l_de00d27f4bc5" formatted="false">"Недействительные учётные данные Qwen Live."</string>
     <string name="l_de1ac042ae63" formatted="false">"Проверяем у Hermes…"</string>
     <string name="l_de69d54d09d5_few" formatted="false">"Изменено %s файла"</string>
     <string name="l_de69d54d09d5_many" formatted="false">"Изменено %s файлов"</string>
@@ -1134,6 +1153,8 @@
     <string name="l_f5c8d04f7345" formatted="false">"Позволить делегированному агенту запускать и координировать собственных делегатов, до указанной выше глубины."</string>
     <string name="l_f5d332a557db" formatted="false">"«Показывать во всех чатах» показывает размышления Hermes в каждом чате. «По запросу» скрывает их, оставляя «Показывать размышления» в меню серии шагов и в ⋯ ответа. «Выкл.» скрывает их везде."</string>
     <string name="l_f5d8e220d146" formatted="false">"Conduit не попросит вас открыть публичный порт, создавать правила брандмауэра или обходить проверку сертификатов."</string>
+    <string name="l_f673e54ed40e" formatted="false">"Qwen Live отклонил подключение: %s"</string>
+    <string name="l_f695225272e0" formatted="false">"Qwen Live недоступен на этом сервере Hermes: %s"</string>
     <string name="l_f6aba95e8add" formatted="false">"Этот вопрос больше не активен — время ожидания истекло, и Hermes продолжил работу."</string>
     <string name="l_f6b9c896dc30" formatted="false">"Результаты по мере готовности"</string>
     <string name="l_f6bb0f468a85" formatted="false">"Дни"</string>

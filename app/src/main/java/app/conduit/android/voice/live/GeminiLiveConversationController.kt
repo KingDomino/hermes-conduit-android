@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import app.conduit.android.voice.VoiceCall
 import app.conduit.android.voice.VoiceChatPort
 import app.conduit.android.voice.VoicePrefs
@@ -39,6 +40,10 @@ class GeminiLiveConversationController(
     private val chat: VoiceChatPort,
     private val languageTag: () -> String? = { null },
     private val http: OkHttpClient = OkHttpClient(),
+    /** Gemini Live or Qwen Live: the same call, a different socket and voice. [tokens] must be the same provider's client. */
+    private val provider: DirectLiveProvider = tokens.provider,
+    /** Grok only: opens the host's relay socket for one connection. */
+    private val openRelay: (suspend (okhttp3.WebSocketListener) -> okhttp3.WebSocket?)? = null,
 ) : VoiceCall, GeminiLiveSession.Listener {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -87,7 +92,7 @@ class GeminiLiveConversationController(
             try {
                 val availability = tokens.availability()
                 if (!availability.isAvailable) {
-                    fail(availability.userFacingReason ?: GeminiLiveAvailability.NOT_AVAILABLE)
+                    fail(availability.userFacingReason(provider) ?: GeminiLiveAvailability.notAvailable(provider))
                     return@launch
                 }
                 // Best effort: the persona only shapes the voice.
@@ -103,23 +108,30 @@ class GeminiLiveConversationController(
                                 personality = personality,
                                 answerLength = LiveAnswerLength.of(prefs.liveAnswerLength),
                                 languageName = GeminiLiveInstructions.languageName(languageTag()),
-                            ),
+                                search = when (provider) {
+                                    DirectLiveProvider.Gemini -> LiveSearch.Google
+                                    DirectLiveProvider.Grok -> LiveSearch.Grok
+                                    DirectLiveProvider.Qwen -> LiveSearch.None
+                                },
+                            ) + if (provider == DirectLiveProvider.Grok) GrokLiveAdapter.extraInstructions(java.time.ZonedDateTime.now()) else "",
                             functions = GeminiLiveInstructions.functions,
-                            googleSearch = true,
+                            googleSearch = provider == DirectLiveProvider.Gemini,
                             voice = token.voice,
                             resumptionHandle = handle,
                         )
                     },
                     listener = this@GeminiLiveConversationController,
+                    provider = provider,
+                    openRelay = openRelay,
                 )
                 session = live
                 live.start()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: GeminiLiveTokenException) {
-                fail(e.message ?: GeminiLiveAvailability.NOT_AVAILABLE)
+                fail(e.message ?: GeminiLiveAvailability.notAvailable(provider))
             } catch (e: Exception) {
-                fail(e.message ?: tr("Gemini Live isn't reachable right now."))
+                fail(e.message ?: trf("%s isn't reachable right now.", provider.displayName))
             }
         }
     }
@@ -161,8 +173,9 @@ class GeminiLiveConversationController(
                 if (!isOutputMuted) state = VoiceState.Speaking
             }
             is GeminiLiveProtocol.ServerEvent.InputTranscription -> {
-                // A new user line starts after the model has answered.
+                // A new user line starts after the model has answered. Qwen sends each utterance whole, so a second one joins with a space.
                 if (!heardOpen) { lastHeard = ""; heardOpen = true }
+                else if (provider == DirectLiveProvider.Qwen && lastHeard.isNotEmpty()) lastHeard += " "
                 lastHeard += event.text
                 userSpeaking = true
                 repliedOpen = false

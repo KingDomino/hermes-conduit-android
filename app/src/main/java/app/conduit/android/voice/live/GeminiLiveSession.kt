@@ -78,6 +78,10 @@ class GeminiLiveSession(
     /** The setup frame for a connection: the token's model and voice, and the handle to resume. */
     private val setup: (token: GeminiLiveToken, handle: String?) -> JsonObject,
     private val listener: Listener,
+    /** Names the provider in what the user is told; the wire follows each token's own provider. */
+    private val provider: DirectLiveProvider = DirectLiveProvider.Gemini,
+    /** Grok only: opens the Hermes host's relay socket (a dashboard ticket, no provider key). */
+    private val openRelay: (suspend (WebSocketListener) -> WebSocket?)? = null,
 ) {
     interface Listener {
         /** Main thread: one decoded server event. */
@@ -90,7 +94,8 @@ class GeminiLiveSession(
         fun onFailed(message: String)
     }
 
-    private class Connection(val socket: WebSocket) {
+    private class Connection(val wire: LiveWire?) {
+        @Volatile lateinit var socket: WebSocket
         @Volatile var ready = false
         @Volatile var close: LiveServerClose? = null
     }
@@ -109,7 +114,20 @@ class GeminiLiveSession(
 
     fun send(message: JsonObject) {
         val connection = active ?: return
-        if (connection.ready) connection.socket.send(message.toString())
+        if (connection.ready) write(connection.socket, connection.wire, message)
+    }
+
+    /** One Gemini-shaped frame onto a socket: as is, or as the frames Qwen's wire carries it in. */
+    private fun write(socket: WebSocket, wire: LiveWire?, message: JsonObject) {
+        if (wire == null) {
+            socket.send(message.toString())
+            return
+        }
+        try {
+            wire.outbound(message).forEach { socket.send(it.toString()) }
+        } catch (e: LiveWireException) {
+            fail(wireMessage(e))
+        }
     }
 
     /** Microphone audio, dropped when the connection is backed up rather than queued late. */
@@ -117,7 +135,8 @@ class GeminiLiveSession(
         val connection = active ?: return
         if (!connection.ready) return
         if (connection.socket.queueSize() > MAX_QUEUED_AUDIO_BYTES) return
-        connection.socket.send(GeminiLiveProtocol.audioMessage(pcm16).toString())
+        val frame = connection.wire?.audio(pcm16) ?: GeminiLiveProtocol.audioMessage(pcm16)
+        connection.socket.send(frame.toString())
     }
 
     fun stop() {
@@ -140,12 +159,22 @@ class GeminiLiveSession(
             try {
                 val token = freshToken()
                 if (stopped) return@launch
-                val request = Request.Builder().url(token.connectUrl).build()
-                val clientWithPing = client.newBuilder().pingInterval(PING_SECONDS, TimeUnit.SECONDS).build()
-                lateinit var connection: Connection
-                val socket = clientWithPing.newWebSocket(request, object : WebSocketListener() {
+                val wire: LiveWire? = when (token.provider) {
+                    DirectLiveProvider.Qwen -> QwenLiveAdapter(token.voice)
+                    DirectLiveProvider.Grok -> GrokLiveAdapter(token.voice)
+                    DirectLiveProvider.Gemini -> null
+                }
+                if (wire != null) {
+                    // Qwen and Grok have no resumption handle: a new connection is a fresh conversation.
+                    handle = null
+                    if (token.isQwen && !QwenLiveAdapter.isValidCredential(token.webSocketUrl, token.token)) {
+                        throw GeminiLiveTokenException(tr("Invalid Qwen Live credential."))
+                    }
+                }
+                val connection = Connection(wire)
+                val socketListener = object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
-                        webSocket.send(setup(token, handle).toString())
+                        write(webSocket, wire, setup(token, handle))
                     }
 
                     override fun onMessage(webSocket: WebSocket, text: String) = received(connection, text)
@@ -168,21 +197,40 @@ class GeminiLiveSession(
                         }
                         ended(connection)
                     }
-                })
-                connection = Connection(socket)
+                }
+                connection.socket = if (token.provider == DirectLiveProvider.Grok) {
+                    openRelay?.invoke(socketListener) ?: throw GeminiLiveTokenException(tr("Could not open the Grok Live connection."))
+                } else {
+                    val request = Request.Builder().url(token.connectUrl)
+                        .apply { if (token.isQwen) header("Authorization", "Bearer " + token.token) }
+                        .build()
+                    client.newBuilder().pingInterval(PING_SECONDS, TimeUnit.SECONDS).build().newWebSocket(request, socketListener)
+                }
                 synchronized(lock) {
                     if (reason == Reason.GoAway && active != null) handoff = connection else active = connection
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                fail(e.message ?: tr("Gemini Live isn't reachable right now."))
+                fail(e.message ?: trf("%s isn't reachable right now.", provider.displayName))
             }
         }
     }
 
     private fun received(connection: Connection, text: String) {
-        val events = GeminiLiveProtocol.decode(text)
+        val wire = connection.wire
+        val events = if (wire == null) {
+            GeminiLiveProtocol.decode(text)
+        } else {
+            try {
+                val mapped = wire.inbound(text)
+                mapped.replies.forEach { connection.socket.send(it.toString()) }
+                mapped.events
+            } catch (e: LiveWireException) {
+                fail(wireMessage(e))
+                return
+            }
+        }
         for (event in events) {
             when (event) {
                 GeminiLiveProtocol.ServerEvent.SetupComplete -> {
@@ -220,7 +268,7 @@ class GeminiLiveSession(
             if (handoff === connection) { handoff = null; return }
             if (active !== connection) return   // the old socket of a handover
         }
-        if (close != null && close.isRefusal) {
+        if (close != null && isRefusal(close)) {
             if (close.isResumptionLost && handle != null) {
                 // Google forgot the session: start the conversation fresh.
                 handle = null
@@ -230,7 +278,7 @@ class GeminiLiveSession(
             }
         }
         if (++attempts > MAX_RECONNECTS) {
-            fail(close?.let { refusalMessage(it) } ?: tr("The connection to Gemini Live was lost."))
+            fail(close?.let { refusalMessage(it) } ?: trf("The connection to %s was lost.", provider.displayName))
             return
         }
         synchronized(lock) { active = null }
@@ -241,9 +289,30 @@ class GeminiLiveSession(
         }
     }
 
-    private fun refusalMessage(close: LiveServerClose): String =
-        if (close.isQuotaExhausted) tr("Gemini Live's quota on your Hermes server is used up.")
-        else trf("Gemini Live refused the call: %s", close.summary)
+    /** The relay's 4502 (xAI unreachable or dropped) is worth retrying; a redirect wants a browser session, which a retry can't give. */
+    private fun isRefusal(close: LiveServerClose): Boolean = when {
+        provider != DirectLiveProvider.Grok -> close.isRefusal
+        close.isHttpStatus -> close.code in listOf(400, 401, 403, 404) || close.code in 300..399
+        close.code == 4502 -> false
+        else -> close.isRefusal
+    }
+
+    private fun refusalMessage(close: LiveServerClose): String = when {
+        provider == DirectLiveProvider.Qwen -> trf("Qwen Live refused the connection: %s", close.summary)
+        provider == DirectLiveProvider.Grok && close.isHttpStatus && close.code == 404 -> GeminiLiveAvailability.PluginMissing.userFacingReason(provider) ?: close.summary
+        provider == DirectLiveProvider.Grok -> trf("Grok Live refused the connection: %s", close.summary)
+        close.isQuotaExhausted -> tr("Gemini Live's quota on your Hermes server is used up.")
+        else -> trf("Gemini Live refused the call: %s", close.summary)
+    }
+
+    private fun wireMessage(e: LiveWireException): String = if (provider == DirectLiveProvider.Grok) {
+        val detail = e.detail?.lineSequence()?.firstOrNull()?.trim().orEmpty().let { if (it.length > 300) it.take(300) + "…" else it }
+        if (detail.isEmpty()) tr("Grok Live refused the connection.") else trf("Grok Live refused the connection: %s", detail)
+    } else when (e.kind) {
+        LiveWireException.Kind.InvalidCredential -> tr("Invalid Qwen Live credential.")
+        LiveWireException.Kind.InvalidFrame -> tr("Invalid Qwen Live event.")
+        LiveWireException.Kind.ProviderFailure -> tr("Qwen Live request failed. Check the model, workspace and quota.")
+    }
 
     private fun fail(message: String) {
         if (stopped) return

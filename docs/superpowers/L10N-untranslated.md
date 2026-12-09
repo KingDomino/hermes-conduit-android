@@ -223,6 +223,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - session not found
 - For more information on this error
 
+### `voice/live/GrokLiveProtocol.kt`
+- EEEE, MMMM d, yyyy, h:mm a
+
 ### `voice/live/LiveAudio.kt`
 - MissingPermission
 
@@ -282,10 +285,3 @@ reach them. Wrap them where they are drawn (`Text(tr(item.title))`) or turn the 
 - Teal
 - Purple
 - Pink
-
-### `ui/SignInScreen.kt`, `ui/LockScreen.kt`, `ui/SettingsInfoScreens.kt` (app lock, saved dashboards)
-- Use biometrics
-- Your fingerprint, face or screen lock unlocks the saved sign-in when Conduit opens.
-- Sign-in
-- Open
-- Add Dashboard

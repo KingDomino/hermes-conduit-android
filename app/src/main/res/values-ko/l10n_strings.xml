@@ -80,6 +80,7 @@
     <string name="l_117df3eb57c3" formatted="false">"%s에게 메시지…"</string>
     <string name="l_119524ae47dc" formatted="false">"설정에서 MCP 서버 다시 불러오기"</string>
     <string name="l_12359235cc85" formatted="false">"항상: 단계와 도구 세부 정보를 펼쳐 둡니다. 실행 중에만: Hermes가 작업 중인 단계를 펼치고 응답이 끝나면 접습니다. 직접 펼칠 때만: 펼치기 전까지 단계를 접어 둡니다."</string>
+    <string name="l_124e0b083b27" formatted="false">"대시보드 추가"</string>
     <string name="l_127b36cf76a3" formatted="false">"채팅의 압축과 채팅이 시작한 에이전트를 포함합니다."</string>
     <string name="l_127f2e2feaa0" formatted="false">"승인 필요"</string>
     <string name="l_12adc2372fbc" formatted="false">"체크포인트 한도"</string>
@@ -139,7 +140,9 @@
     <string name="l_200ea2b23dd6_other" formatted="false">"%s 토큰"</string>
     <string name="l_203bc66d7067" formatted="false">"얼굴"</string>
     <string name="l_20518d92a5b0" formatted="false">"이 프로필은 여기서 삭제할 수 없어요."</string>
+    <string name="l_20677f93a0b9" formatted="false">"Qwen Live 요청이 실패했습니다. 모델, 작업 공간 및 할당량을 확인하세요."</string>
     <string name="l_207f8ed67257" formatted="false">"전화를 거절하거나 놓치면, 다음에 그 채팅에 글을 쓸 때 Hermes가 알게 돼요."</string>
+    <string name="l_20c0143ac2ee" formatted="false">"이 Hermes 서버에서는 Grok Live를 사용할 수 없어요."</string>
     <string name="l_20c7c5522fc2" formatted="false">"준비됨"</string>
     <string name="l_20ccbc66c1be" formatted="false">"창의적"</string>
     <string name="l_215ce5dfea5c" formatted="false">"전체 화면으로 열기"</string>
@@ -267,6 +270,7 @@
     <string name="l_3d5e96b8ef50" formatted="false">"홈 채널"</string>
     <string name="l_3d5fc1827381_other" formatted="false">"Hermes가 계속하기 전에 질문 %s개를 했어요"</string>
     <string name="l_3d77a20eb6d6" formatted="false">"아직 스킬이 없습니다"</string>
+    <string name="l_3d7c9cb8ee06" formatted="false">"로그인 필요"</string>
     <string name="l_3d9d195cd396" formatted="false">"다음 파일이 첨부 한도인 %sMB보다 커요: %s. ‘설정’ › ‘채팅’에서 한도를 높일 수 있어요."</string>
     <string name="l_3da474537ac3" formatted="false">"건너뛰기"</string>
     <string name="l_3db64d73bf4e" formatted="false">"Hermes가 받아쓰지 못했습니다: %s"</string>
@@ -294,6 +298,7 @@
     <string name="l_43e47c819a99" formatted="false">"프로필 설정 불러오는 중…"</string>
     <string name="l_441bda6cd856" formatted="false">"삭제됨"</string>
     <string name="l_44236eafd6b4" formatted="false">"이 질문은 다른 곳에서 이미 답했습니다."</string>
+    <string name="l_4476bb4369ad" formatted="false">"Hermes 서버에 DashScope API 키를 추가하세요."</string>
     <string name="l_44961bce9ce8" formatted="false">"흐림"</string>
     <string name="l_44bded3bad87" formatted="false">"Gemini Live는 Hermes 서버의 이 키로 Google에 연결합니다."</string>
     <string name="l_45047f7f45b3_other" formatted="false">"선택한 %s개 확인"</string>
@@ -327,10 +332,12 @@
     <string name="l_4ca78dd874d7" formatted="false">"실행 시각"</string>
     <string name="l_4ca88ea465a9" formatted="false">"봇"</string>
     <string name="l_4ca981da138c" formatted="false">"환경 변수 전달"</string>
+    <string name="l_4cd5be38c664" formatted="false">"로그인"</string>
     <string name="l_4d064726954a" formatted="false">"고급"</string>
     <string name="l_4d2148b4405b" formatted="false">"대화가 영구적으로 삭제되며 되돌릴 수 없어요."</string>
     <string name="l_4da9c9af9631" formatted="false">"카메라"</string>
     <string name="l_4e04d804c274" formatted="false">"타이머 중지"</string>
+    <string name="l_4e149bb6c820" formatted="false">"저장된 로그인"</string>
     <string name="l_4e65a478ff7a" formatted="false">"페어링된 기기"</string>
     <string name="l_4e6a710d7f85" formatted="false">"대화"</string>
     <string name="l_4e836fdc2572" formatted="false">"수동"</string>
@@ -348,6 +355,7 @@
     <string name="l_50ab7825aae3" formatted="false">"업데이트 시 로컬 변경 사항"</string>
     <string name="l_50c8d7e397c4" formatted="false">"보관까지 기간(일)"</string>
     <string name="l_50e19fda0d5b" formatted="false">"이미지"</string>
+    <string name="l_511a6780b180" formatted="false">"Qwen Live 이벤트가 올바르지 않습니다."</string>
     <string name="l_5121b3da690e_other" formatted="false">"%s단계"</string>
     <string name="l_513e5c5423b6" formatted="false">"이 답장 고정"</string>
     <string name="l_515aa4cd0a90" formatted="false">"카와이"</string>
@@ -462,6 +470,7 @@
     <string name="l_6c55cc1f0e7e" formatted="false">"주말 %s"</string>
     <string name="l_6c9e84c6c121" formatted="false">"채팅"</string>
     <string name="l_6ce6c512ea43" formatted="false">"파일"</string>
+    <string name="l_6ced045aa03f" formatted="false">"Qwen Live"</string>
     <string name="l_6d11dfed5050" formatted="false">"호출어 듣기"</string>
     <string name="l_6d1704748e0c" formatted="false">"펼쳐짐"</string>
     <string name="l_6d80c1036e80" formatted="false">"실제 브라우저 프로필 사용"</string>
@@ -474,6 +483,7 @@
     <string name="l_6f5b9f2aa57d" formatted="false">"브라우저가 사설 네트워크 주소를 열 수 있게 합니다."</string>
     <string name="l_6f6a022384bf" formatted="false">"상위 폴더"</string>
     <string name="l_6fad7f3181b9" formatted="false">"일치하는 프로젝트 없음"</string>
+    <string name="l_6fb8fd7d3003" formatted="false">"Conduit 잠금 해제"</string>
     <string name="l_6fcad72ef0e2" formatted="false">"통화 설정을 불러오는 중…"</string>
     <string name="l_701c483f813c" formatted="false">"격자"</string>
     <string name="l_7044c3104095" formatted="false">"음소거 해제"</string>
@@ -491,6 +501,7 @@
     <string name="l_7497930b0c2b_other" formatted="false">"대화 %s개"</string>
     <string name="l_74f0cd3774ff" formatted="false">"이슬비"</string>
     <string name="l_74f39697ac32" formatted="false">"변경 전"</string>
+    <string name="l_751a3e9771aa" formatted="false">"이 Hermes 서버에서는 Qwen Live를 사용할 수 없어요."</string>
     <string name="l_753a22b2eb61" formatted="false">"알림"</string>
     <string name="l_75c42cd1d8a6" formatted="false">"테스트 알림 보내기"</string>
     <string name="l_75f527181b57" formatted="false">"여유"</string>
@@ -535,6 +546,7 @@
     <string name="l_80b792c442b9" formatted="false">"현재 실행 방향 조정"</string>
     <string name="l_80c557e536b8" formatted="false">"모두가 답해요"</string>
     <string name="l_80d7dc789e70" formatted="false">"턴 실패"</string>
+    <string name="l_80ff2ee99a22" formatted="false">"Grok Live가 연결을 거부했어요: %s"</string>
     <string name="l_8109e6b03ffd" formatted="false">"켜 두면 Hermes Desktop, 대시보드, 터미널에서 대화 중이거나 Conduit에서 채팅을 열어 두었을 때 Hermes가 전화하기 전에 더 오래(최대 10분) 기다려요. 이때 실패한 요청은 알림만 보내요."</string>
     <string name="l_817165feea39" formatted="false">"음성을 Hermes로 보내는 중이에요."</string>
     <string name="l_81744b31e55f" formatted="false">"사용 가능한 슬래시 명령 보기"</string>
@@ -589,6 +601,7 @@
     <string name="l_8f0291de4c45" formatted="false">"Hermes 대시보드가 실행 중이에요."</string>
     <string name="l_8f324aa47a38" formatted="false">"방이 업데이트됐어요."</string>
     <string name="l_8f66c882ab96" formatted="false">"대화 불러오는 중…"</string>
+    <string name="l_8f937028824a" formatted="false">"이 Hermes 서버에서는 Grok Live를 사용할 수 없어요: %s"</string>
     <string name="l_905cb326c779" formatted="false">"나"</string>
     <string name="l_9062621a7a2a" formatted="false">"· 실패"</string>
     <string name="l_908d95f78cdc_other" formatted="false">"%s개 작업 중"</string>
@@ -609,6 +622,7 @@
     <string name="l_93f18d8746a0" formatted="false">"마지막 사용자 메시지 다시 시도"</string>
     <string name="l_93f3913b31fc" formatted="false">"마이크 및 오디오"</string>
     <string name="l_93f3f5d78cee" formatted="false">"매월 %s일 %s"</string>
+    <string name="l_9471a76add1b" formatted="false">"Grok Live 연결을 열 수 없어요."</string>
     <string name="l_94a099e85026" formatted="false">"대화에 도구 호출과 펼칠 수 있는 세부 정보를 표시해요."</string>
     <string name="l_94ac9a58b609" formatted="false">"이름 변경…"</string>
     <string name="l_95c4564a945f" formatted="false">"테스트 중…"</string>
@@ -755,6 +769,7 @@
     <string name="l_b0dc22f042a7" formatted="false">"이 이전 채팅은 Hermes가 실행 중인 컴퓨터에서만 변경할 수 있습니다. 그곳에서 변경하세요."</string>
     <string name="l_b0e759858492" formatted="false">"3초 후"</string>
     <string name="l_b15a12fed329" formatted="false">"하이텐션"</string>
+    <string name="l_b18b2ece95c7" formatted="false">"Grok Live가 연결을 거부했어요."</string>
     <string name="l_b1a5954a483f" formatted="false">"높음"</string>
     <string name="l_b1bbd1c6f6da" formatted="false">"위임 에이전트 압축 한도"</string>
     <string name="l_b1e29a81c80a" formatted="false">"파일 및 출력"</string>
@@ -800,6 +815,7 @@
     <string name="l_b9cc36a3c9f6" formatted="false">"작업 디렉터리, 승인, 개인정보 보호"</string>
     <string name="l_b9ef9a7dbdca" formatted="false">"통화 오브 애니메이션"</string>
     <string name="l_ba20f294bc39" formatted="false">"이 응답에 반응 남기기"</string>
+    <string name="l_bad3509736ea" formatted="false">"Hermes가 유효하지 않은 Qwen Live 토큰을 반환했어요."</string>
     <string name="l_bae15ef895e9" formatted="false">"안개"</string>
     <string name="l_bae7d5be7082" formatted="false">"상태"</string>
     <string name="l_bb1413d2e3d2" formatted="false">"공유 메모가 너무 길어요. 4KB 이내로 적어 주세요."</string>
@@ -812,6 +828,7 @@
     <string name="l_bce06414177f" formatted="false">"검색"</string>
     <string name="l_bde601cd333f" formatted="false">"탭하여 Hermes와 대화하세요."</string>
     <string name="l_be5cca5a0e65" formatted="false">"0 9 * * 1 또는 every monday 9am"</string>
+    <string name="l_bf6eb89957f0" formatted="false">"Grok Live"</string>
     <string name="l_bfd5ef2267c1" formatted="false">"소리 내어 읽기"</string>
     <string name="l_c0508fdb76b2" formatted="false">"답변함"</string>
     <string name="l_c078223b5c36" formatted="false">"이 앱"</string>
@@ -889,6 +906,7 @@
     <string name="l_cef2fe093b68" formatted="false">"다시 시도"</string>
     <string name="l_cf4ec3d29c92" formatted="false">"요청할 때 전화"</string>
     <string name="l_cf5398d7cec6" formatted="false">"준비되면 ‘듣기’를 탭하세요."</string>
+    <string name="l_cf9b77061f7b" formatted="false">"열기"</string>
     <string name="l_cfc853bf81c3" formatted="false">"연결된 사람이 나를 방에 초대했어요."</string>
     <string name="l_d0065f31c822" formatted="false">"이 질문들은 더 이상 활성 상태가 아니에요 — Hermes가 시간 초과 처리하고 계속 진행했어요."</string>
     <string name="l_d02c840ffc0d" formatted="false">"장기 메모리에 사용하는 제공자."</string>
@@ -976,6 +994,7 @@
     <string name="l_dd396f235460" formatted="false">"컨텍스트 창이 가득 차면 오래된 컨텍스트를 압축해요."</string>
     <string name="l_dd6551b1b900" formatted="false">"폴더 변경…"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"받아쓰기와 동일"</string>
+    <string name="l_de00d27f4bc5" formatted="false">"Qwen Live 인증 정보가 올바르지 않습니다."</string>
     <string name="l_de1ac042ae63" formatted="false">"Hermes에 확인하는 중…"</string>
     <string name="l_de69d54d09d5_other" formatted="false">"파일 %s개 변경됨"</string>
     <string name="l_de6b911b8e27" formatted="false">"위임 에이전트 시간 제한"</string>
@@ -1071,6 +1090,8 @@
     <string name="l_f5c8d04f7345" formatted="false">"위임 에이전트가 자체 위임 에이전트를 시작하고 조정하도록 허용합니다(위의 깊이까지)."</string>
     <string name="l_f5d332a557db" formatted="false">"'모든 채팅에서 보기'는 Hermes의 생각을 모든 채팅에 보여줘요. '요청할 때만'은 숨기고, 단계 묶음의 메뉴와 답장의 ⋯에 '생각 보기'를 둬요. '끔'은 어디에서도 보여주지 않아요."</string>
     <string name="l_f5d8e220d146" formatted="false">"Conduit은 공용 포트를 그대로 노출하거나, 방화벽 규칙을 만들거나, 인증서 확인을 우회하라고 요구하지 않아요."</string>
+    <string name="l_f673e54ed40e" formatted="false">"Qwen Live가 연결을 거부했어요: %s"</string>
+    <string name="l_f695225272e0" formatted="false">"이 Hermes 서버에서는 Qwen Live를 사용할 수 없어요: %s"</string>
     <string name="l_f6aba95e8add" formatted="false">"이 질문은 더 이상 활성 상태가 아니에요 — Hermes가 시간 초과 처리하고 계속 진행했어요."</string>
     <string name="l_f6b9c896dc30" formatted="false">"끝나는 대로 결과 보고"</string>
     <string name="l_f6bb0f468a85" formatted="false">"일"</string>
