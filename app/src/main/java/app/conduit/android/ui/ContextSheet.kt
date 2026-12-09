@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -385,13 +386,18 @@ private fun ContextLegend(segments: List<ContextSegment>, capacity: Int, used: I
     val filled = maxOf(shown.sumOf { it.tokens }, used)
     val rows = shown.map { it to true } +
         (if (capacity - filled > 0) listOf(ContextSegment("free", tr("Free"), capacity - filled, Color.Transparent) to false) else emptyList())
-    Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
-        rows.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                row.forEach { (segment, filledDot) ->
-                    LegendRow(segment, filledDot, Modifier.weight(1f))
+    // Two columns when each can hold a name and its number on one line (iOS has
+    // the room on a wide screen); one column on a phone, so a number never wraps.
+    BoxWithConstraints {
+        val columns = if ((maxWidth - 18.dp) / 2 >= 200.dp) 2 else 1
+        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            rows.chunked(columns).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                    row.forEach { (segment, filledDot) ->
+                        LegendRow(segment, filledDot, Modifier.weight(1f))
+                    }
+                    if (row.size < columns) Spacer(Modifier.weight((columns - row.size).toFloat()))
                 }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
@@ -428,6 +434,7 @@ private fun LegendRow(segment: ContextSegment, filledDot: Boolean, modifier: Mod
             fontSize = 13.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f, fill = false),
         )
         Spacer(Modifier.weight(1f))
         Text(
@@ -435,6 +442,8 @@ private fun LegendRow(segment: ContextSegment, filledDot: Boolean, modifier: Mod
             color = ConduitColors.TextPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            softWrap = false,
         )
     }
 }

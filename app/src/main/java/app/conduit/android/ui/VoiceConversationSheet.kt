@@ -229,7 +229,7 @@ fun VoiceConversationSheet(
                             if (controller.isOutputMuted) tr("Unmute") else tr("Mute"),
                             if (controller.isOutputMuted) Icons.Outlined.VolumeOff else Icons.Outlined.VolumeUp,
                             Modifier.weight(1f),
-                        ) { controller.setOutputMuted(!controller.isOutputMuted) }
+                        ) { controller.muteOutput(!controller.isOutputMuted) }
                     }
                     Footnote(tr("Pause only affects the microphone. Close ends the voice session."))
                 }

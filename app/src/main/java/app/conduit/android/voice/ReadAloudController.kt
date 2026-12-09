@@ -124,7 +124,7 @@ class ReadAloudController(
     }
 
     /** The player's speed: retimes the reply playing and becomes the setting for later ones (iOS `setSpeed`). */
-    fun setSpeed(value: ReadAloudSpeed) {
+    fun changeSpeed(value: ReadAloudSpeed) {
         speed = value
         prefs.readAloudSpeed = value
         speaker.setRate(value.rate)
