@@ -325,6 +325,8 @@ private fun GroupRoomScreen(
     var draft by remember { mutableStateOf("") }
     var menuOpen by remember { mutableStateOf(false) }
     var confirmDisband by remember { mutableStateOf(false) }
+    var showSettings by remember { mutableStateOf(false) }
+    var renaming by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(session) {
         session.open()
@@ -364,6 +366,18 @@ private fun GroupRoomScreen(
                     modifier = Modifier.clip(CircleShape).clickable { menuOpen = true }.padding(10.dp).size(24.dp),
                 )
                 androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    if (session.canEditSettings) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(tr("Group Settings")) },
+                            onClick = { menuOpen = false; showSettings = true },
+                        )
+                    }
+                    if (session.canRename) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(tr("Rename")) },
+                            onClick = { menuOpen = false; renaming = state.room.name },
+                        )
+                    }
                     androidx.compose.material3.DropdownMenuItem(
                         text = { Text("Disband group chat", color = ConduitColors.Attention) },
                         onClick = { menuOpen = false; confirmDisband = true },
@@ -389,7 +403,14 @@ private fun GroupRoomScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
                 ) {
-                    items(state.rows, key = { it.key }) { row -> RoomMessage(row, state.room.members) }
+                    items(state.rows, key = { it.key }) { row ->
+                        RoomMessage(
+                            row, state.room.members,
+                            pause = state.pauses[row.key],
+                            continuing = state.pauses[row.key]?.let { it.discussionEventId in state.continuing } == true,
+                            onContinue = { id -> scope.launch { session.continueDiscussion(id) } },
+                        )
+                    }
                 }
             }
         }
@@ -454,6 +475,42 @@ private fun GroupRoomScreen(
         }
     }
 
+    if (showSettings) {
+        val context = state.driver?.roomContext
+        if (context != null) {
+            GroupRoomSettingsSheet(
+                session = session,
+                initial = context,
+                hostModes = state.driver?.routingModes,
+                members = state.room.members,
+                onDismiss = { showSettings = false },
+            )
+        }
+    }
+
+    renaming?.let { text ->
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text(tr("Rename")) },
+            text = {
+                Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ConduitColors.Surface).padding(12.dp)) {
+                    BasicTextField(
+                        value = text, onValueChange = { renaming = it }, singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = ConduitColors.TextPrimary),
+                        cursorBrush = SolidColor(ConduitColors.Accent), modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = text.isNotBlank() && text.trim() != state.room.name,
+                    onClick = { renaming = null; scope.launch { session.rename(text) } },
+                ) { Text(tr("Save")) }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(tr("Cancel")) } },
+        )
+    }
+
     if (confirmDisband) {
         AlertDialog(
             onDismissRequest = { confirmDisband = false },
@@ -478,7 +535,13 @@ private fun MemberPills(members: List<GroupMember>, statuses: Map<String, GroupM
 }
 
 @Composable
-private fun RoomMessage(row: GroupRow, members: List<GroupMember>) {
+private fun RoomMessage(
+    row: GroupRow,
+    members: List<GroupMember>,
+    pause: app.conduit.android.data.GroupPause? = null,
+    continuing: Boolean = false,
+    onContinue: (String) -> Unit = {},
+) {
     when (row) {
         is GroupRow.User -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
             Column(
@@ -500,6 +563,23 @@ private fun RoomMessage(row: GroupRow, members: List<GroupMember>) {
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
                 Text(mentioned(row.text, members, tagColor = ConduitColors.Accent), color = ConduitColors.TextPrimary)
+            }
+        }
+        is GroupRow.Caption -> Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                row.text, color = ConduitColors.TextTertiary, style = MaterialTheme.typography.labelSmall,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+            )
+            if (row.turnLimit && pause != null) {
+                Text(
+                    "▸ ${tr("Continue")}",
+                    color = if (continuing) ConduitColors.TextSecondary else ConduitColors.Accent,
+                    style = MaterialTheme.typography.labelLarge,
+                    modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(14.dp))
+                        .background(ConduitColors.AccentSoft)
+                        .clickable(enabled = !continuing) { onContinue(pause.discussionEventId) }
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                )
             }
         }
         is GroupRow.Notice -> Text(

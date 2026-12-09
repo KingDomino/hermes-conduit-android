@@ -8,6 +8,7 @@ import app.conduit.android.proto.GroupDriverStatus
 import app.conduit.android.proto.GroupLogPage
 import app.conduit.android.proto.GroupPendingApproval
 import app.conduit.android.proto.GroupRoom
+import app.conduit.android.proto.GroupRoomContext
 import app.conduit.android.proto.GroupSendResult
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -135,6 +136,36 @@ class GroupsApi(private val rpc: GroupsRpc) {
     /** Renames a room (`groups.rename`, offered only when advertised). */
     suspend fun rename(roomId: String, name: String) {
         rpc.call("groups.rename", buildJsonObject { put("room_id", roomId); put("name", name) })
+    }
+
+    /**
+     * Saves the room's purpose, shared notes and, when [includeRouting], who
+     * answers (`groups.context`, iOS `groupsContext`). Idempotent by
+     * [eventId]; returns the settings the host kept.
+     */
+    suspend fun context(roomId: String, eventId: String, context: GroupRoomContext, includeRouting: Boolean): GroupRoomContext {
+        val result = rpc.call(
+            "groups.context",
+            buildJsonObject {
+                put("room_id", roomId)
+                put("event_id", eventId)
+                put("purpose", context.purpose)
+                put("notes", context.notes)
+                if (includeRouting) {
+                    put("routing", context.routing.wire)
+                    put("lead_member_id", context.leadMemberId)
+                }
+            },
+        ) as? JsonObject ?: throw IOException(INVALID)
+        return GroupDecoders.context(result["context"]) ?: throw IOException(INVALID)
+    }
+
+    /** Gives a discussion paused at its cap another budget of rounds and messages (`groups.continue`). */
+    suspend fun continueDiscussion(roomId: String, discussionEventId: String) {
+        rpc.call(
+            "groups.continue",
+            buildJsonObject { put("room_id", roomId); put("discussion_event_id", discussionEventId) },
+        )
     }
 
     /**

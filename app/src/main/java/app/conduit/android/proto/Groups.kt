@@ -148,7 +148,17 @@ data class GroupRoomContext(
     val notes: String = "",
     val routing: GroupRouting = GroupRouting.Everyone,
     val leadMemberId: String = "",
-)
+    /**
+     * A routing mode this client predates, as the host named it; empty for the
+     * modes above. [routing] reads Everyone meanwhile (iOS `newerRouting`).
+     */
+    val newerRouting: String = "",
+) {
+    companion object {
+        const val MAX_PURPOSE_CHARACTERS = 500
+        const val MAX_NOTES_BYTES = 4 * 1024
+    }
+}
 
 /** One member's turn in `member_activity`. */
 data class GroupMemberActivity(val memberId: String, val status: String, val threadId: String?) {
@@ -181,6 +191,12 @@ data class GroupDriverStatus(
     val pendingApprovals: List<GroupPendingApproval>,
     val memberActivity: List<GroupMemberActivity>?,
     val roomContext: GroupRoomContext?,
+    /** Who-answers modes the host offers (`routing_modes`); null on a host that routes everything to everyone. */
+    val routingModes: List<String>? = null,
+    /** How many times one discussion paused at its cap may be continued (`max_continues`); null without Continue. */
+    val maxContinues: Int? = null,
+    /** The room's round limit (`max_rounds`), where the host says. */
+    val maxRounds: Int? = null,
 )
 
 /** One `groups.log` page. */
@@ -283,12 +299,15 @@ object GroupDecoders {
 
     fun context(value: JsonElement?): GroupRoomContext? {
         val o = value.obj() ?: return null
-        val routing = GroupRouting.fromWire(o["routing"].str()?.trim()) ?: GroupRouting.Everyone
+        val raw = o["routing"].str()?.trim().orEmpty()
+        val known = GroupRouting.fromWire(raw)
+        val routing = known ?: GroupRouting.Everyone
         return GroupRoomContext(
             purpose = o["purpose"].str().orEmpty(),
             notes = o["notes"].str().orEmpty(),
             routing = routing,
             leadMemberId = if (routing == GroupRouting.Lead) o["lead_member_id"].str().orEmpty() else "",
+            newerRouting = if (raw.isEmpty() || known != null) "" else raw,
         )
     }
 
@@ -328,6 +347,9 @@ object GroupDecoders {
             pendingApprovals = pending.mapNotNull { pendingApproval(it) },
             memberActivity = activity,
             roomContext = context(context),
+            routingModes = (o["routing_modes"] as? JsonArray)?.mapNotNull { it.str() },
+            maxContinues = o["max_continues"].exactInt(),
+            maxRounds = o["max_rounds"].exactInt()?.takeIf { it > 0 },
         )
     }
 
