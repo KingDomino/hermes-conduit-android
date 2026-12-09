@@ -11,6 +11,11 @@ import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.RpcError
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.BotChatLookupParse
+import app.conduit.android.proto.BotChatLookupRow
+import app.conduit.android.proto.BotMode
+import app.conduit.android.proto.BotRosterParse
+import app.conduit.android.proto.BotRosterSnapshot
 import app.conduit.android.proto.ReplySpeeds
 import app.conduit.android.proto.ChatMessage
 import app.conduit.android.proto.ClarifyActivity
@@ -401,6 +406,65 @@ class Connection(
     suspend fun sessions(): List<SessionSummary> = Parse.sessions(socket.call(METHOD_SESSION_LIST))
 
     suspend fun profiles(): List<String> = Parse.profiles(socket.call(METHOD_PROFILES_LIST))
+
+    // ------------------------------------------------------------------
+    // Bots (iOS HermesClient.swift:2970-3020)
+    // ------------------------------------------------------------------
+
+    /**
+     * `profiles.list` read as the bot roster. Gateway-wide, so it is sent
+     * unscoped. Null when the answer isn't a profiles envelope.
+     */
+    suspend fun botRoster(): BotRosterSnapshot? = BotRosterParse.roster(socket.call(METHOD_PROFILES_LIST))
+
+    /**
+     * The bot's canonical-chat registry lookup: the profile's session titled
+     * exactly "Bot Chat", hidden rows included. Null reads as a failed lookup.
+     */
+    suspend fun findBotChatSession(profile: String): List<BotChatLookupRow>? {
+        val result = socket.call(
+            METHOD_SESSION_LIST,
+            buildJsonObject {
+                put("profile", profile)
+                put("title", BotMode.CANONICAL_CHAT_TITLE)
+                put("limit", BotMode.LOOKUP_SESSION_LIMIT)
+                put("include_hidden", true)
+            },
+        )
+        return BotChatLookupParse.rows(result)
+    }
+
+    /**
+     * Creates the bot's ONE forever chat: born hidden, titled "Bot Chat",
+     * following the profile's current config. Returns the stored id, or null
+     * when the gateway named none (the caller finds it by its title).
+     */
+    suspend fun createBotChat(profile: String): String? {
+        val result = socket.call(
+            METHOD_SESSION_CREATE,
+            buildJsonObject {
+                put("profile", profile)
+                put("title", BotMode.CANONICAL_CHAT_TITLE)
+                put("hidden", true)
+                put("follow_profile_config", true)
+            },
+        )
+        val obj = result as? JsonObject ?: JsonObject(emptyMap())
+        val live = stringOf(obj["session_id"])?.trim()?.takeIf { it.isNotEmpty() }
+            ?: throw IllegalStateException("The gateway named no session")
+        val stored = listOf("stored_session_id", "storedSessionId", "session_key")
+            .firstNotNullOfOrNull { stringOf(obj[it])?.trim()?.takeIf { s -> s.isNotEmpty() } }
+        // The eager title write materializes the lazy row before any open.
+        socket.call(
+            METHOD_SESSION_TITLE,
+            buildJsonObject {
+                put("session_id", live)
+                put("title", BotMode.CANONICAL_CHAT_TITLE)
+                put("profile", profile)
+            },
+        )
+        return stored
+    }
 
     // ------------------------------------------------------------------
     // context and compression (plan 2, task 2.7 slice A)

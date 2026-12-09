@@ -1,0 +1,525 @@
+package app.conduit.android.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.proto.BotProfile
+import app.conduit.android.proto.StarterFace
+import app.conduit.android.ui.theme.ConduitColors
+import java.util.Calendar
+
+/**
+ * Bots Home (iOS `V2BotsView` + `BotsHomeList`): the bots as portraits on a
+ * grid or as rows, search once there are three bots, category headings, and a
+ * tap that opens the bot's persistent Bot Chat.
+ */
+@Composable
+fun BotsScreen(
+    viewModel: BotsViewModel,
+    onOpenChat: (String) -> Unit,
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    var layout by rememberSaveable { mutableStateOf(BotsLayout.Grid) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+
+    Column(Modifier.fillMaxSize()) {
+        BotsBar(
+            layout = layout,
+            onLayout = { layout = it },
+            showSearchButton = state.offersSearch && !searchOpen && state.query.isEmpty(),
+            onSearch = { searchOpen = true },
+            hasBots = state.visible.isNotEmpty(),
+        )
+        if (searchOpen || state.query.isNotEmpty()) {
+            BotSearchField(
+                query = state.query,
+                onQuery = viewModel::setQuery,
+                onCancel = { viewModel.setQuery(""); searchOpen = false },
+            )
+        }
+        state.error?.let { message ->
+            Text(
+                text = message,
+                color = ConduitColors.Attention,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { viewModel.clearError() }
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
+        Box(Modifier.weight(1f).fillMaxWidth()) {
+            when {
+                state.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+                state.unsupported -> BotsMessage("This Hermes has no Bot Mode yet.")
+                state.loadFailed -> BotsMessage("Couldn't load your bots.", retry = viewModel::reload)
+                state.visible.isEmpty() -> BotsMessage("No bots yet.")
+                state.shown.isEmpty() -> BotsMessage("No bots match “${state.query.trim()}”.")
+                else -> {
+                    val open: (BotProfile) -> Unit = { bot -> viewModel.openChat(bot, onOpenChat) }
+                    if (layout == BotsLayout.Grid) {
+                        BotsGrid(state, open)
+                    } else {
+                        BotsList(state, open)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** How Bots Home draws its bots: portraits on a grid, or rows (iOS `BotsHomeLayoutChoice`). */
+enum class BotsLayout(val title: String) { Grid("Grid"), List("List") }
+
+@Composable
+private fun BotsBar(
+    layout: BotsLayout,
+    onLayout: (BotsLayout) -> Unit,
+    showSearchButton: Boolean,
+    onSearch: () -> Unit,
+    hasBots: Boolean,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.End,
+    ) {
+        if (hasBots) {
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = ConduitColors.Surface.copy(alpha = 0.78f),
+                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+            ) {
+                Row(Modifier.padding(horizontal = 3.dp)) {
+                    BotsLayout.entries.forEach { option ->
+                        val on = layout == option
+                        Box(
+                            modifier = Modifier
+                                .padding(vertical = 4.dp)
+                                .size(width = 38.dp, height = 36.dp)
+                                .clip(CircleShape)
+                                .background(if (on) ConduitColors.Accent.copy(alpha = 0.18f) else Color.Transparent)
+                                .clickable { onLayout(option) },
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                imageVector = if (option == BotsLayout.Grid) ConduitIcons.Grid else ListGlyph,
+                                contentDescription = option.title,
+                                tint = if (on) ConduitColors.Accent else ConduitColors.TextSecondary,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        if (showSearchButton) {
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(ConduitColors.Surface.copy(alpha = 0.78f))
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                    .clickable(onClick = onSearch),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(ConduitIcons.Search, "Search bots", tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun BotSearchField(query: String, onQuery: (String) -> Unit, onCancel: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier
+                .weight(1f)
+                .height(40.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .background(ConduitColors.Surface)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(ConduitIcons.Search, null, tint = ConduitColors.TextSecondary, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(8.dp))
+            Box(Modifier.weight(1f)) {
+                if (query.isEmpty()) {
+                    Text("Search bots", color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                }
+                BasicTextField(
+                    value = query,
+                    onValueChange = onQuery,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = ConduitColors.TextPrimary),
+                    cursorBrush = SolidColor(ConduitColors.Accent),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (query.isNotEmpty()) {
+                Icon(
+                    ConduitIcons.Xmark,
+                    "Clear search",
+                    tint = ConduitColors.TextSecondary,
+                    modifier = Modifier.size(16.dp).clickable { onQuery("") },
+                )
+            }
+        }
+        Text(
+            "Cancel",
+            color = ConduitColors.Accent,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.clickable(onClick = onCancel).padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
+        )
+    }
+}
+
+@Composable
+private fun BotsMessage(text: String, retry: (() -> Unit)? = null) {
+    Column(
+        modifier = Modifier.fillMaxSize().padding(32.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(text, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+        if (retry != null) {
+            Text(
+                "Try again",
+                color = ConduitColors.Accent,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.clickable(onClick = retry).padding(top = 12.dp),
+            )
+        }
+    }
+}
+
+/** A category heading: its name, or Other (iOS Bots Home's headings). */
+@Composable
+private fun CategoryHeading(name: String?) {
+    Text(
+        text = name ?: "Other",
+        color = ConduitColors.TextSecondary,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
+    )
+}
+
+@Composable
+private fun BotsGrid(state: BotsUiState, onOpen: (BotProfile) -> Unit) {
+    val sections = state.sections
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(2),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        if (sections == null) {
+            items(state.shown, key = { it.name }) { bot -> BotPortrait(bot, state.opening == bot.name, onOpen) }
+        } else {
+            sections.forEach { section ->
+                item(key = "h:${section.id}", span = { GridItemSpan(maxLineSpan) }) { CategoryHeading(section.name) }
+                items(section.items, key = { "${section.id}/${it.name}" }) { bot ->
+                    BotPortrait(bot, state.opening == bot.name, onOpen)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun BotsList(state: BotsUiState, onOpen: (BotProfile) -> Unit) {
+    val sections = state.sections
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        if (sections == null) {
+            items(state.shown, key = { it.name }) { bot -> BotRow(bot, state.opening == bot.name, onOpen) }
+        } else {
+            sections.forEach { section ->
+                item(key = "h:${section.id}") { CategoryHeading(section.name) }
+                items(section.items, key = { "${section.id}/${it.name}" }) { bot ->
+                    BotRow(bot, state.opening == bot.name, onOpen)
+                }
+            }
+        }
+    }
+}
+
+/** One portrait on the grid: its face and whole name (iOS `BotPortrait`). */
+@Composable
+private fun BotPortrait(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(ConduitColors.Surface.copy(alpha = 0.6f))
+            .clickable { onOpen(bot) }
+            .padding(vertical = 16.dp, horizontal = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            BotFace(bot, size = 72.dp)
+            if (opening) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            if (bot.isPinned) {
+                Icon(
+                    ConduitIcons.Pin, "Pinned",
+                    tint = ConduitColors.TextSecondary,
+                    modifier = Modifier.align(Alignment.TopEnd).size(14.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            bot.displayLabel,
+            color = ConduitColors.TextPrimary,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center,
+        )
+    }
+}
+
+/** One bot as a row: face, whole name, when it last talked, its last message (iOS `BotsHomeListRow`). */
+@Composable
+private fun BotRow(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onOpen(bot) }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        BotFace(bot, size = 44.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    bot.displayLabel,
+                    color = ConduitColors.TextPrimary,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (bot.isPinned) {
+                    Icon(ConduitIcons.Pin, "Pinned", tint = ConduitColors.TextSecondary, modifier = Modifier.padding(start = 6.dp).size(12.dp))
+                }
+                Spacer(Modifier.weight(1f))
+                BotsListTime.label(bot.lastActivity)?.let {
+                    Text(it, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Text(
+                bot.canonicalSession?.preview?.trim().orEmpty(),
+                color = ConduitColors.TextSecondary,
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (opening) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp), strokeWidth = 2.dp)
+    }
+}
+
+/** When a bot last talked as a chat list says it: now, 14m, 3h, Yesterday, a weekday, else the date (iOS `BotsHomeListTime`). */
+object BotsListTime {
+    /** Hermes' `last_active`, in seconds or milliseconds; null when unset. */
+    fun millis(lastActive: Double?): Long? {
+        if (lastActive == null || lastActive <= 0) return null
+        return if (lastActive > 10_000_000_000.0) lastActive.toLong() else (lastActive * 1000).toLong()
+    }
+
+    fun label(lastActive: Double?, nowMillis: Long = System.currentTimeMillis()): String? {
+        val at = millis(lastActive) ?: return null
+        val seconds = (nowMillis - at) / 1000
+        if (seconds < 60) return "now"
+        val then = Calendar.getInstance().apply { timeInMillis = at }
+        val now = Calendar.getInstance().apply { timeInMillis = nowMillis }
+        fun sameDay(a: Calendar, b: Calendar) =
+            a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
+        if (seconds < 12 * 3600 || sameDay(then, now)) {
+            return if (seconds < 3600) "${maxOf(seconds, 60) / 60}m" else "${seconds / 3600}h"
+        }
+        val yesterday = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
+        if (sameDay(then, yesterday)) return "Yesterday"
+        return if (seconds < 6 * 86_400) {
+            java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()).format(java.util.Date(at))
+        } else {
+            java.text.SimpleDateFormat("M/d", java.util.Locale.getDefault()).format(java.util.Date(at))
+        }
+    }
+}
+
+/** A bot's face: its starter face on its color (iOS `BotMonogramView` without a picture). */
+@Composable
+private fun BotFace(bot: BotProfile, size: Dp) {
+    val face = bot.faceLook
+    val background = parseHexColor(bot.appearanceColor) ?: face?.let { toColor(it.rgb) } ?: ConduitColors.SurfaceVariant
+    Box(
+        modifier = Modifier.size(size).clip(CircleShape).background(background),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (face != null) {
+            Canvas(Modifier.size(size)) { drawStarterFace(face) }
+        } else {
+            Text(
+                bot.displayLabel.take(1).uppercase(),
+                color = Color.White,
+                fontWeight = FontWeight.Bold,
+                fontSize = (size.value * 0.42f).sp,
+            )
+        }
+    }
+}
+
+/** iOS `StarterFaceView`: a robot head drawn on a 100-unit square (Services/StarterFaces.swift). */
+private fun DrawScope.drawStarterFace(face: StarterFace) {
+    val unit = minOf(this.size.width, this.size.height) / 100f
+    val head = toColor(face.headRgb)
+    val ink = toColor(face.inkRgb)
+    fun rounded(x: Float, y: Float, w: Float, h: Float, r: Float, color: Color) = drawRoundRect(
+        color = color,
+        topLeft = Offset(x * unit, y * unit),
+        size = Size(w * unit, h * unit),
+        cornerRadius = CornerRadius(r * unit),
+    )
+    fun circle(x: Float, y: Float, r: Float, color: Color) =
+        drawCircle(color, radius = r * unit, center = Offset(x * unit, y * unit))
+
+    val width = if (face.head == StarterFace.Head.Wide) 54f else 46f
+    val height = 40f
+    val x = 50f - width / 2
+    val y = 34f
+    when (face.antenna) {
+        StarterFace.Antenna.None -> Unit
+        StarterFace.Antenna.Pair -> {
+            drawLine(head, Offset(43 * unit, (y + 1) * unit), Offset(38 * unit, (y - 10) * unit), 3.4f * unit, StrokeCap.Round)
+            drawLine(head, Offset(57 * unit, (y + 1) * unit), Offset(62 * unit, (y - 10) * unit), 3.4f * unit, StrokeCap.Round)
+        }
+        StarterFace.Antenna.Ball -> {
+            drawLine(head, Offset(50 * unit, y * unit), Offset(50 * unit, (y - 9) * unit), 3.2f * unit, StrokeCap.Round)
+            circle(50f, y - 12, 4f, head)
+        }
+        StarterFace.Antenna.Nub -> rounded(46f, y - 6, 8f, 8f, 2.5f, head)
+    }
+    if (face.bolts) {
+        rounded(x - 5, y + 12, 8f, 16f, 3.5f, ink)
+        rounded(x + width - 3, y + 12, 8f, 16f, 3.5f, ink)
+    }
+    rounded(x, y, width, height, if (face.head == StarterFace.Head.Round) 18f else 13f, head)
+
+    val eyeY = y + height / 2 + 1
+    val gap = if (face.eyes == StarterFace.Eyes.WideDots) 11f else 8.5f
+    when (face.eyes) {
+        StarterFace.Eyes.Dots, StarterFace.Eyes.WideDots -> {
+            circle(50 - gap, eyeY, 4.6f, ink)
+            circle(50 + gap, eyeY, 4.6f, ink)
+        }
+        StarterFace.Eyes.Pills -> {
+            rounded(50 - gap - 3.6f, eyeY - 6, 7.2f, 12f, 3.6f, ink)
+            rounded(50 + gap - 3.6f, eyeY - 6, 7.2f, 12f, 3.6f, ink)
+        }
+        StarterFace.Eyes.BigDots -> {
+            circle(50 - gap - 0.5f, eyeY, 6f, ink)
+            circle(50 + gap + 0.5f, eyeY, 6f, ink)
+            circle(50 - gap + 1.5f, eyeY - 2, 1.7f, Color.White)
+            circle(50 + gap + 2.5f, eyeY - 2, 1.7f, Color.White)
+        }
+    }
+}
+
+private fun toColor(rgb: Triple<Double, Double, Double>): Color =
+    Color(rgb.first.toFloat(), rgb.second.toFloat(), rgb.third.toFloat())
+
+/** A bot's color from ui_meta: `#rrggbb` or `rrggbb`; null when it isn't one. */
+internal fun parseHexColor(raw: String?): Color? {
+    val hex = raw?.trim()?.removePrefix("#") ?: return null
+    val digits = if (hex.length == 3) hex.map { "$it$it" }.joinToString("") else hex
+    if (digits.length != 6) return null
+    val value = digits.toLongOrNull(16) ?: return null
+    return Color(0xFF000000 or value)
+}
+
+/** `list.bullet`: three dots, three lines. */
+private val ListGlyph: ImageVector = ImageVector.Builder(
+    name = "ListBullet",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    path(
+        stroke = SolidColor(Color.White),
+        strokeLineWidth = 2.2f,
+        strokeLineCap = StrokeCap.Round,
+    ) {
+        moveTo(9f, 6f); lineTo(20f, 6f)
+        moveTo(9f, 12f); lineTo(20f, 12f)
+        moveTo(9f, 18f); lineTo(20f, 18f)
+        moveTo(4f, 6f); lineTo(4.01f, 6f)
+        moveTo(4f, 12f); lineTo(4.01f, 12f)
+        moveTo(4f, 18f); lineTo(4.01f, 18f)
+    }
+}.build()

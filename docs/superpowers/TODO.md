@@ -19,3 +19,8 @@
 # Plan 4 (Voice) — dictation slice, written in the cloud and NOT yet built
 - Branch `claude/project-thread-adaer5`: composer mic dictation (Android `SpeechRecognizer`), Stop/Cancel/Done button in Send's slot, custom words, Settings > Voice page. Needs a PC build + phone test.
 - Not ported yet: Hermes STT engine, voice message engine, wake phrase, Read Aloud, live voice (gold button, still "Coming soon"), call bar, saved calls.
+
+## Plan 6 (Bots) — Bots Home slice, written in the cloud and NOT yet built
+- Branch `claude/project-thread-lsaspz`. The Bots tab is now Bots Home: roster from `profiles.list` (`proto/Bots.kt`), starter faces drawn in Compose, grid/list switch, search (3+ bots), category headings (`sectionId`/`sectionName` in ui_meta), tap opens the bot's Bot Chat (`data/BotChatOpener.kt`: lookup by title, create only on confirmed absence, adopt on title collision).
+- JVM-only logic (`Bots.kt`, `BotOrder`, `BotCategories`, `BotSearch`, `BotChatOpener`) compiled and 25 tests passed in a scratch JVM project. NOT compiled: `BotsScreen.kt`, `BotsViewModel.kt`, the `Connection`/`ConduitConnection` additions, the SessionsScreen wiring. PC build needed.
+- Not ported yet: bot pictures (`has_avatar`, `profiles.get_asset`), status line/needs-you badges, drag reorder + synced order (`bots.order`), category management/folding, pin/hide/delete menu, New Bot + editor, model/skills/tools/MCP setup, @mentions, image generation, bot screen (noVNC), bot directory, group chats (Plan 7).
