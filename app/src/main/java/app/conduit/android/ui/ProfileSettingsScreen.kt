@@ -97,7 +97,7 @@ fun ProfileSettingsScreen(
     }
 
     val cards = buildList {
-        if (page.fields.isNotEmpty()) add(tr(page.fieldsHeader) to page.fields)
+        if (page.fields.isNotEmpty()) add(page.fieldsHeader?.let { tr(it) } to page.fields)
         page.sections.forEach { add(tr(it.title) to it.fields) }
     }.mapNotNull { (title, fields) ->
         val shown = fields.mapNotNull { state.schema.resolve(it) }

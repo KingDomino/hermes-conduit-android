@@ -177,7 +177,7 @@ class VoiceConversationController(
         if (state == VoiceState.Listening || state == VoiceState.Transcribing) state = VoiceState.Idle
     }
 
-    fun setOutputMuted(muted: Boolean) {
+    fun muteOutput(muted: Boolean) {
         isOutputMuted = muted
         if (muted) speaker.stop()
     }

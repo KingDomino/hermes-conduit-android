@@ -110,7 +110,7 @@ fun ReadAloudControls(controller: ReadAloudController) {
                         text = { Text(option.label) },
                         onClick = {
                             speedOpen = false
-                            controller.setSpeed(option)
+                            controller.changeSpeed(option)
                         },
                     )
                 }
