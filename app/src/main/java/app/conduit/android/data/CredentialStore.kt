@@ -20,6 +20,8 @@ data class Credentials(
     val baseUrl: String,
     val mode: AuthMode?,
     val profile: String = "default",
+    /** Biometric / device credential unlocks this saved sign-in at launch (iOS `requiresFaceID`). */
+    val requireBiometric: Boolean = false,
 )
 
 /**
@@ -53,6 +55,13 @@ interface CredentialStore {
 
     /** Forgets the dashboard too (iOS Remove Dashboard): nothing is left to prefill. */
     fun forgetDashboard()
+
+    /**
+     * Fills the next sign-in screen with this dashboard (a saved dashboard
+     * that needs a sign-in) or with nothing (`null`, Add Dashboard), without
+     * touching any saved sign-in other than the active one's address.
+     */
+    fun remember(d: RememberedDashboard?)
 }
 
 /** Non-persistent in-memory store, used by tests. */
@@ -77,6 +86,11 @@ class InMemoryCredentialStore : CredentialStore {
     override fun forgetDashboard() {
         creds = null
         remembered = null
+    }
+
+    override fun remember(d: RememberedDashboard?) {
+        creds = null
+        remembered = d
     }
 }
 
@@ -158,6 +172,7 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
             putString(KEY_BASE_URL, c.baseUrl)
             putString(KEY_PROFILE, c.profile)
             putBoolean(KEY_SIGNED_IN, true)
+            putBoolean(KEY_BIOMETRIC, c.requireBiometric)
             // The username belongs to the address it signed in to; another
             // dashboard starts without one.
             if (!sameDashboard) remove(KEY_USER)
@@ -196,7 +211,12 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
             )
             else -> null // loopback: scrape token fresh each connect
         }
-        return Credentials(baseUrl = baseUrl, mode = mode, profile = profile)
+        return Credentials(
+            baseUrl = baseUrl,
+            mode = mode,
+            profile = profile,
+            requireBiometric = prefs.getBoolean(KEY_BIOMETRIC, false),
+        )
     }
 
     /** Sign Out: delete the reusable auth, keep the dashboard's address and username. */
@@ -213,6 +233,23 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
     override fun rememberedDashboard(): RememberedDashboard? {
         val baseUrl = prefs.getString(KEY_BASE_URL, null) ?: return null
         return RememberedDashboard(baseUrl, prefs.getString(KEY_USER, null).orEmpty())
+    }
+
+    override fun remember(d: RememberedDashboard?) {
+        prefs.edit().apply {
+            remove(KEY_MODE_TYPE)
+            remove(KEY_TOKEN)
+            remove(KEY_PASS)
+            putBoolean(KEY_SIGNED_IN, false)
+            if (d == null || d.baseUrl.isBlank()) {
+                remove(KEY_BASE_URL)
+                remove(KEY_USER)
+            } else {
+                putString(KEY_BASE_URL, d.baseUrl)
+                putString(KEY_USER, d.username)
+            }
+            apply()
+        }
     }
 
     /** Remove Dashboard: delete the address and username too. */
@@ -235,6 +272,7 @@ class EncryptedCredentialStore(context: Context) : CredentialStore {
         private const val KEY_TOKEN = "token"
         private const val KEY_USER = "user"
         private const val KEY_PASS = "pass"
+        private const val KEY_BIOMETRIC = "require_biometric"
         private const val MODE_TOKEN = "token"
         private const val MODE_PASSWORD = "password"
     }

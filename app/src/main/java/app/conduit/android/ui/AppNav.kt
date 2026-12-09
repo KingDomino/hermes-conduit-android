@@ -119,7 +119,10 @@ fun AppNav(
                 key = "signin",
                 factory = viewModelFactory {
                     initializer {
-                        SignInViewModel(connection, OkHttpDashboardAuthSource(app.httpClient), app.credentialStore, app.chatCache)
+                        SignInViewModel(
+                            connection, OkHttpDashboardAuthSource(app.httpClient), app.credentialStore, app.chatCache,
+                            biometricsAvailable = BiometricAuth.isAvailable(app),
+                        )
                     }
                 },
             )
@@ -171,6 +174,9 @@ fun AppNav(
                     nav.navigate(ROUTE_SIGNIN) { popUpTo(0) }
                 },
                 onProjects = { nav.navigate(ROUTE_PROJECTS) },
+                // A saved dashboard opened: a fresh Chats list loads from its own sign-in.
+                onSwitched = { nav.navigate(ROUTE_SESSIONS) { popUpTo(0) } },
+                onAddDashboard = { nav.navigate(ROUTE_SIGNIN) { popUpTo(0) } },
             )
         }
 

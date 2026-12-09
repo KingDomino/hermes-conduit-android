@@ -7,7 +7,12 @@ import android.net.Network
 import app.conduit.android.data.AttachmentStaging
 import app.conduit.android.data.ChatCache
 import app.conduit.android.data.Connection
+import app.conduit.android.data.AppLock
+import app.conduit.android.data.CredentialStore
+import app.conduit.android.data.DashboardRegistry
 import app.conduit.android.data.EncryptedCredentialStore
+import app.conduit.android.data.EncryptedRegistryStorage
+import app.conduit.android.data.RegistryCredentialStore
 import app.conduit.android.data.InstallationId
 import app.conduit.android.data.ReplySpeedSetting
 import app.conduit.android.push.DashboardRequest
@@ -52,9 +57,16 @@ class ConduitApp : Application() {
     lateinit var conduitConnection: ConduitConnection
         private set
 
-    /** Encrypted credential persistence. */
-    lateinit var credentialStore: EncryptedCredentialStore
+    /** Encrypted credential persistence (the active dashboard's sign-in). */
+    lateinit var credentialStore: CredentialStore
         private set
+
+    /** Every dashboard saved on this phone with its own sign-in. */
+    lateinit var dashboardRegistry: DashboardRegistry
+        private set
+
+    /** The biometric unlock a saved sign-in can ask for at launch. */
+    val appLock = AppLock()
 
     /** Offline copy of the Chats list and opened chats, in the app cache. */
     lateinit var chatCache: ChatCache
@@ -116,7 +128,8 @@ class ConduitApp : Application() {
             .readTimeout(0, TimeUnit.MILLISECONDS)    // no read timeout for the socket
             .build()
 
-        credentialStore = EncryptedCredentialStore(this)
+        dashboardRegistry = DashboardRegistry(EncryptedRegistryStorage(this))
+        credentialStore = RegistryCredentialStore(EncryptedCredentialStore(this), dashboardRegistry)
         ReplySpeedSetting.init(this)
         voicePrefs = app.conduit.android.voice.VoicePrefs(this)
         readAloud = app.conduit.android.voice.ReadAloudController(this, voicePrefs) { voiceBackend }
@@ -171,8 +184,10 @@ class ConduitApp : Application() {
 
         // Resume saved credentials once per process (not per Activity/onCreate):
         // marks signed in + starts reconnect; offline at launch still retries.
+        // A sign-in that asks for biometrics waits for the unlock first
+        // (iOS asks Face ID before it connects); MainActivity resumes it.
         val saved = credentialStore.load()
-        if (saved != null) {
+        if (saved != null && !appLock.lockIfNeeded(saved)) {
             connection.resumeSaved(saved)
         }
 

@@ -3,7 +3,12 @@ package app.conduit.android
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.lifecycleScope
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import app.conduit.android.ui.BiometricAuth
+import app.conduit.android.ui.LockScreen
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import app.conduit.android.launch.ShareDraftBus
@@ -13,6 +18,7 @@ import app.conduit.android.launch.WidgetLaunchLink
 import app.conduit.android.push.PushNotifier
 import app.conduit.android.push.PushTap
 import app.conduit.android.push.PushTapBus
+import app.conduit.android.data.tr
 import app.conduit.android.ui.AppLanguageController
 import app.conduit.android.ui.AppNav
 import app.conduit.android.ui.ConduitTheme
@@ -21,7 +27,9 @@ import app.conduit.android.ui.ConnectLinkBus
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
+    private var unlocking = false
+
     /** The app language (Settings > Appearance > App language) decides the words and dates. */
     override fun attachBaseContext(newBase: Context) {
         super.attachBaseContext(AppLanguageController.wrap(newBase))
@@ -37,14 +45,50 @@ class MainActivity : ComponentActivity() {
 
         val app = application as ConduitApp
 
-        // resume-saved happens once in ConduitApp.onCreate; here only choose start route
-        val startSignedIn = app.conduitConnection.savedCredentials() != null
-
+        // resume-saved happens once in ConduitApp.onCreate (after the unlock
+        // when the saved sign-in asks for one); here only choose start route
         setContent {
             ConduitTheme {
-                AppNav(app = app, startSignedIn = startSignedIn)
+                val locked by app.appLock.locked.collectAsState()
+                if (locked) {
+                    LockScreen(
+                        unavailable = !BiometricAuth.isAvailable(this),
+                        onUnlock = ::promptUnlock,
+                        onSignOut = ::signOutFromLock,
+                    )
+                } else {
+                    // Read when the app opens, after any unlock: a sign-in that
+                    // was cleared at the lock screen starts at Sign in.
+                    AppNav(app = app, startSignedIn = app.conduitConnection.savedCredentials() != null)
+                }
             }
         }
+    }
+
+    /** Asks for the saved sign-in's unlock, then connects (iOS `unlockWithFaceID`, then `resumeSaved`). */
+    private fun promptUnlock() {
+        val app = application as ConduitApp
+        if (unlocking || !app.appLock.locked.value) return
+        if (!BiometricAuth.isAvailable(this)) return
+        unlocking = true
+        lifecycleScope.launch {
+            val ok = try {
+                BiometricAuth.authenticate(this@MainActivity, tr("Unlock Conduit"))
+            } finally {
+                unlocking = false
+            }
+            if (ok) {
+                app.appLock.unlocked()
+                app.credentialStore.load()?.let { app.connection.resumeSaved(it) }
+            }
+        }
+    }
+
+    /** The lock screen's way out when nothing can unlock: end the saved sign-in. */
+    private fun signOutFromLock() {
+        val app = application as ConduitApp
+        app.credentialStore.clear()
+        app.appLock.released()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -66,12 +110,15 @@ class MainActivity : ComponentActivity() {
      */
     override fun onResume() {
         super.onResume()
-        val connection = (application as ConduitApp).connection
+        val app = application as ConduitApp
+        val connection = app.connection
         if (enteredBackground) {
             enteredBackground = false
             connection.returnedFromBackground()
         }
         connection.foregrounded()
+        // A cold launch asks at once; later returns keep the unlock (iOS holds it while running).
+        if (app.appLock.locked.value) promptUnlock()
     }
 
     override fun onStop() {

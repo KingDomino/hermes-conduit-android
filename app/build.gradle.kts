@@ -83,6 +83,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.okhttp)
     implementation(libs.security.crypto)
+    // App lock: BiometricPrompt with the device credential as the way back in.
+    implementation(libs.biometric)
     // ChaCha20-Poly1305 on minSdk 26, where javax's cipher doesn't exist yet.
     implementation(libs.tink.android)
     implementation(libs.multiplatform.markdown.renderer.m3)

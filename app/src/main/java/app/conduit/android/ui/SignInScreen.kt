@@ -173,6 +173,10 @@ fun SignInScreen(
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (viewModel.canUseBiometrics) {
+                        Spacer(Modifier.height(8.dp))
+                        BiometricRow(state.useBiometrics, viewModel::onUseBiometricsChange)
+                    }
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = viewModel::signInWithPassword, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Sign in"))
@@ -190,6 +194,10 @@ fun SignInScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (viewModel.canUseBiometrics) {
+                        Spacer(Modifier.height(8.dp))
+                        BiometricRow(state.useBiometrics, viewModel::onUseBiometricsChange)
+                    }
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = viewModel::signInWithToken, enabled = !state.busy && state.token.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Sign in"))
@@ -204,5 +212,24 @@ fun SignInScreen(
                 Text(text = err, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.fillMaxWidth())
             }
         }
+    }
+}
+
+
+/** "Use biometrics" switch under the sign-in fields (iOS `login.biometric-toggle`). */
+@Composable
+internal fun BiometricRow(checked: Boolean, onChange: (Boolean) -> Unit) {
+    androidx.compose.foundation.layout.Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+    ) {
+        androidx.compose.foundation.layout.Column(modifier = Modifier.weight(1f)) {
+            Text(tr("Use biometrics"), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                tr("Your fingerprint, face or screen lock unlocks the saved sign-in when Conduit opens."),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        androidx.compose.material3.Switch(checked = checked, onCheckedChange = onChange)
     }
 }
