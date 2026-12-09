@@ -179,7 +179,7 @@ fun ChatScreen(
     // The top bar's face: the open profile's bot, its picture, else the
     // starter face BotFace draws (iOS `BotChatAgentFace`).
     val botRoster by viewModel.botRoster.collectAsStateWithLifecycle()
-    val profileName = viewModel.profile
+    val profileName = viewModel.activeProfile
     val chatBot = remember(botRoster, profileName) {
         botRoster.firstOrNull { it.name.equals(profileName, ignoreCase = true) }
     }
