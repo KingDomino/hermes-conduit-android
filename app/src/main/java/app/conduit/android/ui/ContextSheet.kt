@@ -434,9 +434,8 @@ private fun LegendRow(segment: ContextSegment, filledDot: Boolean, modifier: Mod
             fontSize = 13.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.weight(1f))
         Text(
             text = contextNumber(segment.tokens),
             color = ConduitColors.TextPrimary,
