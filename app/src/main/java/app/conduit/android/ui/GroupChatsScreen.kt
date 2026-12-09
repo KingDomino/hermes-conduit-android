@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -131,16 +133,16 @@ fun GroupChatsScreen(connection: ConduitConnection, onBack: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                ConduitIcons.ChevronBack, "Back", tint = ConduitColors.Accent,
+                ConduitIcons.ChevronBack, tr("Back"), tint = ConduitColors.Accent,
                 modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(10.dp).size(24.dp),
             )
             Text(
-                "Group Chats", color = ConduitColors.TextPrimary,
+                tr("Group Chats"), color = ConduitColors.TextPrimary,
                 style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f),
             )
             if (!controller.unsupported && controller.capabilities != null) {
                 Icon(
-                    ConduitIcons.PlusCircle, "New Group Chat", tint = ConduitColors.Accent,
+                    ConduitIcons.PlusCircle, tr("New Group Chat"), tint = ConduitColors.Accent,
                     modifier = Modifier.clip(CircleShape).clickable { creating = true }.padding(10.dp).size(26.dp),
                 )
             }
@@ -235,12 +237,12 @@ private fun NewGroupSheet(
 
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).navigationBarsPadding()) {
-            Text("New Group Chat", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+            Text(tr("New Group Chat"), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(10.dp))
             Box(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ConduitColors.Surface).padding(12.dp),
             ) {
-                if (name.isEmpty()) Text("Name", color = ConduitColors.TextSecondary)
+                if (name.isEmpty()) Text(tr("Name"), color = ConduitColors.TextSecondary)
                 BasicTextField(
                     value = name, onValueChange = { name = it }, singleLine = true,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = ConduitColors.TextPrimary),
@@ -270,7 +272,7 @@ private fun NewGroupSheet(
                             }.padding(vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(bot.displayLabel, color = ConduitColors.TextPrimary, modifier = Modifier.weight(1f))
+                            Text(tr(bot.displayLabel), color = ConduitColors.TextPrimary, modifier = Modifier.weight(1f))
                             if (on) Text("✓", color = ConduitColors.Accent, fontWeight = FontWeight.Bold)
                         }
                     }
@@ -293,14 +295,14 @@ private fun NewGroupSheet(
                                 throw e
                             } catch (e: Throwable) {
                                 error = if (e is IllegalArgumentException) e.message
-                                else "Could not create the group chat: ${e.message ?: "try again."}"
+                                else trf("Could not create the group chat: %s", e.message ?: "try again.")
                             } finally {
                                 busy = false
                             }
                         }
                     }.padding(vertical = 14.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text("Create", color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold) }
+            ) { Text(tr("Create"), color = androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.SemiBold) }
             Spacer(Modifier.height(16.dp))
         }
     }
@@ -342,7 +344,7 @@ private fun GroupRoomScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                ConduitIcons.ChevronBack, "Back", tint = ConduitColors.Accent,
+                ConduitIcons.ChevronBack, tr("Back"), tint = ConduitColors.Accent,
                 modifier = Modifier.clip(CircleShape).clickable(onClick = onBack).padding(10.dp).size(24.dp),
             )
             Column(Modifier.weight(1f)) {
@@ -352,13 +354,13 @@ private fun GroupRoomScreen(
             }
             if (state.working && session.canStop) {
                 Icon(
-                    ConduitIcons.Stop, "Stop", tint = ConduitColors.Attention,
+                    ConduitIcons.Stop, tr("Stop"), tint = ConduitColors.Attention,
                     modifier = Modifier.clip(CircleShape).clickable { scope.launch { session.stop() } }.padding(10.dp).size(24.dp),
                 )
             }
             Box {
                 Icon(
-                    ConduitIcons.Ellipsis, "More", tint = ConduitColors.TextPrimary,
+                    ConduitIcons.Ellipsis, tr("More"), tint = ConduitColors.TextPrimary,
                     modifier = Modifier.clip(CircleShape).clickable { menuOpen = true }.padding(10.dp).size(24.dp),
                 )
                 androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
@@ -448,21 +450,21 @@ private fun GroupRoomScreen(
                         scope.launch { if (session.send(draft)) draft = "" }
                     },
                 contentAlignment = Alignment.Center,
-            ) { Icon(ConduitIcons.Send, "Send", tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp)) }
+            ) { Icon(ConduitIcons.Send, tr("Send"), tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp)) }
         }
     }
 
     if (confirmDisband) {
         AlertDialog(
             onDismissRequest = { confirmDisband = false },
-            title = { Text("Disband this group chat?") },
+            title = { Text(tr("Disband this group chat?")) },
             text = { Text("It stops the room's work and can't be reopened.") },
             confirmButton = {
                 TextButton(onClick = { confirmDisband = false; scope.launch { session.disband() } }) {
-                    Text("Disband", color = ConduitColors.Attention)
+                    Text(tr("Disband"), color = ConduitColors.Attention)
                 }
             },
-            dismissButton = { TextButton(onClick = { confirmDisband = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDisband = false }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -484,7 +486,7 @@ private fun RoomMessage(row: GroupRow, members: List<GroupMember>) {
                     .background(if (row.scheduled) ConduitColors.Surface else ConduitColors.UserBubble)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                if (row.scheduled) Text("Scheduled job", color = ConduitColors.Scheduled, style = MaterialTheme.typography.labelSmall)
+                if (row.scheduled) Text(tr("Scheduled job"), color = ConduitColors.Scheduled, style = MaterialTheme.typography.labelSmall)
                 Text(
                     mentioned(row.text, members, tagColor = androidx.compose.ui.graphics.Color.White),
                     color = if (row.scheduled) ConduitColors.TextPrimary else androidx.compose.ui.graphics.Color.White,
@@ -529,12 +531,12 @@ private fun ApprovalRow(approval: GroupPendingApproval, who: String, enabled: Bo
             .clip(RoundedCornerShape(14.dp)).background(ConduitColors.Surface).padding(12.dp),
     ) {
         Text("$who needs approval", color = ConduitColors.Attention, style = MaterialTheme.typography.labelLarge)
-        if (approval.description.isNotBlank()) Text(approval.description, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
+        if (approval.description.isNotBlank()) Text(tr(approval.description), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
         if (approval.command.isNotBlank()) Text(approval.command, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
         if (enabled) {
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (approval.allows("once")) TextButton(onClick = { onAnswer("once") }) { Text("Allow once") }
-                if (approval.allows("deny")) TextButton(onClick = { onAnswer("deny") }) { Text("Deny", color = ConduitColors.Attention) }
+                if (approval.allows("deny")) TextButton(onClick = { onAnswer("deny") }) { Text(tr("Deny"), color = ConduitColors.Attention) }
             }
         }
     }

@@ -10,6 +10,7 @@
     <string name="l_01e1787a9e5b" formatted="false">"应用语言"</string>
     <string name="l_022f0119181a" formatted="false">"始终显示"</string>
     <string name="l_02375ffd52f6" formatted="false">"无法运行定时任务：%s"</string>
+    <string name="l_027cc15a004b" formatted="false">"无法加载该群聊：%s"</string>
     <string name="l_02f4a3c6aac9" formatted="false">"引导"</string>
     <string name="l_02ff612b43f6" formatted="false">"仅第一轮"</string>
     <string name="l_03eb1a44337c" formatted="false">"添加文件夹"</string>
@@ -45,6 +46,7 @@
     <string name="l_0ec0533bc512" formatted="false">"需要输入"</string>
     <string name="l_0f2210c7c50e" formatted="false">"验证配对"</string>
     <string name="l_105b4d4b0503" formatted="false">"此档案的默认工作方式与安全防护。"</string>
+    <string name="l_10e0ab4c7b68" formatted="false">"· 需要批准"</string>
     <string name="l_119524ae47dc" formatted="false">"从配置重新加载 MCP 服务器"</string>
     <string name="l_12359235cc85" formatted="false">"“始终”让步骤和工具详情保持展开。“运行时”展开 Hermes 正在处理的步骤，回复结束后收起。“仅在我展开时”让步骤保持收起，直到你展开。"</string>
     <string name="l_127b36cf76a3" formatted="false">"包括此聊天的压缩及其启动的智能体。"</string>
@@ -159,6 +161,7 @@
     <string name="l_355bcc577d71" formatted="false">"已完成"</string>
     <string name="l_35f49dcfbfb2" formatted="false">"已发送"</string>
     <string name="l_364e701f18f5" formatted="false">"新聊天"</string>
+    <string name="l_36880d11d77c" formatted="false">"解散该群聊？"</string>
     <string name="l_36c7e588c385" formatted="false">"自动归档闲置聊天"</string>
     <string name="l_36c88e57ae24" formatted="false">"请至少选择一天。"</string>
     <string name="l_37faf9463be9" formatted="false">"委派代理无法询问你。开启时会单次批准命令；关闭时会拒绝。"</string>
@@ -335,6 +338,7 @@
     <string name="l_6e157c5da441" formatted="false">"创建"</string>
     <string name="l_6e3d91710cfa" formatted="false">"你的任务已完成。"</string>
     <string name="l_6e6a6f2086bb" formatted="false">"其他"</string>
+    <string name="l_6f5024443635" formatted="false">"· 已回复"</string>
     <string name="l_6f5b9f2aa57d" formatted="false">"允许浏览器打开私有网络地址。"</string>
     <string name="l_6f6a022384bf" formatted="false">"上级文件夹"</string>
     <string name="l_6fad7f3181b9" formatted="false">"没有匹配的项目"</string>
@@ -424,8 +428,10 @@
     <string name="l_8e86ab1dddc1" formatted="false">"要删除此设备上保存的聊天吗？"</string>
     <string name="l_8e8d11635777" formatted="false">"会话令牌"</string>
     <string name="l_8ec85ff10b8c" formatted="false">"私有 URL 使用本地浏览器"</string>
+    <string name="l_8ed18c858c33" formatted="false">"· 不可用"</string>
     <string name="l_8f0291de4c45" formatted="false">"Hermes 仪表盘正在运行。"</string>
     <string name="l_8f66c882ab96" formatted="false">"正在加载对话…"</string>
+    <string name="l_9062621a7a2a" formatted="false">"· 失败"</string>
     <string name="l_91b8396d82c1" formatted="false">"缓存读取"</string>
     <string name="l_922f2408f356" formatted="false">"单行长度上限"</string>
     <string name="l_9259b200ecdf" formatted="false">"命令超时"</string>
@@ -495,6 +501,7 @@
     <string name="l_a36ef8aba229" formatted="false">"明亮"</string>
     <string name="l_a38df5fc50fb" formatted="false">"Hub"</string>
     <string name="l_a3bf77878934" formatted="false">"提示缓存已失效"</string>
+    <string name="l_a56961d6ca74" formatted="false">"· 已停止"</string>
     <string name="l_a56ac0171b8c" formatted="false">"使用主机默认 Chromium 浏览器配置文件的副本浏览，包括其中的登录信息。"</string>
     <string name="l_a58ddf50c5ea" formatted="false">"宽度"</string>
     <string name="l_a5b79f5961a2" formatted="false">"产物"</string>
@@ -569,6 +576,7 @@
     <string name="l_b77a751c451b" formatted="false">"更新此主机上的 Conduit 插件，即可查看此聊天的 token 和费用。"</string>
     <string name="l_b791ea672338" formatted="false">"Hermes 正在等待你的批准。"</string>
     <string name="l_b7ba994b98a0" formatted="false">"丢弃"</string>
+    <string name="l_b83031b76e0a" formatted="false">"· 跳过"</string>
     <string name="l_b885f32fa728" formatted="false">"Hermes 没有响应。请下拉刷新或重试。"</string>
     <string name="l_b8b33a9c2f6f" formatted="false">"后台任务已完成"</string>
     <string name="l_b8d012c2004f" formatted="false">"需要审批"</string>
@@ -606,8 +614,10 @@
     <string name="l_c454869975a3" formatted="false">"没有项目"</string>
     <string name="l_c4740e4ca28c" formatted="false">"运行"</string>
     <string name="l_c4adf51afcf0" formatted="false">"每次运行都会保存为单独的对话，显示在聊天的“已排期”筛选中。可以让 Hermes 添加或更改计划。"</string>
+    <string name="l_c5a6e005088e" formatted="false">"其中两个 Bot 会占用同一个 @handle。请先重命名其中一个 Bot 的标题，再试一次。"</string>
     <string name="l_c614ba7c453c" formatted="false">"自动"</string>
     <string name="l_c660895c8e21" formatted="false">"压缩时保持原样的近期消息。"</string>
+    <string name="l_c6947fa5e04a" formatted="false">"· 等待中"</string>
     <string name="l_c6a1a680f671" formatted="false">"正在配对…"</string>
     <string name="l_c6b084f600ab" formatted="false">"暂无工具"</string>
     <string name="l_c7223629677f" formatted="false">"Hermes 出现问题：%s。请查看 Hermes 日志后重试。"</string>
@@ -620,6 +630,7 @@
     <string name="l_c7dfb6f1d9c5" formatted="false">"已暂停"</string>
     <string name="l_c7f10b704994" formatted="false">"手动会在每个需要批准的操作前询问，智能让 Hermes 判断每个操作并在有风险时询问，关闭则直接运行不询问。适用于此配置文件中的所有聊天，也可以在模型面板中更改。"</string>
     <string name="l_c7f73bb54d92" formatted="false">"设置"</string>
+    <string name="l_c8e804c29164" formatted="false">"· 正在回复…"</string>
     <string name="l_c90074bdc851" formatted="false">"这不是时区名称。请使用 America/Toronto 或 Europe/Paris 这样的名称，或留空以使用服务器本地时间。"</string>
     <string name="l_c9414f7e6bae" formatted="false">"添加备注（可选）"</string>
     <string name="l_c94dbc0a3446" formatted="false">"默认模型、推理和提供方"</string>
@@ -677,6 +688,7 @@
     <string name="l_d7916bdbafde" formatted="false">"每%s %s"</string>
     <string name="l_d7a94960e34e" formatted="false">"委派深度"</string>
     <string name="l_d7decf1aa22b" formatted="false">"筛选"</string>
+    <string name="l_d8136ce64dbd" formatted="false">"解散"</string>
     <string name="l_d8a8f61d9f0f" formatted="false">"正在转录"</string>
     <string name="l_d8eddd700a83" formatted="false">"新建文件夹"</string>
     <string name="l_d90eb2965169" formatted="false">"图片附件"</string>
@@ -691,9 +703,11 @@
     <string name="l_d9c768782ea8" formatted="false">"一次"</string>
     <string name="l_da24830f1f70" formatted="false">"昨天"</string>
     <string name="l_da33ddcb584a" formatted="false">"教师"</string>
+    <string name="l_da42b5abde02" formatted="false">"群聊"</string>
     <string name="l_da56dc15d520" formatted="false">"选择以确认"</string>
     <string name="l_dab0bfdf9671" formatted="false">"已在下方更新"</string>
     <string name="l_daf5fb272b33" formatted="false">"名称，例如“晨间简报”"</string>
+    <string name="l_db0d1b69446c" formatted="false">"您上一条消息仍在等待送达。请在群聊中重试，或等待其送达。"</string>
     <string name="l_db2c45d55793" formatted="false">"未开始"</string>
     <string name="l_db62f1e4e22d" formatted="false">"对话选项"</string>
     <string name="l_db6e7e410412" formatted="false">"安全"</string>
@@ -703,6 +717,7 @@
     <string name="l_dc7ded472d3f" formatted="false">"回复"</string>
     <string name="l_dc99d54d9990" formatted="false">"本地"</string>
     <string name="l_dd12f30b1d90" formatted="false">"列出或恢复文件检查点"</string>
+    <string name="l_dd1966fadfe0" formatted="false">"新建群聊"</string>
     <string name="l_dd396f235460" formatted="false">"上下文窗口拥挤时压缩较早的内容。"</string>
     <string name="l_dd6551b1b900" formatted="false">"更改文件夹…"</string>
     <string name="l_de6b911b8e27" formatted="false">"委派代理超时"</string>

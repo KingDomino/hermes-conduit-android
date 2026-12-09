@@ -10,6 +10,7 @@
     <string name="l_01e1787a9e5b" formatted="false">"Idioma de la app"</string>
     <string name="l_022f0119181a" formatted="false">"Mostrar siempre"</string>
     <string name="l_02375ffd52f6" formatted="false">"No se pudo ejecutar el trabajo programado: %s"</string>
+    <string name="l_027cc15a004b" formatted="false">"No se pudo cargar este chat de grupo: %s"</string>
     <string name="l_02f4a3c6aac9" formatted="false">"Guiar"</string>
     <string name="l_02ff612b43f6" formatted="false">"Solo el primer turno"</string>
     <string name="l_03eb1a44337c" formatted="false">"Añadir carpeta"</string>
@@ -45,6 +46,7 @@
     <string name="l_0ec0533bc512" formatted="false">"Respuesta necesaria"</string>
     <string name="l_0f2210c7c50e" formatted="false">"Verificar vinculación"</string>
     <string name="l_105b4d4b0503" formatted="false">"Valores de trabajo predeterminados y medidas de seguridad para este perfil."</string>
+    <string name="l_10e0ab4c7b68" formatted="false">"· necesita aprobación"</string>
     <string name="l_119524ae47dc" formatted="false">"Recargar los servidores MCP desde la configuración"</string>
     <string name="l_12359235cc85" formatted="false">"Siempre mantiene abiertos los pasos y los detalles de las herramientas. Mientras se ejecuta abre los pasos en los que trabaja Hermes y los pliega cuando termina la respuesta. Cuando las abra mantiene los pasos plegados hasta que los abras."</string>
     <string name="l_127b36cf76a3" formatted="false">"Incluye las compresiones del chat y los agentes que inició."</string>
@@ -159,6 +161,7 @@
     <string name="l_355bcc577d71" formatted="false">"Terminado"</string>
     <string name="l_35f49dcfbfb2" formatted="false">"Enviado"</string>
     <string name="l_364e701f18f5" formatted="false">"Nuevo chat"</string>
+    <string name="l_36880d11d77c" formatted="false">"¿Disolver este chat de grupo?"</string>
     <string name="l_36c7e588c385" formatted="false">"Archivar automáticamente chats inactivos"</string>
     <string name="l_36c88e57ae24" formatted="false">"Elige al menos un día."</string>
     <string name="l_37faf9463be9" formatted="false">"Los agentes delegados no pueden preguntarte. Activado, aprueban un comando una vez; desactivado, lo rechazan."</string>
@@ -335,6 +338,7 @@
     <string name="l_6e157c5da441" formatted="false">"Crear"</string>
     <string name="l_6e3d91710cfa" formatted="false">"Tu trabajo terminó."</string>
     <string name="l_6e6a6f2086bb" formatted="false">"Otro"</string>
+    <string name="l_6f5024443635" formatted="false">"· respondió"</string>
     <string name="l_6f5b9f2aa57d" formatted="false">"Permitir que el navegador abra direcciones de redes privadas."</string>
     <string name="l_6f6a022384bf" formatted="false">"Carpeta contenedora"</string>
     <string name="l_6fad7f3181b9" formatted="false">"No hay proyectos que coincidan"</string>
@@ -424,8 +428,10 @@
     <string name="l_8e86ab1dddc1" formatted="false">"¿Eliminar los chats guardados en este dispositivo?"</string>
     <string name="l_8e8d11635777" formatted="false">"Token de sesión"</string>
     <string name="l_8ec85ff10b8c" formatted="false">"Navegador local para URL privadas"</string>
+    <string name="l_8ed18c858c33" formatted="false">"· no disponible"</string>
     <string name="l_8f0291de4c45" formatted="false">"El panel de Hermes está en marcha."</string>
     <string name="l_8f66c882ab96" formatted="false">"Cargando conversaciones…"</string>
+    <string name="l_9062621a7a2a" formatted="false">"· falló"</string>
     <string name="l_91b8396d82c1" formatted="false">"Lecturas de caché"</string>
     <string name="l_922f2408f356" formatted="false">"Límite de longitud de línea"</string>
     <string name="l_9259b200ecdf" formatted="false">"Tiempo límite de comandos"</string>
@@ -495,6 +501,7 @@
     <string name="l_a36ef8aba229" formatted="false">"Claro"</string>
     <string name="l_a38df5fc50fb" formatted="false">"Hub"</string>
     <string name="l_a3bf77878934" formatted="false">"Caché del prompt fría"</string>
+    <string name="l_a56961d6ca74" formatted="false">"· detenido"</string>
     <string name="l_a56ac0171b8c" formatted="false">"Navegar con una copia del perfil predeterminado del navegador Chromium del host, incluidos sus inicios de sesión."</string>
     <string name="l_a58ddf50c5ea" formatted="false">"Ancho"</string>
     <string name="l_a5b79f5961a2" formatted="false">"Artefactos"</string>
@@ -569,6 +576,7 @@
     <string name="l_b77a751c451b" formatted="false">"Actualiza el plugin de Conduit en este host para ver los tokens y el coste de este chat."</string>
     <string name="l_b791ea672338" formatted="false">"Hermes está esperando tu aprobación."</string>
     <string name="l_b7ba994b98a0" formatted="false">"Descartarlos"</string>
+    <string name="l_b83031b76e0a" formatted="false">"· pasó"</string>
     <string name="l_b885f32fa728" formatted="false">"Hermes no respondió. Desliza hacia abajo o vuelve a intentarlo."</string>
     <string name="l_b8b33a9c2f6f" formatted="false">"Tarea en segundo plano terminada"</string>
     <string name="l_b8d012c2004f" formatted="false">"Se requiere aprobación"</string>
@@ -606,8 +614,10 @@
     <string name="l_c454869975a3" formatted="false">"No hay proyectos"</string>
     <string name="l_c4740e4ca28c" formatted="false">"Ejecución"</string>
     <string name="l_c4adf51afcf0" formatted="false">"Cada ejecución se guarda como su propia conversación. Chats las muestra con el filtro Programado. Pídele a Hermes que añada o cambie una programación."</string>
+    <string name="l_c5a6e005088e" formatted="false">"Dos de estos bots usarían el mismo @alias. Cambia el título de uno de los bots y vuelve a intentarlo."</string>
     <string name="l_c614ba7c453c" formatted="false">"Auto"</string>
     <string name="l_c660895c8e21" formatted="false">"Mensajes recientes que la compresión deja intactos."</string>
+    <string name="l_c6947fa5e04a" formatted="false">"· en espera"</string>
     <string name="l_c6a1a680f671" formatted="false">"Vinculando…"</string>
     <string name="l_c6b084f600ab" formatted="false">"Aún no hay herramientas"</string>
     <string name="l_c7223629677f" formatted="false">"Hermes tuvo un problema: %s. Revisa los registros de Hermes y vuelve a intentarlo."</string>
@@ -620,6 +630,7 @@
     <string name="l_c7dfb6f1d9c5" formatted="false">"En pausa"</string>
     <string name="l_c7f10b704994" formatted="false">"Manual pregunta antes de cada acción que requiere aprobación, Inteligente deja que Hermes evalúe cada acción y pregunte cuando es arriesgada, y Desactivado se ejecuta sin preguntar. Se aplica a todos los chats de este perfil y también se cambia desde la hoja de Modelo."</string>
     <string name="l_c7f73bb54d92" formatted="false">"Ajustes"</string>
+    <string name="l_c8e804c29164" formatted="false">"· respondiendo…"</string>
     <string name="l_c90074bdc851" formatted="false">"Ese no es un nombre de zona horaria. Usa uno como America/Toronto o Europe/Paris, o déjalo en blanco para usar la hora local del servidor."</string>
     <string name="l_c9414f7e6bae" formatted="false">"Añadir una nota (opcional)"</string>
     <string name="l_c94dbc0a3446" formatted="false">"Modelo predeterminado, razonamiento y proveedores"</string>
@@ -677,6 +688,7 @@
     <string name="l_d7916bdbafde" formatted="false">"Cada %s a las %s"</string>
     <string name="l_d7a94960e34e" formatted="false">"Profundidad de delegación"</string>
     <string name="l_d7decf1aa22b" formatted="false">"Filtro"</string>
+    <string name="l_d8136ce64dbd" formatted="false">"Disolver"</string>
     <string name="l_d8a8f61d9f0f" formatted="false">"Transcribiendo"</string>
     <string name="l_d8eddd700a83" formatted="false">"Nueva carpeta"</string>
     <string name="l_d90eb2965169" formatted="false">"Imágenes adjuntas"</string>
@@ -691,9 +703,11 @@
     <string name="l_d9c768782ea8" formatted="false">"Una vez"</string>
     <string name="l_da24830f1f70" formatted="false">"Ayer"</string>
     <string name="l_da33ddcb584a" formatted="false">"Profesor"</string>
+    <string name="l_da42b5abde02" formatted="false">"Chats de grupo"</string>
     <string name="l_da56dc15d520" formatted="false">"Selecciona para confirmar"</string>
     <string name="l_dab0bfdf9671" formatted="false">"Actualizado más abajo"</string>
     <string name="l_daf5fb272b33" formatted="false">"Nombre, como Resumen matutino"</string>
+    <string name="l_db0d1b69446c" formatted="false">"Tu mensaje anterior sigue pendiente. Reinténtalo desde la sala o espera a que se entregue."</string>
     <string name="l_db2c45d55793" formatted="false">"Sin empezar"</string>
     <string name="l_db62f1e4e22d" formatted="false">"Opciones de la conversación"</string>
     <string name="l_db6e7e410412" formatted="false">"Seguridad"</string>
@@ -703,6 +717,7 @@
     <string name="l_dc7ded472d3f" formatted="false">"Respondiendo a"</string>
     <string name="l_dc99d54d9990" formatted="false">"Local"</string>
     <string name="l_dd12f30b1d90" formatted="false">"Ver o restaurar puntos de control de archivos"</string>
+    <string name="l_dd1966fadfe0" formatted="false">"Nuevo chat de grupo"</string>
     <string name="l_dd396f235460" formatted="false">"Comprimir el contexto antiguo cuando la ventana se llene."</string>
     <string name="l_dd6551b1b900" formatted="false">"Cambiar carpeta…"</string>
     <string name="l_de6b911b8e27" formatted="false">"Tiempo límite de delegados"</string>

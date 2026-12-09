@@ -35,6 +35,18 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - Android
 - Your phone's own dictation, on this phone when it has an on-device model. Words appear as you speak.
 
+### `ui/GroupChatsScreen.kt`
+- This Hermes has no Group Chat yet.
+- No group chats yet. Tap + to start one with two or more bots.
+- Pick %s to %s bots
+- Disband group chat
+- Say something. Use @ to address one bot, or @all.
+- Retry sending: %s
+- Message the group
+- It stops the room's work and can't be reopened.
+- %s needs approval
+- Allow once
+
 ### `ui/MessageActions.kt`
 - React
 

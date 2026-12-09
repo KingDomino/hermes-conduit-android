@@ -10,6 +10,7 @@
     <string name="l_01e1787a9e5b" formatted="false">"Язык приложения"</string>
     <string name="l_022f0119181a" formatted="false">"Всегда показывать"</string>
     <string name="l_02375ffd52f6" formatted="false">"Не удалось запустить запланированное задание: %s"</string>
+    <string name="l_027cc15a004b" formatted="false">"Не удалось загрузить этот групповой чат: %s"</string>
     <string name="l_02f4a3c6aac9" formatted="false">"Скорректировать"</string>
     <string name="l_02ff612b43f6" formatted="false">"Только первый ход"</string>
     <string name="l_03eb1a44337c" formatted="false">"Добавить папку"</string>
@@ -45,6 +46,7 @@
     <string name="l_0ec0533bc512" formatted="false">"Нужен ввод"</string>
     <string name="l_0f2210c7c50e" formatted="false">"Проверить сопряжение"</string>
     <string name="l_105b4d4b0503" formatted="false">"Рабочие параметры по умолчанию и меры защиты для этого профиля."</string>
+    <string name="l_10e0ab4c7b68" formatted="false">"· нужно одобрение"</string>
     <string name="l_119524ae47dc" formatted="false">"Перезагрузить MCP-серверы из конфигурации"</string>
     <string name="l_12359235cc85" formatted="false">"«Всегда» держит шаги и подробности инструментов раскрытыми. «Во время работы» раскрывает шаги, над которыми работает Hermes, и сворачивает их, когда ответ готов. «Когда я их раскрою» держит шаги свёрнутыми, пока вы их не раскроете."</string>
     <string name="l_127b36cf76a3" formatted="false">"Включает сжатия чата и запущенных им агентов."</string>
@@ -159,6 +161,7 @@
     <string name="l_355bcc577d71" formatted="false">"Завершено"</string>
     <string name="l_35f49dcfbfb2" formatted="false">"Отправлено"</string>
     <string name="l_364e701f18f5" formatted="false">"Новый чат"</string>
+    <string name="l_36880d11d77c" formatted="false">"Расформировать этот групповой чат?"</string>
     <string name="l_36c7e588c385" formatted="false">"Автоархивация неактивных чатов"</string>
     <string name="l_36c88e57ae24" formatted="false">"Выберите хотя бы один день."</string>
     <string name="l_37faf9463be9" formatted="false">"Делегированные агенты не могут спросить вас. Включено — разрешают команду один раз; выключено — отклоняют её."</string>
@@ -335,6 +338,7 @@
     <string name="l_6e157c5da441" formatted="false">"Создать"</string>
     <string name="l_6e3d91710cfa" formatted="false">"Ваше задание выполнено."</string>
     <string name="l_6e6a6f2086bb" formatted="false">"Другое"</string>
+    <string name="l_6f5024443635" formatted="false">"· ответил"</string>
     <string name="l_6f5b9f2aa57d" formatted="false">"Разрешить браузеру открывать адреса частной сети."</string>
     <string name="l_6f6a022384bf" formatted="false">"Родительская папка"</string>
     <string name="l_6fad7f3181b9" formatted="false">"Нет подходящих проектов"</string>
@@ -424,8 +428,10 @@
     <string name="l_8e86ab1dddc1" formatted="false">"Удалить чаты, сохранённые на этом устройстве?"</string>
     <string name="l_8e8d11635777" formatted="false">"Токен сеанса"</string>
     <string name="l_8ec85ff10b8c" formatted="false">"Локальный браузер для частных URL"</string>
+    <string name="l_8ed18c858c33" formatted="false">"· недоступен"</string>
     <string name="l_8f0291de4c45" formatted="false">"Дашборд Hermes запущен."</string>
     <string name="l_8f66c882ab96" formatted="false">"Загрузка чатов…"</string>
+    <string name="l_9062621a7a2a" formatted="false">"· ошибка"</string>
     <string name="l_91b8396d82c1" formatted="false">"Чтения из кэша"</string>
     <string name="l_922f2408f356" formatted="false">"Лимит длины строки"</string>
     <string name="l_9259b200ecdf" formatted="false">"Тайм-аут команды"</string>
@@ -495,6 +501,7 @@
     <string name="l_a36ef8aba229" formatted="false">"Светлое"</string>
     <string name="l_a38df5fc50fb" formatted="false">"Hub"</string>
     <string name="l_a3bf77878934" formatted="false">"Кэш промпта остыл"</string>
+    <string name="l_a56961d6ca74" formatted="false">"· остановлен"</string>
     <string name="l_a56ac0171b8c" formatted="false">"Открывать сайты с копией профиля браузера Chromium по умолчанию на хосте, включая его входы в аккаунты."</string>
     <string name="l_a58ddf50c5ea" formatted="false">"Ширина"</string>
     <string name="l_a5b79f5961a2" formatted="false">"Артефакты"</string>
@@ -569,6 +576,7 @@
     <string name="l_b77a751c451b" formatted="false">"Обновите плагин Conduit на этом хосте, чтобы видеть токены и стоимость этого чата."</string>
     <string name="l_b791ea672338" formatted="false">"Hermes ждёт вашего одобрения."</string>
     <string name="l_b7ba994b98a0" formatted="false">"Удалить"</string>
+    <string name="l_b83031b76e0a" formatted="false">"· пропустил"</string>
     <string name="l_b885f32fa728" formatted="false">"Hermes не ответил. Потяните вниз или повторите попытку."</string>
     <string name="l_b8b33a9c2f6f" formatted="false">"Фоновая задача завершена"</string>
     <string name="l_b8d012c2004f" formatted="false">"Требуется разрешение"</string>
@@ -606,8 +614,10 @@
     <string name="l_c454869975a3" formatted="false">"Нет проектов"</string>
     <string name="l_c4740e4ca28c" formatted="false">"Выполнение"</string>
     <string name="l_c4adf51afcf0" formatted="false">"Каждый запуск сохраняется отдельным разговором. В Чатах они показаны под фильтром «Запланировано». Попросите Hermes добавить или изменить расписание."</string>
+    <string name="l_c5a6e005088e" formatted="false">"У двух из этих ботов было бы одинаковое @-имя. Измените название одного из ботов и повторите попытку."</string>
     <string name="l_c614ba7c453c" formatted="false">"Авто"</string>
     <string name="l_c660895c8e21" formatted="false">"Последние сообщения, которые сжатие не затрагивает."</string>
+    <string name="l_c6947fa5e04a" formatted="false">"· ждёт"</string>
     <string name="l_c6a1a680f671" formatted="false">"Сопряжение…"</string>
     <string name="l_c6b084f600ab" formatted="false">"Пока нет инструментов"</string>
     <string name="l_c7223629677f" formatted="false">"В Hermes возникла проблема: %s. Проверьте журналы Hermes и повторите попытку."</string>
@@ -620,6 +630,7 @@
     <string name="l_c7dfb6f1d9c5" formatted="false">"Приостановлено"</string>
     <string name="l_c7f10b704994" formatted="false">"Вручную спрашивает перед каждым действием, которому нужно одобрение, Умный режим даёт Hermes оценить каждое действие и спросить, если оно рискованное, а Выкл. выполняет без вопросов. Действует для всех чатов этого профиля, его можно изменить и в окне модели."</string>
     <string name="l_c7f73bb54d92" formatted="false">"Настройки"</string>
+    <string name="l_c8e804c29164" formatted="false">"· отвечает…"</string>
     <string name="l_c90074bdc851" formatted="false">"Это не название часового пояса. Укажите название вроде America/Toronto или Europe/Paris или оставьте поле пустым, чтобы использовать местное время сервера."</string>
     <string name="l_c9414f7e6bae" formatted="false">"Добавить заметку (необязательно)"</string>
     <string name="l_c94dbc0a3446" formatted="false">"Модель по умолчанию, рассуждение и провайдеры"</string>
@@ -677,6 +688,7 @@
     <string name="l_d7916bdbafde" formatted="false">"Еженедельно: %s, в %s"</string>
     <string name="l_d7a94960e34e" formatted="false">"Глубина делегирования"</string>
     <string name="l_d7decf1aa22b" formatted="false">"Фильтр"</string>
+    <string name="l_d8136ce64dbd" formatted="false">"Расформировать"</string>
     <string name="l_d8a8f61d9f0f" formatted="false">"Расшифровка"</string>
     <string name="l_d8eddd700a83" formatted="false">"Новая папка"</string>
     <string name="l_d90eb2965169" formatted="false">"Вложенные изображения"</string>
@@ -691,9 +703,11 @@
     <string name="l_d9c768782ea8" formatted="false">"Однократно"</string>
     <string name="l_da24830f1f70" formatted="false">"Вчера"</string>
     <string name="l_da33ddcb584a" formatted="false">"Учитель"</string>
+    <string name="l_da42b5abde02" formatted="false">"Групповые чаты"</string>
     <string name="l_da56dc15d520" formatted="false">"Выберите для подтверждения"</string>
     <string name="l_dab0bfdf9671" formatted="false">"Обновлено ниже"</string>
     <string name="l_daf5fb272b33" formatted="false">"Название, например «Утренняя сводка»"</string>
+    <string name="l_db0d1b69446c" formatted="false">"Ваше предыдущее сообщение ещё не отправлено. Повторите отправку из комнаты или дождитесь доставки."</string>
     <string name="l_db2c45d55793" formatted="false">"Не начато"</string>
     <string name="l_db62f1e4e22d" formatted="false">"Параметры разговора"</string>
     <string name="l_db6e7e410412" formatted="false">"Безопасность"</string>
@@ -703,6 +717,7 @@
     <string name="l_dc7ded472d3f" formatted="false">"Ответ на"</string>
     <string name="l_dc99d54d9990" formatted="false">"Локально"</string>
     <string name="l_dd12f30b1d90" formatted="false">"Показать или восстановить контрольные точки файлов"</string>
+    <string name="l_dd1966fadfe0" formatted="false">"Новый групповой чат"</string>
     <string name="l_dd396f235460" formatted="false">"Сжимать старый контекст, когда окно переполняется."</string>
     <string name="l_dd6551b1b900" formatted="false">"Сменить папку…"</string>
     <string name="l_de6b911b8e27" formatted="false">"Тайм-аут делегата"</string>
