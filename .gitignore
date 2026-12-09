@@ -11,3 +11,9 @@ docs/reference/
 
 # Firebase config
 google-services.json
+
+# Release signing: never commit keys or passwords
+keystore.properties
+*.jks
+*.keystore
+*.aab
