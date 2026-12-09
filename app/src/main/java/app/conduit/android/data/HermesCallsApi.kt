@@ -1,5 +1,6 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
 import app.conduit.android.push.DashboardRequest
 import app.conduit.android.proto.HermesCallOutcomeReport
 import app.conduit.android.proto.HermesCallSettings
@@ -72,4 +73,4 @@ class HermesCallsApi(private val request: DashboardRequest) : CallsBackend {
 }
 
 /** The host answered in a way this build can't read (iOS `HermesCallsError.malformed`). */
-class HermesCallsMalformed : IOException("Hermes answered in a way this version of Conduit doesn't understand. Update Conduit and try again.")
+class HermesCallsMalformed : IOException(tr("Hermes answered in a way this version of Conduit doesn't understand. Update Conduit and try again."))

@@ -1,5 +1,7 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -68,9 +70,9 @@ data class CronJob(
     /** The Cron row's badge: Finished, Active or Paused. */
     val statusLabel: String
         get() = when {
-            isFinished -> "Finished"
-            isActive -> "Active"
-            else -> "Paused"
+            isFinished -> tr("Finished")
+            isActive -> tr("Active")
+            else -> tr("Paused")
         }
 
     companion object {
@@ -250,8 +252,8 @@ data class CronDeliveryTarget(val id: String, val name: String, val homeTargetSe
 
         /** A target's name in the pickers (iOS `title(id:name:)`). */
         fun title(id: String, name: String? = null): String = when (id) {
-            "local" -> "Save only"
-            "origin" -> "Home channel"
+            "local" -> tr("Save only")
+            "origin" -> tr("Home channel")
             else -> if (!name.isNullOrEmpty() && name != id) name else id.replaceFirstChar { it.uppercase() }
         }
     }
@@ -289,7 +291,7 @@ object CronScheduleText {
         when (schedule.kind?.lowercase()) {
             "interval" -> schedule.minutes?.takeIf { it > 0 }?.let { return describeInterval(it) }
             "once" -> schedule.runAt?.let { raw ->
-                parseDate(raw, zone)?.let { return "Once, ${absoluteDateText(it, locale, zone)}" }
+                parseDate(raw, zone)?.let { return trf("Once, %s", absoluteDateText(it, locale, zone)) }
             }
             else -> (schedule.expr ?: schedule.display)?.let { expr -> describe(expr, locale)?.let { return it } }
         }
@@ -298,12 +300,12 @@ object CronScheduleText {
 
     /** Hermes' "every N minutes" schedules. */
     fun describeInterval(minutes: Int): String = when {
-        minutes == 1 -> "Every minute"
-        minutes == 60 -> "Every hour"
-        minutes == 1_440 -> "Every day"
-        minutes % 1_440 == 0 -> "Every ${minutes / 1_440} days"
-        minutes % 60 == 0 -> "Every ${minutes / 60} hours"
-        else -> "Every $minutes minutes"
+        minutes == 1 -> tr("Every minute")
+        minutes == 60 -> tr("Every hour")
+        minutes == 1_440 -> tr("Every day")
+        minutes % 1_440 == 0 -> trf("Every %s days", minutes / 1_440)
+        minutes % 60 == 0 -> trf("Every %s hours", minutes / 60)
+        else -> trf("Every %s minutes", minutes)
     }
 
     /**
@@ -318,18 +320,18 @@ object CronScheduleText {
         if (month != "*") return null
 
         if (hour == "*" && dayOfMonth == "*" && dayOfWeek == "*") {
-            if (minute == "*") return "Every minute"
-            step(minute)?.let { if (60 % it == 0) return if (it == 1) "Every minute" else describeInterval(it) }
+            if (minute == "*") return tr("Every minute")
+            step(minute)?.let { if (60 % it == 0) return if (it == 1) tr("Every minute") else describeInterval(it) }
             val value = minute.toIntOrNull()
             if (value != null && value in 0..59) {
-                if (value == 0) return "Every hour"
-                return "Every hour at :${value.toString().padStart(2, '0')}"
+                if (value == 0) return tr("Every hour")
+                return trf("Every hour at :%s", value.toString().padStart(2, '0'))
             }
             return null
         }
         val hourStep = step(hour)
         if (hourStep != null && 24 % hourStep == 0 && minute.toIntOrNull() == 0 && dayOfMonth == "*" && dayOfWeek == "*") {
-            return if (hourStep == 1) "Every hour" else describeInterval(hourStep * 60)
+            return if (hourStep == 1) tr("Every hour") else describeInterval(hourStep * 60)
         }
 
         val minuteValue = minute.toIntOrNull()?.takeIf { it in 0..59 } ?: return null
@@ -337,18 +339,18 @@ object CronScheduleText {
         val time = timeText(hourValue, minuteValue, locale)
 
         if (dayOfMonth == "*") {
-            if (dayOfWeek == "*") return "Daily at $time"
+            if (dayOfWeek == "*") return trf("Daily at %s", time)
             val days = weekdays(dayOfWeek) ?: return null
             return when (days) {
-                (1..5).toSet() -> "Weekdays at $time"
-                setOf(0, 6) -> "Weekends at $time"
-                (0..6).toSet() -> "Daily at $time"
-                else -> "Every ${weekdayNames(days, locale)} at $time"
+                (1..5).toSet() -> trf("Weekdays at %s", time)
+                setOf(0, 6) -> trf("Weekends at %s", time)
+                (0..6).toSet() -> trf("Daily at %s", time)
+                else -> trf("Every %s at %s", weekdayNames(days, locale), time)
             }
         }
         if (dayOfWeek == "*") {
             val day = dayOfMonth.toIntOrNull()
-            if (day != null && day in 1..31) return "Monthly on day $day at $time"
+            if (day != null && day in 1..31) return trf("Monthly on day %s at %s", day, time)
         }
         return null
     }

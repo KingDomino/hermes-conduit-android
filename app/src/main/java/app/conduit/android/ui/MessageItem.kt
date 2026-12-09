@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.trf
 import app.conduit.android.data.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -376,7 +377,7 @@ private fun AssistantMessage(
                 }
                 message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = tr("Thinking"), body = it, monospace = false) }
                 if (stepTools.isNotEmpty()) {
-                    CollapsibleRow(label = "${stepTools.size} steps", body = stepTools.joinToString("\n") { it.name }, monospace = true)
+                    CollapsibleRow(label = trf("%s steps", stepTools.size), body = stepTools.joinToString("\n") { it.name }, monospace = true)
                 }
                 if (message.text.isNotEmpty()) {
                     MarkdownContent(

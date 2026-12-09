@@ -1,5 +1,7 @@
 package app.conduit.android.proto
 
+import app.conduit.android.data.trf
+import app.conduit.android.data.tr
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -154,10 +156,10 @@ data class SessionCompress(
      */
     val record: String?
         get() {
-            if (lockHeld) return message ?: "Compression is already in progress."
+            if (lockHeld) return message ?: tr("Compression is already in progress.")
             if (isPending) {
                 return message
-                    ?: "Compression continues in the background; the transcript will refresh when it finishes."
+                    ?: tr("Compression continues in the background; the transcript will refresh when it finishes.")
             }
             if (isAborted) {
                 val detail = listOfNotNull(headline, note, message)
@@ -168,7 +170,7 @@ data class SessionCompress(
             val summary = listOfNotNull(headline, tokenLine, note).filter { it.isNotBlank() }
             if (summary.isNotEmpty()) return summary.joinToString("\n\n")
             if (!hostOutput.isNullOrBlank()) return hostOutput
-            return if (removed > 0) "Compressed $removed messages." else "Nothing to compress."
+            return if (removed > 0) trf("Compressed %s messages.", removed) else tr("Nothing to compress.")
         }
 }
 

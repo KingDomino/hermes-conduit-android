@@ -1,5 +1,6 @@
 package app.conduit.android.voice
 
+import app.conduit.android.data.tr
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -95,7 +96,7 @@ class ComposerDictationService(context: Context) {
         if (startToken != token || isDictating) return
         try {
             if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
-                throw DictationException("Dictation isn't available right now.")
+                throw DictationException(tr("Dictation isn't available right now."))
             }
             val made = makeRecognizer()
             val gen = ++generation
@@ -117,7 +118,7 @@ class ComposerDictationService(context: Context) {
         } catch (e: Exception) {
             teardown()
             clearCallbacks()
-            throw DictationException("The microphone is not available right now.")
+            throw DictationException(tr("The microphone is not available right now."))
         } finally {
             if (startToken == token) isStarting = false
         }
@@ -238,7 +239,7 @@ class ComposerDictationService(context: Context) {
         }
         handler.post {
             if (generation == gen && !stopped) runCatching { r.startListening(intent) }
-                .onFailure { fail(gen, "Dictation isn't available right now.") }
+                .onFailure { fail(gen, tr("Dictation isn't available right now.")) }
         }
     }
 
@@ -265,10 +266,10 @@ class ComposerDictationService(context: Context) {
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
                     if (stopped) finish() else listenAgain(gen)
                 SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                    fail(gen, "Dictation needs microphone and speech recognition access. You can allow them in Settings.")
+                    fail(gen, tr("Dictation needs microphone and speech recognition access. You can allow them in Settings."))
                 SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
-                    fail(gen, "The microphone is not available right now.")
-                else -> fail(gen, "Dictation isn't available right now.")
+                    fail(gen, tr("The microphone is not available right now."))
+                else -> fail(gen, tr("Dictation isn't available right now."))
             }
         }
     }

@@ -16,11 +16,12 @@ import android.content.SharedPreferences
  */
 
 /** How long a call rings before it answers by itself (iOS `HermesAutoAnswer`). */
-enum class HermesAutoAnswer(val seconds: Int, val title: String) {
+enum class HermesAutoAnswer(val seconds: Int, private val titleEn: String) {
     Off(0, "Off"),
     After3(3, "After 3 seconds"),
     After5(5, "After 5 seconds"),
     After10(10, "After 10 seconds");
+    val title: String get() = tr(titleEn)
 
     /** How long the call rings before it answers; null when it doesn't. */
     val delayMillis: Long? get() = if (this == Off) null else seconds * 1000L

@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -34,15 +35,15 @@ fun BotReorderScreen(viewModel: BotsViewModel, onBack: () -> Unit) {
     // The bots as the order puts them, pinned or not: the order is by name.
     val shown = state.visible
     val names = shown.map { it.name }
-    InfoPage(title = "Reorder Bots", onBack = onBack) {
+    InfoPage(title = tr("Reorder Bots"), onBack = onBack) {
         Footnote("Bots Home, New Group Chat and Mention a Bot follow this order. Pinned bots stay first.")
-        InfoSection("Bots") {
+        InfoSection(tr("Bots")) {
             shown.forEachIndexed { index, bot ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     BotFace(bot, size = 40.dp, picture = state.pictures[bot.name])
                     Spacer(Modifier.width(12.dp))
                     Text(
-                        bot.displayLabel,
+                        tr(bot.displayLabel),
                         color = ConduitColors.TextPrimary,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Medium,
@@ -54,13 +55,13 @@ fun BotReorderScreen(viewModel: BotsViewModel, onBack: () -> Unit) {
                         enabled = index > 0 && shown[index - 1].isPinned == bot.isPinned,
                         onClick = { viewModel.stepBot(bot.name, -1, names) },
                     ) {
-                        Icon(ConduitIcons.ArrowUp, "Move Earlier", tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
+                        Icon(ConduitIcons.ArrowUp, tr("Move Earlier"), tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
                     }
                     IconButton(
                         enabled = index < shown.lastIndex && shown[index + 1].isPinned == bot.isPinned,
                         onClick = { viewModel.stepBot(bot.name, 1, names) },
                     ) {
-                        Icon(ConduitIcons.ArrowUp, "Move Later", tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp).rotate(180f))
+                        Icon(ConduitIcons.ArrowUp, tr("Move Later"), tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp).rotate(180f))
                     }
                 }
             }

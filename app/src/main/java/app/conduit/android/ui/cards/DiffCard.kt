@@ -1,5 +1,6 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.trf
 import app.conduit.android.data.tr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -135,7 +136,7 @@ private fun SingleFile(file: CardDiffFile, onOpen: (Int?) -> Unit) {
         DiffLinesPreview(file)
         if (file.lineCount > ShownLines) {
             Text(
-                text = "Show all ${file.lineCount} lines",
+                text = trf("Show all %s lines", file.lineCount),
                 color = ConduitColors.Accent,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -161,7 +162,7 @@ private fun FileRows(diff: CardDiff, onOpen: (Int?) -> Unit) {
         }
         val moreCount = diff.fileCount - minOf(diff.files.size, ShownFiles)
         if (moreCount > 0) {
-            val more = "$moreCount more files"
+            val more = trf("%s more files", moreCount)
             if (diff.opensWhole) {
                 Box(
                     modifier = Modifier
@@ -186,7 +187,7 @@ internal fun DiffSummary(diff: CardDiff) {
     val blocks = diffBlocks(diff.added, diff.removed)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "${diff.fileCount} files changed",
+            text = trf("%s files changed", diff.fileCount),
             color = ConduitColors.TextPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -421,7 +422,7 @@ private fun DiffRowView(row: DiffRow, digits: Int, wraps: Boolean) {
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "${row.count} unchanged lines",
+                    text = trf("%s unchanged lines", row.count),
                     color = ConduitColors.TextSecondary,
                     fontSize = 11.sp,
                 )
@@ -675,7 +676,7 @@ private fun DiffSheet(card: DiffCard, diff: CardDiff, focus: Int?, onClose: () -
                     if (diff.moreFiles > 0) {
                         item(key = "more") {
                             Text(
-                                text = "${diff.moreFiles} more files",
+                                text = trf("%s more files", diff.moreFiles),
                                 color = ConduitColors.TextSecondary,
                                 fontSize = 13.sp,
                                 modifier = Modifier.padding(16.dp),

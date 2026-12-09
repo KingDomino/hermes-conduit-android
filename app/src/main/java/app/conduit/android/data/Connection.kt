@@ -1756,7 +1756,7 @@ class Connection(
         private const val DEFAULT_PROFILE = "default"
 
         /** iOS's words when a chat cannot be changed without a live dashboard. */
-        const val RECONNECT_NOTICE = "Reconnect to Hermes to change this conversation."
+        val RECONNECT_NOTICE: String get() = tr("Reconnect to Hermes to change this conversation.")
 
         /** Hermes' session-write conflicts, retried once with a fresh snapshot. */
         private val MUTATION_CONFLICTS = listOf(

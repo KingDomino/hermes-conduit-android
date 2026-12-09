@@ -575,10 +575,11 @@ private fun SendPill(enabled: Boolean, sending: Boolean, onClick: () -> Unit) {
 // MARK: - An option's page (`RichReviewCardViews.swift:482-589`)
 
 /** The widths a page can be drawn at, as on the device it's for (`RichReviewWidth`). */
-enum class ReviewWidth(val css: Float, val symbol: ImageVector, val title: String) {
+enum class ReviewWidth(val css: Float, val symbol: ImageVector, private val titleEn: String) {
     Phone(390f, ConduitIcons.Iphone, "Phone"),
     Tablet(820f, ConduitIcons.Ipad, "Tablet"),
-    Desktop(1280f, ConduitIcons.Desktop, "Desktop"),
+    Desktop(1280f, ConduitIcons.Desktop, "Desktop"),;
+    val title: String get() = tr(titleEn)
 }
 
 internal fun reviewWidthCss(width: ReviewWidth): Float = width.css

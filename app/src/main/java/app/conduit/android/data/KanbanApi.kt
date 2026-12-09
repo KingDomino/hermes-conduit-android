@@ -1,5 +1,7 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import app.conduit.android.net.DashboardHttp
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -28,7 +30,7 @@ class KanbanApi(private val http: DashboardHttp) {
 
     suspend fun task(id: String, board: String?): KanbanTaskDetail =
         KanbanParse.taskDetail(http.json("GET", "$NAMESPACE/tasks/${pathId(id)}", boardQuery(board)))
-            ?: throw IOException("Hermes sent a Kanban reply Conduit didn't understand. Updating Hermes and Conduit usually fixes this.")
+            ?: throw IOException(tr("Hermes sent a Kanban reply Conduit didn't understand. Updating Hermes and Conduit usually fixes this."))
 
     /** The orchestration's resolved default assignee, or null when it can't be read. */
     suspend fun defaultAssignee(): String? = try {
@@ -49,7 +51,7 @@ class KanbanApi(private val http: DashboardHttp) {
         priority: Int,
         lane: String,
     ): KanbanTask? {
-        require(KanbanStatusPresentation.canCreateTask(lane)) { "Hermes does not allow $lane as a manual Kanban destination." }
+        require(KanbanStatusPresentation.canCreateTask(lane)) { trf("Hermes does not allow %s as a manual Kanban destination.", lane) }
         val assignee = resolvedAssignee(defaultAssignee())
         val response = http.json(
             "POST", "$NAMESPACE/tasks", boardQuery(board),
@@ -58,7 +60,7 @@ class KanbanApi(private val http: DashboardHttp) {
         var task = KanbanParse.task(response["task"])
         if (lane != "todo" && lane != "triage" && task?.status != lane) {
             val id = task?.id
-                ?: throw KanbanCreateMoveException(null, lane, "Hermes did not return the created task ID.")
+                ?: throw KanbanCreateMoveException(null, lane, tr("Hermes did not return the created task ID."))
             try {
                 task = move(id, board, lane) ?: task
             } catch (e: IOException) {
@@ -73,9 +75,9 @@ class KanbanApi(private val http: DashboardHttp) {
     suspend fun move(id: String, board: String?, status: String): KanbanTask? {
         require(KanbanStatusPresentation.canSelectManually(status)) {
             if (status == "running") {
-                "Hermes controls Running; use the dispatcher/claim path instead of setting it manually."
+                tr("Hermes controls Running; use the dispatcher/claim path instead of setting it manually.")
             } else {
-                "Hermes does not allow $status as a manual Kanban destination."
+                trf("Hermes does not allow %s as a manual Kanban destination.", status)
             }
         }
         val response = http.json("PATCH", "$NAMESPACE/tasks/${pathId(id)}", boardQuery(board), KanbanRequests.move(status))

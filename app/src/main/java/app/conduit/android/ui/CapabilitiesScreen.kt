@@ -54,7 +54,9 @@ import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private enum class CapabilityTab(val title: String) { SKILLS("Skills"), TOOLS("Tools") }
+private enum class CapabilityTab(private val titleEn: String) { SKILLS("Skills"), TOOLS("Tools");
+    val title: String get() = tr(titleEn)
+}
 
 /**
  * Settings > Skills & tools, after iOS `CapabilitiesView`

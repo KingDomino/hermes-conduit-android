@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.conduit.android.data.BotCategories
@@ -256,7 +257,7 @@ class BotsViewModel(
 
     private fun manage(block: suspend (BotManager) -> Unit) {
         val manager = connection.botManager() ?: run {
-            _state.update { it.copy(error = "Connect to Hermes to manage bots.") }
+            _state.update { it.copy(error = tr("Connect to Hermes to manage bots.")) }
             return
         }
         viewModelScope.launch {
@@ -293,7 +294,7 @@ class BotsViewModel(
 
     /** Creates a bot (iOS `createBot`). */
     suspend fun create(draft: BotEditorDraft): BotSaveResult {
-        val manager = connection.botManager() ?: return BotSaveResult.Failed("Connect to Hermes to manage bots.")
+        val manager = connection.botManager() ?: return BotSaveResult.Failed(tr("Connect to Hermes to manage bots."))
         val roster = _state.value.roster
         val profiles = try { connection.profiles() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
         val result = manager.createBot(draft, roster, profiles, serverInjectsProtocol)
@@ -308,7 +309,7 @@ class BotsViewModel(
 
     /** Saves an edit (iOS `updateBot`). */
     suspend fun update(bot: BotProfile, draft: BotEditorDraft, loaded: BotProfileDetails?): BotSaveResult {
-        val manager = connection.botManager() ?: return BotSaveResult.Failed("Connect to Hermes to manage bots.")
+        val manager = connection.botManager() ?: return BotSaveResult.Failed(tr("Connect to Hermes to manage bots."))
         val result = manager.updateBot(bot, draft, loaded)
         if (result is BotSaveResult.Saved) {
             if (draft.newAvatarPng != null) reloadPicture(bot.name)
@@ -323,7 +324,7 @@ class BotsViewModel(
 
     /** Confirms a model pin the gateway asked about. */
     suspend fun confirmModel(bot: BotProfile, provider: String, model: String): BotSaveResult {
-        val manager = connection.botManager() ?: return BotSaveResult.Failed("Connect to Hermes to manage bots.")
+        val manager = connection.botManager() ?: return BotSaveResult.Failed(tr("Connect to Hermes to manage bots."))
         val result = manager.saveModel(bot.name, provider, model, confirmed = true)
         afterWrite()
         return result

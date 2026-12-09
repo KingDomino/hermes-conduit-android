@@ -146,7 +146,7 @@ fun ContextRing(percent: Double, modifier: Modifier = Modifier) {
         modifier = modifier
             .size(32.dp)
             .semantics {
-                contentDescription = "Context usage, ${percent.roundToInt()} percent"
+                contentDescription = trf("Context usage, %s percent", percent.roundToInt())
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -265,7 +265,7 @@ private fun ContextSection(
                     text = if (capacity > 0) {
                         trf("%s of %s tokens", contextNumber(used), contextNumber(capacity))
                     } else {
-                        "${contextNumber(used)} tokens"
+                        trf("%s tokens", contextNumber(used))
                     },
                     color = ConduitColors.TextSecondary,
                     fontSize = 13.sp,

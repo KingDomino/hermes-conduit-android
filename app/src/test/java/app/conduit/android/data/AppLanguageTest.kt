@@ -10,6 +10,8 @@ class AppLanguageTest {
     @After
     fun reset() {
         AppStrings.resolver = null
+        AppStrings.pluralResolver = null
+        AppStrings.pluralCategory = { if (it == 1L) "one" else "other" }
         AppLanguages.selection = AppLanguages.SYSTEM
     }
 
@@ -62,6 +64,18 @@ class AppLanguageTest {
         AppStrings.resolver = { if (it == "Next run %s") "下次執行 %s" else null }
         assertEquals("下次執行 9:00", trf("Next run %s", "9:00"))
         assertEquals("Could not save x.", trf("Could not save %s.", "x"))
+    }
+
+    @Test
+    fun trfPicksThePluralFormOfTheLanguage() {
+        AppStrings.pluralCategory = { n -> if (n % 10 == 1L && n % 100 != 11L) "one" else if (n % 10 in 2..4) "few" else "many" }
+        val forms = mapOf("one" to "%s шаг", "few" to "%s шага", "many" to "%s шагов")
+        AppStrings.pluralResolver = { pattern, category -> if (pattern == "%s steps") forms[category] else null }
+        assertEquals("1 шаг", trf("%s steps", 1))
+        assertEquals("3 шага", trf("%s steps", 3))
+        assertEquals("7 шагов", trf("%s steps", 7))
+        // no plural form for the sentence: the plain translation, then English
+        assertEquals("2 files", trf("%s files", 2))
     }
 
     @Test

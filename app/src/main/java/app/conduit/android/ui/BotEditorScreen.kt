@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -167,7 +169,7 @@ fun BotEditorScreen(
         scope.launch {
             val png = withContext(Dispatchers.IO) { BotPictureNormalizer.png(context, uri) }
             if (png == null) {
-                error = "That picture could not be used."
+                error = tr("That picture could not be used.")
             } else {
                 error = null
                 draft = draft.copy(newAvatarPng = png, removesAvatar = false)
@@ -213,11 +215,11 @@ fun BotEditorScreen(
         }
     }
 
-    InfoPage(title = if (isCreating) "New Bot" else "Edit Bot", onBack = { onClose(null) }) {
+    InfoPage(title = if (isCreating) tr("New Bot") else tr("Edit Bot"), onBack = { onClose(null) }) {
         error?.takeIf { it.isNotEmpty() }?.let { Text(it, color = ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp) }
 
         // --- Picture ---
-        InfoSection("Picture") {
+        InfoSection(tr("Picture")) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 EditorPortrait(bot = bot, draft = draft, preview = pickedPreview, stored = bot?.let { state.pictures[it.name] })
                 Spacer(Modifier.width(16.dp))
@@ -227,25 +229,25 @@ fun BotEditorScreen(
                         color = ConduitColors.TextSecondary,
                         fontSize = 13.sp,
                     )
-                    TextButton(onClick = { picker.launch("image/*") }) { Text("Choose Photo", color = ConduitColors.Accent) }
+                    TextButton(onClick = { picker.launch("image/*") }) { Text(tr("Choose Photo"), color = ConduitColors.Accent) }
                     if (draft.newAvatarPng != null) {
                         TextButton(onClick = {
                             draft = draft.copy(newAvatarPng = null)
                             pickedPreview = null
-                        }) { Text("Keep Photo", color = ConduitColors.Accent) }
+                        }) { Text(tr("Keep Photo"), color = ConduitColors.Accent) }
                     } else if (bot?.hasAvatar == true && !draft.removesAvatar) {
                         TextButton(onClick = { draft = draft.copy(removesAvatar = true) }) {
-                            Text("Remove Photo", color = ConduitColors.Attention)
+                            Text(tr("Remove Photo"), color = ConduitColors.Attention)
                         }
                     } else if (draft.removesAvatar) {
-                        TextButton(onClick = { draft = draft.copy(removesAvatar = false) }) { Text("Keep Photo", color = ConduitColors.Accent) }
+                        TextButton(onClick = { draft = draft.copy(removesAvatar = false) }) { Text(tr("Keep Photo"), color = ConduitColors.Accent) }
                     }
                 }
             }
         }
 
         // --- Face ---
-        InfoSection("Face") {
+        InfoSection(tr("Face")) {
             val faces = StarterFaces.set
             faces.indices.chunked(6).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -258,16 +260,16 @@ fun BotEditorScreen(
                     }
                 }
             }
-            Footnote("Shown until the bot has a picture. Its color is the bot's color in Conduit.")
+            Footnote(tr("Shown until the bot has a picture. Its color is the bot's color in Conduit."))
         }
 
         // --- Name ---
         if (isCreating) {
-            InfoSection("Name") {
+            InfoSection(tr("Name")) {
                 OutlinedTextField(
                     value = draft.name,
                     onValueChange = { draft = draft.copy(name = it); error = null },
-                    placeholder = { Text("Name") },
+                    placeholder = { Text(tr("Name")) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                     colors = sheetFieldColors(),
@@ -275,14 +277,14 @@ fun BotEditorScreen(
                 )
                 when {
                     identity == null || draft.name.isBlank() ->
-                        Footnote("The bot gets its own Hermes profile, chat, memory and skills.")
-                    !identity.second -> Text("Use at least one letter or number.", color = ConduitColors.Attention, fontSize = 13.sp)
-                    identity.third -> Text("A profile named ${identity.first} already exists.", color = ConduitColors.Attention, fontSize = 13.sp)
-                    else -> Footnote("Profile ID: ${identity.first}")
+                        Footnote(tr("The bot gets its own Hermes profile, chat, memory and skills."))
+                    !identity.second -> Text(tr("Use at least one letter or number."), color = ConduitColors.Attention, fontSize = 13.sp)
+                    identity.third -> Text(trf("A profile named %s already exists.", identity.first), color = ConduitColors.Attention, fontSize = 13.sp)
+                    else -> Footnote(trf("Profile ID: %s", identity.first))
                 }
             }
         } else if (bot != null) {
-            InfoSection("Display Name") {
+            InfoSection(tr("Display Name")) {
                 OutlinedTextField(
                     value = draft.name,
                     onValueChange = { draft = draft.copy(name = it); error = null },
@@ -292,16 +294,16 @@ fun BotEditorScreen(
                     colors = sheetFieldColors(),
                     modifier = Modifier.fillMaxWidth(),
                 )
-                Footnote("Profile ID: ${bot.name}")
+                Footnote(trf("Profile ID: %s", bot.name))
             }
         }
 
         // --- Description ---
-        InfoSection("Description") {
+        InfoSection(tr("Description")) {
             OutlinedTextField(
                 value = draft.description,
                 onValueChange = { draft = draft.copy(description = it) },
-                placeholder = { Text("What this bot is for") },
+                placeholder = { Text(tr("What this bot is for")) },
                 minLines = 2,
                 maxLines = 5,
                 colors = sheetFieldColors(),
@@ -310,13 +312,13 @@ fun BotEditorScreen(
         }
 
         // --- Personality (SOUL) ---
-        InfoSection("Personality") {
+        InfoSection(tr("Personality")) {
             when {
                 isCreating || details != null -> {
                     OutlinedTextField(
                         value = draft.soul,
                         onValueChange = { draft = draft.copy(soul = it) },
-                        placeholder = { Text("Not set") },
+                        placeholder = { Text(tr("Not set")) },
                         minLines = 3,
                         maxLines = 10,
                         colors = sheetFieldColors(),
@@ -324,39 +326,39 @@ fun BotEditorScreen(
                     )
                     Footnote(
                         if (isCreating) {
-                            "Optional. Leave empty to start from a short identity built from the name and description."
+                            tr("Optional. Leave empty to start from a short identity built from the name and description.")
                         } else {
-                            "Saved as the bot's SOUL.md."
+                            tr("Saved as the bot's SOUL.md.")
                         },
                     )
                 }
                 detailsFailed -> {
-                    Text("Could not load this bot's personality.", color = ConduitColors.Attention, fontSize = 13.sp)
-                    ActionButton("Try Again", ConduitColors.Accent) { reloadDetails += 1 }
+                    Text(tr("Could not load this bot's personality."), color = ConduitColors.Attention, fontSize = 13.sp)
+                    ActionButton(tr("Try Again"), ConduitColors.Accent) { reloadDetails += 1 }
                 }
                 else -> CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
             }
         }
 
         // --- Advanced ---
-        InfoSection("Advanced") {
+        InfoSection(tr("Advanced")) {
             Row(
                 Modifier.fillMaxWidth().clickable { showsAdvanced = !showsAdvanced }.padding(vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("Advanced", color = ConduitColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(tr("Advanced"), color = ConduitColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
                 Spacer(Modifier.weight(1f))
-                Text(if (showsAdvanced) "Shown" else "Hidden", color = ConduitColors.TextSecondary, fontSize = 14.sp)
+                Text(if (showsAdvanced) tr("Shown") else tr("Hidden"), color = ConduitColors.TextSecondary, fontSize = 14.sp)
             }
             if (showsAdvanced) {
                 if (isCreating) {
                     val others = state.roster.filter { !BotManagement.isDefaultProfile(it.name) }
                     MenuRow(
-                        label = "Start From",
+                        label = tr("Start From"),
                         value = startFromTitle(draft.cloneFrom, state.roster),
-                        choices = listOf(BotCreateRequest.MAIN_PROFILE to "Main Profile") +
+                        choices = listOf(BotCreateRequest.MAIN_PROFILE to tr("Main Profile")) +
                             others.map { it.name to it.displayLabel } +
-                            listOf("" to "Fresh Profile"),
+                            listOf("" to tr("Fresh Profile")),
                         onPick = { draft = draft.copy(cloneFrom = it) },
                     )
                 }
@@ -364,9 +366,9 @@ fun BotEditorScreen(
                 if (providers.isNotEmpty()) {
                     val provider = providers.firstOrNull { it.name == draft.provider || it.matches(draft.provider) }
                     MenuRow(
-                        label = "Provider",
-                        value = provider?.title ?: draft.provider.ifEmpty { if (isCreating) "Same as Start From" else "Not set" },
-                        choices = (if (isCreating) listOf("" to "Same as Start From") else emptyList()) +
+                        label = tr("Provider"),
+                        value = provider?.title ?: draft.provider.ifEmpty { if (isCreating) tr("Same as Start From") else tr("Not set") },
+                        choices = (if (isCreating) listOf("" to tr("Same as Start From")) else emptyList()) +
                             providers.map { it.name to it.title },
                         onPick = { picked ->
                             val first = providers.firstOrNull { it.name == picked }?.models?.firstOrNull()?.id.orEmpty()
@@ -376,9 +378,9 @@ fun BotEditorScreen(
                     val models = provider?.models.orEmpty()
                     if (models.isNotEmpty()) {
                         MenuRow(
-                            label = "Model",
+                            label = tr("Model"),
                             value = models.firstOrNull { it.id == draft.model }?.let { it.label ?: it.id }
-                                ?: draft.model.ifEmpty { "Not set" },
+                                ?: draft.model.ifEmpty { tr("Not set") },
                             choices = models.map { it.id to (it.label ?: it.id) },
                             onPick = { draft = draft.copy(model = it) },
                         )
@@ -390,20 +392,20 @@ fun BotEditorScreen(
                 }
                 if (isCreating) {
                     MenuRow(
-                        label = "Reasoning",
-                        value = if (draft.reasoning.isEmpty()) "Same as Start From" else ReasoningLevel.displayTitle(draft.reasoning),
-                        choices = listOf("" to "Same as Start From") + ReasoningLevel.entries.map { it.word to it.title },
+                        label = tr("Reasoning"),
+                        value = if (draft.reasoning.isEmpty()) tr("Same as Start From") else ReasoningLevel.displayTitle(draft.reasoning),
+                        choices = listOf("" to tr("Same as Start From")) + ReasoningLevel.entries.map { it.word to it.title },
                         onPick = { draft = draft.copy(reasoning = it) },
                     )
-                    SwitchRow("Share Keys and Accounts", draft.shareAuth) { draft = draft.copy(shareAuth = it) }
+                    SwitchRow(tr("Share Keys and Accounts"), draft.shareAuth) { draft = draft.copy(shareAuth = it) }
                     Footnote(
                         "Shared keys and accounts stay one set with the main profile, so a sign-in refresh in one never " +
                             "signs the other out. Turn it off for a separate copy.",
                     )
-                    SwitchRow("Skip Bundled Skills", draft.noSkills) { draft = draft.copy(noSkills = it) }
+                    SwitchRow(tr("Skip Bundled Skills"), draft.noSkills) { draft = draft.copy(noSkills = it) }
                     Footnote(
                         if (draft.cloneFrom.isBlank()) {
-                            "A fresh profile starts with Hermes' bundled skills and default tools. Edit the bot afterwards to change them."
+                            tr("A fresh profile starts with Hermes' bundled skills and default tools. Edit the bot afterwards to change them.")
                         } else {
                             "The bot copies the skills, tools and MCP servers of the profile it starts from."
                         },
@@ -411,39 +413,39 @@ fun BotEditorScreen(
                 }
                 val caps = draft.capabilities
                 if (caps != null && !(isCreating && draft.noSkills && draft.cloneFrom.isBlank())) {
-                    CapabilityList("Skills", caps.skills, enabledOverride = !draft.noSkills) { name, on ->
+                    CapabilityList(tr("Skills"), caps.skills, enabledOverride = !draft.noSkills) { name, on ->
                         draft = draft.copy(capabilities = caps.setEnabled(BotCapabilities.Kind.Skills, name, on))
                     }
-                    CapabilityList("Tools", caps.toolsets) { name, on ->
+                    CapabilityList(tr("Tools"), caps.toolsets) { name, on ->
                         draft = draft.copy(capabilities = caps.setEnabled(BotCapabilities.Kind.Toolsets, name, on))
                     }
                     CapabilityList("MCP", caps.mcpServers) { name, on ->
                         draft = draft.copy(capabilities = caps.setEnabled(BotCapabilities.Kind.McpServers, name, on))
                     }
                 } else if (!isCreating && detailsFailed) {
-                    Text("Could not load skills, tools or MCP servers.", color = ConduitColors.Attention, fontSize = 13.sp)
-                    ActionButton("Try Again", ConduitColors.Accent) { reloadDetails += 1 }
+                    Text(tr("Could not load skills, tools or MCP servers."), color = ConduitColors.Attention, fontSize = 13.sp)
+                    ActionButton(tr("Try Again"), ConduitColors.Accent) { reloadDetails += 1 }
                 }
             }
         }
 
         ActionButton(
             label = when {
-                saving -> if (isCreating) "Creating…" else "Saving…"
-                isCreating -> "Create"
-                else -> "Save"
+                saving -> if (isCreating) "Creating…" else tr("Saving…")
+                isCreating -> tr("Create")
+                else -> tr("Save")
             },
             tint = ConduitColors.Accent,
             enabled = canSave,
         ) { save() }
-        ActionButton("Cancel", ConduitColors.TextSecondary, enabled = !saving) { onClose(null) }
+        ActionButton(tr("Cancel"), ConduitColors.TextSecondary, enabled = !saving) { onClose(null) }
     }
 
     confirmModel?.let { message ->
         AlertDialog(
             onDismissRequest = {},
-            title = { Text("Use This Model?") },
-            text = { Text(message) },
+            title = { Text(tr("Use This Model?")) },
+            text = { Text(tr(message)) },
             confirmButton = {
                 TextButton(onClick = {
                     confirmModel = null
@@ -451,30 +453,30 @@ fun BotEditorScreen(
                     scope.launch {
                         val result = if (bot != null) viewModel.confirmModel(bot, draft.provider, draft.model) else BotSaveResult.Saved()
                         saving = false
-                        onClose(if (result is BotSaveResult.Saved) null else "The model was not saved.")
+                        onClose(if (result is BotSaveResult.Saved) null else tr("The model was not saved."))
                     }
-                }) { Text("Use Anyway") }
+                }) { Text(tr("Use Anyway")) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     confirmModel = null
-                    onClose("The model was not saved.")
-                }) { Text("Cancel") }
+                    onClose(tr("The model was not saved."))
+                }) { Text(tr("Cancel")) }
             },
         )
     }
 }
 
 private fun pictureStatus(bot: BotProfile?, draft: BotEditorDraft): String = when {
-    draft.newAvatarPng != null -> "New photo chosen"
-    draft.removesAvatar -> "Photo will be removed"
-    bot?.hasAvatar == true -> "Photo set"
-    else -> "No photo"
+    draft.newAvatarPng != null -> tr("New photo chosen")
+    draft.removesAvatar -> tr("Photo will be removed")
+    bot?.hasAvatar == true -> tr("Photo set")
+    else -> tr("No photo")
 }
 
 private fun startFromTitle(source: String, roster: List<BotProfile>): String = when {
-    source.isEmpty() -> "Fresh Profile"
-    BotManagement.isDefaultProfile(source) -> "Main Profile"
+    source.isEmpty() -> tr("Fresh Profile")
+    BotManagement.isDefaultProfile(source) -> tr("Main Profile")
     else -> roster.firstOrNull { it.name == source }?.displayLabel ?: source
 }
 
@@ -490,7 +492,7 @@ private fun EditorPortrait(bot: BotProfile?, draft: BotEditorDraft, preview: Bit
             else -> stored
         }
         if (shown != null) {
-            Image(bitmap = shown, contentDescription = "Picture", contentScale = ContentScale.Crop, modifier = Modifier.size(84.dp))
+            Image(bitmap = shown, contentDescription = tr("Picture"), contentScale = ContentScale.Crop, modifier = Modifier.size(84.dp))
         } else {
             Canvas(Modifier.size(84.dp)) { drawStarterFace(face) }
         }
@@ -515,7 +517,7 @@ private fun FaceButton(face: StarterFace, selected: Boolean, onClick: () -> Unit
 @Composable
 private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(title, color = ConduitColors.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Text(tr(title), color = ConduitColors.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }
@@ -533,10 +535,10 @@ private fun CapabilityList(
         Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = ConduitColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Text(tr(title), color = ConduitColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.weight(1f))
         Text(
-            if (!enabledOverride) "None" else BotCapabilities.onSummary(rows) ?: "None",
+            if (!enabledOverride) tr("None") else BotCapabilities.onSummary(rows) ?: tr("None"),
             color = ConduitColors.TextSecondary,
             fontSize = 14.sp,
         )
@@ -553,7 +555,7 @@ private fun CapabilityList(
                     Column(Modifier.weight(1f)) {
                         Text(row.label ?: row.name, color = ConduitColors.TextPrimary, fontSize = 14.sp, maxLines = 1)
                         if (row.description.isNotBlank()) {
-                            Text(row.description, color = ConduitColors.TextSecondary, fontSize = 12.sp, maxLines = 2)
+                            Text(tr(row.description), color = ConduitColors.TextSecondary, fontSize = 12.sp, maxLines = 2)
                         }
                     }
                     Switch(checked = row.enabled, onCheckedChange = { onToggle(row.name, it) })

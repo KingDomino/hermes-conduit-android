@@ -1,5 +1,6 @@
 package app.conduit.android.proto
 
+import app.conduit.android.data.tr
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -98,7 +99,7 @@ object ProjectsParse {
     fun project(item: JsonElement, profile: String? = null): ProjectSummary? {
         val obj = item as? JsonObject ?: return null
         val id = stringOf(obj["id"])?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val title = firstNonEmpty(obj["label"], obj["name"], obj["title"]) ?: "Untitled project"
+        val title = firstNonEmpty(obj["label"], obj["name"], obj["title"]) ?: tr("Untitled project")
         val previews = (obj["preview_sessions"] as? JsonArray)
             ?: (obj["previewSessions"] as? JsonArray)
             ?: JsonArray(emptyList())
@@ -153,18 +154,18 @@ object ProjectsParse {
         val obj = result as? JsonObject ?: return null
         val projectObject = obj["project"] as? JsonObject ?: return null
         val id = stringOf(projectObject["id"])?.trim()?.takeIf { it.isNotEmpty() } ?: return null
-        val title = firstNonEmpty(projectObject["label"], projectObject["name"], projectObject["title"]) ?: "Project"
+        val title = firstNonEmpty(projectObject["label"], projectObject["name"], projectObject["title"]) ?: tr("Project")
         val repos = (projectObject["repos"] as? JsonArray).orEmpty()
         val multipleRepos = repos.size > 1
         val lanes = mutableListOf<ProjectSessionLane>()
 
         for (repo in repos) {
             val repoObject = repo as? JsonObject ?: continue
-            val repoLabel = firstNonEmpty(repoObject["label"], repoObject["path"]) ?: "Workspace"
+            val repoLabel = firstNonEmpty(repoObject["label"], repoObject["path"]) ?: tr("Workspace")
             for (group in (repoObject["groups"] as? JsonArray).orEmpty()) {
                 val groupObject = group as? JsonObject ?: continue
                 val groupId = stringOf(groupObject["id"]) ?: java.util.UUID.randomUUID().toString()
-                val groupLabel = firstNonEmpty(groupObject["label"], groupObject["path"]) ?: "Sessions"
+                val groupLabel = firstNonEmpty(groupObject["label"], groupObject["path"]) ?: tr("Sessions")
                 val groupPath = firstNonEmpty(groupObject["path"], groupObject["cwd"])
                 val sessions = Parse.sessions((groupObject["sessions"] as? JsonArray) ?: JsonArray(emptyList()))
                 if (sessions.isEmpty()) continue
@@ -183,7 +184,7 @@ object ProjectsParse {
                 ?: JsonArray(emptyList())
             val sessions = Parse.sessions(previews)
             if (sessions.isNotEmpty()) {
-                lanes += ProjectSessionLane(id = "$id-recent", title = "Recent", sessions = sessions)
+                lanes += ProjectSessionLane(id = "$id-recent", title = tr("Recent"), sessions = sessions)
             }
         }
         return ProjectSessionDetail(id = id, title = title, lanes = lanes)

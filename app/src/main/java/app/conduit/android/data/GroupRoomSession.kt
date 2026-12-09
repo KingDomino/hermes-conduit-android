@@ -1,5 +1,7 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import app.conduit.android.net.RpcError
 import app.conduit.android.proto.GroupCapabilities
 import app.conduit.android.proto.GroupDriverStatus
@@ -64,7 +66,7 @@ class GroupRoomSession(
             throw e
         } catch (e: Throwable) {
             if (isGone(e)) return close(null)
-            _state.update { it.copy(loading = false, error = "Could not load this group chat: ${describe(e)}") }
+            _state.update { it.copy(loading = false, error = trf("Could not load this group chat: %s", describe(e))) }
         }
     }
 
@@ -99,7 +101,7 @@ class GroupRoomSession(
         val now = _state.value
         if (text.isEmpty() || now.sending || now.room.isDisbanded) return false
         if (!outbox.accepts(text)) {
-            _state.update { it.copy(error = "Your previous message is still pending. Retry it from the room, or wait for it to deliver.") }
+            _state.update { it.copy(error = tr("Your previous message is still pending. Retry it from the room, or wait for it to deliver.")) }
             return false
         }
         val pending = outbox.beginSend(text, mintEventId)

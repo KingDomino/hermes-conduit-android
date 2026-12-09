@@ -1,5 +1,6 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
 import app.conduit.android.proto.HermesCallSettings
 import app.conduit.android.proto.HermesCallsStatus
 import app.conduit.android.proto.HermesTestCallResult
@@ -116,9 +117,9 @@ class CallsSettingsModel(
                         testing = false,
                         testRang = false,
                         testMessage = if (unreadable) {
-                            "Hermes answered in a way this version of Conduit doesn't understand. Update Conduit and try again."
+                            tr("Hermes answered in a way this version of Conduit doesn't understand. Update Conduit and try again.")
                         } else {
-                            "Couldn't reach Hermes to ring. Check your connection and try again."
+                            tr("Couldn't reach Hermes to ring. Check your connection and try again.")
                         },
                     )
                 }

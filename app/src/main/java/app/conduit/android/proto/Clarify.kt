@@ -1,5 +1,6 @@
 package app.conduit.android.proto
 
+import app.conduit.android.data.tr
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -169,22 +170,22 @@ data class ClarifyActivity(
             val many = questionCount > 1
             if (reason == null || reason == "timeout") {
                 return if (many) {
-                    "These questions are no longer active — Hermes timed them out and continued."
+                    tr("These questions are no longer active — Hermes timed them out and continued.")
                 } else {
-                    "This question is no longer active — Hermes timed it out and continued."
+                    tr("This question is no longer active — Hermes timed it out and continued.")
                 }
             }
             if (reason == "superseded") {
                 return if (many) {
-                    "You wrote a message instead, so Hermes stopped waiting for these questions."
+                    tr("You wrote a message instead, so Hermes stopped waiting for these questions.")
                 } else {
-                    "You wrote a message instead, so Hermes stopped waiting for this question."
+                    tr("You wrote a message instead, so Hermes stopped waiting for this question.")
                 }
             }
             if (reason == "answered_elsewhere" || reason == "resolved") {
-                return if (many) "These questions were answered elsewhere." else "This question was answered elsewhere."
+                return if (many) tr("These questions were answered elsewhere.") else tr("This question was answered elsewhere.")
             }
-            return if (many) "These questions are no longer active." else "This question is no longer active."
+            return if (many) tr("These questions are no longer active.") else tr("This question is no longer active.")
         }
     }
 }

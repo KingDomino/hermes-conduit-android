@@ -1,5 +1,6 @@
 package app.conduit.android.push
 
+import app.conduit.android.data.tr
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -34,11 +35,11 @@ object NotificationActions {
     const val replyCategory = "CHAT_REPLY"
 
     /** Button labels, verbatim from iOS (`NotificationCategories.swift`). */
-    const val approveTitle = "Approve"
-    const val rejectTitle = "Reject"
-    const val reviewTitle = "Review"
-    const val replyTitle = "Reply"
-    const val replyPlaceholder = "Message"
+    val approveTitle: String get() = tr("Approve")
+    val rejectTitle: String get() = tr("Reject")
+    val reviewTitle: String get() = tr("Review")
+    val replyTitle: String get() = tr("Reply")
+    val replyPlaceholder: String get() = tr("Message")
 
     /** The host's route, profile-scoped. */
     const val answerPath = "/api/plugins/conduit_push/waiting/approval"
@@ -213,16 +214,16 @@ object NotificationActions {
     /** [NotSent] for [outcome], or null when the answer went. */
     fun notSent(outcome: ApprovalAnswerOutcome, approve: Boolean): NotSent? {
         if (outcome == ApprovalAnswerOutcome.Answered) return null
-        val title = if (approve) "Not approved" else "Not rejected"
+        val title = if (approve) tr("Not approved") else tr("Not rejected")
         val body = when (outcome) {
             ApprovalAnswerOutcome.NotWaiting ->
-                "Hermes wasn't waiting on it any more. Tap to open the chat."
+                tr("Hermes wasn't waiting on it any more. Tap to open the chat.")
             ApprovalAnswerOutcome.Changed ->
-                "Hermes is waiting on another command now. Tap to review it."
+                tr("Hermes is waiting on another command now. Tap to review it.")
             ApprovalAnswerOutcome.Unavailable ->
-                "Conduit couldn't answer it from the notification. Tap to answer it in the chat."
+                tr("Conduit couldn't answer it from the notification. Tap to answer it in the chat.")
             ApprovalAnswerOutcome.Failed, ApprovalAnswerOutcome.Answered ->
-                "Conduit couldn't reach Hermes in time. Tap to answer it in the chat."
+                tr("Conduit couldn't reach Hermes in time. Tap to answer it in the chat.")
         }
         return NotSent(title, body)
     }

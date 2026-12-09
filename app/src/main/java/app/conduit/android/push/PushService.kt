@@ -1,5 +1,6 @@
 package app.conduit.android.push
 
+import app.conduit.android.data.tr
 import app.conduit.android.net.DashboardHttpException
 import app.conduit.android.net.DashboardUrl
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -192,7 +193,7 @@ class PushService(
         }
         val response = dashboardCall("POST", PAIR_PATH, profile, emptyList(), body)
         if (!response.boolean("ok") || response.string("installation_id") != registration.installationId) {
-            throw PushException("The plugin didn't confirm the pairing.")
+            throw PushException(tr("The plugin didn't confirm the pairing."))
         }
         val gatewayId = response.string("gateway_id")
             ?: throw PushException("The plugin didn't say which pairing it made.")

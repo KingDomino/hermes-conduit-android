@@ -1,5 +1,7 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import app.conduit.android.proto.BotProfile
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -603,7 +605,7 @@ data class BotCapabilities(
         /** "12 of 20 on" for a list, or null when it's empty. */
         fun onSummary(rows: List<BotCapability>): String? {
             if (rows.isEmpty()) return null
-            return "${rows.count { it.enabled }} of ${rows.size} on"
+            return trf("%s of %s on", rows.count { it.enabled }, rows.size)
         }
     }
 }
@@ -704,7 +706,7 @@ object BotModelConfirmation {
         val text = listOf(obj["confirm_message"], obj["warning"])
             .mapNotNull { str(it)?.trim() }
             .firstOrNull { it.isNotEmpty() }
-        return text ?: "Hermes requires confirmation before using this model."
+        return text ?: tr("Hermes requires confirmation before using this model.")
     }
 }
 

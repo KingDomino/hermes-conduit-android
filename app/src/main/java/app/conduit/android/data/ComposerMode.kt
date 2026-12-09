@@ -1,5 +1,7 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
+
 /**
  * Profile-scoped Hermes setting (`display.busy_input_mode`), copied from iOS
  * `BusyInputMode` (`Conduit/Models/Models.swift:1758`). A typed message while
@@ -23,9 +25,9 @@ enum class BusyInputMode {
     /** iOS `BusyInputMode.title` (Models.swift:1772). */
     val title: String
         get() = when (this) {
-            Steer -> "Steer"
-            Interrupt -> "Interrupt"
-            Queue -> "Queue"
+            Steer -> tr("Steer")
+            Interrupt -> tr("Interrupt")
+            Queue -> tr("Queue")
         }
 
     companion object {
@@ -81,8 +83,8 @@ sealed interface ComposerSendChoice {
     val title: String
         get() = when (this) {
             is Mode -> mode.title
-            Background -> "Background"
-            Btw -> "Side question"
+            Background -> tr("Background")
+            Btw -> tr("Side question")
         }
 
     /** The slash command this choice sends the message as, or null for a mode. */

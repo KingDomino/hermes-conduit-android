@@ -1,5 +1,6 @@
 package app.conduit.android.push
 
+import app.conduit.android.data.tr
 import kotlinx.coroutines.flow.StateFlow
 
 /** Who a profile's notifications go to (iOS `ProfilePairing`). */
@@ -18,7 +19,7 @@ data class PairedDevice(
  * notifications" (iOS `NotificationDetail`, #1415). Stored as the relay's two
  * flags. Only [Previews] shows an approval's command, so only it offers Approve.
  */
-enum class NotificationDetail(val title: String, val caption: String) {
+enum class NotificationDetail(private val titleEn: String, private val captionEn: String) {
     Generic("Generic", "Notifications say only what happened, like “Response ready”."),
     ChatNames(
         "Chat names",
@@ -27,7 +28,9 @@ enum class NotificationDetail(val title: String, val caption: String) {
     Previews(
         "Full previews",
         "Notifications name the chat, project, scheduled job or workstream they come from, and the bot, and show what Hermes said. An approval shows its command, so you can approve it from the notification.",
-    ),
+    ),;
+    val title: String get() = tr(titleEn)
+    val caption: String get() = tr(captionEn)
 }
 
 data class PairingStatus(val pairing: ProfilePairing, val devices: List<PairedDevice> = emptyList())

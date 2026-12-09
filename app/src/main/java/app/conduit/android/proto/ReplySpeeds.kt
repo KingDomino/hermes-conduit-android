@@ -1,5 +1,6 @@
 package app.conduit.android.proto
 
+import app.conduit.android.data.trf
 import java.util.Locale
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -75,11 +76,11 @@ data class ReplySpeeds(
 
         /** "42 tok/s"; one decimal under 10 ("4.5 tok/s") (iOS `label`). */
         fun label(rate: Double, locale: Locale = Locale.getDefault()): String =
-            "${number(rate, locale)} tok/s"
+            trf("%s tok/s", number(rate, locale))
 
         /** What TalkBack says: "Written at 42 tokens per second" (iOS `spokenLabel`). */
         fun spokenLabel(rate: Double, locale: Locale = Locale.getDefault()): String =
-            "Written at ${number(rate, locale)} tokens per second"
+            trf("Written at %s tokens per second", number(rate, locale))
 
         fun number(rate: Double, locale: Locale = Locale.getDefault()): String =
             if (Math.round(rate * 10) < 100) {

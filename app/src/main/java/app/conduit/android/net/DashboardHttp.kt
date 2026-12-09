@@ -1,5 +1,7 @@
 package app.conduit.android.net
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -39,22 +41,22 @@ class DashboardHttpException(val status: Int, val detail: String) : IOException(
             return when {
                 status == 0 -> NETWORK_MESSAGE
                 status == 403 && trimmed.contains("profile_mismatch", ignoreCase = true) ->
-                    "Hermes says this chat belongs to another profile. Switch to that profile, then try again."
+                    tr("Hermes says this chat belongs to another profile. Switch to that profile, then try again.")
                 status == 403 && (trimmed.contains("permission_denied", ignoreCase = true)) ->
-                    "Hermes only lets the computer it runs on change this older chat. Change it there instead."
+                    tr("Hermes only lets the computer it runs on change this older chat. Change it there instead.")
                 status == 401 || status == 403 ->
-                    "Hermes turned this down because the dashboard sign-in expired or doesn't allow it. Sign in again, then try once more."
+                    tr("Hermes turned this down because the dashboard sign-in expired or doesn't allow it. Sign in again, then try once more.")
                 status == 404 || status == 405 || status == 501 ->
-                    if (meaningful) trimmed else "Your Hermes server doesn't support this yet. Update Hermes, then try again."
+                    if (meaningful) trimmed else tr("Your Hermes server doesn't support this yet. Update Hermes, then try again.")
                 status == 409 ->
-                    "Hermes is busy right now. Wait a moment, then try again."
+                    tr("Hermes is busy right now. Wait a moment, then try again.")
                 status == 429 ->
-                    if (meaningful) trimmed else "Hermes is busy right now. Wait a moment, then try again."
+                    if (meaningful) trimmed else tr("Hermes is busy right now. Wait a moment, then try again.")
                 status in 500..599 ->
-                    if (meaningful) "Hermes ran into a problem: $trimmed. Check the Hermes logs, then try again."
-                    else "Hermes ran into a problem on the server. Check the Hermes logs, then try again."
+                    if (meaningful) trf("Hermes ran into a problem: %s. Check the Hermes logs, then try again.", trimmed)
+                    else tr("Hermes ran into a problem on the server. Check the Hermes logs, then try again.")
                 else ->
-                    if (meaningful) trimmed else "Hermes didn't accept this request. Updating Hermes and Conduit usually fixes this."
+                    if (meaningful) trimmed else tr("Hermes didn't accept this request. Updating Hermes and Conduit usually fixes this.")
             }
         }
 
