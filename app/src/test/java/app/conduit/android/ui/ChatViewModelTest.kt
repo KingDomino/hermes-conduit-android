@@ -269,6 +269,71 @@ class ChatViewModelTest {
         assertFalse(vm.state.value.streaming)
     }
 
+    @Test
+    fun `isSocketDown classifies the three closed-socket failures and no others`() {
+        assertTrue(isSocketDown(RpcSocketClosedException("socket is not open")))
+        assertTrue(isSocketDown(RpcSocketClosedException("socket closed before frame could be sent")))
+        assertTrue(isSocketDown(RpcSocketClosedException("socket closed")))
+        assertTrue(isSocketDown(RpcSocketClosedException("socket closed: reply lost")))
+        assertFalse(isSocketDown(RuntimeException("socket is not open")))
+        assertFalse(isSocketDown(RuntimeException("boom")))
+        assertFalse(isSocketDown(IllegalStateException("no chat")))
+    }
+
+    @Test
+    fun `a reconnect whose resume fails on a closed socket leaves no error and the next one clears it`() = runTest {
+        val conn = FakeConnection()
+        val vm = ChatViewModel(conn, ids, listOf(ChatMessage(id = "old", role = Role.Assistant, text = "hi")))
+        advanceUntilIdle()
+
+        conn.resumeError = RpcSocketClosedException("socket is not open")
+        conn.emitReconnected(); advanceUntilIdle()
+        assertNull(vm.state.value.error)
+
+        // The stale line the person saw above the composer.
+        vm.attachmentFailed("socket is not open")
+
+        conn.resumeError = null
+        conn.resumeResult = app.conduit.android.data.Resumed(
+            ids = ids,
+            messages = listOf(ChatMessage(id = "a", role = Role.Assistant, text = "pong")),
+            running = false,
+        )
+        conn.emitReconnected(); advanceUntilIdle()
+
+        assertEquals(listOf(stored, stored), conn.resumeCalls)
+        assertEquals("pong", vm.state.value.messages.single().text)
+        assertNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `a chat that failed to open on a closed socket opens on the reconnect from its Stored source`() = runTest {
+        val conn = FakeConnection()
+        conn.resumeError = RpcSocketClosedException("socket is not open")
+        val vm = ChatViewModel(
+            connection = conn,
+            ids = ChatIds(live = null, stored = ""),
+            source = ChatSource.Stored(stored),
+        )
+        advanceUntilIdle()
+        assertNull(vm.state.value.error)
+        assertTrue(vm.state.value.messages.isEmpty())
+
+        conn.resumeError = null
+        conn.resumeResult = app.conduit.android.data.Resumed(
+            ids = ids,
+            messages = listOf(ChatMessage(id = "a", role = Role.Assistant, text = "pong")),
+            running = false,
+        )
+        conn.emitReconnected(); advanceUntilIdle()
+
+        // The open resumed the source; the reconnect falls back to it too,
+        // because the failed open never took ids.
+        assertEquals(listOf(stored, stored), conn.resumeCalls)
+        assertEquals("pong", vm.state.value.messages.single().text)
+        assertNull(vm.state.value.error)
+    }
+
     // --- sending ---
 
     @Test
