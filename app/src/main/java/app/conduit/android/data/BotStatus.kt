@@ -1,5 +1,8 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
+
 /** One hand-off item of a bot's work (the slice of iOS `BotWorkItem` the status reads). */
 data class BotWorkItem(
     val kind: Kind,
@@ -60,13 +63,13 @@ sealed interface BotPortraitStatus {
     /** The pill's words; idle says nothing (the portrait's still ring says it). */
     val title: String
         get() = when (this) {
-            is NeedsYou -> "$count needs you"
-            is Helping -> "Helping $name"
-            is Working -> "$count working"
-            is Agents -> "$count agents running"
-            is InRooms -> if (rooms.size == 1) "In ${rooms[0]}" else "In ${rooms.size} rooms"
-            is WaitingOn -> "Waiting on $name"
-            is Replying -> step ?: "Replying"
+            is NeedsYou -> trf("%s needs you", count)
+            is Helping -> trf("Helping %s", name)
+            is Working -> trf("%s working", count)
+            is Agents -> trf("%s agents running", count)
+            is InRooms -> if (rooms.size == 1) trf("In %s", rooms[0]) else trf("In %s rooms", rooms.size)
+            is WaitingOn -> trf("Waiting on %s", name)
+            is Replying -> step ?: tr("Replying")
             Idle -> ""
         }
 

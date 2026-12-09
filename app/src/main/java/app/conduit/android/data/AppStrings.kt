@@ -27,6 +27,25 @@ object AppStrings {
     }
 
     fun translate(english: String): String = resolver?.invoke(english) ?: english
+
+    /**
+     * English pattern + plural category ("one", "few", "other"…) → that form of
+     * the sentence, or null; the iOS catalogs' plural variations. Set by the
+     * Android side next to [resolver].
+     */
+    @Volatile
+    var pluralResolver: ((String, String) -> String?)? = null
+
+    /** Plural category of a count in the app language; English rules until the Android side plugs ICU in. */
+    @Volatile
+    var pluralCategory: (Long) -> String = { if (it == 1L) "one" else "other" }
+
+    /** The plural form of [pattern] for [count] (a [Number], else "other"), or null when the catalogs have none. */
+    fun translatePlural(pattern: String, count: Any?): String? {
+        val resolve = pluralResolver ?: return null
+        val category = (count as? Number)?.let { pluralCategory(it.toLong()) } ?: "other"
+        return resolve(pattern, category) ?: if (category != "other") resolve(pattern, "other") else null
+    }
 }
 
 /** [english], in the app language when the iOS catalogs translate it. */
@@ -37,5 +56,11 @@ fun tr(english: String): String = AppStrings.translate(english)
  * of [args] goes (iOS `%@` / `%lld`), translated, then filled in.
  */
 fun trf(pattern: String, vararg args: Any?): String =
-    runCatching { String.format(Locale.getDefault(), AppStrings.translate(pattern), *args) }
+    runCatching {
+        String.format(
+            Locale.getDefault(),
+            AppStrings.translatePlural(pattern, args.firstOrNull()) ?: AppStrings.translate(pattern),
+            *args,
+        )
+    }
         .getOrElse { String.format(Locale.ROOT, pattern, *args) }

@@ -1,5 +1,6 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.trf
 import app.conduit.android.proto.ProjectSummary
 
 /**
@@ -28,14 +29,14 @@ object ProjectsManagement {
             val clash = made.firstOrNull {
                 it.title.trim().equals(trimmedName, ignoreCase = true)
             }
-            if (clash != null) return "There’s already a project named ${clash.title}."
+            if (clash != null) return trf("There’s already a project named %s.", clash.title)
         }
         for (folder in folders) {
             val path = normalizedPath(folder)
             val owner = made.firstOrNull { project ->
                 project.primaryPath?.let { normalizedPath(it) == path } == true
             }
-            if (owner != null) return "$folder is already the folder of ${owner.title}."
+            if (owner != null) return trf("%s is already the folder of %s.", folder, owner.title)
         }
         return null
     }

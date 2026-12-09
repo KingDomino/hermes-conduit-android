@@ -1,5 +1,6 @@
 package app.conduit.android.calls
 
+import app.conduit.android.data.tr
 import android.app.AlarmManager
 import android.app.Notification
 import android.app.NotificationChannel
@@ -229,7 +230,7 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
         val uri: Uri = tone?.let(Uri::parse) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
         val id = ringChannelId(tone)
         if (manager.getNotificationChannel(id) == null) {
-            val channel = NotificationChannel(id, "Calls from Hermes", NotificationManager.IMPORTANCE_HIGH).apply {
+            val channel = NotificationChannel(id, tr("Calls from Hermes"), NotificationManager.IMPORTANCE_HIGH).apply {
                 description = "Rings like a phone call when Hermes calls you."
                 setSound(
                     uri,
@@ -300,5 +301,5 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
 fun ringtoneTitle(context: Context, tone: String?): String {
     val uri = tone?.let(Uri::parse) ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
     return runCatching { RingtoneManager.getRingtone(context, uri)?.getTitle(context) }.getOrNull()
-        ?: if (tone == null) "Default ringtone" else "Custom"
+        ?: if (tone == null) "Default ringtone" else tr("Custom")
 }

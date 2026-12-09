@@ -9,12 +9,13 @@ import app.conduit.android.proto.SessionSummary
  * Running and Voice sit out: this task's scope, and no live status to list
  * them by.
  */
-enum class SessionsFilter(val label: String) {
+enum class SessionsFilter(private val labelEn: String) {
     All("All"),
     InProgress("In progress"),
     Done("Done"),
     Scheduled("Scheduled"),
     ;
+    val label: String get() = tr(labelEn)
 
     /** In progress and Done: whether a chat's work is finished (iOS `isProgress`). */
     val isProgress: Boolean get() = this == InProgress || this == Done

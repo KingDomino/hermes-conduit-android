@@ -25,7 +25,9 @@
     <string name="l_04cb0c292504" formatted="false">"Bot's Screen"</string>
     <string name="l_04e4cb1a9207" formatted="false">"%s has a question for you."</string>
     <string name="l_04fcd2bfb790" formatted="false">"On request"</string>
+    <string name="l_054ef65d763c" formatted="false">"Next run %s"</string>
     <string name="l_0556f9fadd7e" formatted="false">"Open Chat"</string>
+    <string name="l_056755b49740" formatted="false">"%s of %s done"</string>
     <string name="l_058bf7d29973" formatted="false">"Hermes calls when it has waited a minute for your OK or an answer, or when a request fails. In a live call you can answer out loud."</string>
     <string name="l_0613864d89d5" formatted="false">"Context window"</string>
     <string name="l_0619c08b1201" formatted="false">"Waiting on %s"</string>
@@ -39,6 +41,7 @@
     <string name="l_09c1caa32452" formatted="false">"Use Anyway"</string>
     <string name="l_09ca55ca52d2" formatted="false">"Share"</string>
     <string name="l_0a0008b468d8" formatted="false">"Any custom port."</string>
+    <string name="l_0a13ff090ad0" formatted="false">"New conversation in %s"</string>
     <string name="l_0a710f8725aa" formatted="false">"The options couldn't be loaded."</string>
     <string name="l_0a826b588e54" formatted="false">"Hermes does not allow %s as a manual Kanban destination."</string>
     <string name="l_0a858c95bc97" formatted="false">"Rain"</string>
@@ -46,8 +49,10 @@
     <string name="l_0aa701170603" formatted="false">"Use your existing HTTPS domain"</string>
     <string name="l_0bb18642b70b" formatted="false">"Usage"</string>
     <string name="l_0c14b1dc90c8" formatted="false">"Ask before Hermes reloads its MCP connectors."</string>
+    <string name="l_0c22eab2908b" formatted="false">"%s min"</string>
     <string name="l_0c2a93009914" formatted="false">"Profiles"</string>
     <string name="l_0d54b8391cd9" formatted="false">"Compression timeout"</string>
+    <string name="l_0dd1383a0b6d" formatted="false">"This removes %s from Hermes. Its folders, files and conversations are kept."</string>
     <string name="l_0ddc476fd94b" formatted="false">"Couldn't read Hermes' call settings."</string>
     <string name="l_0df174301e42" formatted="false">"Long-term context and delegate-agent defaults."</string>
     <string name="l_0dfece71c0f1" formatted="false">"Weekdays at %s"</string>
@@ -62,6 +67,7 @@
     <string name="l_105272f6633d" formatted="false">"Main Profile"</string>
     <string name="l_105b4d4b0503" formatted="false">"Working defaults and safeguards for this profile."</string>
     <string name="l_10e0ab4c7b68" formatted="false">"· needs approval"</string>
+    <string name="l_117df3eb57c3" formatted="false">"Message %s…"</string>
     <string name="l_119524ae47dc" formatted="false">"Reload MCP servers from config"</string>
     <string name="l_12359235cc85" formatted="false">"Always keeps steps and tool details open. While running opens the steps Hermes is working on, then folds them when the reply is done. When I open them keeps steps folded until you open them."</string>
     <string name="l_127b36cf76a3" formatted="false">"Includes the chat's compressions and the agents it started."</string>
@@ -70,13 +76,17 @@
     <string name="l_13b7bfcac438" formatted="false">"Working…"</string>
     <string name="l_13c070d9c1de" formatted="false">"Daytona image"</string>
     <string name="l_13d11abaa7f2" formatted="false">"You can sign in to the Hermes dashboard."</string>
+    <string name="l_14cbfebd070b_one" formatted="false">"In %s room"</string>
+    <string name="l_14cbfebd070b_other" formatted="false">"In %s rooms"</string>
     <string name="l_15141eab3a28" formatted="false">"Edit profile"</string>
     <string name="l_15bd4acbf0ba" formatted="false">"Call about approvals and questions"</string>
     <string name="l_15d88eb6fc32" formatted="false">"No schedule"</string>
     <string name="l_1612e7f23da4" formatted="false">"This dashboard's saved sign-in and cookies will be deleted from this device, and location, health and phone sharing with it stops. Its notifications stop coming to this device. Other dashboards are not affected."</string>
     <string name="l_1627510b242f" formatted="false">"Branch"</string>
     <string name="l_16477ebada73" formatted="false">"These questions were answered elsewhere."</string>
+    <string name="l_16e1587fcf0f" formatted="false">"Enter a valid number for %s."</string>
     <string name="l_16eaeb159d05" formatted="false">"How Hermes supplies images to a model."</string>
+    <string name="l_173b2eaf25c7" formatted="false">"This removes %s from Hermes, so it won't run again. Chats from its past runs are kept."</string>
     <string name="l_1759be7d1ee5" formatted="false">"Not approved"</string>
     <string name="l_17657ca0c0d4" formatted="false">"The name or color was not saved."</string>
     <string name="l_1794891dfb9f" formatted="false">"Tap to talk to %s."</string>
@@ -89,6 +99,7 @@
     <string name="l_189f8fd84e16" formatted="false">"Profile ID: %s"</string>
     <string name="l_18a8d250ce97" formatted="false">"Ringtone for %s"</string>
     <string name="l_19088f7b55e0" formatted="false">"Dictation isn't available right now."</string>
+    <string name="l_191cf102e73e" formatted="false">"Could not archive this conversation: %s"</string>
     <string name="l_192daf174210" formatted="false">"You know the Hermes machine’s local IP address."</string>
     <string name="l_19adc47be34b" formatted="false">"Folders"</string>
     <string name="l_19b941598861" formatted="false">"Every hour at :%s"</string>
@@ -102,13 +113,18 @@
     <string name="l_1bdc3a27f8ae" formatted="false">"Try a different search."</string>
     <string name="l_1cd1bdad468f" formatted="false">"Scheduled"</string>
     <string name="l_1cf6d898360d" formatted="false">"Learned"</string>
+    <string name="l_1d5008ba9006" formatted="false">"Search %s"</string>
     <string name="l_1d7a619116a3" formatted="false">"%s wants to talk"</string>
     <string name="l_1dcef4e1e9b4" formatted="false">"Devices notified"</string>
     <string name="l_1dd6a17cb403" formatted="false">"How it works"</string>
     <string name="l_1ebb58147e38" formatted="false">"Task finished"</string>
+    <string name="l_1efd10416af7_one" formatted="false">"%s unchanged line"</string>
+    <string name="l_1efd10416af7_other" formatted="false">"%s unchanged lines"</string>
     <string name="l_1f6bc9bd4f17" formatted="false">"File page limit"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes is waiting on another command now. Tap to review it."</string>
     <string name="l_1fd266c217d7" formatted="false">"All Categories"</string>
+    <string name="l_200ea2b23dd6_one" formatted="false">"%s token"</string>
+    <string name="l_200ea2b23dd6_other" formatted="false">"%s tokens"</string>
     <string name="l_203bc66d7067" formatted="false">"Face"</string>
     <string name="l_20518d92a5b0" formatted="false">"This profile can't be deleted from here."</string>
     <string name="l_207f8ed67257" formatted="false">"If you decline or miss a call, Hermes knows the next time you write in that chat."</string>
@@ -117,6 +133,7 @@
     <string name="l_215ce5dfea5c" formatted="false">"Open full screen"</string>
     <string name="l_21850300fb85" formatted="false">"Answer automatically"</string>
     <string name="l_218b76b78ede" formatted="false">"Skills &amp; extensions"</string>
+    <string name="l_219f3bcc3900" formatted="false">"Move to %s"</string>
     <string name="l_2210cbe5913b" formatted="false">"Daily at %s"</string>
     <string name="l_227e5ccc0528" formatted="false">"Delegates approve commands"</string>
     <string name="l_230f2c76d893" formatted="false">"Shown until the bot has a picture. Its color is the bot's color in Conduit."</string>
@@ -135,9 +152,12 @@
     <string name="l_280576578484" formatted="false">"Reconnected to Hermes."</string>
     <string name="l_28554bae942f" formatted="false">"Hermes has a change for you"</string>
     <string name="l_28788cf97eea" formatted="false">"Context compression"</string>
+    <string name="l_28ce513a7cb1" formatted="false">"Replying to %s"</string>
     <string name="l_28fff6e1be6b" formatted="false">"Delete project?"</string>
     <string name="l_291a0a58dfa6" formatted="false">"Call"</string>
     <string name="l_291a85699c85" formatted="false">"Send answer"</string>
+    <string name="l_29239a6e1041_one" formatted="false">"Every %s minute"</string>
+    <string name="l_29239a6e1041_other" formatted="false">"Every %s minutes"</string>
     <string name="l_2981a383917f" formatted="false">"Personality"</string>
     <string name="l_29894c7a3a69" formatted="false">"Nothing rang: %s turned off this kind of notification."</string>
     <string name="l_29a10ae9cad4" formatted="false">"Hermes ran into a problem on the server. Check the Hermes logs, then try again."</string>
@@ -173,6 +193,7 @@
     <string name="l_2eba6a03b89a" formatted="false">"Unpin"</string>
     <string name="l_2f7070299992" formatted="false">"Past a limit, a finished job sends its usual notification instead of calling. These settings are this profile's, kept on your Hermes host."</string>
     <string name="l_2f92a0aa8ae9" formatted="false">"Weekends"</string>
+    <string name="l_2facc1ab78e0" formatted="false">"Source: %s"</string>
     <string name="l_2fc3203693b6" formatted="false">"A profile named %s already exists."</string>
     <string name="l_2fcb98599c3d" formatted="false">"Use Tailscale when you want to reach Hermes securely while away from home."</string>
     <string name="l_2fccb4697e15" formatted="false">"Docker image"</string>
@@ -208,6 +229,7 @@
     <string name="l_383818da27be" formatted="false">"When I open them"</string>
     <string name="l_38cbef4f71fa" formatted="false">"Notifications name the chat, project, scheduled job or workstream they come from, and the bot, without what Hermes said."</string>
     <string name="l_38ff9cf646f7" formatted="false">"Folder unavailable"</string>
+    <string name="l_39e96cda5985" formatted="false">"Could not delete this conversation: %s"</string>
     <string name="l_39f5a26d92a1" formatted="false">"Start From"</string>
     <string name="l_3a7224fab757" formatted="false">"Open tool cards"</string>
     <string name="l_3ab0d73100de" formatted="false">"Updating…"</string>
@@ -215,6 +237,8 @@
     <string name="l_3c40fd0c93d4" formatted="false">"New projects go to the profile in use. To make one in another profile, switch to it first."</string>
     <string name="l_3c62773a83e4" formatted="false">"Photo will be removed"</string>
     <string name="l_3d5e96b8ef50" formatted="false">"Home channel"</string>
+    <string name="l_3d5fc1827381_one" formatted="false">"Hermes asked %s question before it can continue"</string>
+    <string name="l_3d5fc1827381_other" formatted="false">"Hermes asked %s questions before it can continue"</string>
     <string name="l_3d77a20eb6d6" formatted="false">"No skills yet"</string>
     <string name="l_3d9d195cd396" formatted="false">"These files are larger than the %s MB attachment limit: %s. You can raise the limit in Settings › Chat."</string>
     <string name="l_3da474537ac3" formatted="false">"Skip"</string>
@@ -232,6 +256,7 @@
     <string name="l_4146ceec94f1" formatted="false">"Delegation in chats"</string>
     <string name="l_417814b1a163" formatted="false">"Ringing…"</string>
     <string name="l_41884b286657" formatted="false">"Missed call from %s"</string>
+    <string name="l_419d0f553154" formatted="false">"Close %s"</string>
     <string name="l_41def7a0febe" formatted="false">"Appearance"</string>
     <string name="l_41e4f824e59a" formatted="false">"Skills, tools, connectors, and plugins"</string>
     <string name="l_41fc0860886a" formatted="false">"Technical"</string>
@@ -241,6 +266,8 @@
     <string name="l_441bda6cd856" formatted="false">"Deleted"</string>
     <string name="l_44236eafd6b4" formatted="false">"This question was answered elsewhere."</string>
     <string name="l_44961bce9ce8" formatted="false">"Cloudy"</string>
+    <string name="l_45047f7f45b3_one" formatted="false">"Confirm %s selected"</string>
+    <string name="l_45047f7f45b3_other" formatted="false">"Confirm %s selected"</string>
     <string name="l_45e36dd93e0f" formatted="false">"Helpful"</string>
     <string name="l_46a6668888b8" formatted="false">"Longer lines are cut to this many characters."</string>
     <string name="l_46b885d1d712" formatted="false">"Smart"</string>
@@ -289,6 +316,8 @@
     <string name="l_50ab7825aae3" formatted="false">"Local changes on update"</string>
     <string name="l_50c8d7e397c4" formatted="false">"Archive after (days)"</string>
     <string name="l_50e19fda0d5b" formatted="false">"Image"</string>
+    <string name="l_5121b3da690e_one" formatted="false">"%s step"</string>
+    <string name="l_5121b3da690e_other" formatted="false">"%s steps"</string>
     <string name="l_513e5c5423b6" formatted="false">"Pin reply"</string>
     <string name="l_515aa4cd0a90" formatted="false">"Kawaii"</string>
     <string name="l_516cbee26f0b" formatted="false">"Estimated cost"</string>
@@ -309,6 +338,8 @@
     <string name="l_54076359fdc7" formatted="false">"Pink"</string>
     <string name="l_54a2cf5e634d" formatted="false">"Browser"</string>
     <string name="l_550d1b5257dc" formatted="false">"Self-improvement updates"</string>
+    <string name="l_555a931574f3_one" formatted="false">"Every %s day"</string>
+    <string name="l_555a931574f3_other" formatted="false">"Every %s days"</string>
     <string name="l_5580a50b9daf" formatted="false">"Read response aloud"</string>
     <string name="l_55a0ebc9af93" formatted="false">"Hermes says this chat belongs to another profile. Switch to that profile, then try again."</string>
     <string name="l_55f8ebc805e6" formatted="false">"Description"</string>
@@ -328,6 +359,7 @@
     <string name="l_5a000ad7bd1b" formatted="false">"Skipped"</string>
     <string name="l_5a0e1818803b" formatted="false">"Gateway"</string>
     <string name="l_5a723b0fa07d" formatted="false">"Show reply speed"</string>
+    <string name="l_5a7834eab78f" formatted="false">"Remove %s"</string>
     <string name="l_5aba73ef0c37" formatted="false">"Conduit keeps your Chats lists, recent conversations and what each screen last showed on this device, so it opens straight to them while it connects. Each dashboard keeps its own until you sign out of it or remove it."</string>
     <string name="l_5b524389015a" formatted="false">"Rang %s. Calls from this profile go to that device."</string>
     <string name="l_5be826730984" formatted="false">"Say “call me when it's done” during a live call, or ask Hermes in a chat to call you. Hermes calls about that job once the call has ended; if it finishes while you're still talking, you hear about it in the call instead."</string>
@@ -417,6 +449,8 @@
     <string name="l_72c0bb5a2c01" formatted="false">"EXPIRED"</string>
     <string name="l_73798216544f" formatted="false">"Wrap Lines"</string>
     <string name="l_73989d9c5926" formatted="false">"Running"</string>
+    <string name="l_7497930b0c2b_one" formatted="false">"%s conversation"</string>
+    <string name="l_7497930b0c2b_other" formatted="false">"%s conversations"</string>
     <string name="l_74f0cd3774ff" formatted="false">"Drizzle"</string>
     <string name="l_74f39697ac32" formatted="false">"Before"</string>
     <string name="l_753a22b2eb61" formatted="false">"Notifications"</string>
@@ -430,6 +464,7 @@
     <string name="l_77064d526523" formatted="false">"Phone"</string>
     <string name="l_771e05f27b99" formatted="false">"Disconnected"</string>
     <string name="l_7736355d254d" formatted="false">"Models &amp; providers"</string>
+    <string name="l_77a4e006b6b6" formatted="false">"Could not save %s."</string>
     <string name="l_77dfd2135f4d" formatted="false">"Cancel"</string>
     <string name="l_78004574562b" formatted="false">"Kanban is not connected."</string>
     <string name="l_781961bc81c2" formatted="false">"Pause"</string>
@@ -449,6 +484,7 @@
     <string name="l_7cf38e1377e8" formatted="false">"Tool cards"</string>
     <string name="l_7d0483eb76dc" formatted="false">"Most tool-calling turns before Hermes stops a run. 0 means no limit."</string>
     <string name="l_7d44bc449c2a" formatted="false">"Blue"</string>
+    <string name="l_7e810393319b" formatted="false">"Sign in to %s?"</string>
     <string name="l_7ef2f0e48a2b" formatted="false">"How many times Hermes retries a failed model request."</string>
     <string name="l_7f031b1a1a17" formatted="false">"New conversation"</string>
     <string name="l_80761b5c800c" formatted="false">"App information and data handling"</string>
@@ -462,6 +498,7 @@
     <string name="l_82e4590b852c" formatted="false">"Delegate start wait"</string>
     <string name="l_8345d3848c9e" formatted="false">"Hermes wasn't waiting on it any more. Tap to open the chat."</string>
     <string name="l_834b52625b1e" formatted="false">"This branch is only for HTTPS infrastructure you already operate — Conduit does not guide you through creating one."</string>
+    <string name="l_83e86e926459" formatted="false">"Hermes doesn't run /%s for Conduit chats."</string>
     <string name="l_847427f517e1" formatted="false">"Your job failed."</string>
     <string name="l_84add5b29527" formatted="false">"Email"</string>
     <string name="l_84c29015de33" formatted="false">"Username"</string>
@@ -470,12 +507,16 @@
     <string name="l_850dcde2acf3" formatted="false">"Browser private URLs"</string>
     <string name="l_85175023a32a" formatted="false">"Toggle automatic tool approval"</string>
     <string name="l_852055f6f3d8" formatted="false">"“%s” failed."</string>
+    <string name="l_854556fd305a_one" formatted="false">"%s needs you"</string>
+    <string name="l_854556fd305a_other" formatted="false">"%s need you"</string>
     <string name="l_8557083c097b" formatted="false">"Compression continues in the background; the transcript will refresh when it finishes."</string>
     <string name="l_85a7de6e2705" formatted="false">"Star"</string>
     <string name="l_86399037a923" formatted="false">"Catgirl"</string>
     <string name="l_863f1bca1f07" formatted="false">"Response ready"</string>
     <string name="l_87417380dc65" formatted="false">"Rescan installed skills"</string>
     <string name="l_87c3324dc481" formatted="false">"Concise"</string>
+    <string name="l_88952ce6d956_one" formatted="false">"Compressed %s message."</string>
+    <string name="l_88952ce6d956_other" formatted="false">"Compressed %s messages."</string>
     <string name="l_89b86ab0e66f" formatted="false">"Language"</string>
     <string name="l_89c8a2851d17" formatted="false">"Memory"</string>
     <string name="l_89cbbc2a50a0" formatted="false">"New scheduled job"</string>
@@ -490,7 +531,10 @@
     <string name="l_8c484472950f" formatted="false">"Singularity image"</string>
     <string name="l_8c4cd1ca2a7f" formatted="false">"Not marked"</string>
     <string name="l_8d28c19b50b8" formatted="false">"%s needs your OK."</string>
+    <string name="l_8d3bc8ba49fd" formatted="false">"Prompt cache live · %s left (until %s)"</string>
     <string name="l_8d45dfa82d70" formatted="false">"Couldn't reach Hermes to ring. Check your connection and try again."</string>
+    <string name="l_8d65c4e273cb_one" formatted="false">"Every %s hour"</string>
+    <string name="l_8d65c4e273cb_other" formatted="false">"Every %s hours"</string>
     <string name="l_8d6b34815ba4" formatted="false">"Display Name"</string>
     <string name="l_8dbe80503c12" formatted="false">"Installed context-management engine."</string>
     <string name="l_8dcfd206afe1" formatted="false">"Could not read %s."</string>
@@ -502,6 +546,8 @@
     <string name="l_8f0291de4c45" formatted="false">"The Hermes dashboard is running."</string>
     <string name="l_8f66c882ab96" formatted="false">"Loading conversations…"</string>
     <string name="l_9062621a7a2a" formatted="false">"· failed"</string>
+    <string name="l_908d95f78cdc_one" formatted="false">"%s working"</string>
+    <string name="l_908d95f78cdc_other" formatted="false">"%s working"</string>
     <string name="l_91631e57e21f" formatted="false">"Reorder Bots"</string>
     <string name="l_918b889aa347" formatted="false">"Start on the speaker"</string>
     <string name="l_91b8396d82c1" formatted="false">"Cache reads"</string>
@@ -538,6 +584,7 @@
     <string name="l_999768a6a8dc" formatted="false">"Modal image"</string>
     <string name="l_99bf283734f5" formatted="false">"While running"</string>
     <string name="l_99c141c5a048" formatted="false">"Environment variables passed into tool commands, one per line."</string>
+    <string name="l_99c8ca3e4292" formatted="false">"At least %s"</string>
     <string name="l_99d8a70bd5d8" formatted="false">"Pasted text"</string>
     <string name="l_99ee07510741" formatted="false">"Approval mode"</string>
     <string name="l_9a074d462044" formatted="false">"The model was not saved."</string>
@@ -562,6 +609,7 @@
     <string name="l_9e23ba6c3355" formatted="false">"Seconds a terminal command can run."</string>
     <string name="l_9e253470c876" formatted="false">"Stop"</string>
     <string name="l_9e25a34e635a" formatted="false">"Hours"</string>
+    <string name="l_9ed67beadf30" formatted="false">"%s of %s tokens"</string>
     <string name="l_9ef4f4419822" formatted="false">"What this bot is for"</string>
     <string name="l_9ef937556efe" formatted="false">"Recommended"</string>
     <string name="l_9f0d69d17887" formatted="false">"Rate limited"</string>
@@ -603,6 +651,8 @@
     <string name="l_a798882f1c31" formatted="false">"Locked"</string>
     <string name="l_a7adf565f5d7" formatted="false">"Dictation needs microphone access. You can allow it in Settings."</string>
     <string name="l_a817d7eb8e0f" formatted="false">"Prompt"</string>
+    <string name="l_a86a38b80743_one" formatted="false">"%s more file"</string>
+    <string name="l_a86a38b80743_other" formatted="false">"%s more files"</string>
     <string name="l_a8df7b568030" formatted="false">"Default working directory"</string>
     <string name="l_a902933ed323" formatted="false">"Couldn't load this project's conversations."</string>
     <string name="l_a91bcce893b5" formatted="false">"Always"</string>
@@ -637,6 +687,8 @@
     <string name="l_af6379286203" formatted="false">"Save only"</string>
     <string name="l_af74f7c5362a" formatted="false">"Copy"</string>
     <string name="l_afdcfb174d89" formatted="false">"Refresh conversation"</string>
+    <string name="l_b013d0796330_one" formatted="false">"%s agent running"</string>
+    <string name="l_b013d0796330_other" formatted="false">"%s agents running"</string>
     <string name="l_b0555bc229ec" formatted="false">"Here is what you will need to connect Conduit over your local network:"</string>
     <string name="l_b0dc22f042a7" formatted="false">"Hermes only lets the computer it runs on change this older chat. Change it there instead."</string>
     <string name="l_b0e759858492" formatted="false">"After 3 seconds"</string>
@@ -694,6 +746,7 @@
     <string name="l_c0508fdb76b2" formatted="false">"ANSWERED"</string>
     <string name="l_c078223b5c36" formatted="false">"This app"</string>
     <string name="l_c07ba259a5fd" formatted="false">"Never show"</string>
+    <string name="l_c0a945924c39" formatted="false">"Could not rename this conversation: %s"</string>
     <string name="l_c0ae8f6ea841" formatted="false">"Saved"</string>
     <string name="l_c131e8726b86" formatted="false">"Same network as Hermes"</string>
     <string name="l_c15c7825d205" formatted="false">"This approval is no longer active — Hermes timed it out and continued."</string>
@@ -749,6 +802,7 @@
     <string name="l_cc11b3a28fa3" formatted="false">"Context"</string>
     <string name="l_cc5344b0829d" formatted="false">"Clear skies"</string>
     <string name="l_ccd4e9566265" formatted="false">"Sign Out of This Dashboard"</string>
+    <string name="l_cce83f0d9a93" formatted="false">"Copy %s command"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"Tell the chat when a delegate's background command finishes or matches what it watches for."</string>
     <string name="l_ceacaaf529a3" formatted="false">"From Hermes"</string>
     <string name="l_cef2fe093b68" formatted="false">"Try Again"</string>
@@ -785,6 +839,9 @@
     <string name="l_d462fc446e4d" formatted="false">"Hermes calls when it has waited for your OK or an answer, or when a request fails. In a live call you can answer out loud."</string>
     <string name="l_d4c2792a7245" formatted="false">"Hidden"</string>
     <string name="l_d4f0ecb3d78c" formatted="false">"Windy"</string>
+    <string name="l_d53e37e540a0" formatted="false">"For %s"</string>
+    <string name="l_d54e672828b1_one" formatted="false">"Context usage, %s percent"</string>
+    <string name="l_d54e672828b1_other" formatted="false">"Context usage, %s percent"</string>
     <string name="l_d56e794de41c" formatted="false">"A binary file: no lines to show."</string>
     <string name="l_d5aa7f8e245e" formatted="false">"Profile-specific preferences"</string>
     <string name="l_d5db45498426" formatted="false">"Interrupt"</string>
@@ -816,6 +873,7 @@
     <string name="l_da33ddcb584a" formatted="false">"Teacher"</string>
     <string name="l_da42b5abde02" formatted="false">"Group Chats"</string>
     <string name="l_da56dc15d520" formatted="false">"Select to confirm"</string>
+    <string name="l_da99e8bee04d" formatted="false">"Could not create the group chat: %s"</string>
     <string name="l_dab0bfdf9671" formatted="false">"Updated below"</string>
     <string name="l_daf5fb272b33" formatted="false">"Name, like Morning brief"</string>
     <string name="l_db0d1b69446c" formatted="false">"Your previous message is still pending. Retry it from the room, or wait for it to deliver."</string>
@@ -831,6 +889,8 @@
     <string name="l_dd1966fadfe0" formatted="false">"New Group Chat"</string>
     <string name="l_dd396f235460" formatted="false">"Compress older context when the window becomes crowded."</string>
     <string name="l_dd6551b1b900" formatted="false">"Change Folder…"</string>
+    <string name="l_de69d54d09d5_one" formatted="false">"%s file changed"</string>
+    <string name="l_de69d54d09d5_other" formatted="false">"%s files changed"</string>
     <string name="l_de6b911b8e27" formatted="false">"Delegate timeout"</string>
     <string name="l_de89cc9d5b8c" formatted="false">"Seconds before a delegate agent is stopped. 0 means no limit."</string>
     <string name="l_deaa9cd223ce" formatted="false">"Coordinating delegates"</string>
@@ -867,6 +927,7 @@
     <string name="l_e7b0965614f7" formatted="false">"Choose Photo"</string>
     <string name="l_e7d230489808" formatted="false">"Save relay"</string>
     <string name="l_e879b0be0190" formatted="false">"Board"</string>
+    <string name="l_e94f0d1113d9" formatted="false">"Could not update skill: %s"</string>
     <string name="l_e9a16f4855b7" formatted="false">"Its other changes aren't shown."</string>
     <string name="l_e9b450d14bc2" formatted="false">"Done"</string>
     <string name="l_e9c45563358e" formatted="false">"Warning"</string>
@@ -879,6 +940,8 @@
     <string name="l_ec23088006eb" formatted="false">"Allow Hermes to retain relevant working memory."</string>
     <string name="l_ec6952e09b9c" formatted="false">"Updating"</string>
     <string name="l_ec7b59833520" formatted="false">"Round"</string>
+    <string name="l_eda498e89212_one" formatted="false">"Show all %s line"</string>
+    <string name="l_eda498e89212_other" formatted="false">"Show all %s lines"</string>
     <string name="l_edd0631c500b" formatted="false">"The skills, tools or MCP choices were not saved."</string>
     <string name="l_eddc813f35b1" formatted="false">"Archived"</string>
     <string name="l_ede40d6d8adc" formatted="false">"Delete job"</string>

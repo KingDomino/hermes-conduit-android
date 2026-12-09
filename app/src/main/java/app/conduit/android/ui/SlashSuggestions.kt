@@ -144,7 +144,7 @@ fun SlashSuggestions(
                     command.category?.takeIf { it.isNotEmpty() }?.let { category ->
                         Surface(shape = CircleShape, color = ConduitColors.Accent.copy(alpha = 0.12f)) {
                             Text(
-                                text = category,
+                                text = tr(category),
                                 color = ConduitColors.Accent,
                                 style = MaterialTheme.typography.labelSmall,
                                 modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),

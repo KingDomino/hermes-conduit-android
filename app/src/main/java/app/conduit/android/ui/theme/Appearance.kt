@@ -1,5 +1,6 @@
 package app.conduit.android.ui.theme
 
+import app.conduit.android.data.tr
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -7,10 +8,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 
 /** Settings > Appearance > Theme (iOS `ThemePreference`). */
-enum class ThemePreference(val key: String, val title: String) {
+enum class ThemePreference(val key: String, private val titleEn: String) {
     DARK("dark", "Dark"),
     LIGHT("light", "Light"),
     SYSTEM("system", "System");
+    val title: String get() = tr(titleEn)
 
     companion object {
         fun fromKey(key: String?): ThemePreference = entries.firstOrNull { it.key == key } ?: DARK
@@ -24,18 +26,18 @@ enum class ThemePreference(val key: String, val title: String) {
  */
 enum class AccentChoice(
     val key: String,
-    val title: String,
+    private val titleEn: String,
     val dark: Long,
     val light: Long,
     val softDark: Long,
-    val softLight: Long,
-) {
+    val softLight: Long) {
     AMBER("amber", "Amber", 0xFFE0AA47, 0xFF8C5E21, 0xFFFACF7A, 0xFFAB7D47),
     BLUE("blue", "Blue", 0xFF5494FA, 0xFF1F5CCC, 0xFF94C2FF, 0xFF457AD9),
     GREEN("green", "Green", 0xFF4DB878, 0xFF177845, 0xFF8ADBA3, 0xFF368F5E),
     TEAL("teal", "Teal", 0xFF38B3BF, 0xFF0A7382, 0xFF80DBE3, 0xFF298C99),
     PURPLE("purple", "Purple", 0xFF9E7AF5, 0xFF6E47CC, 0xFFC9B3FF, 0xFF8A69D9),
     PINK("pink", "Pink", 0xFFED6BA3, 0xFFC23070, 0xFFFFA6C9, 0xFFD4598F);
+    val title: String get() = tr(titleEn)
 
     fun color(isDark: Boolean): Color = Color(if (isDark) dark else light)
     fun softColor(isDark: Boolean): Color = Color(if (isDark) softDark else softLight)

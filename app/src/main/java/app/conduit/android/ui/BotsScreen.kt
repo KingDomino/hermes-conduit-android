@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.trf
 import app.conduit.android.data.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -116,7 +117,7 @@ fun BotsScreen(
         }
         state.notice?.let { message ->
             Text(
-                text = message,
+                text = tr(message),
                 color = ConduitColors.TextSecondary,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
@@ -173,16 +174,16 @@ fun BotsScreen(
     deleteFor?.let { bot ->
         AlertDialog(
             onDismissRequest = { deleteFor = null },
-            title = { Text("Delete ${bot.displayLabel}?") },
+            title = { Text(trf("Delete %s?", bot.displayLabel)) },
             text = {
                 Text("This permanently deletes the bot's Hermes profile, with its chats, memory and skills. This can't be undone.")
             },
             confirmButton = {
                 TextButton(onClick = { deleteFor = null; viewModel.delete(bot) }) {
-                    Text("Delete", color = ConduitColors.Attention)
+                    Text(tr("Delete"), color = ConduitColors.Attention)
                 }
             },
-            dismissButton = { TextButton(onClick = { deleteFor = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleteFor = null }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -208,26 +209,26 @@ private fun BotMenu(
     // A dialog-style menu, so it needs no anchor of its own.
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(bot.displayLabel) },
+        title = { Text(tr(bot.displayLabel)) },
         text = {
             Column {
-                if (canEdit) MenuLine("Edit Bot", onEdit)
-                MenuLine(if (bot.isPinned) "Unpin" else "Pin", onPin)
-                MenuLine("Hide", onHide)
-                MenuLine("Duplicate", onDuplicate)
-                if (canReorder) MenuLine("Reorder Bots", onReorder)
-                if (canDelete) MenuLine("Delete", onDelete, destructive = true)
+                if (canEdit) MenuLine(tr("Edit Bot"), onEdit)
+                MenuLine(if (bot.isPinned) tr("Unpin") else tr("Pin"), onPin)
+                MenuLine(tr("Hide"), onHide)
+                MenuLine(tr("Duplicate"), onDuplicate)
+                if (canReorder) MenuLine(tr("Reorder Bots"), onReorder)
+                if (canDelete) MenuLine(tr("Delete"), onDelete, destructive = true)
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
 @Composable
 private fun MenuLine(title: String, onClick: () -> Unit, destructive: Boolean = false) {
     Text(
-        title,
+        tr(title),
         color = if (destructive) ConduitColors.Attention else ConduitColors.TextPrimary,
         style = MaterialTheme.typography.bodyLarge,
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
@@ -235,7 +236,9 @@ private fun MenuLine(title: String, onClick: () -> Unit, destructive: Boolean = 
 }
 
 /** How Bots Home draws its bots: portraits on a grid, or rows (iOS `BotsHomeLayoutChoice`). */
-enum class BotsLayout(val title: String) { Grid("Grid"), List("List") }
+enum class BotsLayout(private val titleEn: String) { Grid("Grid"), List("List");
+    val title: String get() = tr(titleEn)
+}
 
 @Composable
 private fun BotsBar(
@@ -264,7 +267,7 @@ private fun BotsBar(
             ) {
                 Icon(ConduitIcons.People, null, tint = ConduitColors.Accent, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Group Chats", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
+                Text(tr("Group Chats"), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.labelLarge)
             }
             Spacer(Modifier.weight(1f))
         }
@@ -308,7 +311,7 @@ private fun BotsBar(
                     .clickable(onClick = onNewBot),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(ConduitIcons.Add, "New Bot", tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
+                Icon(ConduitIcons.Add, tr("New Bot"), tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
             }
         }
         if (showSearchButton) {

@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.padding
@@ -31,7 +32,7 @@ fun BotStatusPill(status: BotPortraitStatus, modifier: Modifier = Modifier) {
         BotPortraitStatus.Tone.Secondary -> ConduitColors.TextSecondary
     }
     Text(
-        text = title,
+        text = tr(title),
         color = tint,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.SemiBold,

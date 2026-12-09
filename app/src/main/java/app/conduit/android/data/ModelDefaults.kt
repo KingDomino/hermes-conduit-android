@@ -1,5 +1,6 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
 import app.conduit.android.net.DashboardHttp
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -40,7 +41,7 @@ data class ProviderInfo(
 }
 
 /** The reasoning levels of iOS `ReasoningEffortLevel`. */
-enum class ReasoningLevel(val word: String, val title: String) {
+enum class ReasoningLevel(val word: String, private val titleEn: String) {
     OFF("none", "Off"),
     MINIMAL("minimal", "Minimal"),
     LOW("low", "Low"),
@@ -49,6 +50,7 @@ enum class ReasoningLevel(val word: String, val title: String) {
     XHIGH("xhigh", "Extra High"),
     MAX("max", "Max"),
     ULTRA("ultra", "Ultra");
+    val title: String get() = tr(titleEn)
 
     companion object {
         /** The level for the runtime's effort word, where empty means off; null for a word we don't offer. */
@@ -138,7 +140,7 @@ class ModelApi(private val http: DashboardHttp, private val config: ProfileConfi
         if ((reply["confirm_required"] as? JsonPrimitive)?.booleanOrNull == true) {
             throw ModelConfirmRequired(
                 (reply["confirm_message"] as? JsonPrimitive)?.contentOrNull
-                    ?: "Hermes requires confirmation before using this model.",
+                    ?: tr("Hermes requires confirmation before using this model."),
             )
         }
         config.update(profile) { cfg -> withMainModel(cfg, provider, model, reasoning) }

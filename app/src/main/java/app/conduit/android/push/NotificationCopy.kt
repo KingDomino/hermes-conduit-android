@@ -1,5 +1,7 @@
 package app.conduit.android.push
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -33,34 +35,34 @@ object NotificationCopy {
         val named = name != mainBotName
         return when (type) {
             "approval.needed" -> Preview(
-                title = "Approval needed",
-                body = if (named) "$name is waiting for your approval." else "Hermes is waiting for your approval.",
+                title = tr("Approval needed"),
+                body = if (named) trf("%s is waiting for your approval.", name) else tr("Hermes is waiting for your approval."),
             )
             "input.needed" -> Preview(
-                title = "Input needed",
-                body = if (named) "$name needs your response before it can continue." else "Hermes needs your response before it can continue.",
+                title = tr("Input needed"),
+                body = if (named) trf("%s needs your response before it can continue.", name) else tr("Hermes needs your response before it can continue."),
             )
-            "turn.failed" -> Preview(title = "Turn failed", body = "A Hermes turn could not be completed.")
-            "background_task.finished" -> Preview(title = "Background task finished", body = "A delegated task has finished.")
+            "turn.failed" -> Preview(title = tr("Turn failed"), body = tr("A Hermes turn could not be completed."))
+            "background_task.finished" -> Preview(title = tr("Background task finished"), body = tr("A delegated task has finished."))
             "call.requested" -> Preview(
                 title = callTitle(name),
-                body = if (named) "Tap to talk to $name." else "Tap to talk to Hermes.",
+                body = if (named) trf("Tap to talk to %s.", name) else tr("Tap to talk to Hermes."),
             )
             "phone.changes" -> Preview(
-                title = if (named) "$name has a change for you" else "Hermes has a change for you",
-                body = "Tap to review it in Conduit.",
+                title = if (named) trf("%s has a change for you", name) else tr("Hermes has a change for you"),
+                body = tr("Tap to review it in Conduit."),
             )
-            "room.invite" -> Preview(title = "Room invite", body = "Someone you've linked with invited you to a room.")
+            "room.invite" -> Preview(title = tr("Room invite"), body = tr("Someone you've linked with invited you to a room."))
             else -> Preview(
-                title = "Response ready",
-                body = if (named) "$name has finished responding." else "Hermes has finished responding.",
+                title = tr("Response ready"),
+                body = if (named) trf("%s has finished responding.", name) else tr("Hermes has finished responding."),
             )
         }
     }
 
     /** A call's title, from the bot that calls: "Cortana wants to talk". */
     fun callTitle(name: String): String =
-        if (name == mainBotName) "Hermes wants to talk" else "$name wants to talk"
+        if (name == mainBotName) tr("Hermes wants to talk") else trf("%s wants to talk", name)
 
     /**
      * The bot a push is from: its given name, else its profile id capitalized,
@@ -93,7 +95,7 @@ object NotificationCopy {
             return Preview(
                 title = title,
                 subtitle = profileLine(content, title),
-                body = "Choose which of your agents join, or decline.",
+                body = tr("Choose which of your agents join, or decline."),
             )
         }
         // A reply whose notification Hermes wrote: its heading is the title,
@@ -139,7 +141,7 @@ object NotificationCopy {
         if (label == "response.ready") {
             // A reply outside a named chat is titled by the bot that wrote it,
             // not "Response ready" over its name.
-            return sessionTitle ?: replyBotName(content) ?: "Response ready"
+            return sessionTitle ?: replyBotName(content) ?: tr("Response ready")
         }
         val heading = if (label == "call.requested") callTitle(botName(content)) else heading(label)
         return heading?.let { sessionTitle?.let { chat -> "$it · $chat" } ?: it }
@@ -180,10 +182,10 @@ object NotificationCopy {
     }
 
     private fun heading(label: String): String? = when (label) {
-        "approval.needed" -> "Approval needed"
-        "input.needed" -> "Input needed"
-        "turn.failed" -> "Turn failed"
-        "background_task.finished" -> "Task finished"
+        "approval.needed" -> tr("Approval needed")
+        "input.needed" -> tr("Input needed")
+        "turn.failed" -> tr("Turn failed")
+        "background_task.finished" -> tr("Task finished")
         else -> null
     }
 
@@ -191,8 +193,8 @@ object NotificationCopy {
     private fun roomInviteTitle(room: JsonElement?): String? {
         val obj = room as? JsonObject ?: return null
         val name = nonEmpty(obj["name"]) ?: return null
-        val sender = nonEmpty(obj["from"]) ?: return "Someone invited you to $name"
-        return "$sender invited you to $name"
+        val sender = nonEmpty(obj["from"]) ?: return trf("Someone invited you to %s", name)
+        return trf("%s invited you to %s", sender, name)
     }
 
     /**
@@ -211,10 +213,10 @@ object NotificationCopy {
         if (nonEmpty(call["origin"]) == "alert") return callOutcome(CallWait.Problem, name).let { if (reason != null) "$it $reason" else it }
         if (reason != null) return reason
         return when (kind) {
-            "done" -> if (job != null) "“$job” finished." else "Your job finished."
-            "failed" -> if (job != null) "“$job” failed." else "Your job failed."
-            "stopped" -> if (job != null) "“$job” stopped before finishing." else "Your job stopped before finishing."
-            else -> if (job != null) "“$job” ended." else "Your job ended."
+            "done" -> if (job != null) trf("“%s” finished.", job) else tr("Your job finished.")
+            "failed" -> if (job != null) trf("“%s” failed.", job) else tr("Your job failed.")
+            "stopped" -> if (job != null) trf("“%s” stopped before finishing.", job) else tr("Your job stopped before finishing.")
+            else -> if (job != null) trf("“%s” ended.", job) else tr("Your job ended.")
         }
     }
 
@@ -224,9 +226,9 @@ object NotificationCopy {
     fun callOutcome(wait: CallWait, name: String): String {
         val named = name != mainBotName
         return when (wait) {
-            CallWait.Approval -> if (named) "$name needs your OK." else "Hermes needs your OK."
-            CallWait.Question -> if (named) "$name has a question for you." else "Hermes has a question for you."
-            CallWait.Problem -> if (named) "$name ran into a problem with your request." else "Hermes ran into a problem with your request."
+            CallWait.Approval -> if (named) trf("%s needs your OK.", name) else tr("Hermes needs your OK.")
+            CallWait.Question -> if (named) trf("%s has a question for you.", name) else tr("Hermes has a question for you.")
+            CallWait.Problem -> if (named) trf("%s ran into a problem with your request.", name) else tr("Hermes ran into a problem with your request.")
         }
     }
 

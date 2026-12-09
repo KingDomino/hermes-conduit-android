@@ -1,5 +1,6 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
@@ -91,20 +92,20 @@ data class KanbanStatusPresentation(
         fun isLockedDestination(raw: String): Boolean = raw in lockedDestinations
 
         fun forStatus(raw: String): KanbanStatusPresentation = when (raw) {
-            "triage" -> KanbanStatusPresentation(raw, "Triage", 0, true, true)
-            "todo" -> KanbanStatusPresentation(raw, "To Do", 1, true, true)
-            "scheduled" -> KanbanStatusPresentation(raw, "Scheduled", 2, false, false)
-            "ready" -> KanbanStatusPresentation(raw, "Ready", 3, true, true)
-            "running" -> KanbanStatusPresentation(raw, "Running", 4, false, false)
-            "blocked" -> KanbanStatusPresentation(raw, "Blocked", 5, true, true)
-            "review" -> KanbanStatusPresentation(raw, "Review", 6, false, false)
-            "done" -> KanbanStatusPresentation(raw, "Done", 7, true, true)
-            "archived" -> KanbanStatusPresentation(raw, "Archived", 8, true, false)
+            "triage" -> KanbanStatusPresentation(raw, tr("Triage"), 0, true, true)
+            "todo" -> KanbanStatusPresentation(raw, tr("To Do"), 1, true, true)
+            "scheduled" -> KanbanStatusPresentation(raw, tr("Scheduled"), 2, false, false)
+            "ready" -> KanbanStatusPresentation(raw, tr("Ready"), 3, true, true)
+            "running" -> KanbanStatusPresentation(raw, tr("Running"), 4, false, false)
+            "blocked" -> KanbanStatusPresentation(raw, tr("Blocked"), 5, true, true)
+            "review" -> KanbanStatusPresentation(raw, tr("Review"), 6, false, false)
+            "done" -> KanbanStatusPresentation(raw, tr("Done"), 7, true, true)
+            "archived" -> KanbanStatusPresentation(raw, tr("Archived"), 8, true, false)
             else -> {
                 val name = raw.replace('_', ' ').trim()
                     .split(' ').filter { it.isNotEmpty() }
                     .joinToString(" ") { it.replaceFirstChar { c -> c.uppercase() } }
-                KanbanStatusPresentation(raw, name.ifEmpty { "Other" }, 100, false, false)
+                KanbanStatusPresentation(raw, name.ifEmpty { tr("Other") }, 100, false, false)
             }
         }
 
@@ -131,7 +132,7 @@ data class KanbanStatusPresentation(
 
 /** Why a new-task form can't be sent (iOS `KanbanDraftValidationError`). */
 object KanbanDraft {
-    const val TITLE_REQUIRED = "A title is required."
+    val TITLE_REQUIRED: String get() = tr("A title is required.")
 
     /** The error for [title], or null when the form may be sent. */
     fun validate(title: String): String? = if (title.isBlank()) TITLE_REQUIRED else null

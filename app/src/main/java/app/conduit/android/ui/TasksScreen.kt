@@ -69,7 +69,7 @@ private class TasksController(private val api: KanbanApi?) {
     var busy by mutableStateOf(false)
 
     suspend fun load(refreshBoards: Boolean = boards.isEmpty()) {
-        val api = api ?: run { error = "Kanban is not connected."; return }
+        val api = api ?: run { error = tr("Kanban is not connected."); return }
         loading = true
         try {
             if (refreshBoards) {
@@ -88,9 +88,9 @@ private class TasksController(private val api: KanbanApi?) {
 
     /** A write, then the board read again; the error stays on screen. */
     suspend fun mutate(block: suspend (KanbanApi, String?) -> Unit): Boolean {
-        val api = api ?: run { error = "Kanban is not connected."; return false }
+        val api = api ?: run { error = tr("Kanban is not connected."); return false }
         if (busy) {
-            error = "Another Kanban change is still being saved."
+            error = tr("Another Kanban change is still being saved.")
             return false
         }
         busy = true

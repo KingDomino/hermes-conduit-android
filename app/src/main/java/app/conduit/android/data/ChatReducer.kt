@@ -1,5 +1,6 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
 import app.conduit.android.proto.Approval
 import app.conduit.android.proto.ApprovalStatus
 import app.conduit.android.proto.ChatMessage
@@ -260,9 +261,9 @@ object ChatReducer {
 
     /** iOS' words for a withdrawn approval card (`AppState+Clarify.swift:1242`). */
     private fun withdrawnNotice(reason: String?): String = when (reason) {
-        "resolved" -> "This approval was answered elsewhere."
-        "timeout" -> "This approval is no longer active — Hermes timed it out and continued."
-        else -> "This approval is no longer active."
+        "resolved" -> tr("This approval was answered elsewhere.")
+        "timeout" -> tr("This approval is no longer active — Hermes timed it out and continued.")
+        else -> tr("This approval is no longer active.")
     }
 
     // --- clarify (plan 2, task 2.4) ---

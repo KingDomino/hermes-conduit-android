@@ -97,8 +97,8 @@ fun ProfileSettingsScreen(
     }
 
     val cards = buildList {
-        if (page.fields.isNotEmpty()) add(page.fieldsHeader to page.fields)
-        page.sections.forEach { add(it.title to it.fields) }
+        if (page.fields.isNotEmpty()) add(tr(page.fieldsHeader) to page.fields)
+        page.sections.forEach { add(tr(it.title) to it.fields) }
     }.mapNotNull { (title, fields) ->
         val shown = fields.mapNotNull { state.schema.resolve(it) }
         if (shown.isEmpty()) null else title to shown
@@ -500,17 +500,17 @@ private fun ChoiceMenu(field: ProfileSettingField, state: SettingsPageState, ena
     var expanded by remember(field.key) { mutableStateOf(false) }
     val choices: List<Pair<String, String>> = when (val control = field.control) {
         is ProfileSettingControl.Options -> ProfileSettings.choices(field, state.options).map { option ->
-            option to ProfileSettings.labelFor(field.key, ProfileSettings.shownValue(field.key, option))
+            option to tr(ProfileSettings.labelFor(field.key, ProfileSettings.shownValue(field.key, option)))
         }
-        is ProfileSettingControl.LabeledOptions -> control.options.map { it.value to it.label }
+        is ProfileSettingControl.LabeledOptions -> control.options.map { it.value to tr(it.label) }
         else -> emptyList()
     }
     val current = state.textValue(field, defaultChoice(field))
     val shown = when (val control = field.control) {
         is ProfileSettingControl.Options ->
-            ProfileSettings.labelFor(field.key, ProfileSettings.shownValue(field.key, current))
+            tr(ProfileSettings.labelFor(field.key, ProfileSettings.shownValue(field.key, current)))
         is ProfileSettingControl.LabeledOptions ->
-            control.options.firstOrNull { it.value == current }?.label ?: current
+            control.options.firstOrNull { it.value == current }?.label?.let { tr(it) } ?: current
         else -> current
     }
     Column {
@@ -576,7 +576,7 @@ private fun TextFieldControl(
         enabled = enabled,
         modifier = Modifier.fillMaxWidth(),
         singleLine = true,
-        placeholder = { Text(placeholder ?: field.label, color = ConduitColors.TextSecondary) },
+        placeholder = { Text(placeholder ?: tr(field.label), color = ConduitColors.TextSecondary) },
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(
             onDone = {

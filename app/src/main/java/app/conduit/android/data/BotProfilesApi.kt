@@ -1,5 +1,7 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import app.conduit.android.proto.BotProfile
 import app.conduit.android.proto.BotRosterParse
 import app.conduit.android.proto.BotRosterSnapshot
@@ -158,8 +160,8 @@ class BotManager(
         serverInjectsProtocol: Boolean,
     ): BotSaveResult {
         val (slug, valid, taken) = newBotSlug(draft.name, roster.map { it.name } + profileNames)
-        if (!valid) return BotSaveResult.Failed("Give the bot a name with at least one letter or number.")
-        if (taken) return BotSaveResult.Failed("A profile named $slug already exists.")
+        if (!valid) return BotSaveResult.Failed(tr("Give the bot a name with at least one letter or number."))
+        if (taken) return BotSaveResult.Failed(trf("A profile named %s already exists.", slug))
         // The face New Bot showed, taken before anything waits.
         val face = draft.face ?: nextStarterFace(roster)
         val title = BotProfileSlug.title(draft.name)
@@ -173,7 +175,7 @@ class BotManager(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return BotSaveResult.Failed("Could not create the bot: ${e.message ?: "try again"}")
+            return BotSaveResult.Failed(trf("Could not create the bot: %s", e.message ?: "try again"))
         }
         // The picture goes first so ui_meta only claims a photo the asset store holds.
         var photoSaved = true
@@ -220,13 +222,13 @@ class BotManager(
         val needsModel = BotRuntimeCheck.needsModel(api.runtimeCheck(slug))
         val warnings = mutableListOf<String>()
         if (!lookSaved || !photoSaved) {
-            warnings += "The bot was created, but its picture or look was not saved. Edit the bot to try again."
+            warnings += tr("The bot was created, but its picture or look was not saved. Edit the bot to try again.")
         }
-        if (!modelPinned) warnings += "The model was not saved."
-        if (!capabilitiesSaved) warnings += "The skills, tools or MCP choices were not saved."
-        if (!reasoningSaved) warnings += "The reasoning was not saved."
+        if (!modelPinned) warnings += tr("The model was not saved.")
+        if (!capabilitiesSaved) warnings += tr("The skills, tools or MCP choices were not saved.")
+        if (!reasoningSaved) warnings += tr("The reasoning was not saved.")
         if (needsModel) {
-            warnings += "No model is ready for this bot yet, so it skipped its introduction. Edit the bot and pick a model."
+            warnings += tr("No model is ready for this bot yet, so it skipped its introduction. Edit the bot and pick a model.")
         }
         return BotSaveResult.Saved(warnings.joinToString(" ").ifEmpty { null }, needsModel)
     }
@@ -242,7 +244,7 @@ class BotManager(
         var uploaded = false
         if (draft.newAvatarPng != null) {
             uploaded = tryStoreAvatar(bot.name, draft.newAvatarPng)
-            if (!uploaded) problems += "The picture was not saved."
+            if (!uploaded) problems += tr("The picture was not saved.")
         }
         val removing = draft.newAvatarPng == null && draft.removesAvatar
         val patch = linkedMapOf<String, JsonElement?>()
@@ -278,9 +280,9 @@ class BotManager(
         } ?: false
 
         fun metaNotSaved(): List<String> = buildList {
-            if (changesNameOrColor) add("The name or color was not saved.")
-            if (uploaded) add("The picture was saved, but its look was not.")
-            if (removing) add("The picture was not removed.")
+            if (changesNameOrColor) add(tr("The name or color was not saved."))
+            if (uploaded) add(tr("The picture was saved, but its look was not."))
+            if (removing) add(tr("The picture was not removed."))
         }
 
         var metaPersisted = patch.isEmpty()
@@ -298,7 +300,7 @@ class BotManager(
                     if (soulChanged) add("soul")
                 }
                 if (BotConfigureSections.failed(result, textSections).isNotEmpty()) {
-                    problems += "The description or personality was not saved."
+                    problems += tr("The description or personality was not saved.")
                 }
                 if (patch.isNotEmpty()) {
                     var outcome = BotMetaWriteOutcome.of(result)
@@ -309,13 +311,13 @@ class BotManager(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                if (!uploaded) return BotSaveResult.Failed("Could not save the bot: ${e.message ?: "try again"}")
+                if (!uploaded) return BotSaveResult.Failed(trf("Could not save the bot: %s", e.message ?: "try again"))
                 // The picture already landed; only the other fields failed.
                 problems += metaNotSaved()
-                if (descriptionChanged || soulChanged) problems += "The description or personality was not saved."
-                if (sections.isNotEmpty()) problems += "The skills, tools or MCP choices were not saved."
-                if (modelChanged) problems += "The model was not saved."
-                if (draft.reasoningToSave != null) problems += "The reasoning was not saved."
+                if (descriptionChanged || soulChanged) problems += tr("The description or personality was not saved.")
+                if (sections.isNotEmpty()) problems += tr("The skills, tools or MCP choices were not saved.")
+                if (modelChanged) problems += tr("The model was not saved.")
+                if (draft.reasoningToSave != null) problems += tr("The reasoning was not saved.")
                 return BotSaveResult.Saved(problems.joinToString(" "))
             }
         }
@@ -325,7 +327,7 @@ class BotManager(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                problems += "The picture was not removed."
+                problems += tr("The picture was not removed.")
             }
         }
         // Skills, tools and MCP: only the sections the user changed, and only
@@ -335,22 +337,22 @@ class BotManager(
                 val result = api.configure(bot.name, sections = sections)
                 val applied = BotCapabilities.appliedSections(sections)
                 if (BotConfigureSections.failed(result, applied).isNotEmpty()) {
-                    problems += "The skills, tools or MCP choices were not saved."
+                    problems += tr("The skills, tools or MCP choices were not saved.")
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                problems += "The skills, tools or MCP choices were not saved."
+                problems += tr("The skills, tools or MCP choices were not saved.")
             }
         }
-        draft.reasoningToSave?.let { if (!setReasoning(bot.name, it)) problems += "The reasoning was not saved." }
+        draft.reasoningToSave?.let { if (!setReasoning(bot.name, it)) problems += tr("The reasoning was not saved.") }
         // The model goes last and on its own: a pick the gateway wants
         // confirmed must not hold back the rest of the save.
         if (modelChanged) {
             when (val saved = saveModel(bot.name, draft.provider, draft.model, confirmed = false)) {
                 is BotSaveResult.ConfirmModel -> {
                     if (problems.isNotEmpty()) {
-                        problems += "The model was not saved."
+                        problems += tr("The model was not saved.")
                         return BotSaveResult.Saved(problems.joinToString(" "))
                     }
                     return saved
@@ -368,13 +370,13 @@ class BotManager(
         val message = BotModelConfirmation.message(result)
         when {
             message != null && !confirmed -> BotSaveResult.ConfirmModel(message)
-            message != null -> BotSaveResult.Failed("The model was not saved.")
+            message != null -> BotSaveResult.Failed(tr("The model was not saved."))
             else -> BotSaveResult.Saved()
         }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        BotSaveResult.Failed("The model was not saved.")
+        BotSaveResult.Failed(tr("The model was not saved."))
     }
 
     /** Pins or unpins a bot (ui_meta `pinned`, shared with Desktop). Null when it landed, else the message. */
@@ -407,13 +409,13 @@ class BotManager(
     /** A full copy, as Desktop's `duplicateBot`. Returns the sentence to show. */
     suspend fun duplicate(bot: BotProfile, takenNames: List<String>): String {
         val name = BotDuplicate.name(bot.name, takenNames)
-            ?: return "No free name for the copy of ${bot.displayLabel}."
+            ?: return trf("No free name for the copy of %s.", bot.displayLabel)
         try {
             api.create(BotDuplicate.createParams(name, bot))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            return "Could not duplicate the bot: ${e.message ?: "try again"}"
+            return trf("Could not duplicate the bot: %s", e.message ?: "try again")
         }
         // A clone copies the config, not the asset store: the photo is copied
         // first, so the look only claims one the copy holds.
@@ -430,9 +432,9 @@ class BotManager(
             false
         }
         return when {
-            photoCopied && metaSaved -> "Made $name, a full copy of ${bot.displayLabel}."
-            metaSaved -> "Made $name, a full copy of ${bot.displayLabel}, but its picture was not copied."
-            else -> "Made $name, a full copy of ${bot.displayLabel}, but its look was not copied."
+            photoCopied && metaSaved -> trf("Made %s, a full copy of %s.", name, bot.displayLabel)
+            metaSaved -> trf("Made %s, a full copy of %s, but its picture was not copied.", name, bot.displayLabel)
+            else -> trf("Made %s, a full copy of %s, but its look was not copied.", name, bot.displayLabel)
         }
     }
 
@@ -442,14 +444,14 @@ class BotManager(
 
     /** Deletes the bot's Hermes profile through the dashboard. Null when it is gone, else the message. */
     suspend fun delete(bot: BotProfile, activeProfile: String): String? {
-        if (!canDelete(bot, activeProfile)) return "This profile can't be deleted from here."
+        if (!canDelete(bot, activeProfile)) return tr("This profile can't be deleted from here.")
         return try {
             api.delete(bot.name)
             null
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            "Could not delete ${bot.displayLabel}: ${e.message ?: "try again"}"
+            trf("Could not delete %s: %s", bot.displayLabel, e.message ?: "try again")
         }
     }
 

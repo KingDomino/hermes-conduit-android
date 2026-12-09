@@ -8,9 +8,22 @@ def load(ios):
         if 'InfoPlist' in f or 'AppShortcuts' in f: continue
         for k,v in json.load(open(f))['strings'].items():
             loc=v.get('localizations',{})
-            tr={l:loc[l]['stringUnit']['value'] for l in LANGS if l in loc and 'stringUnit' in loc[l]}
-            if len(tr)<len(LANGS): continue          # plural/variation entries etc.
-            if re.search(r'%(?!\d*\$?(?:@|lld|ld|d|u|lu|%))',k): continue  # %f etc.
+            tr={}
+            for l in LANGS:
+                x=loc.get(l)
+                if not x: continue
+                if 'stringUnit' in x: tr[l]=x['stringUnit']['value']
+                else:
+                    pl=x.get('variations',{}).get('plural')
+                    if pl and set(x['variations'])=={'plural'} and all('stringUnit' in c for c in pl.values()) and 'other' in pl:
+                        tr[l]={c:v['stringUnit']['value'] for c,v in pl.items()}
+            if len(tr)<len(LANGS): continue          # device variations etc.
+            if not any(isinstance(v,dict) for v in tr.values()): pass
+            else:
+                en=loc.get('en',{}).get('variations',{}).get('plural')
+                tr['en']={c:v['stringUnit']['value'] for c,v in en.items()} if en else k
+            if re.search(r'%(?!\d*\$?(?:@|lld|ld|d|u|lu|%))',k): continue
+            if len(PH.findall(k))>1 and any(isinstance(v,dict) for v in tr.values()): continue  # %f etc.
             nk=norm(k)
             cat.setdefault(nk,(k,tr))
     return cat

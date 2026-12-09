@@ -46,6 +46,11 @@ object AppLanguageController {
         )
         apply(stored)
         AppStrings.resolver = ::lookup
+        AppStrings.pluralResolver = ::lookupPlural
+        // The language's own plural rules (Russian one/few/many, Chinese only other…).
+        AppStrings.pluralCategory = { n ->
+            android.icu.text.PluralRules.forLocale(Locale.getDefault()).select(n.toDouble())
+        }
     }
 
     /** The context an Activity should use: the app language's configuration when one is pinned. */
@@ -82,10 +87,12 @@ object AppLanguageController {
         }
     }
 
-    private fun lookup(english: String): String? {
+    private fun lookupPlural(english: String, category: String): String? = lookup(english, "_$category")
+
+    private fun lookup(english: String, suffix: String = ""): String? {
         val res = resources ?: return null
-        val id = ids.getOrPut(english) {
-            res.getIdentifier(AppStrings.resourceName(english), "string", appContext.packageName)
+        val id = ids.getOrPut(english + suffix) {
+            res.getIdentifier(AppStrings.resourceName(english) + suffix, "string", appContext.packageName)
         }
         return if (id == 0) null else runCatching { res.getString(id) }.getOrNull()
     }

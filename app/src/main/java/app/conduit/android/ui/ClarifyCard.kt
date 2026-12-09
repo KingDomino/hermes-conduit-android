@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.trf
 import app.conduit.android.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -186,7 +187,7 @@ fun ClarifyCard(
                 }
                 Text(
                     text = if (rowsShowTitles) {
-                        "Hermes asked ${clarify.questions.size} questions before it can continue"
+                        trf("Hermes asked %s questions before it can continue", clarify.questions.size)
                     } else {
                         clarify.questions.firstOrNull()?.text.orEmpty()
                     },
@@ -727,7 +728,7 @@ private fun MultiSelectControls(
         }
 
         ClarifyActionButton(
-            label = if (selection.isEmpty()) tr("Select to confirm") else "Confirm ${selection.size} selected",
+            label = if (selection.isEmpty()) tr("Select to confirm") else trf("Confirm %s selected", selection.size),
             icon = Icons.Filled.ArrowUpward,
             enabled = selection.isNotEmpty() && question.isAnswerable,
             background = ConduitColors.Accent.copy(alpha = 0.14f),

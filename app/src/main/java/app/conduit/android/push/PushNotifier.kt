@@ -1,5 +1,6 @@
 package app.conduit.android.push
 
+import app.conduit.android.data.tr
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -252,7 +253,7 @@ class PushNotifier(
     private fun alert(payload: JsonObject): Triple<String, String?, String> {
         val aps = payload["aps"] as? JsonObject
         val alert = aps?.get("alert") as? JsonObject
-        val title = alert?.string("title") ?: "Response ready"
+        val title = alert?.string("title") ?: tr("Response ready")
         val subtitle = alert?.string("subtitle")
         val body = alert?.string("body") ?: ""
         return Triple(title, subtitle, body)

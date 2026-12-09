@@ -1,5 +1,7 @@
 package app.conduit.android.proto
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -245,19 +247,19 @@ data class HermesTestCallResult(
     /** What Settings says (iOS strings, "iPhone" read as "phone"; Android has no Focus or Apple relay words). */
     fun message(thisInstallationId: String?): String {
         val here = wentHere(thisInstallationId)
-        val name = deviceName ?: "The paired device"
+        val name = deviceName ?: tr("The paired device")
         return when (outcome) {
             Outcome.Rang ->
                 if (here) "Rang this phone. Answer it to hear that calls work."
-                else "Rang $name. Calls from this profile go to that device."
+                else trf("Rang %s. Calls from this profile go to that device.", name)
             Outcome.Computer -> "Rang Conduit on your computer. No phone is paired with this profile."
-            Outcome.NotRung -> "$name got a notification instead of a ring."
-            Outcome.Muted -> "Nothing rang: $name turned off this kind of notification."
+            Outcome.NotRung -> trf("%s got a notification instead of a ring.", name)
+            Outcome.Muted -> trf("Nothing rang: %s turned off this kind of notification.", name)
             Outcome.AppleRefused -> "Nothing reached $name: the push service refused it (${reason ?: "?"})."
-            Outcome.Refused -> "Nothing rang: the relay no longer knows this profile's devices. Pair this profile again in Settings > Notifications."
-            Outcome.Blocked -> "Nothing rang: something in front of the push relay, such as a firewall or blocklist, refused your Hermes host."
-            Outcome.RelayFailed -> "Nothing rang: the push relay couldn't take the call. Try again in a moment."
-            Outcome.Nowhere -> "Nothing rang: no device is paired with this profile, and no computer running Conduit is asking for its calls."
+            Outcome.Refused -> tr("Nothing rang: the relay no longer knows this profile's devices. Pair this profile again in Settings > Notifications.")
+            Outcome.Blocked -> tr("Nothing rang: something in front of the push relay, such as a firewall or blocklist, refused your Hermes host.")
+            Outcome.RelayFailed -> tr("Nothing rang: the push relay couldn't take the call. Try again in a moment.")
+            Outcome.Nowhere -> tr("Nothing rang: no device is paired with this profile, and no computer running Conduit is asking for its calls.")
         }
     }
 
@@ -303,21 +305,21 @@ object HermesCallCopy {
     /** "“Check the server” finished." and the like; [name] is the bot that calls. */
     fun outcome(kind: HermesCallRequest.Kind?, title: String?, name: String = DEFAULT_NAME): String {
         when (kind) {
-            HermesCallRequest.Kind.Approval -> return if (name == DEFAULT_NAME) "Hermes needs your OK." else "$name needs your OK."
-            HermesCallRequest.Kind.Question -> return if (name == DEFAULT_NAME) "Hermes has a question for you." else "$name has a question for you."
+            HermesCallRequest.Kind.Approval -> return if (name == DEFAULT_NAME) tr("Hermes needs your OK.") else trf("%s needs your OK.", name)
+            HermesCallRequest.Kind.Question -> return if (name == DEFAULT_NAME) tr("Hermes has a question for you.") else trf("%s has a question for you.", name)
             else -> Unit
         }
         if (title == null) return when (kind) {
-            HermesCallRequest.Kind.Done -> "Your job finished."
-            HermesCallRequest.Kind.Failed -> "Your job failed."
-            HermesCallRequest.Kind.Stopped -> "Your job stopped before finishing."
-            else -> "Your job ended."
+            HermesCallRequest.Kind.Done -> tr("Your job finished.")
+            HermesCallRequest.Kind.Failed -> tr("Your job failed.")
+            HermesCallRequest.Kind.Stopped -> tr("Your job stopped before finishing.")
+            else -> tr("Your job ended.")
         }
         return when (kind) {
-            HermesCallRequest.Kind.Done -> "“$title” finished."
-            HermesCallRequest.Kind.Failed -> "“$title” failed."
-            HermesCallRequest.Kind.Stopped -> "“$title” stopped before finishing."
-            else -> "“$title” ended."
+            HermesCallRequest.Kind.Done -> trf("“%s” finished.", title)
+            HermesCallRequest.Kind.Failed -> trf("“%s” failed.", title)
+            HermesCallRequest.Kind.Stopped -> trf("“%s” stopped before finishing.", title)
+            else -> trf("“%s” ended.", title)
         }
     }
 
@@ -325,11 +327,11 @@ object HermesCallCopy {
 
     /** A ringing call that didn't connect. */
     fun missedCallTitle(name: String = DEFAULT_NAME): String =
-        if (name == DEFAULT_NAME) "Missed call from Hermes" else "Missed call from $name"
+        if (name == DEFAULT_NAME) tr("Missed call from Hermes") else trf("Missed call from %s", name)
 
-    const val TALK_ACTION = "Talk"
-    const val CALL_BACK_ACTION = "Call Back"
-    const val OPEN_CHAT_ACTION = "Open Chat"
+    val TALK_ACTION: String get() = tr("Talk")
+    val CALL_BACK_ACTION: String get() = tr("Call Back")
+    val OPEN_CHAT_ACTION: String get() = tr("Open Chat")
 
     /** The spacing choices offered, inside the host's bounds, with the current one kept even when unusual. */
     fun gapChoices(bounds: IntRange, current: Int): List<Int> =

@@ -103,7 +103,7 @@ private class ScheduledController(private val api: CronApi?, private val profile
     var targets by mutableStateOf<List<CronDeliveryTarget>>(emptyList())
 
     suspend fun load() {
-        val api = api ?: run { error = "Connect to Hermes to check."; loaded = true; return }
+        val api = api ?: run { error = tr("Connect to Hermes to check."); loaded = true; return }
         loading = true
         try {
             jobs = api.jobs(profile)
@@ -111,7 +111,7 @@ private class ScheduledController(private val api: CronApi?, private val profile
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            error = "Could not load scheduled jobs: ${describe(e)}"
+            error = trf("Could not load scheduled jobs: %s", describe(e))
         } finally {
             loading = false
             loaded = true
@@ -132,9 +132,9 @@ private class ScheduledController(private val api: CronApi?, private val profile
             // One whole sentence per action, as iOS words them.
             val reason = describe(e)
             error = when (action) {
-                CronJobAction.PAUSE -> "Could not pause scheduled job: $reason"
-                CronJobAction.RESUME -> "Could not resume scheduled job: $reason"
-                CronJobAction.TRIGGER -> "Could not run scheduled job: $reason"
+                CronJobAction.PAUSE -> trf("Could not pause scheduled job: %s", reason)
+                CronJobAction.RESUME -> trf("Could not resume scheduled job: %s", reason)
+                CronJobAction.TRIGGER -> trf("Could not run scheduled job: %s", reason)
             }
             false
         } finally {
@@ -153,7 +153,7 @@ private class ScheduledController(private val api: CronApi?, private val profile
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            error = "Could not delete scheduled job: ${describe(e)}"
+            error = trf("Could not delete scheduled job: %s", describe(e))
             false
         } finally {
             actingId = null
@@ -162,7 +162,7 @@ private class ScheduledController(private val api: CronApi?, private val profile
 
     /** Throws Hermes' reason for the editor to show (a schedule it can't read, a missing prompt). */
     suspend fun create(draft: CronJobDraft) {
-        val api = api ?: throw IOException("Connect to Hermes to check.")
+        val api = api ?: throw IOException(tr("Connect to Hermes to check."))
         val body = draft.createBody() ?: return
         val created = api.create(body, profile)
         if (created != null) {
@@ -173,7 +173,7 @@ private class ScheduledController(private val api: CronApi?, private val profile
     }
 
     suspend fun update(job: CronJob, draft: CronJobDraft) {
-        val api = api ?: throw IOException("Connect to Hermes to check.")
+        val api = api ?: throw IOException(tr("Connect to Hermes to check."))
         val updates = draft.updates(CronJobDraft.from(job))
         if (updates.isEmpty()) return
         val updated = api.update(job.id, updates, profile)
@@ -192,7 +192,7 @@ private class ScheduledController(private val api: CronApi?, private val profile
     }
 
     suspend fun loadRuns(job: CronJob) {
-        val api = api ?: run { runsFailure = "Connect to Hermes to check."; return }
+        val api = api ?: run { runsFailure = tr("Connect to Hermes to check."); return }
         if (runsJobId != job.id) {
             runs = emptyList()
             runsLoaded = false
@@ -205,7 +205,7 @@ private class ScheduledController(private val api: CronApi?, private val profile
         } catch (e: CancellationException) {
             throw e
         } catch (e: IOException) {
-            runsFailure = "Could not load scheduled-job runs: ${describe(e)}"
+            runsFailure = trf("Could not load scheduled-job runs: %s", describe(e))
         }
     }
 

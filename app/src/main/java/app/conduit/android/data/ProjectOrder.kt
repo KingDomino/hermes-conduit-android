@@ -9,9 +9,10 @@ import java.text.Collator
  * Home leads every order. Custom, the person's own dragged order that iOS
  * also offers, is not ported yet.
  */
-enum class ProjectSort(val title: String) {
+enum class ProjectSort(private val titleEn: String) {
     Recent("Recent"),
-    Name("Name"),
+    Name("Name"),;
+    val title: String get() = tr(titleEn)
 }
 
 object ProjectOrder {

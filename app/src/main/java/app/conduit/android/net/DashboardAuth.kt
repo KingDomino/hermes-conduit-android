@@ -1,5 +1,6 @@
 package app.conduit.android.net
 
+import app.conduit.android.data.tr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
@@ -33,7 +34,7 @@ sealed class AuthError : Exception {
     object BadCredentials : AuthError("Bad credentials")
 
     /** Too many attempts (HTTP 429). */
-    object RateLimited : AuthError("Rate limited")
+    object RateLimited : AuthError(tr("Rate limited"))
 
     /** Server answered but isn't a Hermes dashboard (e.g. HTML 200, non-JSON). */
     object NotHermes : AuthError("Not a Hermes dashboard")

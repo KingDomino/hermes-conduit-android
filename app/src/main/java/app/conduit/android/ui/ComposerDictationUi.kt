@@ -125,8 +125,8 @@ fun rememberComposerDictation(
     return remember(service) { ComposerDictationController(service) { onMicTap() } }
 }
 
-private const val MICROPHONE_DENIED =
-    "Dictation needs microphone access. You can allow it in Settings."
+private val MICROPHONE_DENIED: String
+    get() = tr("Dictation needs microphone access. You can allow it in Settings.")
 
 private fun hasMicrophone(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED

@@ -122,7 +122,7 @@ sealed interface GroupRow {
 }
 
 /** A member's pill under the room's title (iOS `GroupMemberStatus`). */
-enum class GroupMemberStatus(val label: String) {
+enum class GroupMemberStatus(private val labelEn: String) {
     NeedsApproval("· needs approval"),
     Responding("· responding…"),
     Waiting("· waiting"),
@@ -130,7 +130,8 @@ enum class GroupMemberStatus(val label: String) {
     Passed("· passed"),
     Failed("· failed"),
     Stopped("· stopped"),
-    Unavailable("· unavailable"),
+    Unavailable("· unavailable"),;
+    val label: String get() = tr(labelEn)
 }
 
 object GroupTranscript {

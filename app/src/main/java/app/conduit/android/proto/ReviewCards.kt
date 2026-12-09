@@ -1,5 +1,6 @@
 package app.conduit.android.proto
 
+import app.conduit.android.data.tr
 import app.conduit.android.data.HtmlPreviewDocument
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -166,7 +167,7 @@ object ReviewCards {
     const val Action = "review"
 
     /** "Picked" for a quick pick, "Sent review" otherwise (`RichReviewSender.send`). */
-    fun label(review: CardReview): String = if (review.isQuickPick) "Picked" else "Sent review"
+    fun label(review: CardReview): String = if (review.isQuickPick) tr("Picked") else tr("Sent review")
 
     /**
      * The marks' tap: the round's marks, the round's note, and the words the

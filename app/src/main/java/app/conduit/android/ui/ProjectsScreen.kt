@@ -715,7 +715,7 @@ private fun ProjectPageScreen(
                             }
                             val count = if (page != null) allSessions.size else project.sessionCount
                             Text(
-                                text = "$count conversations",
+                                text = trf("%s conversations", count),
                                 color = ConduitColors.TextSecondary,
                                 fontSize = 15.sp,
                             )

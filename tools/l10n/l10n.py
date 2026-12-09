@@ -28,7 +28,7 @@ def pattern_of(lit):
     out = []
     for kind, v in lit.parts:
         if kind == 't':
-            if '%' in v: return None
+            if '%' in v.replace('%s', ''): return None      # %s: an already-wrapped trf pattern
             out.append(v)
         else: out.append('%s')
     p = ''.join(out)
@@ -42,28 +42,32 @@ def kt_files(sub=''):
 
 # ---------------------------------------------------------------- wrap
 NOT_DISPLAY_PRE = re.compile(
-    r'(?:\b(?:Log\.\w|getString|putString|putExtra|getStringExtra|startsWith|endsWith|contains|equals|testTag|'
+    r'(?:\b(?:Log\.\w|header|addHeader|getString|putString|putExtra|getStringExtra|startsWith|endsWith|contains|equals|testTag|'
     r'removePrefix|removeSuffix|split|Regex|toRegex|replace|getBoolean|getInt|Uri\.parse|parse|SimpleDateFormat|'
     r'ofPattern|format|requireNotNull|require|check|error|IllegalArgumentException|IllegalStateException)\(\s*$)'
     r'|(?:\b(?:id|key|route|tag|type|kind|mode|name|value|url|path|uri|action|scheme|host|prefKey|testTag|'
     r'contentType|mime|channel|channelId|group|const val \w+)\s*(?::[^=]+)?=\s*$)'
     r'|(?:@\w+\(\s*$)|(?:==\s*$)|(?:!=\s*$)|(?:\bin\s*$)|(?:\bconst\s+val\s+\w+(?:\s*:\s*\w+)?\s*=\s*$)')
-DECL = re.compile(r'^(?P<ind> {0,4})(?:(?:private|internal|public|protected|override|const|lateinit|inline|tailrec|abstract|open|data|sealed|enum|companion|annotation|@\w+(?:\([^)]*\))?)\s+)*(?P<kw>fun|val|var|class|object|interface)\b')
+DECL = re.compile(r'^(?P<ind> {0,4})(?:(?:private|internal|public|protected|override|const|lateinit|inline|tailrec|suspend|operator|infix|abstract|open|data|sealed|enum|companion|annotation|@\w+(?:\([^)]*\))?)\s+)*(?P<kw>fun|val|var|class|object|interface)\b')
 
 def stale_scope(src, pos):
     """True when [pos] sits in a property initializer that runs once (top level or class member)."""
     lines = src[:pos].split('\n')
+    allines = src.split('\n')
     col0 = None; col4 = None
-    for line in reversed(lines):
+    for i in range(len(lines) - 1, -1, -1):
+        line = lines[i]
         m = DECL.match(line)
         if not m: continue
         ind = len(m.group('ind')); kw = m.group('kw')
+        if kw in ('val', 'var') and (re.search(r'\bget\(\)', line) or (i + 1 < len(allines) and allines[i + 1].strip().startswith('get()'))):
+            kw = 'fun'                       # a getter runs on every read
         if ind == 4 and col4 is None: col4 = kw
         if ind == 0: col0 = kw; break
     if any(re.match(r'^(?:\w+ )*enum class\b', l) for l in reversed(lines) if l and not l.startswith(' ')):
         # enum entries are built once, at class load
         last0 = next(l for l in reversed(lines) if l and not l.startswith(' ') and re.match(r'^(?:@\w+(?:\([^)]*\))?\s+)*(?:\w+ )*(?:fun|val|var|class|object|interface)\b', l))
-        if 'enum class' in last0 and not any(re.match(r'^    (?:\w+ )*fun\b', l) for l in lines[lines.index(last0):]): return True
+        if 'enum class' in last0 and (re.match(r'^\s*\w+\(', lines[-1]) or re.match(r'^\s*[\"\w]', lines[-1]) and not lines[-1].lstrip().startswith(('val','fun','get','return')) and lines[-1].count('(')==0 and lines[-1].count('{')==0 or 'enum class' in lines[-1]) and not any(re.match(r'^    (?:\w+ )*fun\b', l) for l in lines[lines.index(last0):]): return True
     if col0 in ('fun',): return False
     if col0 in ('val', 'var'): return True
     return col4 in ('val', 'var')            # in a class/object: a member val (not a fun)
@@ -85,6 +89,7 @@ def wrap_file(path, cat, report):
         pre_s = pre.rstrip()
         post = src[lit.end:lit.end + 80]
         line_rest = post.split('\n')[0]
+        if re.search(r'\btrf?\(\s*$', pre_s): continue
         if NOT_DISPLAY_PRE.search(pre_s + ' ') or NOT_DISPLAY_PRE.search(pre_s):
             report['skipped_context'].append((path, pat)); continue
         if re.match(r'\s*(->|==|!=|\.equals|\bto\b|\bin\b)', post) or re.match(r'\s*(,\s*"[^"\n]*"\s*)*->', line_rest):
@@ -128,6 +133,133 @@ def cmd_wrap(cat):
         if n: print('%4d %s' % (n, os.path.relpath(f, SRC)))
     print('wrapped', total, '| left in initializers', len(report['stale']), '| context-skipped', len(report['skipped_context']))
 
+# ---------------------------------------------------------------- stale fixes
+CONST_LINE = re.compile(r'^(?P<ind>\s*)(?P<mods>(?:(?:private|internal|public|protected|override)\s+)*)(?:const\s+)?val\s+(?P<name>\w+)(?:\s*:\s*String)?\s*=\s*(?P<lit>"(?:[^"\\$\n]|\\.)*")\s*$')
+
+def fix_consts(path, cat):
+    src = open(path).read(); out = []; n = 0
+    for line in src.split('\n'):
+        m = CONST_LINE.match(line)
+        if m:
+            lits = ktlex.lex(m.group('lit'))
+            p = pattern_of(lits[0]) if lits else None
+            if p and p in cat:
+                out.append('%s%sval %s: String get() = tr(%s)' % (m.group('ind'), m.group('mods'), m.group('name'), m.group('lit')))
+                n += 1; continue
+        out.append(line)
+    if n:
+        t = '\n'.join(out)
+        if 'import app.conduit.android.data.tr\n' not in t and not re.search(r'^package app\.conduit\.android\.data\s*$', t, re.M):
+            m = re.search(r'^import ', t, re.M)
+            t = t[:m.start()] + 'import app.conduit.android.data.tr\n' + t[m.start():]
+        open(path, 'w').write(t)
+    return n
+
+def split_top(text):
+    parts = []; depth = 0; cur = []; i = 0
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            j = i + 1
+            while text[j] != '"':
+                j += 2 if text[j] == '\\' else 1
+            cur.append(text[i:j + 1]); i = j + 1; continue
+        if c in '([{': depth += 1
+        if c in ')]}': depth -= 1
+        if c == ',' and depth == 0: parts.append(''.join(cur)); cur = []
+        else: cur.append(c)
+        i += 1
+    if ''.join(cur).strip(): parts.append(''.join(cur))
+    return parts
+
+def match_close(text, i):
+    depth = 0
+    while i < len(text):
+        c = text[i]
+        if c == '"':
+            i += 1
+            while text[i] != '"': i += 2 if text[i] == '\\' else 1
+        elif c in '([{': depth += 1
+        elif c in ')]}':
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+    raise ValueError('unbalanced')
+
+def fix_enums(path, cat):
+    src = open(path).read(); n = 0
+    pos = 0
+    while True:
+        m = re.compile(r'enum class (\w+)\(').search(src, pos)
+        if not m: break
+        pos = m.end()
+        try:
+            hdr_end = match_close(src, m.end() - 1)
+            params = split_top(src[m.end():hdr_end])
+            b0 = src.index('{', hdr_end); b1 = match_close(src, b0)
+            body = src[b0 + 1:b1]
+            semi = None
+            depth = 0; k = 0
+            while k < len(body):
+                c = body[k]
+                if c == '"':
+                    k += 1
+                    while body[k] != '"': k += 2 if body[k] == '\\' else 1
+                elif c in '([{': depth += 1
+                elif c in ')]}': depth -= 1
+                elif c == ';' and depth == 0: semi = k; break
+                k += 1
+            entries_txt = body[:semi] if semi is not None else body
+            entries = []
+            for e in split_top(entries_txt):
+                em = re.match(r'\s*(?:/\*.*?\*/\s*|//[^\n]*\n\s*)*(\w+)\s*\((.*)\)\s*$', e, re.S)
+                if em: entries.append(split_top(em.group(2)))
+        except (ValueError, IndexError):
+            print('  skipped enum in', os.path.basename(path), m.group(1)); continue
+        targets = []
+        for i, prm in enumerate(params):
+            pm = re.match(r'\s*val\s+(\w+)\s*:\s*String\s*(=.*)?$', prm, re.S)
+            if not pm: continue
+            ok = False
+            for a in entries:
+                if i < len(a):
+                    lits = ktlex.lex(a[i].strip())
+                    if len(lits) == 1 and lits[0].start == 0 and lits[0].end == len(a[i].strip()):
+                        p = pattern_of(lits[0])
+                        if p and p in cat: ok = True
+            if ok: targets.append((i, pm.group(1)))
+        if not targets: continue
+        new_params = list(params)
+        getters = []
+        for i, name in targets:
+            new_params[i] = params[i].replace('val ' + name, 'private val %sEn' % name, 1)
+            getters.append('    val %s: String get() = tr(%sEn)' % (name, name))
+        new_hdr = ','.join(new_params)
+        if semi is None:
+            body2 = body.rstrip() + ';\n' + '\n'.join(getters) + '\n'
+        else:
+            body2 = body[:semi + 1] + '\n' + '\n'.join(getters) + body[semi + 1:]
+        src = src[:m.end()] + new_hdr + src[hdr_end:b0 + 1] + body2 + src[b1:]
+        pos = m.end()
+        n += len(targets)
+        # tr import (data package needs none)
+    if n:
+        if 'import app.conduit.android.data.tr\n' not in src and not re.search(r'^package app\.conduit\.android\.data\s*$', src, re.M):
+            mm = re.search(r'^import ', src, re.M)
+            src = src[:mm.start()] + 'import app.conduit.android.data.tr\n' + src[mm.start():]
+        open(path, 'w').write(src)
+    return n
+
+SKIP_FILES = ('AppLanguageController.kt', 'AppearanceSettingsScreen.kt', 'AppStrings.kt', 'AppLanguage.kt', 'ProfileSettings.kt', 'Parse.kt')
+
+def cmd_rest(cat):
+    report = {'skipped_context': [], 'stale': []}
+    for sub in ['ui', 'calls', 'voice', 'push', 'data', 'proto', 'net']:
+        for f in kt_files(sub):
+            if f.endswith(SKIP_FILES): continue
+            a = wrap_file(f, cat, report); b = fix_consts(f, cat); c = fix_enums(f, cat)
+            if a or b or c: print('%3d wrapped %2d consts %2d enum fields  %s' % (a, b, c, os.path.relpath(f, SRC)))
+
 # ---------------------------------------------------------------- gen
 def xml_text(s):
     s = s.replace('&', '&amp;').replace('<', '&lt;').replace('>', '&gt;')
@@ -155,14 +287,26 @@ def cmd_gen(cat):
             lines.append('    <string name="%s" formatted="false">%s</string>' % (name, xml_text(text)))
         lines.append('</resources>\n')
         open(os.path.join(d, 'l10n_strings.xml'), 'w').write('\n'.join(lines))
-    write('values', {names[p]: p for p in used})
+    def is_plural(p): return isinstance(cat[p][1].get('en'), dict)
+    def forms(p, lang):
+        v = cat[p][1][lang]
+        return v if isinstance(v, dict) else {'other': v}
+    dflt = {}
+    for p in used:
+        if is_plural(p):
+            for c, t in forms(p, 'en').items(): dflt['%s_%s' % (names[p], c)] = to_android(t)
+            dflt.setdefault('%s_other' % names[p], p)
+        else: dflt[names[p]] = p
+    write('values', dflt)
     dropped = []
     for lang, folder in FOLDER.items():
         e = {}
         for p in used:
-            val = to_android(cat[p][1][lang])
-            if ph_count(val) != ph_count(p): dropped.append((lang, p)); continue
-            e[names[p]] = val
+            for c, t in forms(p, lang).items():
+                val = to_android(t)
+                ok = ph_count(val) <= ph_count(p) if is_plural(p) else ph_count(val) == ph_count(p)
+                if not ok: dropped.append((lang, p)); continue
+                e[('%s_%s' % (names[p], c)) if is_plural(p) else names[p]] = val
         write(folder, e)
     # locales for Android 13+ system settings, and keep the generated names from being shrunk
     os.makedirs(os.path.join(RES, 'xml'), exist_ok=True)
@@ -181,7 +325,8 @@ def cmd_gen(cat):
 def cmd_report(cat, used):
     """Words in the UI the iOS catalogs don't have (or that we left alone)."""
     miss = {}
-    for f in kt_files('ui'):
+    for f in kt_files():
+        if f.endswith(SKIP_FILES[:-2]) and not f.endswith('ProfileSettings.kt'): continue
         src = open(f).read()
         for lit in ktlex.lex(src):
             p = pattern_of(lit)
@@ -218,8 +363,9 @@ def cmd_report(cat, used):
     print('untranslated listed:', sum(len(set(v)) for v in miss.values()))
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('mode', choices=['wrap', 'gen']); ap.add_argument('--ios', required=True)
+    ap = argparse.ArgumentParser(); ap.add_argument('mode', choices=['wrap', 'gen', 'rest']); ap.add_argument('--ios', required=True)
     a = ap.parse_args()
     cat = {k: v for k, v in catalog.load(a.ios).items()}
     if a.mode == 'wrap': cmd_wrap(cat)
+    elif a.mode == 'rest': cmd_rest(cat)
     else: cmd_report(cat, cmd_gen(cat))

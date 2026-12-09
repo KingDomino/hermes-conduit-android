@@ -1,5 +1,7 @@
 package app.conduit.android.data
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -98,10 +100,10 @@ object AttachmentSizeLimit {
         val limit = clampedMegabytes(megabytes).toString()
         if (names.size == 1) {
             val name = names.first()
-            return "$name is larger than the $limit MB attachment limit. You can raise the limit in Settings › Chat."
+            return trf("%s is larger than the %s MB attachment limit. You can raise the limit in Settings › Chat.", name, limit)
         }
         val list = names.joinToString(", ")
-        return "These files are larger than the $limit MB attachment limit: $list. You can raise the limit in Settings › Chat."
+        return trf("These files are larger than the %s MB attachment limit: %s. You can raise the limit in Settings › Chat.", limit, list)
     }
 
     /** iOS `AttachmentError.unreadableFile` (`AttachmentHelper.swift:76-83`). */
@@ -235,9 +237,9 @@ object AttachmentTypePolicy {
             ext
         } else {
             when (attachment.kind) {
-                AttachmentKind.Image -> "Image"
-                AttachmentKind.Video -> "Video"
-                AttachmentKind.Document -> "File"
+                AttachmentKind.Image -> tr("Image")
+                AttachmentKind.Video -> tr("Video")
+                AttachmentKind.Document -> tr("File")
             }
         }
         val byteCount = attachment.byteCount ?: return typeLabel
@@ -262,7 +264,7 @@ object PastedText {
      */
     const val CHARACTER_THRESHOLD = 3_000
 
-    const val DISPLAY_NAME = "Pasted text"
+    val DISPLAY_NAME: String get() = tr("Pasted text")
 
     private val PASTE_NAME = Regex(
         """.*pasted_content_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-\d{3}_[0-9a-f]{6}(?:-\d+)?\.txt""",
@@ -438,7 +440,7 @@ object AttachmentText {
     )
 
     /** A picture's name when the reference names no file (iOS "Attached image"). */
-    private const val ATTACHED_IMAGE = "Attached image"
+    private val ATTACHED_IMAGE: String get() = tr("Attached image")
 
     /**
      * What a stored prompt's bubble shows and the pictures and files it
@@ -587,7 +589,7 @@ object AttachmentText {
         }
         if (paths.isEmpty()) return SplitPrompt(text.trim(), emptyList())
         val attachments = paths.mapIndexed { index, path ->
-            val name = path.substringAfterLast('/').takeIf { it.isNotEmpty() } ?: "Attached file"
+            val name = path.substringAfterLast('/').takeIf { it.isNotEmpty() } ?: tr("Attached file")
             Attachment(
                 id = "$messageId-gateway-file-$index",
                 name = name,
