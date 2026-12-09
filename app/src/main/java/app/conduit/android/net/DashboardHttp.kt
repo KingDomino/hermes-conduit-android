@@ -17,6 +17,8 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
 import okio.Buffer
 import java.io.IOException
 
@@ -214,6 +216,22 @@ class DashboardHttp(
     }
 
     /**
+     * Opens a dashboard WebSocket on [path] (the audio streams), signed in
+     * like a REST call. OkHttp pings every [SOCKET_PING_SECONDS] seconds so a
+     * path that died without a close is found (iOS `VoiceSocketKeepalive`).
+     */
+    suspend fun openSocket(path: String, query: List<Pair<String, String>>, listener: WebSocketListener): WebSocket {
+        val m = mode ?: AuthMode.Token(
+            scrapedToken ?: auth.loopbackToken()?.takeIf { it.isNotBlank() }?.also { scrapedToken = it }
+                ?: throw DashboardHttpException(401, ""),
+        )
+        val url = auth.socketUrlFor(m, path, query)
+        val request = Request.Builder().url(url).header("X-Conduit-Client", "conduit").build()
+        return client.newBuilder().pingInterval(SOCKET_PING_SECONDS, java.util.concurrent.TimeUnit.SECONDS).build()
+            .newWebSocket(request, listener)
+    }
+
+    /**
      * A picture's bytes from an absolute dashboard URL, bounded like iOS'
      * `BoundedRemoteImage` so a reply can't hand the viewer a 300 MB file.
      * [maxBytes] defaults to `DataURLLimits.maxDecodedBytes` (16 MB).
@@ -284,6 +302,9 @@ class DashboardHttp(
     companion object {
         /** Hermes' REST session token header (the page's `window.__HERMES_SESSION_TOKEN__`). */
         const val HEADER_SESSION_TOKEN = "X-Hermes-Session-Token"
+
+        /** Keepalive ping spacing for the audio sockets. */
+        const val SOCKET_PING_SECONDS = 15L
 
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         private const val MAX_DETAIL = 300

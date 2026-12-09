@@ -126,6 +126,26 @@ class DashboardAuth(
     }
 
     /**
+     * A WebSocket URL for another dashboard route (`/api/audio/transcribe-stream`
+     * and `speak-stream`), authenticated like [socketUrl]: `?token=` or a fresh
+     * `?ticket=`, plus [query] (the `profile`). iOS builds these in
+     * `HermesVoiceGateway.liveTranscriptionRequest`.
+     */
+    suspend fun socketUrlFor(mode: AuthMode, path: String, query: List<Pair<String, String>>): String {
+        val builder = DashboardUrl.endpoint(baseUrl, path).newBuilder()
+        when (mode) {
+            is AuthMode.Token -> builder.addQueryParameter("token", mode.token)
+            is AuthMode.Password -> {
+                val provider = passwordProvider() ?: "basic"
+                val (ticket, _) = mintTicket(login(mode.user, mode.pass, provider))
+                builder.addQueryParameter("ticket", ticket)
+            }
+        }
+        query.forEach { (key, value) -> builder.addQueryParameter(key, value) }
+        return WS_SCHEME_PREFIX.replace(builder.build().toString(), "${webSocketScheme(baseUrl)}://")
+    }
+
+    /**
      * `GET /api/auth/providers`; returns the `name` of the first provider with
      * `"supports_password": true`, or `null` when the route answers 503 ("no auth
      * providers registered", token-only mode) or no provider supports passwords.

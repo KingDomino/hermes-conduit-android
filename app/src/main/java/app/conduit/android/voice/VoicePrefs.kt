@@ -47,6 +47,21 @@ class VoicePrefs(context: Context) {
         get() = prefs.getBoolean("continuousConversation", true)
         set(value) = prefs.edit().putBoolean("continuousConversation", value).apply()
 
+    /** Which voice runs the conversation (iOS "Voice mode": Classic or a live provider). */
+    var voiceMode: VoiceMode
+        get() = VoiceMode.of(prefs.getString("voiceMode", null))
+        set(value) = prefs.edit().putString("voiceMode", value.key).apply()
+
+    /** Hold the button to talk and let go to send (iOS `pushToTalk`); off: each turn starts and ends hands-free. */
+    var pushToTalk: Boolean
+        get() = prefs.getBoolean("pushToTalk", false)
+        set(value) = prefs.edit().putBoolean("pushToTalk", value).apply()
+
+    /** How long a live call's answers run (iOS `LiveVoiceAnswerLength`). */
+    var liveAnswerLength: String
+        get() = prefs.getString("liveAnswerLength", null) ?: "standard"
+        set(value) = prefs.edit().putString("liveAnswerLength", value).apply()
+
     var keepScreenAwake: Boolean
         get() = prefs.getBoolean("keepScreenAwake", true)
         set(value) = prefs.edit().putBoolean("keepScreenAwake", value).apply()

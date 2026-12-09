@@ -215,6 +215,17 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `voice/ReplySpeaker.kt`
 - Deprecated in Java
 
+### `voice/live/GeminiLiveInstructions.kt`
+- Send the user's request to Hermes as the next message in the chat this call is attached to. Use it for work that needs Hermes: questions about the chat, follow-ups, and real work. Not for quick facts from the web, or requests the user starts with "quick". Hermes' reply arrives later on this call; tell the user what it says at the answer length your instructions set, unless they ask to hear it in full. Skip what doesn't work by ear, like code, long tables or links. Don't guess the reply.
+- End this voice conversation and close it. Call only when the user says goodbye or asks to end, hang up, or close the conversation, after you have said a short goodbye.
+
+### `voice/live/GeminiLiveSession.kt`
+- session not found
+- For more information on this error
+
+### `voice/live/LiveAudio.kt`
+- MissingPermission
+
 ## Translated in the catalogs but built once at launch
 
 These sit in top-level `val`s, objects or enum entries, which are built once, so a language pick would not

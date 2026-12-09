@@ -50,18 +50,39 @@ class VoiceListener(context: Context, private val backend: () -> VoiceBackend?) 
     /** Called when transcription of a recorded clip starts (Hermes engine). */
     var onTranscribing: (() -> Unit)? = null
 
+    /** Called with the words so far while Hermes' live transcription hears them (Hermes engine, `stt.streaming`). */
+    var onPartial: ((String) -> Unit)? = null
+
+    /** True while a push-to-talk window is open: only [finishManual] or [cancel] ends it. */
+    var isManual = false
+        private set
+
     private var recognizer: SpeechRecognizer? = null
     private var recorder: PcmRecorder? = null
     private var job: Job? = null
     private var done: ((Result) -> Unit)? = null
     private var generation = 0L
+    private var liveFeed: LiveFeed? = null
 
-    fun listen(engine: DictationEngine, words: List<String>, onResult: (Result) -> Unit) {
+    /**
+     * [manual] is push to talk: no pause ends the turn, the caller's
+     * [finishManual] does, when the button is let go.
+     */
+    fun listen(engine: DictationEngine, words: List<String>, manual: Boolean = false, onResult: (Result) -> Unit) {
         cancel()
         isListening = true
+        isManual = manual
         done = onResult
         val gen = ++generation
-        if (engine == DictationEngine.Hermes) listenHermes(gen) else listenAndroid(gen, words)
+        if (engine == DictationEngine.Hermes) listenHermes(gen, manual) else listenAndroid(gen, words, manual)
+    }
+
+    /** Ends a push-to-talk window and transcribes what was said. */
+    fun finishManual() {
+        if (!isManual || !isListening) return
+        val hermes = backend()
+        if (recorder != null && hermes != null) endHermes(generation, hermes)
+        else recognizer?.stopListening()
     }
 
     fun cancel() {
@@ -70,8 +91,10 @@ class VoiceListener(context: Context, private val backend: () -> VoiceBackend?) 
         recognizer?.let { it.setRecognitionListener(null); runCatching { it.cancel() }; it.destroy() }
         recognizer = null
         recorder?.cancel(); recorder = null
+        liveFeed?.cancel(); liveFeed = null
         handler.removeCallbacksAndMessages(null)
         isListening = false
+        isManual = false
         done = null
     }
 
@@ -84,7 +107,7 @@ class VoiceListener(context: Context, private val backend: () -> VoiceBackend?) 
 
     // --- this phone's recognizer ---
 
-    private fun listenAndroid(gen: Long, words: List<String>) {
+    private fun listenAndroid(gen: Long, words: List<String>, manual: Boolean) {
         if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
             finish(gen, Result.Failed(tr("Dictation isn't available right now.")))
             return
@@ -123,7 +146,7 @@ class VoiceListener(context: Context, private val backend: () -> VoiceBackend?) 
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
-            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1_500L)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, if (manual) 60_000L else 1_500L)
             if (Build.VERSION.SDK_INT >= 33 && words.isNotEmpty()) {
                 putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(words))
             }
@@ -133,7 +156,51 @@ class VoiceListener(context: Context, private val backend: () -> VoiceBackend?) 
 
     // --- Hermes' speech to text ---
 
-    private fun listenHermes(gen: Long) {
+    /**
+     * The recording's slices on their way to Hermes' live transcription
+     * socket. The socket opens while the person is already speaking, so
+     * slices are held until it is up and then sent in order.
+     */
+    private inner class LiveFeed(private val gen: Long, hermes: VoiceBackend) {
+        private val held = mutableListOf<ByteArray>()
+        private var live: HermesLiveTranscription? = null
+        private var cancelled = false
+        private val opening: Job = scope.launch {
+            val opened = try {
+                hermes.openLiveTranscription(PcmRecorder.SAMPLE_RATE) { partial ->
+                    handler.post { if (gen == generation) onPartial?.invoke(partial) }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            synchronized(this@LiveFeed) {
+                if (cancelled) { opened?.cancel(); return@launch }
+                live = opened
+                held.forEach { opened?.push(it) }
+                held.clear()
+            }
+        }
+
+        fun push(chunk: ByteArray) = synchronized(this) {
+            val l = live
+            if (l != null) l.push(chunk) else if (!cancelled && opening.isActive) held += chunk
+        }
+
+        /** The final live transcript, or null (no live socket, or the upload must be used). */
+        suspend fun finish(): String? {
+            opening.join()
+            return synchronized(this) { live }?.finish()
+        }
+
+        fun cancel() {
+            synchronized(this) { cancelled = true; held.clear(); live?.cancel(); live = null }
+            opening.cancel()
+        }
+    }
+
+    private fun listenHermes(gen: Long, manual: Boolean) {
         val hermes = backend()
         if (hermes == null) {
             finish(gen, Result.Failed(tr("Connect to Hermes before dictating with Hermes.")))
@@ -141,20 +208,26 @@ class VoiceListener(context: Context, private val backend: () -> VoiceBackend?) 
         }
         val detector = SpeechDetector()
         var last = System.currentTimeMillis()
-        val rec = PcmRecorder(onLevel = { level ->
-            handler.post {
-                if (gen != generation) return@post
-                onLevel?.invoke(level)
-                val now = System.currentTimeMillis()
-                val millis = (now - last).coerceAtLeast(1)
-                last = now
-                when (detector.feed(level, millis)) {
-                    SpeechDetector.Event.SpeechEnded -> endHermes(gen, hermes)
-                    SpeechDetector.Event.NoSpeech -> finish(gen, Result.Silence)
-                    else -> Unit
+        val feed = LiveFeed(gen, hermes)
+        liveFeed = feed
+        val rec = PcmRecorder(
+            onLevel = { level ->
+                handler.post {
+                    if (gen != generation) return@post
+                    onLevel?.invoke(level)
+                    val now = System.currentTimeMillis()
+                    val millis = (now - last).coerceAtLeast(1)
+                    last = now
+                    if (manual) return@post
+                    when (detector.feed(level, millis)) {
+                        SpeechDetector.Event.SpeechEnded -> endHermes(gen, hermes)
+                        SpeechDetector.Event.NoSpeech -> finish(gen, Result.Silence)
+                        else -> Unit
+                    }
                 }
-            }
-        })
+            },
+            onChunk = { chunk -> feed.push(chunk) },
+        )
         recorder = rec
         if (!rec.start(onLimit = { handler.post { endHermes(gen, hermes) } })) {
             finish(gen, Result.Failed(tr("The microphone is not available right now.")))
@@ -165,11 +238,16 @@ class VoiceListener(context: Context, private val backend: () -> VoiceBackend?) 
         if (gen != generation) return
         val audio = recorder?.stop() ?: return
         recorder = null
+        val feed = liveFeed
+        liveFeed = null
         onTranscribing?.invoke()
         val dataUrl = HermesSpeech.wavDataUrl(audio, PcmRecorder.SAMPLE_RATE)
         job = scope.launch {
             try {
-                val text = withContext(Dispatchers.Default) { hermes.transcribe(dataUrl) }
+                // Words heard live come first; an error, an empty result or no answer
+                // sends the whole recording to the upload, as iOS does.
+                val live = withContext(Dispatchers.Default) { feed?.finish() }
+                val text = live ?: withContext(Dispatchers.Default) { hermes.transcribe(dataUrl) }
                 finish(gen, if (text.isEmpty()) Result.Silence else Result.Words(text))
             } catch (e: CancellationException) {
                 throw e

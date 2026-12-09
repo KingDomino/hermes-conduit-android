@@ -22,6 +22,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,6 +43,9 @@ import app.conduit.android.ui.theme.ConduitColors
 import app.conduit.android.voice.DictationCustomWords
 import app.conduit.android.voice.DictationEngine
 import app.conduit.android.voice.ReadAloudSpeed
+import app.conduit.android.voice.VoiceMode
+import app.conduit.android.voice.live.GeminiLiveAvailability
+import app.conduit.android.voice.live.LiveAnswerLength
 import app.conduit.android.voice.WakePhraseMatcher
 
 /**
@@ -66,10 +70,67 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
     var continuous by remember { mutableStateOf(prefs.continuousConversation) }
     var awake by remember { mutableStateOf(prefs.keepScreenAwake) }
     var orb by remember { mutableStateOf(prefs.animateCallOrb) }
+    var mode by remember { mutableStateOf(prefs.voiceMode) }
+    var pushToTalk by remember { mutableStateOf(prefs.pushToTalk) }
+    var answerLength by remember { mutableStateOf(LiveAnswerLength.of(prefs.liveAnswerLength)) }
+    // The host's word on Gemini Live, asked when the page opens in that mode.
+    var geminiStatus by remember { mutableStateOf<GeminiLiveAvailability?>(null) }
+    LaunchedEffect(mode) {
+        if (mode == VoiceMode.GeminiLive) {
+            geminiStatus = try {
+                app.geminiLiveTokens.availability()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                GeminiLiveAvailability.Unavailable(e.message)
+            }
+        }
+    }
 
     ConduitBackdrop {
         InfoPage("Voice", onBack) {
-            InfoSection("Classic") {
+            InfoSection(tr("Voice mode")) {
+                ChoiceRow(
+                    title = tr("Mode"),
+                    value = tr(mode.title),
+                    choices = VoiceMode.entries.map { tr(it.title) },
+                ) { index ->
+                    mode = VoiceMode.entries[index]
+                    prefs.voiceMode = mode
+                }
+                Footnote(
+                    when (mode) {
+                        VoiceMode.Classic -> tr("Hermes listens and replies with the speech to text and assistant voice set up above. Works with any Hermes server.")
+                        VoiceMode.GeminiLive -> tr("A real-time conversation with Gemini that hands the work to Hermes. Needs the Hermes notifier plugin and a Gemini key on your Hermes server.")
+                    },
+                )
+            }
+
+            if (mode == VoiceMode.GeminiLive) {
+                InfoSection("Gemini Live") {
+                    val status = geminiStatus
+                    Footnote(
+                        when {
+                            status == null -> tr("Checking with Hermes…")
+                            status.isAvailable -> tr("Ready on this Hermes server.")
+                            else -> status.userFacingReason ?: GeminiLiveAvailability.NOT_AVAILABLE
+                        },
+                    )
+                    ChoiceRow(
+                        title = tr("Answer length"),
+                        value = tr(answerLength.label),
+                        choices = LiveAnswerLength.entries.map { tr(it.label) },
+                    ) { index ->
+                        answerLength = LiveAnswerLength.entries[index]
+                        prefs.liveAnswerLength = answerLength.key
+                    }
+                    Footnote(tr("Gemini Live connects to Google with this key on your Hermes server."))
+                }
+            }
+
+            if (mode == VoiceMode.Classic) InfoSection("Classic") {
+                ToggleRow(tr("Push to talk"), pushToTalk) { pushToTalk = it; prefs.pushToTalk = it }
+                Footnote(tr("Classic voice: hold the microphone button while you speak and let go to send, so pauses never end your turn. Slide away before letting go to cancel. Pressing while Hermes speaks stops the reply. Calls from Hermes stay hands-free."))
                 ChoiceRow(
                     title = tr("Speaks with"),
                     value = if (hermesVoice) "Hermes" else tr("This phone"),
@@ -85,8 +146,10 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
                         tr("Replies are spoken with the voices built into Android, on this phone. Nothing to set up or pay for on Hermes.")
                     },
                 )
-                ToggleRow(tr("Continuous Conversation"), continuous) { continuous = it; prefs.continuousConversation = it }
+                // With push to talk every turn starts on a press.
+                ToggleRow(tr("Continuous Conversation"), continuous && !pushToTalk, enabled = !pushToTalk) { continuous = it; prefs.continuousConversation = it }
                 Footnote(
+                    if (pushToTalk) tr("Not used while push to talk is on: each turn starts when you hold the button.") else
                     tr("When enabled, Conduit automatically listens again after each response and keeps listening through long silences until you pause the mic. When disabled, the session stays open and you start the next listening turn manually. This does not change Pause Mic, Interrupt, Close, or wake-word settings."),
                 )
             }
@@ -303,10 +366,10 @@ private fun WordListEditor(
 }
 
 @Composable
-private fun ToggleRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun ToggleRow(title: String, checked: Boolean, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = ConduitColors.TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Switch(checked = checked, onCheckedChange = onChange, colors = accentSwitchColors())
+        Switch(checked = checked, onCheckedChange = onChange, enabled = enabled, colors = accentSwitchColors())
     }
 }
 

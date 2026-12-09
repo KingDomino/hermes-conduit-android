@@ -1,7 +1,14 @@
 package app.conduit.android.data
 
 import app.conduit.android.push.DashboardRequest
+import app.conduit.android.voice.HermesLiveTranscription
 import app.conduit.android.voice.HermesSpeech
+import app.conduit.android.voice.SpeechSocket
+import okhttp3.Response
+import okhttp3.WebSocket
+import okhttp3.WebSocketListener
+import okio.ByteString
+import okio.ByteString.Companion.toByteString
 import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -24,12 +31,56 @@ interface VoiceBackend {
 
     /** The audio of [text] spoken in the profile's Hermes voice (WAV/MP3 bytes). */
     suspend fun speak(text: String): ByteArray
+
+    /**
+     * Opens Hermes' live transcription socket for one utterance (iOS
+     * `openLiveTranscription`); null when it can't be opened, or when this
+     * profile has no live speech to text (the upload is used instead).
+     */
+    suspend fun openLiveTranscription(
+        sampleRate: Int,
+        onPartial: (String) -> Unit,
+    ): HermesLiveTranscription? = null
 }
 
 class HermesVoiceApi(
     private val request: DashboardRequest,
     private val profile: () -> String,
+    /** Opens one of Hermes' audio sockets; null when there is no sign-in or it can't be reached. */
+    private val openSocket: (suspend (path: String, profile: String, listener: WebSocketListener) -> WebSocket?)? = null,
 ) : VoiceBackend {
+
+    /** Profiles whose host answered `error` to live transcription: not tried again until the app restarts (iOS `onUnavailable`). */
+    private val noLiveTranscription = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+
+    override suspend fun openLiveTranscription(sampleRate: Int, onPartial: (String) -> Unit): HermesLiveTranscription? {
+        val open = openSocket ?: return null
+        val name = profile()
+        if (name in noLiveTranscription) return null
+        var live: HermesLiveTranscription? = null
+        var early = false
+        val listener = object : WebSocketListener() {
+            override fun onMessage(webSocket: WebSocket, text: String) { live?.onText(text) }
+            override fun onMessage(webSocket: WebSocket, bytes: ByteString) { live?.onText(bytes.utf8()) }
+            override fun onClosed(webSocket: WebSocket, code: Int, reason: String) { early = true; live?.onTransportFailure() }
+            override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) { early = true; live?.onTransportFailure() }
+        }
+        val socket = open(HermesLiveTranscription.PATH, name, listener) ?: return null
+        val adapter = object : SpeechSocket {
+            override fun send(text: String) = socket.send(text)
+            override fun send(bytes: ByteArray) = socket.send(bytes.toByteString())
+            override fun close() { socket.close(1000, null) }
+        }
+        val created = HermesLiveTranscription(
+            socket = adapter,
+            sampleRate = sampleRate,
+            onPartial = onPartial,
+            onUnavailable = { noLiveTranscription += name },
+        )
+        live = created
+        if (early) created.onTransportFailure()
+        return created
+    }
 
     override suspend fun transcribe(dataUrl: String): String {
         val body = buildJsonObject {

@@ -21,6 +21,7 @@
     <string name="l_02fe4330fb42" formatted="false">"%s erstellt, eine vollständige Kopie von %s."</string>
     <string name="l_02ff612b43f6" formatted="false">"Nur im ersten Schritt"</string>
     <string name="l_03eb1a44337c" formatted="false">"Ordner hinzufügen"</string>
+    <string name="l_04177461f5df" formatted="false">"Verbinden mit Gemini Live …"</string>
     <string name="l_042c862e4467" formatted="false">"Erneut versuchen"</string>
     <string name="l_04ab6eeeb865" formatted="false">"Keine passenden Skills"</string>
     <string name="l_04cb0c292504" formatted="false">"Bildschirm des Bots"</string>
@@ -55,6 +56,7 @@
     <string name="l_0c14b1dc90c8" formatted="false">"Nachfragen, bevor Hermes seine MCP-Konnektoren neu lädt."</string>
     <string name="l_0c22eab2908b" formatted="false">"%s Min."</string>
     <string name="l_0c2a93009914" formatted="false">"Profile"</string>
+    <string name="l_0c2b8a08d205" formatted="false">"Füge auf deinem Hermes-Server einen Gemini-API-Schlüssel hinzu."</string>
     <string name="l_0d54b8391cd9" formatted="false">"Zeitlimit für Komprimierung"</string>
     <string name="l_0dd1383a0b6d" formatted="false">"Dadurch wird %s aus Hermes entfernt. Ordner, Dateien und Unterhaltungen bleiben erhalten."</string>
     <string name="l_0ddc476fd94b" formatted="false">"Die Anrufeinstellungen von Hermes konnten nicht gelesen werden."</string>
@@ -251,6 +253,7 @@
     <string name="l_3a7224fab757" formatted="false">"Tool-Karten öffnen"</string>
     <string name="l_3ab0d73100de" formatted="false">"Wird aktualisiert …"</string>
     <string name="l_3ab70534d0b7" formatted="false">"Hermes spricht"</string>
+    <string name="l_3ad8694d1032" formatted="false">"Eine Echtzeit-Unterhaltung mit Gemini, die die Arbeit an Hermes übergibt. Erfordert das Hermes-Notifier-Plug-in und einen Gemini-Schlüssel auf deinem Hermes-Server."</string>
     <string name="l_3b2eb5131055" formatted="false">"Jeden Tag"</string>
     <string name="l_3c40fd0c93d4" formatted="false">"Neue Projekte gehören zum aktiven Profil. Für ein Projekt in einem anderen Profil wechsle zuerst dorthin."</string>
     <string name="l_3c62773a83e4" formatted="false">"Foto wird entfernt"</string>
@@ -286,6 +289,7 @@
     <string name="l_441bda6cd856" formatted="false">"Gelöscht"</string>
     <string name="l_44236eafd6b4" formatted="false">"Diese Frage wurde bereits anderswo beantwortet."</string>
     <string name="l_44961bce9ce8" formatted="false">"Bewölkt"</string>
+    <string name="l_44bded3bad87" formatted="false">"Gemini Live verbindet sich mit diesem Schlüssel auf deinem Hermes-Server mit Google."</string>
     <string name="l_45047f7f45b3_one" formatted="false">"%s ausgewählte Option bestätigen"</string>
     <string name="l_45047f7f45b3_other" formatted="false">"%s ausgewählte Optionen bestätigen"</string>
     <string name="l_45e36dd93e0f" formatted="false">"Hilfsbereit"</string>
@@ -401,6 +405,7 @@
     <string name="l_614171f9c3dd" formatted="false">"Was Hermes jedes Mal tun soll"</string>
     <string name="l_614be2968a5b" formatted="false">"Der Bot konnte nicht gespeichert werden: %s"</string>
     <string name="l_61852524b8f8" formatted="false">"Bild"</string>
+    <string name="l_61b85e533cbe" formatted="false">"Wird bei Push-to-Talk nicht verwendet: Jeder Beitrag beginnt, wenn du die Taste gedrückt hältst."</string>
     <string name="l_61cc55aa0453" formatted="false">"Hinzufügen"</string>
     <string name="l_61d58b1e4892" formatted="false">"Änderungen gelten für neue Sitzungen."</string>
     <string name="l_61e97a395dc0" formatted="false">"Dein Hermes-Server unterstützt das noch nicht. Aktualisiere Hermes und versuche es dann erneut."</string>
@@ -506,6 +511,7 @@
     <string name="l_7b2c7f146aba" formatted="false">"Freigeben"</string>
     <string name="l_7b38cd40bd0e" formatted="false">"„%s“ ist fertig."</string>
     <string name="l_7b92a40cd1c0" formatted="false">"Keine Zeilen geändert."</string>
+    <string name="l_7bed9c48efa7" formatted="false">"Hermes hört zu und antwortet mit der oben eingerichteten Spracherkennung und Assistentenstimme. Funktioniert mit jedem Hermes-Server."</string>
     <string name="l_7ceacdcaab4c" formatted="false">"Datenschutzrichtlinie"</string>
     <string name="l_7ceee3f3615a" formatted="false">"Anbieter"</string>
     <string name="l_7cf38e1377e8" formatted="false">"Tool-Karten"</string>
@@ -650,6 +656,7 @@
     <string name="l_9f0d69d17887" formatted="false">"Ratenbegrenzt"</string>
     <string name="l_9f5cd8a2e880" formatted="false">"Erneut versuchen"</string>
     <string name="l_9f8703c9c859" formatted="false">"Anrufe von Hermes"</string>
+    <string name="l_9f95be10e354" formatted="false">"Sprachmodus"</string>
     <string name="l_9fbffbe87246" formatted="false">"%s hat dich zu %s eingeladen"</string>
     <string name="l_a0cd77418402" formatted="false">"Limit für Terminalausgabe"</string>
     <string name="l_a108153b5fe2" formatted="false">"Starkregen"</string>
@@ -666,6 +673,7 @@
     <string name="l_a23a66018240" formatted="false">"%1$s ist bereits der Ordner von %2$s."</string>
     <string name="l_a2bf9b614b31" formatted="false">"%s erstellt, eine vollständige Kopie von %s, aber das Bild wurde nicht übernommen."</string>
     <string name="l_a36ef8aba229" formatted="false">"Hell"</string>
+    <string name="l_a3730f192a1f" formatted="false">"Gemini Live"</string>
     <string name="l_a38df5fc50fb" formatted="false">"Hub"</string>
     <string name="l_a3bf77878934" formatted="false">"Prompt-Cache kalt"</string>
     <string name="l_a43751721663" formatted="false">"Aktiviere zuerst Mitteilungen für dieses Profil, in den Einstellungen unter „Mitteilungen“: Hermes ruft dich darüber an."</string>
@@ -686,6 +694,7 @@
     <string name="l_a797e30923ac" formatted="false">"Design"</string>
     <string name="l_a798882f1c31" formatted="false">"Gesperrt"</string>
     <string name="l_a7adf565f5d7" formatted="false">"Zum Diktieren braucht Conduit Zugriff auf das Mikrofon. Du kannst ihn in den Einstellungen erlauben."</string>
+    <string name="l_a7b93d2128e8" formatted="false">"Modus"</string>
     <string name="l_a817d7eb8e0f" formatted="false">"Prompt"</string>
     <string name="l_a86a38b80743_one" formatted="false">"%s weitere Datei"</string>
     <string name="l_a86a38b80743_other" formatted="false">"%s weitere Dateien"</string>
@@ -712,12 +721,14 @@
     <string name="l_ad388d2df132" formatted="false">"Schnellmodus"</string>
     <string name="l_ad38fd0a55b1" formatted="false">"Ein Titel ist erforderlich."</string>
     <string name="l_ad6fc50b6dec" formatted="false">"Modellstandards sichern"</string>
+    <string name="l_ad7afb07f2d7" formatted="false">"Installiere oder aktualisiere das Hermes-Notifier-Plug-in auf deinem Hermes-Server."</string>
     <string name="l_ad803b2051f8" formatted="false">"Bot bearbeiten"</string>
     <string name="l_ada2e9e96fa9" formatted="false">"Anmelden"</string>
     <string name="l_adfd86d26444" formatted="false">"Höchstzahl an Datei-Snapshots, die zum Zurücksetzen aufbewahrt werden."</string>
     <string name="l_ae1ef0143294" formatted="false">"Dunkel"</string>
     <string name="l_ae2264f82aa8" formatted="false">"Der Bot wurde erstellt, aber sein Bild oder Erscheinungsbild wurde nicht gespeichert. Bearbeite den Bot, um es erneut zu versuchen."</string>
     <string name="l_ae3b1e33ef2a" formatted="false">"Wird für Datumsangaben, Erinnerungen und geplante Arbeit verwendet."</string>
+    <string name="l_ae440774e98b" formatted="false">"Zum Sprechen halten"</string>
     <string name="l_ae556d83cfdd" formatted="false">"Fasst ältere Nachrichten zusammen, damit der Chat wieder Platz hat. Der Chat und sein Gedächtnis bleiben erhalten."</string>
     <string name="l_aeb2b4e1a55f" formatted="false">"Bots durchsuchen"</string>
     <string name="l_af49b272a1a3" formatted="false">"Reaktion ändern"</string>
@@ -758,6 +769,7 @@
     <string name="l_b74c7f2dabb6" formatted="false">"Geplanten Job löschen?"</string>
     <string name="l_b76a48ec9804" formatted="false">"Hermes-Profil verbinden"</string>
     <string name="l_b77a751c451b" formatted="false">"Aktualisiere das Conduit-Plugin auf diesem Host, um die Tokens und Kosten dieses Chats zu sehen."</string>
+    <string name="l_b77e3eeab7be" formatted="false">"Gemini Live ist auf diesem Hermes-Server nicht verfügbar: %s"</string>
     <string name="l_b791ea672338" formatted="false">"Hermes wartet auf deine Freigabe."</string>
     <string name="l_b7ba994b98a0" formatted="false">"Verwerfen"</string>
     <string name="l_b7caebb3a0d2" formatted="false">"Kein Foto"</string>
@@ -807,6 +819,7 @@
     <string name="l_c454869975a3" formatted="false">"Keine Projekte"</string>
     <string name="l_c4740e4ca28c" formatted="false">"Laufzeit"</string>
     <string name="l_c4adf51afcf0" formatted="false">"Jeder Lauf wird als eigene Unterhaltung gespeichert. Chats zeigt sie unter dem Filter „Geplant“. Bitte Hermes, einen Zeitplan hinzuzufügen oder zu ändern."</string>
+    <string name="l_c4eec92ed178" formatted="false">"Hermes hat ein ungültiges Gemini-Live-Token zurückgegeben."</string>
     <string name="l_c518fb067439" formatted="false">"Zuhören"</string>
     <string name="l_c5a6e005088e" formatted="false">"Zwei dieser Bots würden dasselbe @Handle beanspruchen. Ändere den Titel eines der Bots und versuche es dann erneut."</string>
     <string name="l_c614ba7c453c" formatted="false">"Automatisch"</string>
@@ -828,6 +841,7 @@
     <string name="l_c7f73bb54d92" formatted="false">"Einstellungen"</string>
     <string name="l_c836979b73e0" formatted="false">"Nach 10 Sekunden"</string>
     <string name="l_c8e804c29164" formatted="false">"· antwortet…"</string>
+    <string name="l_c8e9b52b217c" formatted="false">"Zum Sprechen halten, zum Senden loslassen. „Schließen“ beendet die Sprachsitzung."</string>
     <string name="l_c90074bdc851" formatted="false">"Das ist kein Zeitzonenname. Verwende einen wie America/Toronto oder Europe/Paris oder lass das Feld leer für die Ortszeit des Servers."</string>
     <string name="l_c9414f7e6bae" formatted="false">"Notiz hinzufügen (optional)"</string>
     <string name="l_c94dbc0a3446" formatted="false">"Standardmodell, Denkstufe und Anbieter"</string>
@@ -835,6 +849,7 @@
     <string name="l_c974717e8c1c" formatted="false">"Zeile kopieren"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Ortszeit des Servers verwenden"</string>
     <string name="l_c9991691da11" formatted="false">"Ein Cron-Ausdruck oder eine Angabe, die Hermes versteht, etwa every 2h oder weekdays at 9am."</string>
+    <string name="l_c9d88a87a5bb" formatted="false">"Ausführlich"</string>
     <string name="l_ca2414298ccb" formatted="false">"Ebenen delegierter Agenten, die eigene starten können. 1 bedeutet, Delegierte können es nicht."</string>
     <string name="l_ca4a7357765b" formatted="false">"Sprachmodus erfordert Aufmerksamkeit"</string>
     <string name="l_ca8618d65111" formatted="false">"Verwende dies, wenn Conduit und der Hermes-Rechner im selben Heim- oder lokalen Netzwerk sind."</string>
@@ -870,6 +885,7 @@
     <string name="l_d219c68101f5" formatted="false">"Standort"</string>
     <string name="l_d2624bad9a5f" formatted="false">"Die Nutzung dieses Chats konnte nicht geladen werden."</string>
     <string name="l_d2b94c63703e" formatted="false">"Zu Kontakten hinzufügen"</string>
+    <string name="l_d2ed5250da0f" formatted="false">"Push-to-Talk"</string>
     <string name="l_d323c9b6ca37" formatted="false">"Wie ein Telefonanruf klingeln"</string>
     <string name="l_d325fcd91938" formatted="false">"Einreihen"</string>
     <string name="l_d32f82b5edf7" formatted="false">"Wähle, ob Conduit Hermes folgt oder Wartungsupdates immer bzw. nie anzeigt."</string>
@@ -938,6 +954,7 @@
     <string name="l_dd396f235460" formatted="false">"Älteren Kontext komprimieren, wenn das Fenster voll wird."</string>
     <string name="l_dd6551b1b900" formatted="false">"Ordner ändern…"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Wie Diktat"</string>
+    <string name="l_de1ac042ae63" formatted="false">"Frage bei Hermes nach…"</string>
     <string name="l_de69d54d09d5_one" formatted="false">"%s Datei geändert"</string>
     <string name="l_de69d54d09d5_other" formatted="false">"%s Dateien geändert"</string>
     <string name="l_de6b911b8e27" formatted="false">"Zeitlimit für Delegierte"</string>
@@ -949,6 +966,7 @@
     <string name="l_df233c52861e" formatted="false">"Höchstzahl an Schritten für einen delegierten Agenten."</string>
     <string name="l_df833fe88d38" formatted="false">"Letzte 7 Tage"</string>
     <string name="l_dfb67c55bd6c" formatted="false">"Native Bilder"</string>
+    <string name="l_e017b13f7cf4" formatted="false">"Schließcode %s"</string>
     <string name="l_e04b3b7089b5" formatted="false">"Ausführungen geplanter Jobs konnten nicht geladen werden: %s"</string>
     <string name="l_e09212c7d3ea" formatted="false">"Skills"</string>
     <string name="l_e0c17e0bd907" formatted="false">"Delegierte behalten Konnektoren"</string>
@@ -1055,9 +1073,11 @@
     <string name="l_fb7442b30dcf" formatted="false">"Server &amp; Hilfe"</string>
     <string name="l_fb9bb960fff9" formatted="false">"Serverseitiger Pfad für neue Arbeitsbereiche."</string>
     <string name="l_fbce89d2cd26" formatted="false">"Der geplante Job konnte nicht gelöscht werden: %s"</string>
+    <string name="l_fc1526abf2f0" formatted="false">"Gemini Live ist auf diesem Hermes-Server nicht verfügbar."</string>
     <string name="l_fc356cd01600" formatted="false">"Deine Unterhaltung geht auch im Chat weiter. „Schließen“ beendet diese Sprachsitzung."</string>
     <string name="l_fce06e20e5f7" formatted="false">"Kommentare"</string>
     <string name="l_fd1fae3d3619" formatted="false">"Wie „Ausgehend von“"</string>
+    <string name="l_fd346d89a760" formatted="false">"Antwortlänge"</string>
     <string name="l_fd3e79699426" formatted="false">"Wird verbunden …"</string>
     <string name="l_fd57e65b2e31" formatted="false">"Neues Projekt"</string>
     <string name="l_fe071b621e82" formatted="false">"Eine delegierte Aufgabe ist abgeschlossen."</string>

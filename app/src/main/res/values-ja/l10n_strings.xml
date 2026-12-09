@@ -21,6 +21,7 @@
     <string name="l_02fe4330fb42" formatted="false">"%s を作成しました（%s の完全なコピー）。"</string>
     <string name="l_02ff612b43f6" formatted="false">"最初のターンのみ"</string>
     <string name="l_03eb1a44337c" formatted="false">"フォルダを追加"</string>
+    <string name="l_04177461f5df" formatted="false">"Gemini Liveに接続中…"</string>
     <string name="l_042c862e4467" formatted="false">"再試行"</string>
     <string name="l_04ab6eeeb865" formatted="false">"一致するスキルはありません"</string>
     <string name="l_04cb0c292504" formatted="false">"ボットの画面"</string>
@@ -55,6 +56,7 @@
     <string name="l_0c14b1dc90c8" formatted="false">"Hermes が MCP コネクタを再読み込みする前に確認します。"</string>
     <string name="l_0c22eab2908b" formatted="false">"%s分"</string>
     <string name="l_0c2a93009914" formatted="false">"プロファイル"</string>
+    <string name="l_0c2b8a08d205" formatted="false">"HermesサーバにGemini APIキーを追加してください。"</string>
     <string name="l_0d54b8391cd9" formatted="false">"圧縮のタイムアウト"</string>
     <string name="l_0dd1383a0b6d" formatted="false">"Hermesから「%s」を削除します。フォルダ、ファイル、チャットは保持されます。"</string>
     <string name="l_0ddc476fd94b" formatted="false">"Hermesの通話設定を読み込めませんでした。"</string>
@@ -247,6 +249,7 @@
     <string name="l_3a7224fab757" formatted="false">"ツールカードを開く"</string>
     <string name="l_3ab0d73100de" formatted="false">"更新中…"</string>
     <string name="l_3ab70534d0b7" formatted="false">"Hermesが話しています"</string>
+    <string name="l_3ad8694d1032" formatted="false">"Geminiとのリアルタイムの会話で、作業はHermesに引き継がれます。Hermes通知プラグインと、HermesサーバのGeminiキーが必要です。"</string>
     <string name="l_3b2eb5131055" formatted="false">"毎日"</string>
     <string name="l_3c40fd0c93d4" formatted="false">"新しいプロジェクトは使用中のプロファイルに追加されます。別のプロファイルに作成するには、先にそのプロファイルに切り替えてください。"</string>
     <string name="l_3c62773a83e4" formatted="false">"写真は削除されます"</string>
@@ -281,6 +284,7 @@
     <string name="l_441bda6cd856" formatted="false">"削除済み"</string>
     <string name="l_44236eafd6b4" formatted="false">"この質問は別の場所で回答済みです。"</string>
     <string name="l_44961bce9ce8" formatted="false">"曇り"</string>
+    <string name="l_44bded3bad87" formatted="false">"Gemini Liveは、Hermesサーバー上のこのキーでGoogleに接続します。"</string>
     <string name="l_45047f7f45b3_other" formatted="false">"選択した%s件を確定"</string>
     <string name="l_45e36dd93e0f" formatted="false">"親切"</string>
     <string name="l_46a6668888b8" formatted="false">"これより長い行はこの文字数で切り詰められます。"</string>
@@ -393,6 +397,7 @@
     <string name="l_614171f9c3dd" formatted="false">"毎回 Hermes にしてほしいこと"</string>
     <string name="l_614be2968a5b" formatted="false">"ボットを保存できませんでした：%s"</string>
     <string name="l_61852524b8f8" formatted="false">"写真"</string>
+    <string name="l_61b85e533cbe" formatted="false">"プッシュ・トゥ・トークがオンの間は使われません：ボタンを押し続けると各ターンが始まります。"</string>
     <string name="l_61cc55aa0453" formatted="false">"追加"</string>
     <string name="l_61d58b1e4892" formatted="false">"変更は新しいセッションから適用されます。"</string>
     <string name="l_61e97a395dc0" formatted="false">"Hermesサーバはまだこの機能に対応していません。Hermesをアップデートしてから、もう一度お試しください。"</string>
@@ -497,6 +502,7 @@
     <string name="l_7b2c7f146aba" formatted="false">"承認"</string>
     <string name="l_7b38cd40bd0e" formatted="false">"「%s」が完了しました。"</string>
     <string name="l_7b92a40cd1c0" formatted="false">"変更された行はありません。"</string>
+    <string name="l_7bed9c48efa7" formatted="false">"上で設定した音声認識とアシスタントの音声を使って、Hermesが聞き取りと返答を行います。どのHermesサーバでも使えます。"</string>
     <string name="l_7ceacdcaab4c" formatted="false">"プライバシーポリシー"</string>
     <string name="l_7ceee3f3615a" formatted="false">"プロバイダ"</string>
     <string name="l_7cf38e1377e8" formatted="false">"ツールカード"</string>
@@ -637,6 +643,7 @@
     <string name="l_9f0d69d17887" formatted="false">"レート制限中"</string>
     <string name="l_9f5cd8a2e880" formatted="false">"再試行"</string>
     <string name="l_9f8703c9c859" formatted="false">"Hermesからの通話"</string>
+    <string name="l_9f95be10e354" formatted="false">"音声モード"</string>
     <string name="l_9fbffbe87246" formatted="false">"%1$sから「%2$s」に招待されました"</string>
     <string name="l_a0cd77418402" formatted="false">"ターミナル出力の上限"</string>
     <string name="l_a108153b5fe2" formatted="false">"大雨"</string>
@@ -653,6 +660,7 @@
     <string name="l_a23a66018240" formatted="false">"%1$s はすでに %2$s のフォルダです。"</string>
     <string name="l_a2bf9b614b31" formatted="false">"%s を作成しました（%s の完全なコピー）が、画像はコピーされませんでした。"</string>
     <string name="l_a36ef8aba229" formatted="false">"ライト"</string>
+    <string name="l_a3730f192a1f" formatted="false">"Gemini Live"</string>
     <string name="l_a38df5fc50fb" formatted="false">"Hub"</string>
     <string name="l_a3bf77878934" formatted="false">"プロンプトキャッシュ切れ"</string>
     <string name="l_a43751721663" formatted="false">"先に、設定の「通知」でこのプロファイルの通知をオンにしてください。Hermesは通知を通じて電話をかけます。"</string>
@@ -673,6 +681,7 @@
     <string name="l_a797e30923ac" formatted="false">"テーマ"</string>
     <string name="l_a798882f1c31" formatted="false">"ロック中"</string>
     <string name="l_a7adf565f5d7" formatted="false">"音声入力にはマイクへのアクセスが必要です。設定で許可できます。"</string>
+    <string name="l_a7b93d2128e8" formatted="false">"モード"</string>
     <string name="l_a817d7eb8e0f" formatted="false">"プロンプト"</string>
     <string name="l_a86a38b80743_other" formatted="false">"ほか %s 個のファイル"</string>
     <string name="l_a8df7b568030" formatted="false">"デフォルトの作業ディレクトリ"</string>
@@ -698,12 +707,14 @@
     <string name="l_ad388d2df132" formatted="false">"高速モード"</string>
     <string name="l_ad38fd0a55b1" formatted="false">"タイトルは必須です。"</string>
     <string name="l_ad6fc50b6dec" formatted="false">"モデルのデフォルトを保存"</string>
+    <string name="l_ad7afb07f2d7" formatted="false">"HermesサーバにHermes通知プラグインをインストールまたはアップデートしてください。"</string>
     <string name="l_ad803b2051f8" formatted="false">"ボットを編集"</string>
     <string name="l_ada2e9e96fa9" formatted="false">"サインイン"</string>
     <string name="l_adfd86d26444" formatted="false">"元に戻すために保持するファイルスナップショットの最大数です。"</string>
     <string name="l_ae1ef0143294" formatted="false">"ダーク"</string>
     <string name="l_ae2264f82aa8" formatted="false">"ボットは作成されましたが、写真または外観が保存されませんでした。ボットを編集してもう一度お試しください。"</string>
     <string name="l_ae3b1e33ef2a" formatted="false">"日付、リマインダー、スケジュールされた作業に使用されます。"</string>
+    <string name="l_ae440774e98b" formatted="false">"押して話す"</string>
     <string name="l_ae556d83cfdd" formatted="false">"古いメッセージを要約して、チャットに再び余裕を作ります。チャットとそのメモリはそのまま残ります。"</string>
     <string name="l_aeb2b4e1a55f" formatted="false">"ボットを検索"</string>
     <string name="l_af49b272a1a3" formatted="false">"リアクションを変更"</string>
@@ -743,6 +754,7 @@
     <string name="l_b74c7f2dabb6" formatted="false">"スケジュールされたジョブを削除しますか？"</string>
     <string name="l_b76a48ec9804" formatted="false">"Hermesプロファイルを接続"</string>
     <string name="l_b77a751c451b" formatted="false">"このチャットのトークンとコストを見るには、このホストの Conduit プラグインをアップデートしてください。"</string>
+    <string name="l_b77e3eeab7be" formatted="false">"このHermesサーバではGemini Liveを利用できません：%s"</string>
     <string name="l_b791ea672338" formatted="false">"Hermesがあなたの承認を待っています。"</string>
     <string name="l_b7ba994b98a0" formatted="false">"破棄する"</string>
     <string name="l_b7caebb3a0d2" formatted="false">"写真なし"</string>
@@ -792,6 +804,7 @@
     <string name="l_c454869975a3" formatted="false">"プロジェクトがありません"</string>
     <string name="l_c4740e4ca28c" formatted="false">"実行"</string>
     <string name="l_c4adf51afcf0" formatted="false">"各実行は独立した会話として保存され、チャットの「スケジュール済み」フィルタに表示されます。スケジュールの追加や変更は Hermes に頼んでください。"</string>
+    <string name="l_c4eec92ed178" formatted="false">"Hermesから無効なGemini Liveトークンが返されました。"</string>
     <string name="l_c518fb067439" formatted="false">"聞き取り"</string>
     <string name="l_c5a6e005088e" formatted="false">"これらのボットのうち2つが同じ@ハンドルになります。いずれかのボットのタイトルを変更してから、もう一度お試しください。"</string>
     <string name="l_c614ba7c453c" formatted="false">"自動"</string>
@@ -813,6 +826,7 @@
     <string name="l_c7f73bb54d92" formatted="false">"設定"</string>
     <string name="l_c836979b73e0" formatted="false">"10秒後"</string>
     <string name="l_c8e804c29164" formatted="false">"· 返信中…"</string>
+    <string name="l_c8e9b52b217c" formatted="false">"押して話し、離して送信。「閉じる」で音声セッションを終了します。"</string>
     <string name="l_c90074bdc851" formatted="false">"タイムゾーン名ではありません。America/Toronto や Europe/Paris のような名前を使うか、空欄にしてサーバーの現地時刻を使ってください。"</string>
     <string name="l_c9414f7e6bae" formatted="false">"メモを追加（任意）"</string>
     <string name="l_c94dbc0a3446" formatted="false">"デフォルトのモデル、推論、プロバイダ"</string>
@@ -820,6 +834,7 @@
     <string name="l_c974717e8c1c" formatted="false">"行をコピー"</string>
     <string name="l_c9984b3f32c9" formatted="false">"サーバーの現地時刻を使用"</string>
     <string name="l_c9991691da11" formatted="false">"cron 式、または Hermes が読める表現（every 2h、weekdays at 9am など）。"</string>
+    <string name="l_c9d88a87a5bb" formatted="false">"詳細"</string>
     <string name="l_ca2414298ccb" formatted="false">"独自の委任エージェントを開始できる階層の数です。1の場合、委任エージェントは開始できません。"</string>
     <string name="l_ca4a7357765b" formatted="false">"音声の確認が必要です"</string>
     <string name="l_ca8618d65111" formatted="false">"ConduitとHermesマシンが同じ家庭内ネットワークまたはローカルネットワーク上にある場合に使用します。"</string>
@@ -855,6 +870,7 @@
     <string name="l_d219c68101f5" formatted="false">"位置情報"</string>
     <string name="l_d2624bad9a5f" formatted="false">"このチャットの使用状況を読み込めませんでした。"</string>
     <string name="l_d2b94c63703e" formatted="false">"連絡先に追加"</string>
+    <string name="l_d2ed5250da0f" formatted="false">"プッシュ・トゥ・トーク"</string>
     <string name="l_d323c9b6ca37" formatted="false">"通常の電話のように着信"</string>
     <string name="l_d325fcd91938" formatted="false">"キュー"</string>
     <string name="l_d32f82b5edf7" formatted="false">"Conduitがメンテナンスの更新情報をHermesの設定に従って表示するか、常に表示するか、表示しないかを選択します。"</string>
@@ -922,6 +938,7 @@
     <string name="l_dd396f235460" formatted="false">"コンテキストウィンドウが逼迫したら、古いコンテキストを圧縮します。"</string>
     <string name="l_dd6551b1b900" formatted="false">"フォルダを変更…"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"音声入力と同じ"</string>
+    <string name="l_de1ac042ae63" formatted="false">"Hermesに確認しています…"</string>
     <string name="l_de69d54d09d5_other" formatted="false">"%s 個のファイルを変更"</string>
     <string name="l_de6b911b8e27" formatted="false">"委任エージェントのタイムアウト"</string>
     <string name="l_de89cc9d5b8c" formatted="false">"委任エージェントを停止するまでの秒数です。0 は無制限です。"</string>
@@ -932,6 +949,7 @@
     <string name="l_df233c52861e" formatted="false">"1つの委任エージェントが使える最大ターン数です。"</string>
     <string name="l_df833fe88d38" formatted="false">"過去7日間"</string>
     <string name="l_dfb67c55bd6c" formatted="false">"ネイティブ画像"</string>
+    <string name="l_e017b13f7cf4" formatted="false">"終了コード%s"</string>
     <string name="l_e04b3b7089b5" formatted="false">"スケジュール済みジョブの実行履歴を読み込めませんでした：%s"</string>
     <string name="l_e09212c7d3ea" formatted="false">"スキル"</string>
     <string name="l_e0c17e0bd907" formatted="false">"委任エージェントがコネクタを保持"</string>
@@ -1037,9 +1055,11 @@
     <string name="l_fb7442b30dcf" formatted="false">"サーバとヘルプ"</string>
     <string name="l_fb9bb960fff9" formatted="false">"新しいワークスペースに使用するサーバ側のパスです。"</string>
     <string name="l_fbce89d2cd26" formatted="false">"スケジュールされたジョブを削除できませんでした: %s"</string>
+    <string name="l_fc1526abf2f0" formatted="false">"このHermesサーバではGemini Liveを利用できません。"</string>
     <string name="l_fc356cd01600" formatted="false">"会話はチャットでも続きます。「閉じる」でこの音声セッションを終了します。"</string>
     <string name="l_fce06e20e5f7" formatted="false">"コメント"</string>
     <string name="l_fd1fae3d3619" formatted="false">"作成元と同じ"</string>
+    <string name="l_fd346d89a760" formatted="false">"回答の長さ"</string>
     <string name="l_fd3e79699426" formatted="false">"接続中…"</string>
     <string name="l_fd57e65b2e31" formatted="false">"新規プロジェクト"</string>
     <string name="l_fe071b621e82" formatted="false">"委任したタスクが完了しました。"</string>

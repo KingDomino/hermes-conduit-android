@@ -21,6 +21,7 @@
     <string name="l_02fe4330fb42" formatted="false">"%s créé, une copie complète de %s."</string>
     <string name="l_02ff612b43f6" formatted="false">"Premier tour uniquement"</string>
     <string name="l_03eb1a44337c" formatted="false">"Ajouter un dossier"</string>
+    <string name="l_04177461f5df" formatted="false">"Connexion à Gemini Live…"</string>
     <string name="l_042c862e4467" formatted="false">"Réessayer"</string>
     <string name="l_04ab6eeeb865" formatted="false">"Aucune compétence correspondante"</string>
     <string name="l_04cb0c292504" formatted="false">"Écran du bot"</string>
@@ -55,6 +56,7 @@
     <string name="l_0c14b1dc90c8" formatted="false">"Demander avant que Hermes recharge ses connecteurs MCP."</string>
     <string name="l_0c22eab2908b" formatted="false">"%s min"</string>
     <string name="l_0c2a93009914" formatted="false">"Profils"</string>
+    <string name="l_0c2b8a08d205" formatted="false">"Ajoutez une clé API Gemini sur votre serveur Hermes."</string>
     <string name="l_0d54b8391cd9" formatted="false">"Délai de compression"</string>
     <string name="l_0dd1383a0b6d" formatted="false">"Cette action retire %s d'Hermes. Ses dossiers, fichiers et conversations sont conservés."</string>
     <string name="l_0ddc476fd94b" formatted="false">"Impossible de lire les réglages d'appel d'Hermes."</string>
@@ -255,6 +257,7 @@
     <string name="l_3a7224fab757" formatted="false">"Ouvrir les cartes d'outils"</string>
     <string name="l_3ab0d73100de" formatted="false">"Mise à jour…"</string>
     <string name="l_3ab70534d0b7" formatted="false">"Hermes parle"</string>
+    <string name="l_3ad8694d1032" formatted="false">"Une conversation en temps réel avec Gemini, qui confie le travail à Hermes. Nécessite le plugin de notification Hermes et une clé Gemini sur votre serveur Hermes."</string>
     <string name="l_3b2eb5131055" formatted="false">"Tous les jours"</string>
     <string name="l_3c40fd0c93d4" formatted="false">"Les nouveaux projets vont dans le profil utilisé. Pour en créer un dans un autre profil, passez d’abord à celui-ci."</string>
     <string name="l_3c62773a83e4" formatted="false">"La photo sera supprimée"</string>
@@ -291,6 +294,7 @@
     <string name="l_441bda6cd856" formatted="false">"Supprimé"</string>
     <string name="l_44236eafd6b4" formatted="false">"Cette question a déjà reçu une réponse ailleurs."</string>
     <string name="l_44961bce9ce8" formatted="false">"Nuageux"</string>
+    <string name="l_44bded3bad87" formatted="false">"Gemini Live se connecte à Google avec cette clé sur votre serveur Hermes."</string>
     <string name="l_45047f7f45b3_many" formatted="false">"Confirmer %s choix"</string>
     <string name="l_45047f7f45b3_one" formatted="false">"Confirmer %s choix"</string>
     <string name="l_45047f7f45b3_other" formatted="false">"Confirmer %s choix"</string>
@@ -409,6 +413,7 @@
     <string name="l_614171f9c3dd" formatted="false">"Ce que Hermes doit faire à chaque fois"</string>
     <string name="l_614be2968a5b" formatted="false">"Impossible d'enregistrer le bot : %s"</string>
     <string name="l_61852524b8f8" formatted="false">"Image"</string>
+    <string name="l_61b85e533cbe" formatted="false">"Inutilisé quand Appuyer pour parler est activé : chaque tour commence quand vous maintenez le bouton."</string>
     <string name="l_61cc55aa0453" formatted="false">"Ajouter"</string>
     <string name="l_61d58b1e4892" formatted="false">"Les modifications s'appliquent aux nouvelles sessions."</string>
     <string name="l_61e97a395dc0" formatted="false">"Votre serveur Hermes ne prend pas encore cela en charge. Mettez à jour Hermes, puis réessayez."</string>
@@ -515,6 +520,7 @@
     <string name="l_7b2c7f146aba" formatted="false">"Approuver"</string>
     <string name="l_7b38cd40bd0e" formatted="false">"« %s » est terminé."</string>
     <string name="l_7b92a40cd1c0" formatted="false">"Aucune ligne modifiée."</string>
+    <string name="l_7bed9c48efa7" formatted="false">"Hermes écoute et répond avec la transcription vocale et la voix de l'assistant configurées ci-dessus. Fonctionne avec n'importe quel serveur Hermes."</string>
     <string name="l_7ceacdcaab4c" formatted="false">"Politique de confidentialité"</string>
     <string name="l_7ceee3f3615a" formatted="false">"Fournisseur"</string>
     <string name="l_7cf38e1377e8" formatted="false">"Cartes d'outils"</string>
@@ -663,6 +669,7 @@
     <string name="l_9f0d69d17887" formatted="false">"Limite de débit atteinte"</string>
     <string name="l_9f5cd8a2e880" formatted="false">"Réessayer"</string>
     <string name="l_9f8703c9c859" formatted="false">"Appels d'Hermes"</string>
+    <string name="l_9f95be10e354" formatted="false">"Mode vocal"</string>
     <string name="l_9fbffbe87246" formatted="false">"%s vous a invité à %s"</string>
     <string name="l_a0cd77418402" formatted="false">"Limite de sortie du terminal"</string>
     <string name="l_a108153b5fe2" formatted="false">"Forte pluie"</string>
@@ -679,6 +686,7 @@
     <string name="l_a23a66018240" formatted="false">"%1$s est déjà le dossier de %2$s."</string>
     <string name="l_a2bf9b614b31" formatted="false">"%s créé, une copie complète de %s, mais son image n’a pas été copiée."</string>
     <string name="l_a36ef8aba229" formatted="false">"Clair"</string>
+    <string name="l_a3730f192a1f" formatted="false">"Gemini Live"</string>
     <string name="l_a38df5fc50fb" formatted="false">"Hub"</string>
     <string name="l_a3bf77878934" formatted="false">"Cache du prompt froid"</string>
     <string name="l_a43751721663" formatted="false">"Activez d'abord les notifications de ce profil, dans Réglages, sous Notifications : Hermes vous appelle par leur biais."</string>
@@ -699,6 +707,7 @@
     <string name="l_a797e30923ac" formatted="false">"Thème"</string>
     <string name="l_a798882f1c31" formatted="false">"Verrouillé"</string>
     <string name="l_a7adf565f5d7" formatted="false">"La dictée a besoin d’accéder au micro. Vous pouvez l’autoriser dans Réglages."</string>
+    <string name="l_a7b93d2128e8" formatted="false">"Mode"</string>
     <string name="l_a817d7eb8e0f" formatted="false">"Prompt"</string>
     <string name="l_a86a38b80743_many" formatted="false">"%s d’autres fichiers"</string>
     <string name="l_a86a38b80743_one" formatted="false">"%s autre fichier"</string>
@@ -726,12 +735,14 @@
     <string name="l_ad388d2df132" formatted="false">"Mode rapide"</string>
     <string name="l_ad38fd0a55b1" formatted="false">"Un titre est requis."</string>
     <string name="l_ad6fc50b6dec" formatted="false">"Enregistrer les modèles par défaut"</string>
+    <string name="l_ad7afb07f2d7" formatted="false">"Installez ou mettez à jour le plugin de notification Hermes sur votre serveur Hermes."</string>
     <string name="l_ad803b2051f8" formatted="false">"Modifier le bot"</string>
     <string name="l_ada2e9e96fa9" formatted="false">"Se connecter"</string>
     <string name="l_adfd86d26444" formatted="false">"Nombre maximal d'instantanés de fichiers conservés pour revenir en arrière."</string>
     <string name="l_ae1ef0143294" formatted="false">"Sombre"</string>
     <string name="l_ae2264f82aa8" formatted="false">"Le bot a été créé, mais son image ou son apparence n'a pas été enregistrée. Modifiez le bot pour réessayer."</string>
     <string name="l_ae3b1e33ef2a" formatted="false">"Utilisé pour les dates, les rappels et le travail planifié."</string>
+    <string name="l_ae440774e98b" formatted="false">"Maintenir pour parler"</string>
     <string name="l_ae556d83cfdd" formatted="false">"Résume les anciens messages pour libérer de la place. La discussion et sa mémoire sont conservées."</string>
     <string name="l_aeb2b4e1a55f" formatted="false">"Rechercher les bots"</string>
     <string name="l_af49b272a1a3" formatted="false">"Modifier votre réaction"</string>
@@ -773,6 +784,7 @@
     <string name="l_b74c7f2dabb6" formatted="false">"Supprimer le job planifié ?"</string>
     <string name="l_b76a48ec9804" formatted="false">"Connecter un profil Hermes"</string>
     <string name="l_b77a751c451b" formatted="false">"Mettez à jour le plugin Conduit sur cet hôte pour voir les jetons et le coût de cette discussion."</string>
+    <string name="l_b77e3eeab7be" formatted="false">"Gemini Live n'est pas disponible sur ce serveur Hermes : %s"</string>
     <string name="l_b791ea672338" formatted="false">"Hermes attend votre accord."</string>
     <string name="l_b7ba994b98a0" formatted="false">"Les jeter"</string>
     <string name="l_b7caebb3a0d2" formatted="false">"Aucune photo"</string>
@@ -822,6 +834,7 @@
     <string name="l_c454869975a3" formatted="false">"Aucun projet"</string>
     <string name="l_c4740e4ca28c" formatted="false">"Exécution"</string>
     <string name="l_c4adf51afcf0" formatted="false">"Chaque exécution est enregistrée comme sa propre conversation. Discussions les affiche sous le filtre Planifié. Demandez à Hermes d'ajouter ou de modifier une planification."</string>
+    <string name="l_c4eec92ed178" formatted="false">"Hermes a renvoyé un jeton Gemini Live non valide."</string>
     <string name="l_c518fb067439" formatted="false">"Écouter"</string>
     <string name="l_c5a6e005088e" formatted="false">"Deux de ces bots revendiqueraient le même @identifiant. Renommez le titre de l'un des bots, puis réessayez."</string>
     <string name="l_c614ba7c453c" formatted="false">"Auto"</string>
@@ -843,6 +856,7 @@
     <string name="l_c7f73bb54d92" formatted="false">"Réglages"</string>
     <string name="l_c836979b73e0" formatted="false">"Après 10 secondes"</string>
     <string name="l_c8e804c29164" formatted="false">"· répond…"</string>
+    <string name="l_c8e9b52b217c" formatted="false">"Maintenez pour parler, relâchez pour envoyer. Fermer met fin à la session vocale."</string>
     <string name="l_c90074bdc851" formatted="false">"Ce n'est pas un nom de fuseau horaire. Utilisez-en un comme America/Toronto ou Europe/Paris, ou laissez le champ vide pour l'heure locale du serveur."</string>
     <string name="l_c9414f7e6bae" formatted="false">"Ajouter une note (facultatif)"</string>
     <string name="l_c94dbc0a3446" formatted="false">"Modèle par défaut, raisonnement et fournisseurs"</string>
@@ -850,6 +864,7 @@
     <string name="l_c974717e8c1c" formatted="false">"Copier la ligne"</string>
     <string name="l_c9984b3f32c9" formatted="false">"Utiliser l'heure locale du serveur"</string>
     <string name="l_c9991691da11" formatted="false">"Une expression cron, ou une formule que Hermes comprend, comme every 2h ou weekdays at 9am."</string>
+    <string name="l_c9d88a87a5bb" formatted="false">"Détaillée"</string>
     <string name="l_ca2414298ccb" formatted="false">"Niveaux d'agents délégués pouvant lancer les leurs. 1 signifie que les délégués ne le peuvent pas."</string>
     <string name="l_ca4a7357765b" formatted="false">"La voix requiert votre attention"</string>
     <string name="l_ca8618d65111" formatted="false">"Choisissez cette option quand Conduit et la machine Hermes sont sur le même réseau domestique ou local."</string>
@@ -885,6 +900,7 @@
     <string name="l_d219c68101f5" formatted="false">"Position"</string>
     <string name="l_d2624bad9a5f" formatted="false">"Impossible de charger l’utilisation de cette discussion."</string>
     <string name="l_d2b94c63703e" formatted="false">"Ajouter aux contacts"</string>
+    <string name="l_d2ed5250da0f" formatted="false">"Appuyer pour parler"</string>
     <string name="l_d323c9b6ca37" formatted="false">"Sonner comme un appel téléphonique"</string>
     <string name="l_d325fcd91938" formatted="false">"File d'attente"</string>
     <string name="l_d32f82b5edf7" formatted="false">"Choisissez si Conduit suit Hermes, affiche toujours ou n'affiche jamais les mises à jour de maintenance."</string>
@@ -954,6 +970,7 @@
     <string name="l_dd396f235460" formatted="false">"Compresse le contexte plus ancien quand la fenêtre se remplit."</string>
     <string name="l_dd6551b1b900" formatted="false">"Changer de dossier…"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Comme la dictée"</string>
+    <string name="l_de1ac042ae63" formatted="false">"Vérification auprès de Hermes…"</string>
     <string name="l_de69d54d09d5_many" formatted="false">"%s de fichiers modifiés"</string>
     <string name="l_de69d54d09d5_one" formatted="false">"%s fichier modifié"</string>
     <string name="l_de69d54d09d5_other" formatted="false">"%s fichiers modifiés"</string>
@@ -966,6 +983,7 @@
     <string name="l_df233c52861e" formatted="false">"Nombre maximal de tours pour un agent délégué."</string>
     <string name="l_df833fe88d38" formatted="false">"7 derniers jours"</string>
     <string name="l_dfb67c55bd6c" formatted="false">"Images natives"</string>
+    <string name="l_e017b13f7cf4" formatted="false">"code de fermeture %s"</string>
     <string name="l_e04b3b7089b5" formatted="false">"Impossible de charger les exécutions des jobs planifiés : %s"</string>
     <string name="l_e09212c7d3ea" formatted="false">"Compétences"</string>
     <string name="l_e0c17e0bd907" formatted="false">"Les délégués gardent les connecteurs"</string>
@@ -1073,9 +1091,11 @@
     <string name="l_fb7442b30dcf" formatted="false">"Serveur et aide"</string>
     <string name="l_fb9bb960fff9" formatted="false">"Chemin côté serveur pour les nouveaux espaces de travail."</string>
     <string name="l_fbce89d2cd26" formatted="false">"Impossible de supprimer le job planifié : %s"</string>
+    <string name="l_fc1526abf2f0" formatted="false">"Gemini Live n'est pas disponible sur ce serveur Hermes."</string>
     <string name="l_fc356cd01600" formatted="false">"Votre conversation se poursuit aussi dans la discussion. Fermer met fin à cette session vocale."</string>
     <string name="l_fce06e20e5f7" formatted="false">"Commentaires"</string>
     <string name="l_fd1fae3d3619" formatted="false">"Comme Partir de"</string>
+    <string name="l_fd346d89a760" formatted="false">"Longueur des réponses"</string>
     <string name="l_fd3e79699426" formatted="false">"Connexion…"</string>
     <string name="l_fd57e65b2e31" formatted="false">"Nouveau projet"</string>
     <string name="l_fe071b621e82" formatted="false">"Une tâche déléguée est terminée."</string>

@@ -13,7 +13,11 @@ import java.io.ByteArrayOutputStream
  * clip is capped at [MAXIMUM_SECONDS] (iOS `VoiceMessageRecorder.maximumDuration`).
  * **Not built or run:** written without an Android SDK.
  */
-class PcmRecorder(private val onLevel: (Float) -> Unit = {}) {
+class PcmRecorder(
+    private val onLevel: (Float) -> Unit = {},
+    /** Each slice as it is read (for Hermes' live transcription socket). */
+    private val onChunk: (ByteArray) -> Unit = {},
+) {
     private var record: AudioRecord? = null
     private var thread: Thread? = null
     private val out = ByteArrayOutputStream()
@@ -53,6 +57,7 @@ class PcmRecorder(private val onLevel: (Float) -> Unit = {}) {
                 if (n <= 0) break
                 synchronized(out) { out.write(buffer, 0, n) }
                 onLevel(level(buffer, n))
+                onChunk(buffer.copyOf(n))
                 if (synchronized(out) { out.size() } >= limit) { running = false; onLimit(); break }
             }
         }, "conduit-pcm-recorder").also { it.start() }

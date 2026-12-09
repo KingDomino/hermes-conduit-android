@@ -1117,6 +1117,20 @@ class Connection(
     ): JsonObject = restClient().json(method, path, profileQuery(profile) + query, body)
 
     /**
+     * Opens one of Hermes' audio sockets (`/api/audio/transcribe-stream`,
+     * `/api/audio/speak-stream`) for [profile]; null when it can't be reached
+     * or there is no sign-in (the caller then uses the upload route, as iOS
+     * does when a ticket or URL fails).
+     */
+    suspend fun openAudioSocket(path: String, profile: String, listener: okhttp3.WebSocketListener): okhttp3.WebSocket? = try {
+        restClient().openSocket(path, listOf("profile" to profile), listener)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
+        null
+    }
+
+    /**
      * A review's round from the plugin (`GET /boards/reviews?id=…&round=…`),
      * as iOS' `RichReviewLoader.readPath` asks (`RichReviewCard.swift:275-281`);
      * nil when Hermes couldn't be asked or the answer isn't a round. The
