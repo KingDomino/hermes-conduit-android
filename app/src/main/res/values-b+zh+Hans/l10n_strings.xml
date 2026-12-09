@@ -145,7 +145,9 @@
     <string name="l_200ea2b23dd6_other" formatted="false">"%s 个令牌"</string>
     <string name="l_203bc66d7067" formatted="false">"脸孔"</string>
     <string name="l_20518d92a5b0" formatted="false">"无法在此删除此配置。"</string>
+    <string name="l_20677f93a0b9" formatted="false">"Qwen Live 请求失败。请检查模型、业务空间和配额。"</string>
     <string name="l_207f8ed67257" formatted="false">"如果你拒接或错过来电，下次你在该聊天中发消息时，Hermes 就会知道。"</string>
+    <string name="l_20c0143ac2ee" formatted="false">"此 Hermes 服务器上无法使用 Grok Live。"</string>
     <string name="l_20c7c5522fc2" formatted="false">"就绪"</string>
     <string name="l_20ccbc66c1be" formatted="false">"创意"</string>
     <string name="l_215ce5dfea5c" formatted="false">"全屏打开"</string>
@@ -310,6 +312,7 @@
     <string name="l_43e47c819a99" formatted="false">"正在加载档案设置…"</string>
     <string name="l_441bda6cd856" formatted="false">"已删除"</string>
     <string name="l_44236eafd6b4" formatted="false">"这个问题已在别处回答。"</string>
+    <string name="l_4476bb4369ad" formatted="false">"请在 Hermes 服务器上添加 DashScope API 密钥。"</string>
     <string name="l_44961bce9ce8" formatted="false">"多云"</string>
     <string name="l_44bded3bad87" formatted="false">"Gemini Live 使用你 Hermes 服务器上的这个密钥连接 Google。"</string>
     <string name="l_45047f7f45b3_other" formatted="false">"确认已选 %s 项"</string>
@@ -366,6 +369,7 @@
     <string name="l_50ab7825aae3" formatted="false">"更新时的本地改动"</string>
     <string name="l_50c8d7e397c4" formatted="false">"归档前天数"</string>
     <string name="l_50e19fda0d5b" formatted="false">"图片"</string>
+    <string name="l_511a6780b180" formatted="false">"Qwen Live 事件无效。"</string>
     <string name="l_5121b3da690e_other" formatted="false">"%s 个步骤"</string>
     <string name="l_513e5c5423b6" formatted="false">"置顶此回复"</string>
     <string name="l_515aa4cd0a90" formatted="false">"卡哇伊"</string>
@@ -484,6 +488,7 @@
     <string name="l_6c55cc1f0e7e" formatted="false">"周末 %s"</string>
     <string name="l_6c9e84c6c121" formatted="false">"聊天"</string>
     <string name="l_6ce6c512ea43" formatted="false">"文件"</string>
+    <string name="l_6ced045aa03f" formatted="false">"Qwen Live"</string>
     <string name="l_6d11dfed5050" formatted="false">"监听唤醒词"</string>
     <string name="l_6d1704748e0c" formatted="false">"已展开"</string>
     <string name="l_6d80c1036e80" formatted="false">"使用我的真实浏览器配置文件"</string>
@@ -515,6 +520,7 @@
     <string name="l_7497930b0c2b_other" formatted="false">"%s 个会话"</string>
     <string name="l_74f0cd3774ff" formatted="false">"毛毛雨"</string>
     <string name="l_74f39697ac32" formatted="false">"之前"</string>
+    <string name="l_751a3e9771aa" formatted="false">"此 Hermes 服务器不支持 Qwen Live。"</string>
     <string name="l_753a22b2eb61" formatted="false">"通知"</string>
     <string name="l_75c42cd1d8a6" formatted="false">"发送测试通知"</string>
     <string name="l_75f527181b57" formatted="false">"空闲"</string>
@@ -559,6 +565,7 @@
     <string name="l_80b792c442b9" formatted="false">"引导当前运行"</string>
     <string name="l_80c557e536b8" formatted="false">"所有人回答"</string>
     <string name="l_80d7dc789e70" formatted="false">"本轮失败"</string>
+    <string name="l_80ff2ee99a22" formatted="false">"Grok Live 拒绝了连接：%s"</string>
     <string name="l_8109e6b03ffd" formatted="false">"开启后，当你在 Hermes Desktop、仪表板或终端中与 Hermes 交谈，或在 Conduit 中打开了该聊天时，它会等更久（最多 10 分钟）再打电话，此时请求失败只会发送通知。"</string>
     <string name="l_816c52fd2bdd" formatted="false">"否"</string>
     <string name="l_817165feea39" formatted="false">"正在将你的语音发送给 Hermes。"</string>
@@ -615,6 +622,7 @@
     <string name="l_8f0291de4c45" formatted="false">"Hermes 仪表盘正在运行。"</string>
     <string name="l_8f324aa47a38" formatted="false">"群聊已更新。"</string>
     <string name="l_8f66c882ab96" formatted="false">"正在加载对话…"</string>
+    <string name="l_8f937028824a" formatted="false">"此 Hermes 服务器上无法使用 Grok Live：%s"</string>
     <string name="l_905cb326c779" formatted="false">"你"</string>
     <string name="l_9062621a7a2a" formatted="false">"· 失败"</string>
     <string name="l_908d95f78cdc_other" formatted="false">"%s 项进行中"</string>
@@ -635,6 +643,7 @@
     <string name="l_93f18d8746a0" formatted="false">"重试最后一条用户消息"</string>
     <string name="l_93f3913b31fc" formatted="false">"麦克风与音频"</string>
     <string name="l_93f3f5d78cee" formatted="false">"每月%s日 %s"</string>
+    <string name="l_9471a76add1b" formatted="false">"无法打开 Grok Live 连接。"</string>
     <string name="l_94a099e85026" formatted="false">"在对话中显示工具调用及可展开的详情。"</string>
     <string name="l_94ac9a58b609" formatted="false">"重命名…"</string>
     <string name="l_95c4564a945f" formatted="false">"正在测试…"</string>
@@ -786,6 +795,7 @@
     <string name="l_b0dc22f042a7" formatted="false">"Hermes 只允许在其运行的电脑上更改这个较早的聊天。请在那里更改。"</string>
     <string name="l_b0e759858492" formatted="false">"3 秒后"</string>
     <string name="l_b15a12fed329" formatted="false">"热血"</string>
+    <string name="l_b18b2ece95c7" formatted="false">"Grok Live 拒绝了连接。"</string>
     <string name="l_b1a5954a483f" formatted="false">"高"</string>
     <string name="l_b1bbd1c6f6da" formatted="false">"委派代理压缩上限"</string>
     <string name="l_b1e29a81c80a" formatted="false">"文件与输出"</string>
@@ -832,6 +842,7 @@
     <string name="l_b9cc36a3c9f6" formatted="false">"工作目录、审批与隐私"</string>
     <string name="l_b9ef9a7dbdca" formatted="false">"通话光球动画"</string>
     <string name="l_ba20f294bc39" formatted="false">"回应这条回复"</string>
+    <string name="l_bad3509736ea" formatted="false">"Hermes 返回了无效的 Qwen Live 令牌。"</string>
     <string name="l_bae15ef895e9" formatted="false">"雾"</string>
     <string name="l_bae7d5be7082" formatted="false">"状态"</string>
     <string name="l_bb1413d2e3d2" formatted="false">"共享备注太长了。请控制在 4 KB 以内。"</string>
@@ -845,6 +856,7 @@
     <string name="l_bce06414177f" formatted="false">"搜索"</string>
     <string name="l_bde601cd333f" formatted="false">"轻点即可与 Hermes 通话。"</string>
     <string name="l_be5cca5a0e65" formatted="false">"0 9 * * 1 或 every monday 9am"</string>
+    <string name="l_bf6eb89957f0" formatted="false">"Grok Live"</string>
     <string name="l_bfd5ef2267c1" formatted="false">"朗读"</string>
     <string name="l_c0508fdb76b2" formatted="false">"已回答"</string>
     <string name="l_c078223b5c36" formatted="false">"此 App"</string>
@@ -1014,6 +1026,7 @@
     <string name="l_dd396f235460" formatted="false">"上下文窗口拥挤时压缩较早的内容。"</string>
     <string name="l_dd6551b1b900" formatted="false">"更改文件夹…"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"与听写相同"</string>
+    <string name="l_de00d27f4bc5" formatted="false">"Qwen Live 凭证无效。"</string>
     <string name="l_de1ac042ae63" formatted="false">"正在向 Hermes 确认…"</string>
     <string name="l_de69d54d09d5_other" formatted="false">"更改了 %s 个文件"</string>
     <string name="l_de6b911b8e27" formatted="false">"委派代理超时"</string>
@@ -1113,6 +1126,8 @@
     <string name="l_f5c8d04f7345" formatted="false">"允许委派代理启动并协调自己的委派代理，最多到上面的深度。"</string>
     <string name="l_f5d332a557db" formatted="false">"“在每个聊天中显示”会在所有聊天中显示 Hermes 的思考。“按需显示”会隐藏它，并在步骤组的菜单和回复的⋯中提供“显示思考”。“关闭”则在任何地方都隐藏。"</string>
     <string name="l_f5d8e220d146" formatted="false">"Conduit 不会要求你暴露原始公网端口、创建防火墙规则或绕过证书检查。"</string>
+    <string name="l_f673e54ed40e" formatted="false">"Qwen Live 拒绝了连接：%s"</string>
+    <string name="l_f695225272e0" formatted="false">"此 Hermes 服务器不支持 Qwen Live：%s"</string>
     <string name="l_f6aba95e8add" formatted="false">"该问题已失效——Hermes 已超时并继续执行。"</string>
     <string name="l_f6b9c896dc30" formatted="false">"完成一个返回一个"</string>
     <string name="l_f6bb0f468a85" formatted="false">"天"</string>

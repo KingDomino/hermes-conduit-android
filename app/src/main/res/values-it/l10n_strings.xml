@@ -151,7 +151,9 @@
     <string name="l_200ea2b23dd6_other" formatted="false">"%s token"</string>
     <string name="l_203bc66d7067" formatted="false">"Volto"</string>
     <string name="l_20518d92a5b0" formatted="false">"Questo profilo non può essere eliminato da qui."</string>
+    <string name="l_20677f93a0b9" formatted="false">"Richiesta Qwen Live non riuscita. Controlla modello, spazio di lavoro e quota."</string>
     <string name="l_207f8ed67257" formatted="false">"Se rifiuti o perdi una chiamata, Hermes lo saprà la prossima volta che scrivi in quella chat."</string>
+    <string name="l_20c0143ac2ee" formatted="false">"Grok Live non è disponibile su questo server Hermes."</string>
     <string name="l_20c7c5522fc2" formatted="false">"Pronto"</string>
     <string name="l_20ccbc66c1be" formatted="false">"Creativo"</string>
     <string name="l_215ce5dfea5c" formatted="false">"Apri a schermo intero"</string>
@@ -320,6 +322,7 @@
     <string name="l_43e47c819a99" formatted="false">"Caricamento impostazioni del profilo…"</string>
     <string name="l_441bda6cd856" formatted="false">"Eliminato"</string>
     <string name="l_44236eafd6b4" formatted="false">"A questa domanda è già stata data risposta altrove."</string>
+    <string name="l_4476bb4369ad" formatted="false">"Aggiungi una chiave API DashScope sul tuo server Hermes."</string>
     <string name="l_44961bce9ce8" formatted="false">"Nuvoloso"</string>
     <string name="l_44bded3bad87" formatted="false">"Gemini Live si collega a Google con questa chiave sul tuo server Hermes."</string>
     <string name="l_45047f7f45b3_many" formatted="false">"Conferma %s selezionate"</string>
@@ -382,6 +385,7 @@
     <string name="l_50ab7825aae3" formatted="false">"Modifiche locali all'aggiornamento"</string>
     <string name="l_50c8d7e397c4" formatted="false">"Archivia dopo (giorni)"</string>
     <string name="l_50e19fda0d5b" formatted="false">"Immagine"</string>
+    <string name="l_511a6780b180" formatted="false">"Evento Qwen Live non valido."</string>
     <string name="l_5121b3da690e_many" formatted="false">"%s di passaggi"</string>
     <string name="l_5121b3da690e_one" formatted="false">"%s passaggio"</string>
     <string name="l_5121b3da690e_other" formatted="false">"%s passaggi"</string>
@@ -504,6 +508,7 @@
     <string name="l_6c55cc1f0e7e" formatted="false">"Nel fine settimana alle %s"</string>
     <string name="l_6c9e84c6c121" formatted="false">"Chat"</string>
     <string name="l_6ce6c512ea43" formatted="false">"File"</string>
+    <string name="l_6ced045aa03f" formatted="false">"Qwen Live"</string>
     <string name="l_6d11dfed5050" formatted="false">"Ascolta la frase di attivazione"</string>
     <string name="l_6d1704748e0c" formatted="false">"Espanso"</string>
     <string name="l_6d80c1036e80" formatted="false">"Usa il mio vero profilo del browser"</string>
@@ -537,6 +542,7 @@
     <string name="l_7497930b0c2b_other" formatted="false">"%s conversazioni"</string>
     <string name="l_74f0cd3774ff" formatted="false">"Pioviggine"</string>
     <string name="l_74f39697ac32" formatted="false">"Prima"</string>
+    <string name="l_751a3e9771aa" formatted="false">"Qwen Live non è disponibile su questo server Hermes."</string>
     <string name="l_753a22b2eb61" formatted="false">"Notifiche"</string>
     <string name="l_75c42cd1d8a6" formatted="false">"Invia una notifica di prova"</string>
     <string name="l_75f527181b57" formatted="false">"Libero"</string>
@@ -581,6 +587,7 @@
     <string name="l_80b792c442b9" formatted="false">"Reindirizza l'esecuzione attuale"</string>
     <string name="l_80c557e536b8" formatted="false">"Rispondono tutti"</string>
     <string name="l_80d7dc789e70" formatted="false">"Turno non riuscito"</string>
+    <string name="l_80ff2ee99a22" formatted="false">"Grok Live ha rifiutato la connessione: %s"</string>
     <string name="l_8109e6b03ffd" formatted="false">"Se è attivo, Hermes aspetta più a lungo prima di chiamare, fino a 10 minuti, mentre gli parli in Hermes Desktop, nella dashboard o in un terminale, o hai la chat aperta in Conduit, e lì una richiesta non riuscita invia solo una notifica."</string>
     <string name="l_816c52fd2bdd" formatted="false">"No"</string>
     <string name="l_817165feea39" formatted="false">"Invio della tua voce a Hermes."</string>
@@ -643,6 +650,7 @@
     <string name="l_8f0291de4c45" formatted="false">"La dashboard Hermes è in esecuzione."</string>
     <string name="l_8f324aa47a38" formatted="false">"Stanza aggiornata."</string>
     <string name="l_8f66c882ab96" formatted="false">"Caricamento conversazioni…"</string>
+    <string name="l_8f937028824a" formatted="false">"Grok Live non è disponibile su questo server Hermes: %s"</string>
     <string name="l_905cb326c779" formatted="false">"Tu"</string>
     <string name="l_9062621a7a2a" formatted="false">"· non riuscito"</string>
     <string name="l_908d95f78cdc_many" formatted="false">"%s in corso"</string>
@@ -665,6 +673,7 @@
     <string name="l_93f18d8746a0" formatted="false">"Riprova l'ultimo messaggio dell'utente"</string>
     <string name="l_93f3913b31fc" formatted="false">"Microfono e audio"</string>
     <string name="l_93f3f5d78cee" formatted="false">"Ogni mese il giorno %s alle %s"</string>
+    <string name="l_9471a76add1b" formatted="false">"Impossibile aprire la connessione a Grok Live."</string>
     <string name="l_94a099e85026" formatted="false">"Mostra le chiamate agli strumenti e i dettagli espandibili nelle conversazioni."</string>
     <string name="l_94ac9a58b609" formatted="false">"Rinomina…"</string>
     <string name="l_95c4564a945f" formatted="false">"Verifica in corso…"</string>
@@ -822,6 +831,7 @@
     <string name="l_b0dc22f042a7" formatted="false">"Hermes consente di modificare questa chat meno recente solo dal computer su cui è in esecuzione. Modificala lì."</string>
     <string name="l_b0e759858492" formatted="false">"Dopo 3 secondi"</string>
     <string name="l_b15a12fed329" formatted="false">"Entusiasta"</string>
+    <string name="l_b18b2ece95c7" formatted="false">"Grok Live ha rifiutato la connessione."</string>
     <string name="l_b1a5954a483f" formatted="false">"Alta"</string>
     <string name="l_b1bbd1c6f6da" formatted="false">"Soglia di compressione dei delegati"</string>
     <string name="l_b1e29a81c80a" formatted="false">"File e output"</string>
@@ -868,6 +878,7 @@
     <string name="l_b9cc36a3c9f6" formatted="false">"Directory di lavoro, approvazioni e privacy"</string>
     <string name="l_b9ef9a7dbdca" formatted="false">"Anima la sfera della chiamata"</string>
     <string name="l_ba20f294bc39" formatted="false">"Reagisci a questa risposta"</string>
+    <string name="l_bad3509736ea" formatted="false">"Hermes ha restituito un token Qwen Live non valido."</string>
     <string name="l_bae15ef895e9" formatted="false">"Nebbia"</string>
     <string name="l_bae7d5be7082" formatted="false">"Stato"</string>
     <string name="l_bb1413d2e3d2" formatted="false">"Le note condivise sono troppo lunghe. Mantienile sotto i 4 KB."</string>
@@ -881,6 +892,7 @@
     <string name="l_bce06414177f" formatted="false">"Cerca"</string>
     <string name="l_bde601cd333f" formatted="false">"Tocca per parlare con Hermes."</string>
     <string name="l_be5cca5a0e65" formatted="false">"0 9 * * 1 o every monday 9am"</string>
+    <string name="l_bf6eb89957f0" formatted="false">"Grok Live"</string>
     <string name="l_bfd5ef2267c1" formatted="false">"Lettura ad alta voce"</string>
     <string name="l_c0508fdb76b2" formatted="false">"RISPOSTA DATA"</string>
     <string name="l_c078223b5c36" formatted="false">"Questa app"</string>
@@ -1052,6 +1064,7 @@
     <string name="l_dd396f235460" formatted="false">"Comprimi il contesto meno recente quando la finestra si riempie."</string>
     <string name="l_dd6551b1b900" formatted="false">"Cambia cartella…"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Come la dettatura"</string>
+    <string name="l_de00d27f4bc5" formatted="false">"Credenziali Qwen Live non valide."</string>
     <string name="l_de1ac042ae63" formatted="false">"Verifica con Hermes…"</string>
     <string name="l_de69d54d09d5_many" formatted="false">"%s di file modificati"</string>
     <string name="l_de69d54d09d5_one" formatted="false">"%s file modificato"</string>
@@ -1155,6 +1168,8 @@
     <string name="l_f5c8d04f7345" formatted="false">"Consenti a un agente delegato di avviare e coordinare i propri delegati, fino alla profondità indicata sopra."</string>
     <string name="l_f5d332a557db" formatted="false">"«Mostra in ogni chat» mostra il pensiero di Hermes in tutte le chat. «Su richiesta» lo nasconde, con «Mostra pensiero» nel menu di una serie di passaggi e nel ⋯ di una risposta. «Disattivato» lo nasconde ovunque."</string>
     <string name="l_f5d8e220d146" formatted="false">"Conduit non ti chiederà di esporre una porta pubblica diretta, creare regole del firewall o ignorare i controlli dei certificati."</string>
+    <string name="l_f673e54ed40e" formatted="false">"Qwen Live ha rifiutato la connessione: %s"</string>
+    <string name="l_f695225272e0" formatted="false">"Qwen Live non è disponibile su questo server Hermes: %s"</string>
     <string name="l_f6aba95e8add" formatted="false">"Questa domanda non è più attiva: il tempo è scaduto e Hermes ha continuato."</string>
     <string name="l_f6b9c896dc30" formatted="false">"Risultati man mano che finiscono"</string>
     <string name="l_f6bb0f468a85" formatted="false">"Giorni"</string>

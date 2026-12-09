@@ -73,12 +73,14 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
     var mode by remember { mutableStateOf(prefs.voiceMode) }
     var pushToTalk by remember { mutableStateOf(prefs.pushToTalk) }
     var answerLength by remember { mutableStateOf(LiveAnswerLength.of(prefs.liveAnswerLength)) }
-    // The host's word on Gemini Live, asked when the page opens in that mode.
+    // The host's word on the live provider, asked when the page opens in that mode.
     var geminiStatus by remember { mutableStateOf<GeminiLiveAvailability?>(null) }
     LaunchedEffect(mode) {
-        if (mode == VoiceMode.GeminiLive) {
+        val provider = mode.liveProvider
+        if (provider != null) {
+            geminiStatus = null
             geminiStatus = try {
-                app.geminiLiveTokens.availability()
+                app.liveTokens(provider).availability()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -102,18 +104,21 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
                     when (mode) {
                         VoiceMode.Classic -> tr("Hermes listens and replies with the speech to text and assistant voice set up above. Works with any Hermes server.")
                         VoiceMode.GeminiLive -> tr("A real-time conversation with Gemini that hands the work to Hermes. Needs the Hermes notifier plugin and a Gemini key on your Hermes server.")
+                        VoiceMode.QwenLive -> tr("A real-time conversation with Qwen that hands the work to Hermes. Needs the Hermes notifier plugin and a DashScope key on your Hermes server.")
+                        VoiceMode.GrokLive -> tr("A real-time conversation with Grok that hands the work to Hermes. Needs the Hermes notifier plugin and a signed-in xAI account or key on your Hermes server.")
                     },
                 )
             }
 
-            if (mode == VoiceMode.GeminiLive) {
-                InfoSection("Gemini Live") {
+            val liveProvider = mode.liveProvider
+            if (liveProvider != null) {
+                InfoSection(liveProvider.displayName) {
                     val status = geminiStatus
                     Footnote(
                         when {
                             status == null -> tr("Checking with Hermes…")
                             status.isAvailable -> tr("Ready on this Hermes server.")
-                            else -> status.userFacingReason ?: GeminiLiveAvailability.NOT_AVAILABLE
+                            else -> status.userFacingReason(liveProvider) ?: GeminiLiveAvailability.notAvailable(liveProvider)
                         },
                     )
                     ChoiceRow(
@@ -124,7 +129,13 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
                         answerLength = LiveAnswerLength.entries[index]
                         prefs.liveAnswerLength = answerLength.key
                     }
-                    Footnote(tr("Gemini Live connects to Google with this key on your Hermes server."))
+                    Footnote(
+                        when (liveProvider) {
+                            app.conduit.android.voice.live.DirectLiveProvider.Qwen -> tr("Qwen Live connects to Alibaba Cloud with this key on your Hermes server.")
+                            app.conduit.android.voice.live.DirectLiveProvider.Grok -> tr("Grok Live runs through your Hermes server, which connects to xAI with its own sign-in. The xAI key never reaches this phone.")
+                            app.conduit.android.voice.live.DirectLiveProvider.Gemini -> tr("Gemini Live connects to Google with this key on your Hermes server.")
+                        },
+                    )
                 }
             }
 
