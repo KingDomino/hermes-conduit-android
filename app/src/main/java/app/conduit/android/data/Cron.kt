@@ -97,7 +97,7 @@ data class CronRun(
         get() = listOf(title, preview).firstNotNullOfOrNull { it?.trim()?.takeIf(String::isNotEmpty) } ?: id
 
     /** When the run happened: the last activity, or the start; a millisecond epoch is read as one. */
-    fun timeLabel(locale: Locale = Locale.getDefault(), zone: ZoneId = ZoneId.systemDefault()): String {
+    fun timeLabel(locale: Locale = formattingLocale(), zone: ZoneId = ZoneId.systemDefault()): String {
         val raw = (lastActive ?: startedAt)?.takeIf { it > 0 } ?: return ""
         val seconds = if (raw > 10_000_000_000L) raw / 1000 else raw
         val at = Instant.ofEpochSecond(seconds).atZone(zone)
@@ -267,16 +267,24 @@ data class CronDeliveryTarget(val id: String, val name: String, val homeTargetSe
  * (`ProfileTimeZone.scheduleZoneLabel`), and locale list formatting (day
  * names join in English: "Monday, Wednesday, and Friday").
  */
+/**
+ * iOS `AppLanguage.formattingLocale` (AppLanguage.swift:253-267): the app's
+ * words are English, so on a phone set to another language dates and times are
+ * English too, never mixed into the sentence.
+ */
+fun formattingLocale(device: Locale = Locale.getDefault()): Locale =
+    if (device.language == "en") device else Locale.ENGLISH
+
 object CronScheduleText {
 
-    fun describe(job: CronJob, locale: Locale = Locale.getDefault()): String? {
+    fun describe(job: CronJob, locale: Locale = formattingLocale()): String? {
         job.schedule?.let { schedule -> describe(schedule, locale)?.let { return it } }
         val display = job.scheduleDisplay ?: job.schedule?.display ?: job.schedule?.expr ?: return null
         // An older Hermes sends only the display text, which for a cron job is the expression itself.
         return describe(display, locale) ?: display
     }
 
-    fun describe(schedule: CronSchedule, locale: Locale = Locale.getDefault(), zone: ZoneId = ZoneId.systemDefault()): String? {
+    fun describe(schedule: CronSchedule, locale: Locale = formattingLocale(), zone: ZoneId = ZoneId.systemDefault()): String? {
         when (schedule.kind?.lowercase()) {
             "interval" -> schedule.minutes?.takeIf { it > 0 }?.let { return describeInterval(it) }
             "once" -> schedule.runAt?.let { raw ->
@@ -302,7 +310,7 @@ object CronScheduleText {
      * doesn't cover (several hours, ranges of days of the month, steps that
      * don't divide evenly…). The time is the schedule's wall clock.
      */
-    fun describe(expression: String, locale: Locale = Locale.getDefault()): String? {
+    fun describe(expression: String, locale: Locale = formattingLocale()): String? {
         val fields = expression.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         if (fields.size != 5) return null
         val (minute, hour, dayOfMonth, month, dayOfWeek) = fields
@@ -407,7 +415,7 @@ object CronScheduleText {
     fun runTimeText(
         date: Instant,
         now: Instant = Instant.now(),
-        locale: Locale = Locale.getDefault(),
+        locale: Locale = formattingLocale(),
         zone: ZoneId = ZoneId.systemDefault(),
     ): String {
         val interval = date.epochSecond - now.epochSecond
@@ -438,7 +446,7 @@ object CronScheduleText {
     }
 
     /** A run's full date and time, for the job's details. */
-    fun absoluteDateText(date: Instant, locale: Locale = Locale.getDefault(), zone: ZoneId = ZoneId.systemDefault()): String {
+    fun absoluteDateText(date: Instant, locale: Locale = formattingLocale(), zone: ZoneId = ZoneId.systemDefault()): String {
         val at = date.atZone(zone)
         val day = DateTimeFormatter.ofPattern("EEE, MMM d, y", locale).format(at)
         return "$day, ${DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(at)}"
