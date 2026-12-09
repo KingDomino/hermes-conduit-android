@@ -74,6 +74,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import app.conduit.android.data.username
 import app.conduit.android.data.ProfileSettingsPage
 import app.conduit.android.push.PushPairingClient
@@ -229,8 +231,8 @@ fun SessionsScreen(
                             2 -> {
                                 val botsVm: BotsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
                                     key = "bots",
-                                    factory = androidx.lifecycle.viewmodel.viewModelFactory {
-                                        androidx.lifecycle.viewmodel.initializer { BotsViewModel(connection) }
+                                    factory = viewModelFactory {
+                                        initializer { BotsViewModel(connection) }
                                     },
                                 )
                                 BotsScreen(viewModel = botsVm, onOpenChat = onOpenChat)
