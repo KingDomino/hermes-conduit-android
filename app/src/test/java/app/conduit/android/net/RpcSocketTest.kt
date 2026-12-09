@@ -112,15 +112,19 @@ class RpcSocketTest {
     private fun wsUrl(path: String = "/api/ws"): String =
         server.url(path).toString().replace("http://", "ws://")
 
-    private fun socket(keepaliveIntervalMs: Long = 25_000): RpcSocket =
-        RpcSocket(client, scope, keepaliveIntervalMs).also { sockets += it }
+    private fun socket(
+        keepaliveIntervalMs: Long = 25_000,
+        pingTimeoutMs: Long = RpcSocket.PING_CALL_TIMEOUT_MS,
+    ): RpcSocket =
+        RpcSocket(client, scope, keepaliveIntervalMs, pingTimeoutMs).also { sockets += it }
 
     private suspend fun openSocket(
         listener: WebSocketListener,
         keepaliveIntervalMs: Long = 25_000,
+        pingTimeoutMs: Long = RpcSocket.PING_CALL_TIMEOUT_MS,
     ): RpcSocket {
         server.enqueue(MockResponse().withWebSocketUpgrade(listener))
-        val s = socket(keepaliveIntervalMs)
+        val s = socket(keepaliveIntervalMs, pingTimeoutMs)
         withTimeout(5_000) { s.open(wsUrl()) }
         // The server's onOpen can run after the client's: tests send through its socket.
         if (listener is FakeServer) withTimeout(5_000) { while (listener.socket == null) delay(10) }
@@ -521,13 +525,42 @@ class RpcSocketTest {
     }
 
     @Test
-    fun `failed ping closes the socket`() = runBlocking {
-        val listener = FakeServer() // does not answer ping
-        val s = openSocket(listener, keepaliveIntervalMs = 50)
+    fun `socket stays open through two unanswered pings and closes on the third`() = runBlocking {
+        val listener = FakeServer() // ignores ping: no frame answers it
+        val s = openSocket(listener, keepaliveIntervalMs = 100, pingTimeoutMs = 200)
+        val pings = { listener.jsonFrames.count { it["method"]?.jsonPrimitive?.contentOrNull == "ping" } }
 
-        withTimeout(5_000) { s.state.first { it == SocketState.Open } }
-        withTimeout(15_000) { s.state.first { it == SocketState.Closed } }
+        // Two misses in a row are tolerated: a loaded host may be stalled, not gone.
+        withTimeout(5_000) { while (pings() < 2) delay(10) }
+        assertEquals(SocketState.Open, s.state.value)
+
+        // ...the third consecutive miss drops it, with the ping as the cause.
+        withTimeout(5_000) { s.state.first { it == SocketState.Closed } }
         assertEquals(SocketState.Closed, s.state.value)
+        assertEquals(RpcSocket.PING_FAILURES_BEFORE_CLOSE, pings())
+    }
+
+    @Test
+    fun `inbound frames between pings keep the socket open`() = runBlocking<Unit> {
+        val listener = FakeServer() // the ping goes unanswered; only the events answer
+        val s = openSocket(listener, keepaliveIntervalMs = 60, pingTimeoutMs = 120)
+        val serverSocket = listener.socket!!
+
+        // An event every 40 ms proves the host alive, so no run of three pings
+        // ever goes unanswered even though the pings themselves are ignored.
+        val feeding = scope.launch {
+            while (true) {
+                serverSocket.send("""{"jsonrpc":"2.0","method":"event","params":{"type":"tick"}}""")
+                delay(40)
+            }
+        }
+        // Well past three unanswered pings (3 x (60 + 120) ms) if frames were ignored.
+        delay(900)
+        assertEquals(SocketState.Open, s.state.value)
+
+        // Stop the frames: it drops once three pings in a row go unanswered.
+        feeding.cancel()
+        withTimeout(5_000) { s.state.first { it == SocketState.Closed } }
     }
 
     @Test
