@@ -54,7 +54,7 @@ import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-private enum class CapabilityTab(private val titleEn: String) { SKILLS("Skills"), TOOLS("Tools");
+private enum class CapabilityTab(private val titleEn: String) { SKILLS("Skills"), TOOLS("Tools"), CONNECTORS("Connectors"), PLUGINS("Plugins");
     val title: String get() = tr(titleEn)
 }
 
@@ -63,12 +63,20 @@ private enum class CapabilityTab(private val titleEn: String) { SKILLS("Skills")
  * (Views/CapabilitiesView.swift, Capabilities/CapabilitySkillsTab.swift,
  * CapabilityToolsTab.swift): a search field over Skills and Tools tabs, each
  * row with its switch. Changes apply to new sessions. Ported: the installed
- * skills (category filter, sort, Learned / Hub / Locked marks, switches) and
- * the toolsets' switches. Not built: the Skill Hub and updates, a skill's or
- * toolset's own page, bulk Turn All On/Off, Connectors and Plugins.
+ * skills (category filter, sort, Learned / Hub / Locked marks, switches), the
+ * Skill Hub (browse, search, scan, install) with Check for Updates and Update
+ * Hub Skills, the toolsets' switches, and the Connectors and Plugins tabs
+ * (CapabilityExtras.kt). Not built: a skill's or toolset's own page, bulk Turn
+ * All On/Off, a connector's editor, plugin settings pages.
  */
 @Composable
 fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
+    var showHub by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+    if (showHub) {
+        SkillHubScreen(connection, onBack = { showHub = false }, onChanged = { reload += 1 })
+        return
+    }
     BackHandler(onBack = onBack)
     val scope = rememberCoroutineScope()
     var tab by remember { mutableStateOf(CapabilityTab.SKILLS) }
@@ -79,7 +87,8 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
     var actionError by remember { mutableStateOf<String?>(null) }
     var category by remember { mutableStateOf<String?>(null) }
     var mostUsedFirst by remember { mutableStateOf(true) }
-    var reload by remember { mutableStateOf(0) }
+    var updates by remember { mutableStateOf<HubUpdatesState?>(null) }
+    var updating by remember { mutableStateOf(false) }
 
     LaunchedEffect(reload) {
         loadError = null
@@ -106,6 +115,36 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
             } catch (e: Exception) {
                 skills = skills?.map { if (it.name == name) it.copy(enabled = !enabled) else it }
                 actionError = trf("Could not update skill: %s", e.message.orEmpty())
+            }
+        }
+    }
+
+    fun checkUpdates() {
+        updates = HubUpdatesState.Checking
+        scope.launch {
+            updates = try {
+                HubUpdatesState.Found(connection.checkHubSkillUpdates())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                HubUpdatesState.Failed(if (e is app.conduit.android.net.DashboardHttpException) e.userMessage else e.message.orEmpty())
+            }
+        }
+    }
+
+    fun updateHubSkills() {
+        updating = true
+        actionError = null
+        scope.launch {
+            try {
+                connection.updateHubSkills()
+                updates = HubUpdatesState.Found(emptyList())
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                actionError = trf("Updating hub skills failed: %s", e.message.orEmpty())
+            } finally {
+                updating = false
             }
         }
     }
@@ -149,6 +188,8 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
         actionError?.let { Text(it, color = ConduitColors.Attention, fontSize = 13.sp) }
 
         when {
+            tab == CapabilityTab.CONNECTORS -> ConnectorsTab(connection, query.trim())
+            tab == CapabilityTab.PLUGINS -> PluginsTab(connection, query.trim())
             loadError != null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(loadError.orEmpty(), color = ConduitColors.Attention, fontSize = 13.sp)
                 ActionButton(tr("Try Again"), ConduitColors.Accent) { reload += 1 }
@@ -164,6 +205,12 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
                 mostUsedFirst = mostUsedFirst,
                 onSort = { mostUsedFirst = it },
                 onToggle = ::flipSkill,
+                hasHubSkills = skills.orEmpty().any { it.provenance == "hub" },
+                updates = updates,
+                updating = updating,
+                onBrowseHub = { showHub = true },
+                onCheckUpdates = ::checkUpdates,
+                onUpdateHubSkills = ::updateHubSkills,
             )
             else -> ToolsList(toolsets.orEmpty(), query.trim(), ::flipToolset)
         }
@@ -212,6 +259,12 @@ private fun SkillsList(
     mostUsedFirst: Boolean,
     onSort: (Boolean) -> Unit,
     onToggle: (String, Boolean) -> Unit,
+    hasHubSkills: Boolean,
+    updates: HubUpdatesState?,
+    updating: Boolean,
+    onBrowseHub: () -> Unit,
+    onCheckUpdates: () -> Unit,
+    onUpdateHubSkills: () -> Unit,
 ) {
     val shown = CapabilitiesParse.sorted(
         skills.filter { CapabilitiesParse.matches(it, query) && (category == null || it.category.orEmpty() == category) },
@@ -221,6 +274,13 @@ private fun SkillsList(
         verticalArrangement = Arrangement.spacedBy(8.dp),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp),
     ) {
+        item {
+            ExtraRow(
+                title = tr("Browse Skill Hub"),
+                detail = tr("Search skills.sh, GitHub, ClawHub and the other sources Hermes has."),
+                onClick = onBrowseHub,
+            )
+        }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val categories = CapabilitiesParse.categories(skills)
@@ -235,8 +295,16 @@ private fun SkillsList(
                     choices = listOf(true to tr("Most used first"), false to tr("Least used first")),
                     onPick = onSort,
                 )
+                if (hasHubSkills) {
+                    Chip(
+                        title = tr("Hub updates"),
+                        choices = listOf(0 to tr("Check for Updates"), 1 to tr("Update Hub Skills")),
+                        onPick = { if (it == 0) onCheckUpdates() else onUpdateHubSkills() },
+                    )
+                }
             }
         }
+        updates?.let { state -> item { HubSkillUpdatesCard(state, updating, onUpdateHubSkills) } }
         if (shown.isEmpty()) {
             item {
                 Text(

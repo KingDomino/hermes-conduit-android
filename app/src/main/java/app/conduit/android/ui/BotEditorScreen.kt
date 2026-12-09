@@ -67,6 +67,7 @@ import app.conduit.android.proto.BotProfile
 import app.conduit.android.proto.StarterFace
 import app.conduit.android.proto.StarterFaces
 import app.conduit.android.ui.theme.ConduitColors
+import app.conduit.android.ui.theme.botFaceShape
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -541,7 +542,7 @@ private fun startFromTitle(source: String, roster: List<BotProfile>): String = w
 private fun EditorPortrait(bot: BotProfile?, draft: BotEditorDraft, preview: Bitmap?, stored: androidx.compose.ui.graphics.ImageBitmap?) {
     val face = StarterFaces.face(draft.face ?: bot?.starterFace ?: 0)
     val color = botColorOf(draft.color ?: bot?.shownColor) ?: toColor(face.rgb)
-    Box(Modifier.size(84.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(84.dp).clip(botFaceShape()).background(color), contentAlignment = Alignment.Center) {
         val shown = when {
             preview != null -> preview.asImageBitmap()
             draft.removesAvatar -> null
@@ -560,9 +561,9 @@ private fun FaceButton(face: StarterFace, selected: Boolean, onClick: () -> Unit
     Box(
         modifier = Modifier
             .size(44.dp)
-            .clip(CircleShape)
+            .clip(botFaceShape())
             .background(toColor(face.rgb))
-            .border(if (selected) 3.dp else 0.dp, if (selected) ConduitColors.Accent else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
+            .border(if (selected) 3.dp else 0.dp, if (selected) ConduitColors.Accent else androidx.compose.ui.graphics.Color.Transparent, botFaceShape())
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

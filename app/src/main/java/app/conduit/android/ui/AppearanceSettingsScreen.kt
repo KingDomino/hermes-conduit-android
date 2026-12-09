@@ -19,7 +19,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,16 +38,21 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.conduit.android.data.AppLanguages
 import app.conduit.android.data.tr
+import app.conduit.android.ui.theme.Accent
 import app.conduit.android.ui.theme.AccentChoice
+import app.conduit.android.ui.theme.BotFaceStyle
+import app.conduit.android.ui.theme.CustomAccentColor
+import app.conduit.android.ui.theme.CustomAccentColorPick
 import app.conduit.android.ui.theme.AppearanceSettings
 import app.conduit.android.ui.theme.ConduitColors
 import app.conduit.android.ui.theme.ThemePreference
 
 /**
  * Settings > Appearance, after iOS `AppearanceSettingsDetail`
- * (AuxiliaryViews.swift:4000-4285). Ported: Theme, Accent color and App
- * language. The iOS-only sections (avatar shape, window background, app icon,
- * tabs, sessions bar, chat voice button, layout) are not built here.
+ * (AuxiliaryViews.swift:3976-4290). Ported: Theme, Accent color (six presets
+ * and a colour of the user's own), Avatar shape and App language. Not built:
+ * window background, moving background, tabs, sessions bar, chat voice button,
+ * layout. App icon is not offered: iOS's two icons are the creator's artwork.
  */
 @Composable
 fun AppearanceSettingsScreen(onBack: () -> Unit) {
@@ -63,6 +71,14 @@ fun AppearanceSettingsScreen(onBack: () -> Unit) {
             AccentSwatches(
                 selected = AppearanceSettings.accent,
                 onSelect = { AppearanceSettings.setAccent(context, it) },
+            )
+        }
+        InfoSection("Avatar shape") {
+            Footnote("Choose the shape of bot and profile pictures and group chat icons. People’s own pictures stay round.")
+            Segmented(
+                options = BotFaceStyle.entries.map { it.title },
+                selected = BotFaceStyle.entries.indexOf(AppearanceSettings.faceStyle),
+                onSelect = { AppearanceSettings.setFaceStyle(context, BotFaceStyle.entries[it]) },
             )
         }
         InfoSection("App language") {
@@ -151,38 +167,133 @@ internal fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> 
     }
 }
 
-/** One swatch per preset accent, as iOS `AccentColorPicker`; the pick redraws the app in place. */
+/**
+ * One swatch per preset accent plus a colour wheel swatch for a colour of the
+ * user's own (iOS `AccentColorPicker`); the pick redraws the app in place.
+ * Tapping the wheel selects the custom colour and opens its sliders.
+ */
 @Composable
-private fun AccentSwatches(selected: AccentChoice, onSelect: (AccentChoice) -> Unit) {
+private fun AccentSwatches(selected: Accent, onSelect: (Accent) -> Unit) {
+    val isCustom = selected is CustomAccentColorPick
+    var sliders by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        AccentChoice.entries.chunked(3).forEach { row ->
+        val swatches: List<Any> = AccentChoice.entries + "custom"
+        swatches.chunked(4).forEach { row ->
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                row.forEach { choice ->
-                    val on = choice == selected
-                    val fill = choice.color(AppearanceSettings.isDark)
-                    Column(
-                        modifier = Modifier.weight(1f).clickable { onSelect(choice) }.padding(vertical = 4.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(fill, CircleShape)
-                                .border(if (on) 3.dp else 0.dp, ConduitColors.TextPrimary, CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            if (on) Text("✓", color = markColor(fill), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                row.forEach { item ->
+                    if (item is AccentChoice) {
+                        val on = item == selected
+                        val fill = item.color(AppearanceSettings.isDark)
+                        SwatchCell(tr(item.title), on, Modifier.weight(1f), { onSelect(item) }) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(fill, CircleShape)
+                                    .border(if (on) 3.dp else 0.dp, ConduitColors.TextPrimary, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                if (on) Text("✓", color = markColor(fill), fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
-                        Text(
-                            tr(choice.title),
-                            color = if (on) ConduitColors.TextPrimary else ConduitColors.TextSecondary,
-                            fontSize = 12.sp,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
+                    } else {
+                        val pick = (selected as? CustomAccentColorPick)
+                            ?: CustomAccentColorPick(AppearanceSettings.lastCustom)
+                        val shade = pick.color(AppearanceSettings.isDark)
+                        SwatchCell(tr("Custom color"), isCustom, Modifier.weight(1f), {
+                            sliders = true
+                            if (!isCustom) onSelect(pick)
+                        }) {
+                            Box(
+                                modifier = Modifier
+                                    .size(40.dp)
+                                    .background(
+                                        Brush.sweepGradient(
+                                            listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red),
+                                        ),
+                                        CircleShape,
+                                    )
+                                    .border(if (isCustom) 3.dp else 0.dp, ConduitColors.TextPrimary, CircleShape),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Box(Modifier.size(28.dp).background(shade, CircleShape), contentAlignment = Alignment.Center) {
+                                    if (isCustom) Text("✓", color = markColor(shade), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
                 }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
+        if (isCustom) {
+            if (sliders) CustomColorSliders(AppearanceSettings.lastCustom) { onSelect(CustomAccentColorPick(it)) }
+            Footnote("Your color is adjusted where needed so text stays readable in light and dark mode.")
+            AccentPreview()
+        }
+    }
+}
+
+@Composable
+private fun SwatchCell(label: String, on: Boolean, modifier: Modifier, onClick: () -> Unit, swatch: @Composable () -> Unit) {
+    Column(
+        modifier = modifier.clickable(onClick = onClick).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        swatch()
+        Text(
+            label,
+            color = if (on) ConduitColors.TextPrimary else ConduitColors.TextSecondary,
+            fontSize = 12.sp,
+            maxLines = 1,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+    }
+}
+
+/** Hue, saturation and brightness sliders for the custom accent (Android has no system colour picker). */
+@Composable
+private fun CustomColorSliders(current: CustomAccentColor, onPick: (CustomAccentColor) -> Unit) {
+    val hsv = remember(current) {
+        FloatArray(3).also { android.graphics.Color.RGBToHSV(current.red, current.green, current.blue, it) }
+    }
+    fun emit(h: Float, s: Float, v: Float) {
+        val argb = android.graphics.Color.HSVToColor(floatArrayOf(h, s, v))
+        onPick(
+            CustomAccentColor.fromBytes(
+                android.graphics.Color.red(argb),
+                android.graphics.Color.green(argb),
+                android.graphics.Color.blue(argb),
+            ),
+        )
+    }
+    val colors = SliderDefaults.colors(thumbColor = ConduitColors.Accent, activeTrackColor = ConduitColors.Accent)
+    Column {
+        Text(tr("Hue"), color = ConduitColors.TextSecondary, fontSize = 12.sp)
+        Slider(hsv[0], { emit(it, hsv[1], hsv[2]) }, valueRange = 0f..360f, colors = colors)
+        Text(tr("Saturation"), color = ConduitColors.TextSecondary, fontSize = 12.sp)
+        Slider(hsv[1], { emit(hsv[0], it, hsv[2]) }, valueRange = 0f..1f, colors = colors)
+        Text(tr("Brightness"), color = ConduitColors.TextSecondary, fontSize = 12.sp)
+        Slider(hsv[2], { emit(hsv[0], hsv[1], it) }, valueRange = 0f..1f, colors = colors)
+    }
+}
+
+/** A sent message and accent text drawn as the app draws them, so a custom colour shows its adjusted shades (iOS `AccentPreview`). */
+@Composable
+private fun AccentPreview() {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(tr("Highlights"), color = ConduitColors.Accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.weight(1f))
+        Text(
+            tr("Your messages"),
+            color = Color.White,
+            fontSize = 15.sp,
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(listOf(ConduitColors.UserBubble, ConduitColors.UserBubbleShade)),
+                    RoundedCornerShape(18.dp),
+                )
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+        )
     }
 }
 
