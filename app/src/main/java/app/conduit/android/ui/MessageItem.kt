@@ -2,6 +2,7 @@ package app.conduit.android.ui
 
 import app.conduit.android.data.trf
 import app.conduit.android.data.tr
+import app.conduit.android.voice.faceOf
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -316,6 +317,7 @@ private fun AssistantMessage(
     modifier: Modifier = Modifier,
 ) {
     val clipboard = LocalClipboardManager.current
+    val readAloud = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.conduit.android.ConduitApp).readAloud
     var menuOpen by remember { mutableStateOf(false) }
     var pickerOpen by remember { mutableStateOf(false) }
     val mine = message.reactions.firstOrNull { it.isFromUser }?.emoji
@@ -439,6 +441,12 @@ private fun AssistantMessage(
                 onReact = { pickerOpen = true },
                 onCopy = { clipboard.setText(AnnotatedString(message.text)) },
                 onQuote = { onReply(message.text) },
+                readAloud = readAloud.faceOf(message.id),
+                onReadAloud = {
+                    // Resume a paused reading from its own button (iOS ReadAloudButton).
+                    if (readAloud.isPaused && readAloud.isActive(message.id)) readAloud.togglePause()
+                    else readAloud.toggle(message.id, message.text)
+                },
             )
         }
         // The tapback bar for the row's React button and for tapping a chip.

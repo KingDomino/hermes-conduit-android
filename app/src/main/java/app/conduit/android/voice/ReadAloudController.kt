@@ -1,0 +1,143 @@
+package app.conduit.android.voice
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import app.conduit.android.data.VoiceBackend
+import app.conduit.android.data.tr
+
+/**
+ * Manual per-message Read Aloud, ported from iOS `MessageReadAloudController`
+ * (`Conduit/Voice/MessageReadAloudController.swift`): a single-message
+ * playback that never touches the microphone, so it works on a profile that
+ * has speech output without transcription. Tapping the speaker under the
+ * reply being read stops it; tapping another reply takes over.
+ *
+ * With Read replies aloud on (iOS notifier issue 674) a reply that finishes
+ * in the open chat is read as well ([readFinishedReply]); this port reads it
+ * once complete, not word by word as it streams, and a group room's queue of
+ * new messages is not ported.
+ *
+ * Playback is a plain [ReplySpeaker]: it carries on with the screen off for
+ * as long as the process lives, but there is no media-session or lock-screen
+ * control yet (iOS' Now Playing). **Not built or run:** see the PR.
+ */
+class ReadAloudController(
+    context: Context,
+    private val prefs: VoicePrefs,
+    backend: () -> VoiceBackend?,
+) {
+    sealed class State {
+        data object Idle : State()
+        data class Preparing(val messageId: String) : State()
+        data class Playing(val messageId: String) : State()
+        data class Failed(val messageId: String, val message: String) : State()
+    }
+
+    /** The reply being read, for the player (iOS `NowReading`). */
+    data class NowReading(val messageId: String, val title: String)
+
+    var state: State by mutableStateOf(State.Idle)
+        private set
+    var isPaused by mutableStateOf(false)
+        private set
+    var nowReading: NowReading? by mutableStateOf(null)
+        private set
+    var speed: ReadAloudSpeed by mutableStateOf(prefs.readAloudSpeed)
+        private set
+
+    private val speaker = ReplySpeaker(context, backend)
+
+    /** Another voice holds the audio (a voice call, dictation): reading yields. */
+    var microphoneIsHeld: () -> Boolean = { false }
+
+    fun isActive(messageId: String): Boolean = when (val s = state) {
+        is State.Preparing -> s.messageId == messageId
+        is State.Playing -> s.messageId == messageId
+        else -> false
+    }
+
+    /**
+     * The speaker button: stops this message when it owns the playback, else
+     * takes over from whatever plays. A reply with nothing to say (blank, or
+     * only `MEDIA:` tags) does nothing, so tapping it never kills a reading
+     * in progress.
+     */
+    fun toggle(messageId: String, content: String) {
+        if (isActive(messageId)) {
+            stop()
+            return
+        }
+        val readable = SpokenText.dropMediaTags(content)
+        if (readable.isBlank()) return
+        if (microphoneIsHeld()) {
+            state = State.Failed(messageId, tr("Dictation or a call is using the microphone. Read Aloud will work once it ends."))
+            return
+        }
+        start(messageId, readable)
+    }
+
+    /** A reply that finished in the open chat, read when Read replies aloud is on. */
+    fun readFinishedReply(messageId: String, content: String) {
+        if (!prefs.readRepliesAloud || isActive(messageId) || state is State.Preparing || state is State.Playing) return
+        toggle(messageId, content)
+    }
+
+    private fun start(messageId: String, content: String) {
+        speaker.stop()
+        isPaused = false
+        speed = ReadAloudSpeed.closest(prefs.readAloudSpeed.rate)
+        state = State.Preparing(messageId)
+        nowReading = NowReading(messageId, SpokenText.title(content))
+        speaker.speak(
+            text = content,
+            useHermes = prefs.speaksWithHermes,
+            rate = speed.rate,
+            onStart = { if (state is State.Preparing && nowReading?.messageId == messageId) state = State.Playing(messageId) },
+            onEnd = { outcome ->
+                // A reading taken over by another has already moved on.
+                if (nowReading?.messageId == messageId) {
+                    nowReading = null
+                    isPaused = false
+                    state = when (outcome) {
+                        is ReplySpeaker.Outcome.Failed -> State.Failed(messageId, outcome.message)
+                        else -> State.Idle
+                    }
+                }
+            },
+        )
+    }
+
+    fun stop() {
+        speaker.stop()
+        if (nowReading != null) {
+            nowReading = null
+            isPaused = false
+            state = State.Idle
+        }
+    }
+
+    fun togglePause() {
+        if (state !is State.Playing) return
+        if (isPaused) { speaker.resume(); isPaused = false } else { speaker.pause(); isPaused = true }
+    }
+
+    /** The player's speed: retimes the reply playing and becomes the setting for later ones (iOS `setSpeed`). */
+    fun setSpeed(value: ReadAloudSpeed) {
+        speed = value
+        prefs.readAloudSpeed = value
+        speaker.setRate(value.rate)
+    }
+
+    fun release() = speaker.shutdown()
+}
+
+/** What a reply's speaker button shows for this controller's state. */
+fun ReadAloudController.faceOf(messageId: String): app.conduit.android.ui.ReadAloudFace = when (val s = state) {
+    is ReadAloudController.State.Preparing -> if (s.messageId == messageId) app.conduit.android.ui.ReadAloudFace.Preparing else app.conduit.android.ui.ReadAloudFace.Idle
+    is ReadAloudController.State.Playing ->
+        if (s.messageId != messageId) app.conduit.android.ui.ReadAloudFace.Idle
+        else if (isPaused) app.conduit.android.ui.ReadAloudFace.Paused else app.conduit.android.ui.ReadAloudFace.Playing
+    else -> app.conduit.android.ui.ReadAloudFace.Idle
+}

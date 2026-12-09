@@ -61,7 +61,8 @@ fun rememberComposerDictation(
     onError: (String) -> Unit,
 ): ComposerDictationController {
     val context = LocalContext.current
-    val service = remember { ComposerDictationService(context) }
+    val app = context.applicationContext as app.conduit.android.ConduitApp
+    val service = remember { ComposerDictationService(context) { app.voiceBackend } }
     val latestText = rememberUpdatedState(text)
     val latestChange = rememberUpdatedState(onTextChange)
     val latestError = rememberUpdatedState(onError)
@@ -86,7 +87,7 @@ fun rememberComposerDictation(
         }
         service.onFailure = { message -> latestError.value(message) }
         try {
-            service.start(token, DictationCustomWords.load(context))
+            service.start(token, DictationCustomWords.load(context), app.voicePrefs.dictationEngine)
         } catch (e: DictationException) {
             latestError.value(e.message ?: tr("Dictation isn't available right now."))
         }

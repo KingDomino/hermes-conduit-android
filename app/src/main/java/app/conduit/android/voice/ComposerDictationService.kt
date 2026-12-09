@@ -1,6 +1,15 @@
 package app.conduit.android.voice
 
+import app.conduit.android.data.VoiceBackend
 import app.conduit.android.data.tr
+import app.conduit.android.data.trf
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.content.Context
 import android.content.Intent
 import android.os.Build
@@ -34,9 +43,16 @@ class DictationException(message: String) : Exception(message)
  * Everything runs on the main thread, as [SpeechRecognizer] requires.
  * **Not built or run:** written without an Android SDK; see the PR.
  */
-class ComposerDictationService(context: Context) {
+class ComposerDictationService(
+    context: Context,
+    /** Hermes' speech to text, for the Hermes engine; null when there is no sign-in. */
+    private val backend: () -> VoiceBackend? = { null },
+) {
     private val appContext = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var hermesRecorder: PcmRecorder? = null
+    private var hermesJob: Job? = null
 
     var isDictating by mutableStateOf(false)
         private set
@@ -92,9 +108,13 @@ class ComposerDictationService(context: Context) {
     }
 
     /** Starts listening for the start [reserveStart] returned. Throws a [DictationException] for the person. */
-    fun start(token: Long, words: List<String>) {
+    fun start(token: Long, words: List<String>, engine: DictationEngine = DictationEngine.Android) {
         if (startToken != token || isDictating) return
         try {
+            if (engine == DictationEngine.Hermes) {
+                startHermes()
+                return
+            }
             if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
                 throw DictationException(tr("Dictation isn't available right now."))
             }
@@ -124,6 +144,63 @@ class ComposerDictationService(context: Context) {
         }
     }
 
+    /**
+     * Hermes' own speech to text (iOS `HermesDictationRecognizer`): the
+     * microphone is recorded as 16 kHz mono WAV, and on Stop the clip goes to
+     * Hermes' `/api/audio/transcribe`. iOS can also show words as Hermes
+     * streams them over `transcribe-stream`; this port has no socket yet, so
+     * the words arrive once the clip is transcribed ("Transcribing" shows).
+     */
+    private fun startHermes() {
+        if (backend() == null) throw DictationException(tr("Connect to Hermes before dictating with Hermes."))
+        val recorder = PcmRecorder()
+        if (!recorder.start(onLimit = { handler.post { stop() } })) {
+            throw DictationException(tr("The microphone is not available right now."))
+        }
+        hermesRecorder = recorder
+        val gen = ++generation
+        transcript = DictationTranscript()
+        producedText = false
+        stopped = false
+        isCapturing = true
+        isDictating = true
+        handler.postDelayed({ if (generation == gen && !stopped) stop() }, MAXIMUM_MILLIS)
+    }
+
+    private fun stopHermes(recorder: PcmRecorder) {
+        stopped = true
+        isCapturing = false
+        hermesRecorder = null
+        val gen = generation
+        val audio = recorder.stop()
+        val hermes = backend()
+        // Under a third of a second is a mis-tap, not speech.
+        if (hermes == null || audio.size < MINIMUM_CLIP_BYTES) {
+            finish()
+            return
+        }
+        isTranscribing = true
+        val dataUrl = HermesSpeech.wavDataUrl(audio, PcmRecorder.SAMPLE_RATE)
+        hermesJob = scope.launch {
+            try {
+                val text = withContext(Dispatchers.Default) { hermes.transcribe(dataUrl) }
+                if (generation != gen) return@launch
+                if (text.isNotEmpty()) {
+                    transcript.receive(text, endsUtterance = true)
+                    producedText = true
+                    onTranscript?.invoke(transcript.text)
+                }
+                finish()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (generation != gen) return@launch
+                onFailure?.invoke(trf("Hermes couldn't transcribe that: %s", e.message ?: ""))
+                finish()
+            }
+        }
+    }
+
     private fun makeRecognizer(): SpeechRecognizer =
         if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)) {
             SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
@@ -148,6 +225,7 @@ class ComposerDictationService(context: Context) {
     /** The person tapped Stop: the words so far stay, and its last ones settle in. */
     fun stop() {
         if (!isDictating || stopped) return
+        hermesRecorder?.let { stopHermes(it); return }
         stopped = true
         isCapturing = false
         val gen = generation
@@ -182,6 +260,10 @@ class ComposerDictationService(context: Context) {
     private fun finish() {
         generation++
         handler.removeCallbacksAndMessages(null)
+        hermesRecorder?.cancel()
+        hermesRecorder = null
+        hermesJob?.cancel()
+        hermesJob = null
         teardown()
         isCapturing = false
         isTranscribing = false
@@ -280,5 +362,7 @@ class ComposerDictationService(context: Context) {
         /** Apple's settle after a stop (`settleTimeout`). */
         const val SETTLE_MILLIS = 1_500L
         const val MAXIMUM_SILENT_RESTARTS = 20
+        /** 0.3 s of 16 kHz 16-bit mono. */
+        const val MINIMUM_CLIP_BYTES = 16_000 * 2 * 3 / 10
     }
 }

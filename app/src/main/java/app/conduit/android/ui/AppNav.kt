@@ -58,6 +58,19 @@ fun AppNav(
     }
     val profile = app.credentialStore.load()?.profile
 
+    // A wake phrase opens the voice conversation: in the chat on screen, else in a new one
+    // (iOS continues the chat you were in last unless "Start a new conversation" is on).
+    LaunchedEffect(Unit) {
+        app.wake.detections.collect {
+            val route = nav.currentDestination?.route.orEmpty()
+            when {
+                route == ROUTE_SIGNIN || route.isEmpty() -> Unit
+                route.startsWith("chat") || route.startsWith("project-chat") -> VoiceLaunch.requests.tryEmit(Unit)
+                else -> { VoiceLaunch.request(); nav.navigate(ROUTE_CHAT_NEW) }
+            }
+        }
+    }
+
     NavHost(
         navController = nav,
         startDestination = if (startSignedIn) ROUTE_SESSIONS else ROUTE_SIGNIN,

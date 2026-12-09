@@ -1,0 +1,72 @@
+package app.conduit.android.voice
+
+import app.conduit.android.proto.ChatMessage
+import app.conduit.android.proto.Role
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class VoiceTurnTest {
+    private fun row(id: String, role: Role, text: String) = ChatMessage(id = id, role = role, text = text)
+
+    @Test fun speechStartsAndEndsAfterTrailingSilence() {
+        val d = SpeechDetector()
+        // Room tone first.
+        repeat(5) { assertEquals(SpeechDetector.Event.None, d.feed(0.01f, 100)) }
+        assertEquals(SpeechDetector.Event.SpeechStarted, d.feed(0.3f, 100))
+        repeat(6) { assertEquals(SpeechDetector.Event.None, d.feed(0.3f, 100)) }
+        // A short pause does not end the turn.
+        repeat(8) { assertEquals(SpeechDetector.Event.None, d.feed(0.005f, 100)) }
+        assertEquals(SpeechDetector.Event.None, d.feed(0.3f, 100))
+        var ended = false
+        repeat(20) { if (d.feed(0.005f, 100) == SpeechDetector.Event.SpeechEnded) ended = true }
+        assertTrue(ended)
+    }
+
+    @Test fun aClickIsNotATurn() {
+        val d = SpeechDetector()
+        assertEquals(SpeechDetector.Event.SpeechStarted, d.feed(0.5f, 50))
+        var ended = false
+        repeat(30) { if (d.feed(0.0f, 100) == SpeechDetector.Event.SpeechEnded) ended = true }
+        assertTrue(!ended)
+        assertTrue(!d.isSpeaking)
+    }
+
+    @Test fun silenceTimesOut() {
+        val d = SpeechDetector(noSpeechTimeoutMillis = 1_000)
+        var last = SpeechDetector.Event.None
+        repeat(10) { last = d.feed(0.0f, 100) }
+        assertEquals(SpeechDetector.Event.NoSpeech, last)
+    }
+
+    @Test fun replyIsTheAssistantWordsAfterTheSend() {
+        val before = listOf(row("1", Role.User, "hi"), row("2", Role.Assistant, "hello"))
+        val w = VoiceTurnWatcher(before.size)
+        // Not yet busy and no answer: the turn hasn't started.
+        assertNull(w.observe(before + row("3", Role.User, "what time is it"), busy = false))
+        assertNull(w.observe(before + row("3", Role.User, "what time is it"), busy = true))
+        val partial = before + row("3", Role.User, "what time is it") + row("4", Role.Assistant, "It is")
+        assertNull(w.observe(partial, busy = true))
+        val done = before + row("3", Role.User, "what time is it") + row("4", Role.Assistant, "It is noon.") +
+            row("5", Role.Assistant, "  ") + row("6", Role.Assistant, "Anything else?")
+        val result = w.observe(done, busy = false) as VoiceTurnWatcher.Result.Reply
+        assertEquals("It is noon.\n\nAnything else?", result.text)
+    }
+
+    @Test fun aTurnThatEndsWithNothingSaidIsEmpty() {
+        val w = VoiceTurnWatcher(0)
+        assertNull(w.observe(listOf(row("1", Role.User, "x")), busy = true))
+        val result = w.observe(listOf(row("1", Role.User, "x")), busy = false) as VoiceTurnWatcher.Result.Reply
+        assertEquals("", result.text)
+    }
+
+    @Test fun statusCopyIsIosCopy() {
+        assertEquals("Listening", VoiceStatusCopy.title(VoiceState.Listening, false, false))
+        assertEquals("Microphone paused", VoiceStatusCopy.title(VoiceState.Listening, true, false))
+        assertEquals("Hermes is speaking", VoiceStatusCopy.title(VoiceState.Speaking, false, true))
+        assertEquals("Tap Interrupt to speak.", VoiceStatusCopy.detail(VoiceState.Speaking, false, true))
+        assertEquals("oops", VoiceStatusCopy.detail(VoiceState.Failed("oops"), false, false))
+        assertEquals("Voice needs attention", VoiceStatusCopy.title(VoiceState.Failed("x"), false, false))
+    }
+}
