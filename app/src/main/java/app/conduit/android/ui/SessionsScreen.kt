@@ -128,6 +128,7 @@ fun SessionsScreen(
     // Settings pages that are not config-driven: "help", "connection", "dashboards", "skills", "appearance", "setup".
     var openInfoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var openVoice by rememberSaveable { mutableStateOf(false) }
+    var openGroups by rememberSaveable { mutableStateOf(false) }
 
     fun perform(session: SessionSummary, action: SessionAction) {
         when (action) {
@@ -144,7 +145,9 @@ fun SessionsScreen(
     ConduitBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
             val openPage = openSettingsPage
-            if (openVoice) {
+            if (openGroups) {
+                GroupChatsScreen(connection = connection, onBack = { openGroups = false })
+            } else if (openVoice) {
                 DictationSettingsScreen(onBack = { openVoice = false })
             } else if (openNotifications && pushClient != null) {
                 PairingScreen(
@@ -237,7 +240,7 @@ fun SessionsScreen(
                                         initializer { BotsViewModel(connection) }
                                     },
                                 )
-                                BotsScreen(viewModel = botsVm, onOpenChat = onOpenChat)
+                                BotsScreen(viewModel = botsVm, onOpenChat = onOpenChat, onOpenGroups = { openGroups = true })
                             }
                             else -> SettingsTab(
                                 state = state,
