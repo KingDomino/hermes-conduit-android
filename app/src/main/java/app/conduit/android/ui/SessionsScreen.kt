@@ -1,6 +1,7 @@
 package app.conduit.android.ui
 
 import app.conduit.android.ConduitApp
+import app.conduit.android.data.BotCategoryOps
 import app.conduit.android.data.BotOrderSync
 import app.conduit.android.data.BotWorkFeed
 import app.conduit.android.data.InstallationId
@@ -165,6 +166,17 @@ fun SessionsScreen(
                         deviceName = android.os.Build.MODEL.orEmpty(),
                     ),
                     orderLedger = DeviceBotOrderLedger(botContext),
+                    categoryStore = DeviceBotCategoryStore(botContext),
+                    categorySync = BotOrderSync(
+                        request = { method, path, body ->
+                            val profile = connection.savedCredentials()?.profile ?: "default"
+                            app.connection.dashboardPluginRequest(method, path, profile, emptyList(), body)
+                        },
+                        installationId = { InstallationId.of(botContext) },
+                        deviceName = android.os.Build.MODEL.orEmpty(),
+                        key = BotCategoryOps.SYNC_KEY,
+                    ),
+                    categoryLedger = DeviceBotCategoryLedger(botContext),
                     // Each bot's workstreams feed its status pill.
                     workFeed = { bot ->
                         app.connection.dashboardPluginRequest("GET", BotWorkFeed.PATH, bot, emptyList(), null)

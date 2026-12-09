@@ -66,6 +66,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.data.BotCategorySection
 import app.conduit.android.data.BotPortraitStatus
 import app.conduit.android.proto.BotProfile
 import app.conduit.android.proto.StarterFace
@@ -104,8 +105,15 @@ fun BotsScreen(
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<BotProfile?>(null) }
     var deleteFor by remember { mutableStateOf<BotProfile?>(null) }
+    var renamingCategory by remember { mutableStateOf<String?>(null) }
+    var deletingCategory by remember { mutableStateOf<String?>(null) }
+    var categoryFor by remember { mutableStateOf<BotProfile?>(null) }
     val actions = BotMenuActions(
         onOpenMenu = { menuFor = it },
+        onToggleFold = viewModel::toggleFold,
+        onRenameCategory = { renamingCategory = it },
+        onMoveCategory = viewModel::moveCategory,
+        onDeleteCategory = { deletingCategory = it },
     )
 
     Column(Modifier.fillMaxSize()) {
@@ -179,7 +187,38 @@ fun BotsScreen(
             onDuplicate = { menuFor = null; viewModel.duplicate(bot) },
             onReorder = { menuFor = null; onReorder?.invoke() },
             onDirectory = onDirectory?.let { open -> { menuFor = null; open(bot) } },
+            onCategory = { menuFor = null; categoryFor = bot },
             onDelete = { menuFor = null; deleteFor = bot },
+        )
+    }
+    renamingCategory?.let { old ->
+        CategoryNameDialog(
+            title = tr("Rename Category"),
+            initial = old,
+            confirm = tr("Rename"),
+            onDismiss = { renamingCategory = null },
+            onConfirm = { name -> renamingCategory = null; viewModel.renameCategory(old, name) },
+        )
+    }
+    deletingCategory?.let { name ->
+        AlertDialog(
+            onDismissRequest = { deletingCategory = null },
+            title = { Text(trf("Delete %s?", name)) },
+            text = { Text(tr("Its bots go back to Other. Nothing else changes.")) },
+            confirmButton = {
+                TextButton(onClick = { deletingCategory = null; viewModel.deleteCategory(name) }) {
+                    Text(tr("Delete"), color = ConduitColors.Attention)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deletingCategory = null }) { Text(tr("Cancel")) } },
+        )
+    }
+    categoryFor?.let { bot ->
+        BotCategoryDialog(
+            bot = bot,
+            names = viewModel.categoryNames(),
+            onDismiss = { categoryFor = null },
+            onPick = { name -> categoryFor = null; viewModel.fileBot(bot, name) },
         )
     }
     deleteFor?.let { bot ->
@@ -200,7 +239,13 @@ fun BotsScreen(
 }
 
 /** What opens a bot's menu (a long press on its portrait or row). */
-class BotMenuActions(val onOpenMenu: (BotProfile) -> Unit)
+class BotMenuActions(
+    val onOpenMenu: (BotProfile) -> Unit,
+    val onToggleFold: (String) -> Unit = {},
+    val onRenameCategory: (String) -> Unit = {},
+    val onMoveCategory: (String, Int) -> Unit = { _, _ -> },
+    val onDeleteCategory: (String) -> Unit = {},
+)
 
 /** A bot's menu, as Desktop's row menu (iOS `BotRosterMenu`): Edit, Pin, Hide, Duplicate, Reorder, Delete. */
 @Composable
@@ -216,6 +261,7 @@ private fun BotMenu(
     onDuplicate: () -> Unit,
     onReorder: () -> Unit,
     onDirectory: (() -> Unit)?,
+    onCategory: () -> Unit,
     onDelete: () -> Unit,
 ) {
     // A dialog-style menu, so it needs no anchor of its own.
@@ -229,6 +275,7 @@ private fun BotMenu(
                 MenuLine(tr("Hide"), onHide)
                 MenuLine(tr("Duplicate"), onDuplicate)
                 if (canReorder) MenuLine(tr("Reorder Bots"), onReorder)
+                MenuLine(tr("Category"), onCategory)
                 if (onDirectory != null) MenuLine(tr("Bot directory"), onDirectory)
                 if (canDelete) MenuLine(tr("Delete"), onDelete, destructive = true)
             }
@@ -411,16 +458,78 @@ private fun BotsMessage(text: String, retry: (() -> Unit)? = null) {
     }
 }
 
-/** A category heading: its name, or Other (iOS Bots Home's headings). */
+/**
+ * A category heading (iOS `BotCategoryHeading`): a tap folds it, and a folded one shows how
+ * many bots it holds and how many of them wait on you; its menu renames, moves or deletes it
+ * (Other has no menu).
+ */
 @Composable
-private fun CategoryHeading(name: String?) {
-    Text(
-        text = name ?: tr("Other"),
-        color = ConduitColors.TextSecondary,
-        style = MaterialTheme.typography.labelLarge,
-        fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(top = 14.dp, bottom = 4.dp),
-    )
+private fun CategoryHeading(section: BotCategorySection<BotProfile>, state: BotsUiState, actions: BotMenuActions) {
+    val folded = section.id in state.folded
+    val waiting = if (folded) section.items.sumOf { (state.statuses[it.name] as? BotPortraitStatus.NeedsYou)?.count ?: 0 } else 0
+    var menuOpen by remember { mutableStateOf(false) }
+    val names = remember(state.sections) { app.conduit.android.data.BotCategoryOps.names(state.sections) }
+    val index = names.indexOfFirst { app.conduit.android.data.BotCategories.same(it, section.name) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f).clickable { actions.onToggleFold(section.id) }.padding(top = 6.dp, bottom = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(if (folded) "▸" else "▾", color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(18.dp))
+            Text(
+                text = section.name ?: tr("Other"),
+                color = ConduitColors.TextSecondary,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                text = section.items.size.toString(),
+                color = ConduitColors.TextTertiary,
+                style = MaterialTheme.typography.labelLarge,
+                modifier = Modifier.padding(start = 6.dp),
+            )
+            if (waiting > 0) {
+                Text(
+                    text = waiting.toString(), color = Color.Black, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(start = 8.dp).clip(CircleShape).background(ConduitColors.Attention).padding(horizontal = 7.dp, vertical = 2.dp),
+                )
+            }
+        }
+        val name = section.name
+        if (name != null) {
+            Box {
+                Text(
+                    "⋯", color = ConduitColors.TextSecondary, style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.clickable { menuOpen = true }.padding(horizontal = 12.dp, vertical = 4.dp),
+                )
+                androidx.compose.material3.DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(tr("Rename")) },
+                        onClick = { menuOpen = false; actions.onRenameCategory(name) },
+                    )
+                    if (index > 0) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(tr("Move Earlier")) },
+                            onClick = { menuOpen = false; actions.onMoveCategory(name, -1) },
+                        )
+                    }
+                    if (index in 0 until names.lastIndex) {
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(tr("Move Later")) },
+                            onClick = { menuOpen = false; actions.onMoveCategory(name, 1) },
+                        )
+                    }
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(tr("Delete"), color = ConduitColors.Attention) },
+                        onClick = { menuOpen = false; actions.onDeleteCategory(name) },
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable
@@ -437,9 +546,11 @@ private fun BotsGrid(state: BotsUiState, onOpen: (BotProfile) -> Unit, actions: 
             items(state.shown, key = { it.name }) { bot -> BotPortrait(bot, state, onOpen, actions) }
         } else {
             sections.forEach { section ->
-                item(key = "h:${section.id}", span = { GridItemSpan(maxLineSpan) }) { CategoryHeading(section.name) }
-                items(section.items, key = { "${section.id}/${it.name}" }) { bot ->
-                    BotPortrait(bot, state, onOpen, actions)
+                item(key = "h:${section.id}", span = { GridItemSpan(maxLineSpan) }) { CategoryHeading(section, state, actions) }
+                if (section.id !in state.folded) {
+                    items(section.items, key = { "${section.id}/${it.name}" }) { bot ->
+                        BotPortrait(bot, state, onOpen, actions)
+                    }
                 }
             }
         }
@@ -457,9 +568,11 @@ private fun BotsList(state: BotsUiState, onOpen: (BotProfile) -> Unit, actions: 
             items(state.shown, key = { it.name }) { bot -> BotRow(bot, state, onOpen, actions) }
         } else {
             sections.forEach { section ->
-                item(key = "h:${section.id}") { CategoryHeading(section.name) }
-                items(section.items, key = { "${section.id}/${it.name}" }) { bot ->
-                    BotRow(bot, state, onOpen, actions)
+                item(key = "h:${section.id}") { CategoryHeading(section, state, actions) }
+                if (section.id !in state.folded) {
+                    items(section.items, key = { "${section.id}/${it.name}" }) { bot ->
+                        BotRow(bot, state, onOpen, actions)
+                    }
                 }
             }
         }
@@ -705,3 +818,56 @@ private val ListGlyph: ImageVector = ImageVector.Builder(
         moveTo(4f, 18f); lineTo(4.01f, 18f)
     }
 }.build()
+
+/** A category's name field in a dialog (Rename Category, New Category). */
+@Composable
+private fun CategoryNameDialog(title: String, initial: String, confirm: String, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+    var text by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title) },
+        text = {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(ConduitColors.Surface).padding(12.dp)) {
+                androidx.compose.foundation.text.BasicTextField(
+                    value = text, onValueChange = { text = it.take(app.conduit.android.data.BotCategories.MAX_NAME_LENGTH) }, singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = ConduitColors.TextPrimary),
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(ConduitColors.Accent), modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(enabled = text.isNotBlank(), onClick = { onConfirm(text) }) { Text(confirm) }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+    )
+}
+
+/** A bot's Category menu (iOS bot menu's Category submenu): an existing category, none, or a new one. */
+@Composable
+private fun BotCategoryDialog(bot: BotProfile, names: List<String>, onDismiss: () -> Unit, onPick: (String?) -> Unit) {
+    var creating by remember { mutableStateOf(false) }
+    if (creating) {
+        CategoryNameDialog(
+            title = tr("New Category"), initial = "", confirm = tr("Create"),
+            onDismiss = onDismiss, onConfirm = { onPick(it) },
+        )
+        return
+    }
+    val current = bot.category?.name
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tr("Category")) },
+        text = {
+            Column {
+                names.forEach { name ->
+                    val on = app.conduit.android.data.BotCategories.same(name, current)
+                    MenuLine((if (on) "✓ " else "") + name, { onPick(name) })
+                }
+                MenuLine(tr("New Category…"), { creating = true })
+                if (current != null) MenuLine(tr("No Category"), { onPick(null) })
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
+    )
+}

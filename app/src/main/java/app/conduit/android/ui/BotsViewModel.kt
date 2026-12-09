@@ -4,6 +4,8 @@ import app.conduit.android.data.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.conduit.android.data.BotCategories
+import app.conduit.android.data.BotCategoryOps
+import app.conduit.android.data.BotCategoryStore
 import app.conduit.android.data.BotCategorySection
 import app.conduit.android.data.BotChatGateway
 import app.conduit.android.data.BotChatOpener
@@ -50,6 +52,10 @@ data class BotsUiState(
     val statuses: Map<String, BotPortraitStatus> = emptyMap(),
     /** A sentence about the last management action (Made a copy, Could not update...). */
     val notice: String? = null,
+    /** The order of the category headings the person set (synced as `bots.categories`). */
+    val categoryOrder: BotOrder = BotOrder(),
+    /** Folded headings by key, on this device only. */
+    val folded: Set<String> = emptySet(),
 ) {
     /**
      * The bots Bots Home can draw: not hidden by their own settings, in the
@@ -69,7 +75,7 @@ data class BotsUiState(
 
     /** Headings over the bots' categories, or null to draw none (iOS `BotCategories.sections`). */
     val sections: List<BotCategorySection<BotProfile>>? get() =
-        BotCategories.sections(shown, BotOrder()) { it.category?.name }
+        BotCategories.sections(shown, categoryOrder) { it.category?.name }
 }
 
 /** Where the bots' order is kept on this device (iOS keeps it in `bots.order`). */
@@ -86,6 +92,11 @@ class BotsViewModel(
     private val orderLedger: BotOrderSyncLedger? = null,
     /** Reads one bot's workstreams from the plugin (`BotWorkFeed.PATH`); null leaves every pill idle. */
     private val workFeed: (suspend (profile: String) -> kotlinx.serialization.json.JsonObject?)? = null,
+    /** Where the headings' order and folds are kept; null keeps them for this run only. */
+    private val categoryStore: BotCategoryStore? = null,
+    /** Shares the headings' order with the host (`bots.categories`); null keeps it on this device. */
+    private val categorySync: BotOrderSync? = null,
+    private val categoryLedger: BotOrderSyncLedger? = null,
 ) : ViewModel() {
 
     private var statusJob: kotlinx.coroutines.Job? = null
@@ -164,6 +175,9 @@ class BotsViewModel(
 
     init {
         orderStore?.let { store -> _state.update { it.copy(order = BotOrder(store.load())) } }
+        categoryStore?.let { store ->
+            _state.update { it.copy(categoryOrder = BotOrder(store.loadOrder()), folded = store.loadFolded()) }
+        }
         // A saved sign-in's socket opens later: load again once it reopens.
         viewModelScope.launch { connection.reconnected.collect { reload() } }
         reload()
@@ -186,6 +200,7 @@ class BotsViewModel(
                     serverInjectsProtocol = snapshot.supportsBotProtocol
                     loadPictures(snapshot.bots)
                     scheduleOrderSync(delayMillis = 0)
+                    scheduleCategorySync(delayMillis = 0)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -277,6 +292,76 @@ class BotsViewModel(
         orderStore?.save(order.names)
         scheduleOrderSync()
     }
+
+    // --- category headings (iOS `AppState+BotCategories`, `BotCategoryHeading`) ---
+
+    private var categorySyncJob: kotlinx.coroutines.Job? = null
+
+    private fun scheduleCategorySync(delayMillis: Long = ORDER_SYNC_DELAY_MS) {
+        val sync = categorySync ?: return
+        categorySyncJob?.cancel()
+        categorySyncJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(delayMillis)
+            try {
+                val result = sync.sync(_state.value.categoryOrder.names, categoryLedger?.load())
+                result.adopt?.let { names ->
+                    _state.update { it.copy(categoryOrder = BotOrder(names)) }
+                    categoryStore?.saveOrder(names)
+                }
+                categoryLedger?.save(result.synced)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A host without the plugin's prefs route keeps the headings' order on this device.
+            }
+        }
+    }
+
+    private fun setCategoryOrder(order: BotOrder) {
+        if (order == _state.value.categoryOrder) return
+        _state.update { it.copy(categoryOrder = order) }
+        categoryStore?.saveOrder(order.names)
+        scheduleCategorySync()
+    }
+
+    /** A heading moved one place ([step] -1 or 1) among the shown ones. */
+    fun moveCategory(name: String, step: Int) {
+        val shown = BotCategoryOps.names(_state.value.sections)
+        setCategoryOrder(BotCategoryOps.moving(_state.value.categoryOrder, name, step, shown))
+    }
+
+    /** Folds or unfolds a heading (by its section id). */
+    fun toggleFold(sectionId: String) {
+        val folded = BotCategoryOps.toggled(_state.value.folded, sectionId)
+        _state.update { it.copy(folded = folded) }
+        categoryStore?.saveFolded(folded)
+    }
+
+    /** Renames a category on every bot it holds, keeping its place and its fold. */
+    fun renameCategory(old: String, to: String) {
+        val new = BotCategories.clean(to) ?: return
+        if (new == old) return
+        setCategoryOrder(BotCategoryOps.renaming(_state.value.categoryOrder, old, new))
+        val folded = BotCategoryOps.refolding(_state.value.folded, old, new)
+        _state.update { it.copy(folded = folded) }
+        categoryStore?.saveFolded(folded)
+        manage { manager ->
+            manager.refile(old, new, _state.value.roster)?.let { message -> _state.update { it.copy(error = message) } }
+        }
+    }
+
+    /** Deletes a category: its bots go back to Other; nothing else changes. */
+    fun deleteCategory(name: String) = manage { manager ->
+        manager.refile(name, null, _state.value.roster)?.let { message -> _state.update { it.copy(error = message) } }
+    }
+
+    /** Files [bot] under [name] (null: takes it out of its category). */
+    fun fileBot(bot: BotProfile, name: String?) = manage { manager ->
+        manager.fileUnder(bot, name, _state.value.roster)?.let { message -> _state.update { it.copy(error = message) } }
+    }
+
+    /** The categories a bot can be filed under, in the headings' order. */
+    fun categoryNames(): List<String> = BotCategoryOps.names(BotCategories.sections(_state.value.visible, _state.value.categoryOrder) { it.category?.name })
 
     // --- management (iOS `AppState+BotMode`) ---
 
@@ -425,5 +510,42 @@ class DeviceBotOrderStore(context: android.content.Context) : BotOrderStore {
 
     private companion object {
         const val KEY = "conduit.bots.order"
+    }
+}
+
+/** The headings' order and folds kept on this device (iOS keeps the order as the synced `bots.categories`). */
+class DeviceBotCategoryStore(context: android.content.Context) : BotCategoryStore {
+    private val prefs = context.applicationContext.getSharedPreferences("conduit_device", android.content.Context.MODE_PRIVATE)
+
+    override fun loadOrder(): List<String> =
+        prefs.getString(ORDER, null)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList()
+
+    override fun saveOrder(names: List<String>) {
+        prefs.edit().putString(ORDER, names.joinToString("\n")).apply()
+    }
+
+    override fun loadFolded(): Set<String> =
+        prefs.getString(FOLDED, null)?.split('\n')?.filter { it.isNotEmpty() }?.toSet() ?: emptySet()
+
+    override fun saveFolded(keys: Set<String>) {
+        prefs.edit().putString(FOLDED, keys.joinToString("\n")).apply()
+    }
+
+    private companion object {
+        const val ORDER = "conduit.botCategoryOrder"
+        const val FOLDED = "conduit.botCategories.folded"
+    }
+}
+
+/** Remembers the headings' order as of the last sync with the host. */
+class DeviceBotCategoryLedger(context: android.content.Context) : BotOrderSyncLedger {
+    private val prefs = context.applicationContext.getSharedPreferences("conduit_device", android.content.Context.MODE_PRIVATE)
+    override fun load(): String? = prefs.getString(KEY, null)
+    override fun save(value: String?) {
+        prefs.edit().apply { if (value == null) remove(KEY) else putString(KEY, value) }.apply()
+    }
+
+    private companion object {
+        const val KEY = "conduit.bots.categories.synced"
     }
 }
