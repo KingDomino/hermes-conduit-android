@@ -48,7 +48,7 @@ import app.conduit.android.data.tr
 import app.conduit.android.ui.theme.ConduitColors
 import coil3.ImageLoader
 import coil3.compose.AsyncImage
-import java.text.DateFormat
+import android.text.format.DateFormat
 import java.util.Date
 
 /** A day's heading, its pictures' grid, then its rows (iOS `section`). */
