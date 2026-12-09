@@ -27,6 +27,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -120,7 +121,7 @@ class BotsViewModel(
                 if (groups != null && rooms.isNotEmpty()) BotLiveStatus.readTalking(groups, rooms, talking) else BotLiveStatus.Talking(emptySet(), emptyMap())
             } catch (e: CancellationException) { throw e } catch (e: Exception) { talking }
             val results = bots.map { name ->
-                kotlinx.coroutines.async {
+                async {
                     val snapshot = try {
                         feed(name)?.let { BotWorkFeed.snapshot(it) }
                     } catch (e: CancellationException) {

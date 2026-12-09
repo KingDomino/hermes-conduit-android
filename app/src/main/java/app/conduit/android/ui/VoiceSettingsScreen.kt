@@ -44,6 +44,7 @@ import app.conduit.android.voice.DictationCustomWords
 import app.conduit.android.voice.DictationEngine
 import app.conduit.android.voice.ReadAloudSpeed
 import app.conduit.android.voice.VoiceMode
+import app.conduit.android.voice.live.DirectLiveProvider
 import app.conduit.android.voice.live.GeminiLiveAvailability
 import app.conduit.android.voice.live.LiveAnswerLength
 import app.conduit.android.voice.WakePhraseMatcher
@@ -131,9 +132,9 @@ fun VoiceSettingsScreen(onBack: () -> Unit) {
                     }
                     Footnote(
                         when (liveProvider) {
-                            app.conduit.android.voice.live.DirectLiveProvider.Qwen -> tr("Qwen Live connects to Alibaba Cloud with this key on your Hermes server.")
-                            app.conduit.android.voice.live.DirectLiveProvider.Grok -> tr("Grok Live runs through your Hermes server, which connects to xAI with its own sign-in. The xAI key never reaches this phone.")
-                            app.conduit.android.voice.live.DirectLiveProvider.Gemini -> tr("Gemini Live connects to Google with this key on your Hermes server.")
+                            DirectLiveProvider.Qwen -> tr("Qwen Live connects to Alibaba Cloud with this key on your Hermes server.")
+                            DirectLiveProvider.Grok -> tr("Grok Live runs through your Hermes server, which connects to xAI with its own sign-in. The xAI key never reaches this phone.")
+                            DirectLiveProvider.Gemini -> tr("Gemini Live connects to Google with this key on your Hermes server.")
                         },
                     )
                 }

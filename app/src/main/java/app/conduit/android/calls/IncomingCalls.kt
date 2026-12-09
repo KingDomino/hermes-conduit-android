@@ -131,9 +131,18 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
         val id = ring.notificationId
         val caller = Person.Builder().setName(ring.botName).setImportant(true).build()
 
-        val answer = PendingIntent.getActivity(
-            context, id + 1, answerIntent(ring), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        // A test call's Answer is a broadcast to `CallActionReceiver`; a real
+        // call's Answer opens the chat, so only that one is an activity.
+        val answerAction = answerIntent(ring)
+        val answer = if (ring.isTest) {
+            PendingIntent.getBroadcast(
+                context, id + 1, answerAction, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        } else {
+            PendingIntent.getActivity(
+                context, id + 1, answerAction, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
         val decline = PendingIntent.getBroadcast(
             context, id + 2,
             ring.toIntent(Intent(context, CallActionReceiver::class.java).setAction(CallActionReceiver.ACTION_DECLINE)),
@@ -150,9 +159,10 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
             .setAutoCancel(false)
             .setWhen(System.currentTimeMillis())
             .setContentIntent(answer)
-            .setFullScreenIntent(answer, true)
             .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, decline, answer))
             .addPerson(caller)
+        // A full-screen intent must be an activity, so a test call doesn't set one.
+        if (!ring.isTest) builder.setFullScreenIntent(answer, true)
         val notification = builder.build().apply { flags = flags or Notification.FLAG_INSISTENT }
         try {
             NotificationManagerCompat.from(context).notify(id, notification)

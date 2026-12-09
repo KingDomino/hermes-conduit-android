@@ -141,8 +141,8 @@ class SessionsViewModel(
             }
             val order = SessionManagement.reconcilingPins(sessions, _state.value.pinnedIds)
             // iOS fetches cron runs apart from the main list (`source=cron` vs
-            // `exclude_sources=cron`, AppState+SessionCatalog.swift:729-793);
-            // the socket's one listing carries both, so split them here.
+            // `exclude_sources=cron`, AppState+SessionCatalog.swift:759-823);
+            // Connection's one listing carries both, so split them here.
             rows = sessions.filterNot { SessionManagement.isCron(it) }
             cronRows = sessions.filter { SessionManagement.isCron(it) }
             _state.update {

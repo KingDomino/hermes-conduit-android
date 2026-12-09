@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -27,7 +29,7 @@ android {
     // Release signing for Google Play: read from keystore.properties, which is
     // git-excluded (see docs/PLAY-RELEASE.md). Without the file a release build
     // is simply left unsigned, so debug builds and CI are unaffected.
-    val keystoreProps = java.util.Properties().apply {
+    val keystoreProps = Properties().apply {
         val f = rootProject.file("keystore.properties")
         if (f.exists()) f.inputStream().use { load(it) }
     }

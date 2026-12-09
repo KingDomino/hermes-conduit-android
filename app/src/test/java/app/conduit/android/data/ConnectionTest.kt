@@ -220,14 +220,79 @@ class ConnectionTest {
     // --- session / profile calls ---
 
     @Test
-    fun `sessions calls session list`() = runBlocking {
-        val listener = FakeServer(respond = autoRespond("""{"sessions":[]}"""))
-        enqueueWs(listener)
+    fun `sessions reads the profile listing for the chats and the cron runs`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond())
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                val path = request.path ?: ""
+                return when {
+                    path.startsWith("/api/ws") -> MockResponse().withWebSocketUpgrade(listener)
+                    path.startsWith("/api/profiles/sessions") ->
+                        if (request.requestUrl?.queryParameter("source") == "cron") {
+                            MockResponse().setBody(
+                                """{"sessions":[{"id":"cron-1","title":"Nightly","source":"cron","started_at":1765270000.0,"message_count":4,"profile":"default"}],"total":1,"errors":[]}""",
+                            )
+                        } else {
+                            MockResponse().setBody(
+                                """{"sessions":[{"id":"chat-1","title":"Fix the Chats tab","source":"local","last_active":1765279900.5,"message_count":12,"profile":"default"}],"total":1,"errors":[]}""",
+                            )
+                        }
+                    else -> MockResponse().setResponseCode(404)
+                }
+            }
+        }
         val conn = connection()
         conn.signIn(tokenCreds())
 
-        conn.sessions()
+        val rows = conn.sessions()
 
+        assertEquals(listOf("chat-1", "cron-1"), rows.map { it.id })
+        assertEquals("cron", rows.first { it.id == "cron-1" }.source)
+        // The gateway's own list would read the main DB, empty on a host
+        // serving several profiles: it is not asked when the route answers.
+        assertFalse(methods().contains("session.list"))
+
+        val listing = generateSequence { server.takeRequest(1, TimeUnit.SECONDS) }
+            .filter { it.path?.startsWith("/api/profiles/sessions") == true }
+            .toList()
+        assertEquals(2, listing.size)
+        val chat = listing.first { it.requestUrl?.queryParameter("source") == null }.requestUrl!!
+        // iOS `profileSessionsPath` (AppState+SessionCatalog.swift:759-764).
+        assertEquals("200", chat.queryParameter("limit"))
+        assertEquals("0", chat.queryParameter("offset"))
+        assertEquals("1", chat.queryParameter("min_messages"))
+        assertEquals("exclude", chat.queryParameter("archived"))
+        assertEquals("recent", chat.queryParameter("order"))
+        assertEquals("cron,kanban,oneshot,tool", chat.queryParameter("exclude_sources"))
+        // The route defaults profile to "all": the default profile names itself.
+        assertEquals("default", chat.queryParameter("profile"))
+        val cron = listing.first { it.requestUrl?.queryParameter("source") == "cron" }.requestUrl!!
+        // iOS `cronSessionsPath` (:818-823).
+        assertEquals("1", cron.queryParameter("min_messages"))
+        assertEquals("exclude", cron.queryParameter("archived"))
+        assertEquals("recent", cron.queryParameter("order"))
+        assertNull(cron.queryParameter("exclude_sources"))
+    }
+
+    @Test
+    fun `an older host without the profile listing falls back to session list`() = runBlocking {
+        val listener = FakeServer(
+            respond = autoRespond("""{"sessions":[{"id":"rpc-1","title":"From the gateway"}]}"""),
+        )
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse =
+                if (request.path?.startsWith("/api/ws") == true) {
+                    MockResponse().withWebSocketUpgrade(listener)
+                } else {
+                    MockResponse().setResponseCode(404).setBody("""{"detail":"Not Found"}""")
+                }
+        }
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val rows = conn.sessions()
+
+        assertEquals(listOf("rpc-1"), rows.map { it.id })
         assertTrue(methods().contains("session.list"))
     }
 

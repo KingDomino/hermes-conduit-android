@@ -403,7 +403,86 @@ class Connection(
     // session RPCs
     // ------------------------------------------------------------------
 
-    suspend fun sessions(): List<SessionSummary> = Parse.sessions(socket.call(METHOD_SESSION_LIST))
+    /**
+     * The profile's chats and scheduled (cron) runs, as one list the caller
+     * splits by source.
+     *
+     * Read from the dashboard's profile-scoped listing, not the gateway's
+     * `session.list`: that RPC reads the main DB, which on a host serving
+     * several profiles can list nothing for this one, and iOS says never to
+     * merge it into the list (`HermesClient.swift:25`). iOS reads
+     * `GET /api/profiles/sessions` for the chats and again with `source=cron`
+     * for the runs (`profileSessionsPath`/`cronSessionsPath`,
+     * AppState+SessionCatalog.swift:759-784); a host older than the route
+     * (404) still answers the RPC, so the list stays as it was.
+     */
+    suspend fun sessions(): List<SessionSummary> = try {
+        val profile = profileName()
+        val chats = dashboardSessionPages(profile, SESSION_LIST_CHAT_QUERY, SESSION_LIST_MAX_PAGES)
+        // A failed cron read keeps the chats, as iOS keeps its cron snapshot
+        // and lists on (`timedCronCatalogFetch`, AppState+SessionCatalog.swift:420-440).
+        val cron = try {
+            dashboardSessionPages(profile, SESSION_LIST_CRON_QUERY, maxPages = 1)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            emptyList()
+        }
+        (chats + cron).distinctBy { it.id }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Throwable) {
+        Parse.sessions(socket.call(METHOD_SESSION_LIST))
+    }
+
+    /**
+     * Up to [maxPages] pages of `/api/profiles/sessions` for [profile],
+     * [query] being the listing's own parameters. A page shorter than
+     * [SESSION_LIST_PAGE_SIZE] is the list's end (iOS walks the same pages,
+     * AppState+SessionCatalog.swift:527-599). The first page's failure is the
+     * read's; a later one keeps the pages already read, as iOS keeps the rows
+     * the dashboard gave (issue 4081).
+     */
+    private suspend fun dashboardSessionPages(
+        profile: String,
+        query: List<Pair<String, String>>,
+        maxPages: Int,
+    ): List<SessionSummary> {
+        val rows = mutableListOf<SessionSummary>()
+        for (page in 0 until maxPages) {
+            val offset = page * SESSION_LIST_PAGE_SIZE
+            val answer = try {
+                dashboardPluginRequest(
+                    method = "GET",
+                    path = PROFILE_SESSIONS_PATH,
+                    profile = profile,
+                    query = query + listingProfileQuery(profile) + listOf(
+                        "limit" to SESSION_LIST_PAGE_SIZE.toString(),
+                        "offset" to offset.toString(),
+                    ),
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                if (page == 0) throw t
+                break
+            }
+            rows += Parse.dashboardSessions(answer, profile)
+            val batch = (answer["sessions"] as? JsonArray)?.size ?: 0
+            if (batch < SESSION_LIST_PAGE_SIZE) break
+        }
+        return rows
+    }
+
+    /**
+     * The profile parameter [dashboardPluginRequest]'s [profileQuery] leaves
+     * out for the dashboard's own profile: `/api/profiles/sessions` defaults
+     * it to `all`, every profile's store (`web_routers/profiles.py:577`), so
+     * the default profile names itself, as iOS names it on every listing
+     * (`DashboardPath.withExplicitProfile`, DashboardPath.swift:51-57).
+     */
+    private fun listingProfileQuery(profile: String): List<Pair<String, String>> =
+        if (profile == DEFAULT_PROFILE) listOf("profile" to profile) else emptyList()
 
     suspend fun profiles(): List<String> = Parse.profiles(socket.call(METHOD_PROFILES_LIST))
 
@@ -1102,11 +1181,11 @@ class Connection(
     }
 
     /**
-     * A JSON request to a plugin route over this sign-in's dashboard client,
-     * for the push pairing and encryption-key routes (iOS
-     * `dashboardRequest`, which `PushNotificationService` passes every call
-     * through). [profile] selects the profile the plugin acts for; [query]
-     * adds parameters beside `profile`.
+     * A JSON request to a route over this sign-in's dashboard client: the
+     * push pairing and encryption-key routes (iOS `dashboardRequest`, which
+     * `PushNotificationService` passes every call through), and the
+     * profile-scoped session listing [sessions] reads. [profile] selects the
+     * profile the request acts for; [query] adds parameters beside `profile`.
      */
     suspend fun dashboardPluginRequest(
         method: String,
@@ -1804,6 +1883,37 @@ class Connection(
 
         /** One chat's usage on the notifier plugin (iOS `SessionUsage.path`). */
         private const val SESSION_USAGE_PATH = "/api/plugins/conduit_push/sessions/usage"
+
+        /** The dashboard's profile-scoped session listing (iOS `profileSessionsPath`, AppState+SessionCatalog.swift:759-764). */
+        private const val PROFILE_SESSIONS_PATH = "/api/profiles/sessions"
+
+        /** One page of that listing, as iOS asks it (`limit=200`). */
+        private const val SESSION_LIST_PAGE_SIZE = 200
+
+        /** How many chat pages this list reads; iOS walks up to its history budget, a couple is this list's share. */
+        private const val SESSION_LIST_MAX_PAGES = 3
+
+        /**
+         * The chat list's own parameters (iOS `profileSessionsPath`,
+         * AppState+SessionCatalog.swift:759-764): persisted chats with a
+         * message, unarchived, newest first, cron runs left to their own list
+         * (`SessionSource.chatListExcludedSources`, Models.swift:213) along
+         * with Hermes' non-conversation sources.
+         */
+        private val SESSION_LIST_CHAT_QUERY = listOf(
+            "min_messages" to "1",
+            "archived" to "exclude",
+            "order" to "recent",
+            "exclude_sources" to "cron,kanban,oneshot,tool",
+        )
+
+        /** The scheduled runs' parameters (iOS `cronSessionsPath`, AppState+SessionCatalog.swift:818-823). */
+        private val SESSION_LIST_CRON_QUERY = listOf(
+            "min_messages" to "1",
+            "archived" to "exclude",
+            "order" to "recent",
+            "source" to "cron",
+        )
 
         /** Hermes' own folder listing (iOS `workspaceDirectoryEntries`). */
         private const val FS_LIST_PATH = "/api/fs/list"

@@ -24,7 +24,7 @@ class HermesVoiceApiTest {
 
     @Test fun transcribePostsTheClipAndTrimsTheWords() = runBlocking {
         val fake = Fake(buildJsonObject { put("transcript", "  hello there \n") })
-        val text = HermesVoiceApi(fake) { "work" }.transcribe("data:audio/wav;base64,AAAA")
+        val text = HermesVoiceApi(fake, { "work" }).transcribe("data:audio/wav;base64,AAAA")
         assertEquals("hello there", text)
         assertEquals("POST", fake.method)
         assertEquals("/api/audio/transcribe", fake.path)
@@ -34,17 +34,17 @@ class HermesVoiceApiTest {
     }
 
     @Test fun transcribeAcceptsTextAndQuietAudioIsEmpty() = runBlocking {
-        assertEquals("hi", HermesVoiceApi(Fake(buildJsonObject { put("text", "hi") })) { "p" }.transcribe("x"))
-        assertEquals("", HermesVoiceApi(Fake(buildJsonObject { put("transcript", "") })) { "p" }.transcribe("x"))
+        assertEquals("hi", HermesVoiceApi(Fake(buildJsonObject { put("text", "hi") }), { "p" }).transcribe("x"))
+        assertEquals("", HermesVoiceApi(Fake(buildJsonObject { put("transcript", "") }), { "p" }).transcribe("x"))
     }
 
     @Test fun transcribeFailuresReadWell() = runBlocking {
         try {
-            HermesVoiceApi(Fake(buildJsonObject { put("error", "boom at https://x.example/a") })) { "p" }.transcribe("x")
+            HermesVoiceApi(Fake(buildJsonObject { put("error", "boom at https://x.example/a") }), { "p" }).transcribe("x")
             fail()
         } catch (e: IOException) { assertEquals("boom at", e.message) }
         try {
-            HermesVoiceApi(Fake(buildJsonObject { })) { "p" }.transcribe("x")
+            HermesVoiceApi(Fake(buildJsonObject { }), { "p" }).transcribe("x")
             fail()
         } catch (e: IOException) { assertEquals("Hermes didn't send back what you said. Try again.", e.message) }
     }
@@ -53,11 +53,11 @@ class HermesVoiceApiTest {
         val audio = byteArrayOf(1, 2, 3, 4)
         val url = "data:audio/mpeg;base64," + Base64.getEncoder().encodeToString(audio)
         val fake = Fake(buildJsonObject { put("data_url", url) })
-        assertTrue(HermesVoiceApi(fake) { "p" }.speak("Hi").contentEquals(audio))
+        assertTrue(HermesVoiceApi(fake, { "p" }).speak("Hi").contentEquals(audio))
         assertEquals("/api/audio/speak", fake.path)
         assertEquals("Hi", (fake.body!!["text"] as JsonPrimitive).content)
         try {
-            HermesVoiceApi(Fake(buildJsonObject { put("dataUrl", "nope") })) { "p" }.speak("Hi")
+            HermesVoiceApi(Fake(buildJsonObject { put("dataUrl", "nope") }), { "p" }).speak("Hi")
             fail()
         } catch (e: IOException) { assertEquals("Hermes returned invalid fallback audio.", e.message) }
     }
