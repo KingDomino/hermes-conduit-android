@@ -4,6 +4,7 @@ import app.conduit.android.ConduitApp
 import app.conduit.android.data.BotCategoryOps
 import app.conduit.android.data.BotOrderSync
 import app.conduit.android.data.BotWorkFeed
+import app.conduit.android.data.ChatListSections
 import app.conduit.android.data.InstallationId
 import app.conduit.android.data.tr
 import androidx.compose.runtime.rememberCoroutineScope
@@ -128,7 +129,11 @@ fun SessionsScreen(
     var selectedTab by remember { mutableStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
     var profileSheetOpen by remember { mutableStateOf(false) }
-    val collapsedSections = remember { mutableStateOf(setOf("lastSevenDays", "older")) }
+    // The Chats list's open/closed sections are kept on this phone, as iOS
+    // keeps them in UserDefaults (ChatListSections), so a relaunch opens as
+    // the last one closed; a first launch closes Last 7 days and Older.
+    val prefsContext = LocalContext.current.applicationContext
+    val collapsedSections = remember { mutableStateOf(ChatListSections.load(prefsContext)) }
     val profileSheetState = rememberModalBottomSheetState()
 
     // Chat management (Plan 2, task 2.2)
@@ -336,7 +341,9 @@ fun SessionsScreen(
                                 onSearch = { searchQuery = it },
                                 collapsedSections = collapsedSections.value,
                                 onToggleSection = { key ->
-                                    collapsedSections.value = collapseToggle(collapsedSections.value, key)
+                                    val next = collapseToggle(collapsedSections.value, key)
+                                    collapsedSections.value = next
+                                    ChatListSections.save(prefsContext, next)
                                 },
                                 onOpenChat = onOpenChat,
                                 onAction = ::perform,

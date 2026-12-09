@@ -661,25 +661,34 @@ private fun BotRow(bot: BotProfile, state: BotsUiState, onOpen: (BotProfile) -> 
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    tr(bot.displayLabel),
-                    color = ConduitColors.TextPrimary,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                if (bot.isPinned) {
-                    Icon(ConduitIcons.Pin, tr("Pinned"), tint = ConduitColors.TextSecondary, modifier = Modifier.padding(start = 6.dp).size(12.dp))
+                // The name takes what room it needs on the left and ellipsizes; the time sits at the row's trailing edge.
+                Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        tr(bot.displayLabel),
+                        color = ConduitColors.TextPrimary,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (bot.isPinned) {
+                        Icon(ConduitIcons.Pin, tr("Pinned"), tint = ConduitColors.TextSecondary, modifier = Modifier.padding(start = 6.dp).size(12.dp))
+                    }
                 }
-                Spacer(Modifier.weight(1f))
                 BotsListTime.label(bot.lastActivity)?.let {
-                    Text(it, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodySmall)
+                    Text(
+                        it,
+                        color = ConduitColors.TextSecondary,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        modifier = Modifier.padding(start = 6.dp),
+                    )
                 }
             }
+            // Always present, even when empty, so every row is the same height.
             Text(
-                bot.canonicalSession?.preview?.trim().orEmpty(),
+                bot.canonicalSession?.preview?.trim().orEmpty().ifEmpty { " " },
                 color = ConduitColors.TextSecondary,
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
