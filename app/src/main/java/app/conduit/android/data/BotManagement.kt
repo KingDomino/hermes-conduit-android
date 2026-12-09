@@ -650,8 +650,13 @@ data class BotEditorDraft(
             return if (picked == baseline) null else picked
         }
 
+    // Compared through their text, as hashCode does: `==` on two drafts would come back to this
+    // equals and recurse forever. Every field but the picture is a primitive or a data class, so
+    // its text compares by value; the picture, the one array, is left out of the text and compared
+    // by content.
     override fun equals(other: Any?): Boolean =
-        other is BotEditorDraft && copy(newAvatarPng = null) == other.copy(newAvatarPng = null) &&
+        other is BotEditorDraft &&
+            copy(newAvatarPng = null).toString() == other.copy(newAvatarPng = null).toString() &&
             (newAvatarPng?.contentEquals(other.newAvatarPng) ?: (other.newAvatarPng == null))
 
     override fun hashCode(): Int = copy(newAvatarPng = null).toString().hashCode()
