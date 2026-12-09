@@ -29,7 +29,20 @@ object BotWorkFeed {
             workingCount = count(counts, "working"),
             botChatAgentCount = maxOf(0, (response["bot_chat_agents"] as? JsonPrimitive)?.intOrNull ?: 0),
             items = rows.mapNotNull { item(it as? JsonObject) },
+            workstreamSessionIds = workstreamSessions(rows, response),
         )
+    }
+
+    /** The chats of the bot's own workstreams (not a call's job), plus the plugin's `workstream_sessions`. */
+    private fun workstreamSessions(rows: JsonArray, response: JsonObject): Set<String> {
+        val own = rows.mapNotNull { row ->
+            val o = row as? JsonObject ?: return@mapNotNull null
+            fun text(key: String) = (o[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull?.trim().orEmpty()
+            text("session_id").takeIf { text("kind") == "workstream" && text("from_call").isEmpty() && it.isNotEmpty() }
+        }
+        val known = (response["workstream_sessions"] as? JsonArray).orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.contentOrNull }.filter { it.isNotEmpty() }
+        return (own + known).toSet()
     }
 
     private fun item(row: JsonObject?): BotWorkItem? {

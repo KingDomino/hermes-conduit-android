@@ -20,6 +20,8 @@ data class BotWorkSnapshot(
     val workingCount: Int = 0,
     val botChatAgentCount: Int = 0,
     val items: List<BotWorkItem> = emptyList(),
+    /** Every workstream's chat, so the bot's chats count leaves them out (iOS `BotWorkSnapshot.sessionIDs`). */
+    val workstreamSessionIds: Set<String> = emptySet(),
 )
 
 /** What a bot's chats do apart from its workstreams (iOS `BotLiveChats`). */

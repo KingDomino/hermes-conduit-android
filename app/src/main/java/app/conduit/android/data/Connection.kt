@@ -1479,6 +1479,13 @@ class Connection(
     fun groupsApi(): GroupsApi = GroupsApi { method, params -> socket.call(method, params, scoped = false) }
 
     /**
+     * `session.active_list` for [profile]'s registry: the chats running or waiting on the user,
+     * read without resuming or switching anything (iOS `activeSessions(inProfile:)`).
+     */
+    suspend fun activeSessions(profile: String): JsonElement =
+        socket.call("session.active_list", buildJsonObject { put("profile", profile) }, timeoutMs = 8_000, scoped = false)
+
+    /**
      * Bot management over the gateway (`profiles.*`, unscoped) and the dashboard's
      * `DELETE /api/profiles/{name}` (iOS `HermesClient` "Bot management").
      */

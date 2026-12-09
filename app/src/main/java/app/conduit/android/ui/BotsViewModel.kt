@@ -4,6 +4,7 @@ import app.conduit.android.data.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.conduit.android.data.BotCategories
+import app.conduit.android.data.BotLiveStatus
 import app.conduit.android.data.BotCategoryOps
 import app.conduit.android.data.BotCategoryStore
 import app.conduit.android.data.BotCategorySection
@@ -112,15 +113,31 @@ class BotsViewModel(
         val bots = _state.value.visible.map { it.name }
         if (bots.isEmpty()) return
         statusJob = viewModelScope.launch {
+            // Rooms talking now (one groups.state each) and each bot's chats from its profile's live registry.
+            val groups = connection.groupsApi()
+            val rooms = try { if (groups != null) groups.list() else emptyList() } catch (e: CancellationException) { throw e } catch (e: Exception) { emptyList() }
+            talking = try {
+                if (groups != null && rooms.isNotEmpty()) BotLiveStatus.readTalking(groups, rooms, talking) else BotLiveStatus.Talking(emptySet(), emptyMap())
+            } catch (e: CancellationException) { throw e } catch (e: Exception) { talking }
             val results = bots.map { name ->
                 kotlinx.coroutines.async {
-                    val status = try {
-                        feed(name)?.let { BotWorkFeed.snapshot(it) }?.let { BotPortraitStatus.of(it) }
+                    val snapshot = try {
+                        feed(name)?.let { BotWorkFeed.snapshot(it) }
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
                         null
                     }
+                    val chats = try {
+                        connection.activeSessions(name)?.let { BotLiveStatus.chats(BotLiveStatus.rows(it), snapshot?.workstreamSessionIds.orEmpty()) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
+                    val talkingIn = BotLiveStatus.talkingRoomNames(name, rooms, talking.ids)
+                    // A bot the plugin can't read and nothing else says anything about keeps no pill.
+                    val status = if (snapshot == null && chats == null && talkingIn.isEmpty()) null else BotPortraitStatus.of(snapshot, talkingIn, chats)
                     name to status
                 }
             }.map { it.await() }
@@ -129,6 +146,8 @@ class BotsViewModel(
             }
         }
     }
+
+    private var talking = BotLiveStatus.Talking(emptySet(), emptyMap())
 
     private var orderSyncJob: kotlinx.coroutines.Job? = null
 

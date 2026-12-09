@@ -241,6 +241,9 @@ interface ConduitConnection {
     /** Hosted Group Chat calls; null when there is no connection. */
     fun groupsApi(): app.conduit.android.data.GroupsApi? = null
 
+    /** `session.active_list` for one profile (the chats it has running or waiting); null when unreadable. */
+    suspend fun activeSessions(profile: String): kotlinx.serialization.json.JsonElement? = null
+
     /** The dashboard's plugin routes for any profile (bot directory); null when there is no dashboard. */
     fun dashboardRequest(): app.conduit.android.push.DashboardRequest? = null
 
@@ -396,6 +399,8 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
         try { inner.cronApi() } catch (e: IllegalStateException) { null }
 
     override fun groupsApi(): app.conduit.android.data.GroupsApi? = inner.groupsApi()
+
+    override suspend fun activeSessions(profile: String): kotlinx.serialization.json.JsonElement? = inner.activeSessions(profile)
 
     override fun dashboardRequest(): app.conduit.android.push.DashboardRequest =
         app.conduit.android.push.DashboardRequest { method, path, profile, query, body ->
