@@ -318,6 +318,7 @@ fun BotHoldsSheet(connection: ConduitConnection, profile: String, botName: Strin
                             modifier = Modifier.clickable(enabled = hold.id !in busy) { menuFor = hold.id }.padding(vertical = 4.dp),
                         )
                         DropdownMenu(expanded = menuFor == hold.id, onDismissRequest = { menuFor = null }) {
+                            @Composable
                             fun item(label: String, on: Boolean, action: () -> Unit) = DropdownMenuItem(
                                 text = { Text((if (on) "✓ " else "") + label) },
                                 onClick = { menuFor = null; action() },
