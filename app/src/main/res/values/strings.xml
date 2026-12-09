@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Conduit</string>
+    <string name="widget_launcher_label">Conduit</string>
+    <string name="widget_launcher_description">Open Conduit, start a new chat, or talk.</string>
 </resources>

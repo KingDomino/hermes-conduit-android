@@ -6,6 +6,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
+import app.conduit.android.launch.ShareDraftBus
+import app.conduit.android.launch.ShareIntentReader
+import app.conduit.android.launch.WidgetLaunchBus
+import app.conduit.android.launch.WidgetLaunchLink
 import app.conduit.android.push.PushNotifier
 import app.conduit.android.push.PushTap
 import app.conduit.android.push.PushTapBus
@@ -14,6 +18,8 @@ import app.conduit.android.ui.AppNav
 import app.conduit.android.ui.ConduitTheme
 import app.conduit.android.ui.ConnectLink
 import app.conduit.android.ui.ConnectLinkBus
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
     /** The app language (Settings > Appearance > App language) decides the words and dates. */
@@ -78,7 +84,21 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
-        intent.data?.toString()?.let { uri -> ConnectLink.parse(uri)?.let { ConnectLinkBus.set(it) } }
+        intent.data?.toString()?.let { uri ->
+            ConnectLink.parse(uri)?.let { ConnectLinkBus.set(it) }
+            // The widget, a launcher shortcut or a link: open, resume, New Chat, Talk.
+            WidgetLaunchLink.parse(uri)?.let { WidgetLaunchBus.set(it) }
+        }
+        // The share sheet: the files are copied now, while the sender's read permission lasts.
+        if (ShareIntentReader.isShare(intent)) {
+            val shared = intent
+            val context = applicationContext
+            (application as ConduitApp).appScope.launch(Dispatchers.IO) {
+                ShareIntentReader.read(context, shared)?.let { ShareDraftBus.set(it) }
+            }
+            // A handled share is not read again when the activity is recreated.
+            intent.action = Intent.ACTION_MAIN
+        }
         // Answering a ringing call takes its notification down once the app opens.
         if (intent.hasExtra(app.conduit.android.calls.IncomingCalls.EXTRA_ANSWERED_CALL_NOTIFICATION)) {
             androidx.core.app.NotificationManagerCompat.from(this)
