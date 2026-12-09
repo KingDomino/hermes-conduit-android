@@ -127,10 +127,6 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - Change Connection
 - Change Connection signs out of this dashboard so you can enter a different address.
 
-### `ui/DictationSettingsScreen.kt`
-- Android
-- Your phone's own dictation, on this phone when it has an on-device model. Words appear as you speak.
-
 ### `ui/GroupChatsScreen.kt`
 - This Hermes has no Group Chat yet.
 - No group chats yet. Tap + to start one with two or more bots.
@@ -213,6 +209,12 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `ui/cards/ReviewCard.kt`
 - Round %s
 
+### `voice/PcmRecorder.kt`
+- MissingPermission
+
+### `voice/ReplySpeaker.kt`
+- Deprecated in Java
+
 ## Translated in the catalogs but built once at launch
 
 These sit in top-level `val`s, objects or enum entries, which are built once, so a language pick would not
@@ -230,6 +232,7 @@ reach them. Wrap them where they are drawn (`Text(tr(item.title))`) or turn the 
 - Add
 - Send
 - Stop
+- Pause
 - Search
 - Folder
 - Grid

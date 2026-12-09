@@ -79,6 +79,28 @@ class ConduitApp : Application() {
     lateinit var pushNotifier: PushNotifier
         private set
 
+    /** This phone's voice choices (Settings > Voice). */
+    lateinit var voicePrefs: app.conduit.android.voice.VoicePrefs
+        private set
+
+    /** Hermes' speech to text and text to speech, over the signed-in dashboard. */
+    val voiceBackend: app.conduit.android.data.VoiceBackend by lazy {
+        app.conduit.android.data.HermesVoiceApi(
+            request = DashboardRequest { method, path, profile, query, body ->
+                connection.dashboardPluginRequest(method, path, profile, query, body)
+            },
+            profile = { connection.savedCredentials()?.profile ?: "default" },
+        )
+    }
+
+    /** The wake phrase listener (Settings > Voice > Wake phrase). */
+    lateinit var wake: app.conduit.android.voice.WakeController
+        private set
+
+    /** The reply being read aloud, shared by every chat and the player bar. */
+    lateinit var readAloud: app.conduit.android.voice.ReadAloudController
+        private set
+
     override fun onCreate() {
         super.onCreate()
         // The app language first: every string and date below follows it.
@@ -93,6 +115,9 @@ class ConduitApp : Application() {
 
         credentialStore = EncryptedCredentialStore(this)
         ReplySpeedSetting.init(this)
+        voicePrefs = app.conduit.android.voice.VoicePrefs(this)
+        readAloud = app.conduit.android.voice.ReadAloudController(this, voicePrefs) { voiceBackend }
+        wake = app.conduit.android.voice.WakeController(this, voicePrefs) { connection.savedCredentials()?.profile ?: "default" }
 
         connection = Connection(
             store = credentialStore,

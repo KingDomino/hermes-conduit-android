@@ -98,6 +98,12 @@ object ConduitIcons {
         moveTo(6f, 6f); horizontalLineTo(18f); verticalLineTo(18f); horizontalLineTo(6f); close()
     }
 
+    /** `pause.fill`: the Read Aloud player's pause (`ReadAloudPlayerBar.swift`). */
+    val Pause: ImageVector = build("Pause") {
+        moveTo(7f, 6f); horizontalLineTo(10.5f); verticalLineTo(18f); horizontalLineTo(7f); close()
+        moveTo(13.5f, 6f); horizontalLineTo(17f); verticalLineTo(18f); horizontalLineTo(13.5f); close()
+    }
+
     val MoreVert: ImageVector = build("MoreVert") {
         dot(12f, 5f); dot(12f, 12f); dot(12f, 19f)
     }

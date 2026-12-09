@@ -1,0 +1,80 @@
+package app.conduit.android.voice
+
+import android.content.Context
+
+/**
+ * This phone's voice choices (iOS keeps them in `UserDefaults`:
+ * `conduit.voice.*`, `conduit.dictation.engine`, `conduit.voiceMessage.engine`,
+ * and the wake store). Plain preferences: none is a secret, and each applies
+ * to this device only, as iOS' do.
+ */
+class VoicePrefs(context: Context) {
+    private val prefs = context.applicationContext.getSharedPreferences(NAME, Context.MODE_PRIVATE)
+
+    /** Read replies aloud: the open chat's replies are read as they arrive (off by default). */
+    var readRepliesAloud: Boolean
+        get() = prefs.getBoolean("readRepliesAloud", false)
+        set(value) = prefs.edit().putBoolean("readRepliesAloud", value).apply()
+
+    var readAloudSpeed: ReadAloudSpeed
+        get() = ReadAloudSpeed.of(if (prefs.contains("readAloudSpeed")) prefs.getFloat("readAloudSpeed", 1f) else null)
+        set(value) = prefs.edit().putFloat("readAloudSpeed", value.rate).apply()
+
+    /**
+     * Who speaks replies (iOS `VoiceSpeechOutput`): Hermes' voice, or this
+     * phone's. iOS picks Hermes when the profile has a ready non-Edge voice
+     * and none is chosen; this port has no capability check yet, so with no
+     * choice the phone speaks.
+     */
+    var speaksWithHermes: Boolean
+        get() = prefs.getBoolean("speaksWithHermes", false)
+        set(value) = prefs.edit().putBoolean("speaksWithHermes", value).apply()
+
+    var dictationEngine: DictationEngine
+        get() = DictationEngine.resolved(prefs.getString("dictationEngine", null))
+        set(value) = prefs.edit().putString("dictationEngine", value.key).apply()
+
+    /** The engine voice messages use; unset, dictation's. */
+    var voiceMessageEngineChoice: DictationEngine?
+        get() = prefs.getString("voiceMessageEngine", null)?.let { raw -> DictationEngine.entries.firstOrNull { it.key == raw } }
+        set(value) = prefs.edit().apply { if (value == null) remove("voiceMessageEngine") else putString("voiceMessageEngine", value.key) }.apply()
+
+    /** The engine a voice conversation listens with (iOS `VoiceMessageEngine.current`). */
+    fun voiceMessageEngine(): DictationEngine = DictationEngine.forVoiceMessage(voiceMessageEngineChoice?.key, dictationEngine)
+
+    /** Listens again after each reply (iOS "Continuous Conversation"; on by default). */
+    var continuousConversation: Boolean
+        get() = prefs.getBoolean("continuousConversation", true)
+        set(value) = prefs.edit().putBoolean("continuousConversation", value).apply()
+
+    var keepScreenAwake: Boolean
+        get() = prefs.getBoolean("keepScreenAwake", true)
+        set(value) = prefs.edit().putBoolean("keepScreenAwake", value).apply()
+
+    var animateCallOrb: Boolean
+        get() = prefs.getBoolean("animateCallOrb", true)
+        set(value) = prefs.edit().putBoolean("animateCallOrb", value).apply()
+
+    /** Wake phrases, per profile, as kept (empty: wake is off). */
+    fun wakePhrases(profile: String): List<String> =
+        WakePhraseMatcher.canonicalizedList(
+            (prefs.getString("wake.$profile", null) ?: "").split(SEPARATOR),
+        )
+
+    fun setWakePhrases(profile: String, phrases: List<String>) {
+        val kept = WakePhraseMatcher.canonicalizedList(phrases)
+        prefs.edit().apply {
+            if (kept.isEmpty()) remove("wake.$profile") else putString("wake.$profile", kept.joinToString(SEPARATOR))
+        }.apply()
+    }
+
+    /** Whether a wake phrase starts a new conversation rather than continuing the last (iOS `startsFreshConversation`). */
+    var wakeStartsFresh: Boolean
+        get() = prefs.getBoolean("wakeStartsFresh", false)
+        set(value) = prefs.edit().putBoolean("wakeStartsFresh", value).apply()
+
+    private companion object {
+        const val NAME = "conduit_voice"
+        const val SEPARATOR = "\n"
+    }
+}

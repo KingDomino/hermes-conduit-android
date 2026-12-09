@@ -88,6 +88,8 @@ fun ChatScreen(
     title: String = tr("Chat"),
     onBack: () -> Unit,
 ) {
+    var voiceOpen by remember { mutableStateOf(VoiceLaunch.take()) }
+    LaunchedEffect(Unit) { VoiceLaunch.requests.collect { voiceOpen = true } }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composerText by viewModel.composer.collectAsStateWithLifecycle()
     val socketState by viewModel.socketState.collectAsStateWithLifecycle()
@@ -357,6 +359,10 @@ fun ChatScreen(
                     )
                 }
 
+                ReadAloudPlayerBar(
+                    controller = (androidx.compose.ui.platform.LocalContext.current.applicationContext as app.conduit.android.ConduitApp).readAloud,
+                )
+
                 Composer(
                     text = composerText,
                     placeholder = trf("Message %s…", ChatViewModel.AGENT_NAME),
@@ -383,6 +389,7 @@ fun ChatScreen(
                     },
                     contextPercent = contextMeter.percent,
                     onOpenContext = { contextSheetOpen = true },
+                    onVoice = { voiceOpen = true },
                 )
             }
 
@@ -440,6 +447,15 @@ fun ChatScreen(
 
     if (contextSheetOpen) {
         ContextSheet(viewModel = viewModel, onDismiss = { contextSheetOpen = false })
+    }
+
+    // The voice conversation covers the chat; the chat keeps what was said.
+    if (voiceOpen) {
+        VoiceConversationSheet(
+            viewModel = viewModel,
+            profileName = ChatViewModel.AGENT_NAME,
+            onClose = { voiceOpen = false },
+        )
     }
 }
 

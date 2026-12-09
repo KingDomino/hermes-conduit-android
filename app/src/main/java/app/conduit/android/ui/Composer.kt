@@ -159,6 +159,8 @@ fun Composer(
     contextPercent: Double = 0.0,
     /** Tapping the ring opens the Context sheet; null hides it (a chat that isn't open). */
     onOpenContext: (() -> Unit)? = null,
+    /** The gold voice circle: opens the voice conversation in this chat. */
+    onVoice: () -> Unit = { comingSoon() },
     modifier: Modifier = Modifier,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -359,7 +361,7 @@ fun Composer(
         // mic and action live in their own row below the field.
         if (rests) {
             VoiceButton(
-                onClick = { comingSoon() },
+                onClick = onVoice,
                 modifier = Modifier.align(Alignment.BottomEnd),
             )
         }

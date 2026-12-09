@@ -261,6 +261,7 @@ fun MessageActionsRow(
     modifier: Modifier = Modifier,
     onBranch: () -> Unit = { comingSoon() },
     onReadAloud: () -> Unit = { comingSoon() },
+    readAloud: ReadAloudFace = ReadAloudFace.Idle,
     onPinReply: () -> Unit = { comingSoon() },
     onRetry: () -> Unit = { comingSoon() },
 ) {
@@ -307,7 +308,7 @@ fun MessageActionsRow(
         SmallActionButton(tr("Copy response"), ConduitIcons.Copy, onCopy)
         SmallActionButton(tr("Quote"), MessageActionIcons.Quote, onQuote)
         SmallActionButton(tr("Branch"), ConduitIcons.Branch, onBranch)
-        SmallActionButton(tr("Read response aloud"), ConduitIcons.SpeakerWave, onReadAloud)
+        ReadAloudButton(readAloud, onReadAloud)
         MessageMoreMenu(
             role = role,
             onQuote = onQuote,
@@ -316,6 +317,45 @@ fun MessageActionsRow(
             onRetry = onRetry,
         )
     }
+}
+
+/** What the Read Aloud button shows (iOS `ReadAloudButton`, ChatView.swift:3322-3360). */
+enum class ReadAloudFace { Idle, Preparing, Playing, Paused }
+
+@Composable
+private fun ReadAloudButton(face: ReadAloudFace, onClick: () -> Unit) {
+    if (face == ReadAloudFace.Preparing) {
+        // A spinner while the voice is being made; a tap stops it.
+        Box(
+            modifier = Modifier.size(44.dp).combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClick,
+            ),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.material3.CircularProgressIndicator(
+                modifier = Modifier.size(15.dp),
+                strokeWidth = 2.dp,
+                color = ConduitColors.Accent,
+            )
+        }
+        return
+    }
+    SmallActionButton(
+        contentDescription = when (face) {
+            ReadAloudFace.Paused -> tr("Resume reading response")
+            ReadAloudFace.Playing -> tr("Stop reading response")
+            else -> tr("Read response aloud")
+        },
+        icon = when (face) {
+            ReadAloudFace.Paused -> ConduitIcons.Play
+            ReadAloudFace.Playing -> ConduitIcons.Stop
+            else -> ConduitIcons.SpeakerWave
+        },
+        onClick = onClick,
+        tint = if (face == ReadAloudFace.Idle) ConduitColors.TextSecondary.copy(alpha = 0.75f) else ConduitColors.Accent,
+    )
 }
 
 /** One small muted footer glyph in its touch target, as iOS's 44 pt frame. */

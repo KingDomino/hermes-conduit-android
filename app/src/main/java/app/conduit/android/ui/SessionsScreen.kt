@@ -174,7 +174,7 @@ fun SessionsScreen(
             } else if (openGroups) {
                 GroupChatsScreen(connection = connection, onBack = { openGroups = false })
             } else if (openVoice) {
-                DictationSettingsScreen(onBack = { openVoice = false })
+                VoiceSettingsScreen(onBack = { openVoice = false })
             } else if (openNotifications && pushClient != null) {
                 PairingScreen(
                     pairing = pushClient,
@@ -297,7 +297,9 @@ fun SessionsScreen(
                     BottomTabBar(
                         selectedTab = selectedTab,
                         onSelect = { selectedTab = it },
-                        onVoice = { comingSoon() },
+                        // iOS opens the voice conversation in the current chat; there is
+                        // none here yet, so it opens in a new one.
+                        onVoice = { VoiceLaunch.request(); onNewChat() },
                     )
                 }
                 ComingSoonHost()
