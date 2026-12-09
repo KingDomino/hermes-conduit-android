@@ -409,6 +409,7 @@ class ChatViewModel(
                                 messages = resumed.messages,
                                 busy = resumed.running,
                                 streaming = false,
+                                error = null,
                                 approval = resumed.approval,
                             )
                             // A question still waiting is a row after the turn that
@@ -426,13 +427,15 @@ class ChatViewModel(
                         }
                         ids = newIds
                         _contextMeter.value = ContextMeter()
-                        applyImmediate { it.copy(messages = emptyList(), busy = false, streaming = false) }
+                        applyImmediate { it.copy(messages = emptyList(), busy = false, streaming = false, error = null) }
                     }
                 }
             }
             opened = true
         } catch (t: Throwable) {
-            applyImmediate { it.copy(error = t.message ?: "Couldn't open chat.") }
+            if (!isSocketDown(t)) {
+                applyImmediate { it.copy(error = t.message ?: "Couldn't open chat.") }
+            }
         } finally {
             opening = false
             restoreHeldRows()
@@ -787,7 +790,9 @@ class ChatViewModel(
                     )
                     return@launch
                 }
-                applyImmediate { it.copy(error = t.message ?: "Couldn't steer.") }
+                if (!isSocketDown(t)) {
+                    applyImmediate { it.copy(error = t.message ?: "Couldn't steer.") }
+                }
                 _composer.value = text                       // keep the text in the composer
                 _replyReference.value = reference
                 refreshSuggestions(text)
@@ -874,7 +879,9 @@ class ChatViewModel(
                     hold(outbound, HeldSendMode.Interrupt, possiblySent = !certainlyNotSent(t), draftText = text, reference = reference)
                     return@launch
                 }
-                applyImmediate { it.copy(error = t.message ?: "Couldn't interrupt.") }
+                if (!isSocketDown(t)) {
+                    applyImmediate { it.copy(error = t.message ?: "Couldn't interrupt.") }
+                }
                 _composer.value = text
                 _replyReference.value = reference
                 refreshSuggestions(text)
@@ -1169,7 +1176,8 @@ class ChatViewModel(
                 val restored = previous.firstOrNull { it.isFromUser }?.emoji
                 applyImmediate {
                     val next = ChatReducer.withUserReaction(it, messageId, restored)
-                    next.copy(error = "Your reaction wasn't saved. " + (t.message ?: ""))
+                    if (isSocketDown(t)) next
+                    else next.copy(error = "Your reaction wasn't saved. " + (t.message ?: ""))
                 }
             }
         }
@@ -1182,7 +1190,9 @@ class ChatViewModel(
             try {
                 connection.interrupt(target)
             } catch (t: Throwable) {
-                applyImmediate { it.copy(error = t.message ?: "Couldn't stop.") }
+                if (!isSocketDown(t)) {
+                    applyImmediate { it.copy(error = t.message ?: "Couldn't stop.") }
+                }
             }
         }
     }
@@ -1223,7 +1233,9 @@ class ChatViewModel(
             } catch (t: CancellationException) {
                 throw t
             } catch (t: Throwable) {
-                applyImmediate { it.copy(error = t.message ?: tr("Couldn't retry.")) }
+                if (!isSocketDown(t)) {
+                    applyImmediate { it.copy(error = t.message ?: tr("Couldn't retry.")) }
+                }
             }
         }
     }
@@ -1710,7 +1722,9 @@ class ChatViewModel(
                 }
                 restoreHeldRows()
             } catch (t: Throwable) {
-                applyImmediate { it.copy(error = t.message ?: "Couldn't refresh the conversation.") }
+                if (!isSocketDown(t)) {
+                    applyImmediate { it.copy(error = t.message ?: "Couldn't refresh the conversation.") }
+                }
             }
         }
     }
@@ -1783,7 +1797,11 @@ class ChatViewModel(
             try {
                 var stillHeld: List<HeldSends.Held> = emptyList()
                 withResumeGap {
-                    val resumed = connection.resume(ids.stored, activeProfile)   // resume again for its session
+                    // A chat whose open failed while the socket was down may
+                    // never have taken its ids: resume its Stored source then.
+                    val resumeStored = ids.stored.takeIf { it.isNotBlank() }
+                        ?: (source as? ChatSource.Stored)?.stored.orEmpty()
+                    val resumed = connection.resume(resumeStored, activeProfile)   // resume again for its session
                     ids = resumed.ids
                     seedContext(resumed)
                     val key = heldKey
@@ -1825,6 +1843,7 @@ class ChatViewModel(
                             messages = messages,
                             busy = busy,
                             streaming = streaming,
+                            error = null,
                             // A resumed reply's later segment completes with only
                             // its own words; keep the text already saved above them.
                             segmentBase = if (streaming) seededMessages.lastOrNull()?.text?.length ?: 0 else 0,
@@ -1838,7 +1857,9 @@ class ChatViewModel(
                 deliverHeld(stillHeld, ids.live ?: ids.stored)
                 loadBusyInputMode()
             } catch (t: Throwable) {
-                applyImmediate { it.copy(error = t.message ?: "Couldn't reconnect.") }
+                if (!isSocketDown(t)) {
+                    applyImmediate { it.copy(error = t.message ?: "Couldn't reconnect.") }
+                }
             }
         }
     }
@@ -2092,6 +2113,12 @@ class AttachmentTooLarge(message: String) : Exception(message)
 
 /** How a held message goes out once the connection is back. */
 enum class HeldSendMode { Send, Queue, Steer, Interrupt }
+
+/**
+ * Whether [t] is a transient closed-socket failure (`net/RpcSocket.kt`): the
+ * next reconnect retries, so it must not leave a stale [ChatState.error].
+ */
+internal fun isSocketDown(t: Throwable): Boolean = t is RpcSocketClosedException
 
 /**
  * Whether a closed-socket failure happened before the frame was written.
