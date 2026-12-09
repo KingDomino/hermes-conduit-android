@@ -128,6 +128,17 @@ fun SessionsScreen(
     var openInfoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var openVoice by rememberSaveable { mutableStateOf(false) }
     var openGroups by rememberSaveable { mutableStateOf(false) }
+    // Bots tab: New Bot / Edit Bot and Reorder Bots (their ViewModel is the Bots tab's).
+    var botEditor by remember { mutableStateOf<BotEditorTarget?>(null) }
+    var botReorderOpen by remember { mutableStateOf(false) }
+    var botNotice by remember { mutableStateOf<String?>(null) }
+    val botContext = LocalContext.current
+    val botsVm: BotsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "bots",
+        factory = viewModelFactory {
+            initializer { BotsViewModel(connection, DeviceBotOrderStore(botContext)) }
+        },
+    )
 
     fun perform(session: SessionSummary, action: SessionAction) {
         when (action) {
@@ -144,7 +155,21 @@ fun SessionsScreen(
     ConduitBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
             val openPage = openSettingsPage
-            if (openGroups) {
+            val editor = botEditor
+            if (editor != null) {
+                BotEditorScreen(
+                    viewModel = botsVm,
+                    connection = connection,
+                    target = editor,
+                    onClose = { notice ->
+                        botEditor = null
+                        botNotice = notice
+                    },
+                    onOpenChat = onOpenChat,
+                )
+            } else if (botReorderOpen) {
+                BotReorderScreen(viewModel = botsVm, onBack = { botReorderOpen = false })
+            } else if (openGroups) {
                 GroupChatsScreen(connection = connection, onBack = { openGroups = false })
             } else if (openVoice) {
                 DictationSettingsScreen(onBack = { openVoice = false })
@@ -235,13 +260,17 @@ fun SessionsScreen(
                             )
                             1 -> TasksScreen(connection)
                             2 -> {
-                                val botsVm: BotsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-                                    key = "bots",
-                                    factory = viewModelFactory {
-                                        initializer { BotsViewModel(connection) }
-                                    },
+                                androidx.compose.runtime.LaunchedEffect(botNotice) {
+                                    botNotice?.let { botsVm.showNotice(it); botNotice = null }
+                                }
+                                BotsScreen(
+                                    viewModel = botsVm,
+                                    onOpenChat = onOpenChat,
+                                    onOpenGroups = { openGroups = true },
+                                    onNewBot = { botEditor = BotEditorTarget.New },
+                                    onEditBot = { botEditor = BotEditorTarget.Edit(it.name) },
+                                    onReorder = { botReorderOpen = true },
                                 )
-                                BotsScreen(viewModel = botsVm, onOpenChat = onOpenChat, onOpenGroups = { openGroups = true })
                             }
                             else -> SettingsTab(
                                 state = state,

@@ -1,0 +1,590 @@
+package app.conduit.android.ui
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.data.BotAvatarImage
+import app.conduit.android.data.BotCapabilities
+import app.conduit.android.data.BotCreateRequest
+import app.conduit.android.data.BotEditorDraft
+import app.conduit.android.data.BotManagement
+import app.conduit.android.data.BotProfileDetails
+import app.conduit.android.data.BotProfileSlug
+import app.conduit.android.data.BotSaveResult
+import app.conduit.android.data.ProfileModelDefaults
+import app.conduit.android.data.ReasoningLevel
+import app.conduit.android.proto.BotProfile
+import app.conduit.android.proto.StarterFace
+import app.conduit.android.proto.StarterFaces
+import app.conduit.android.ui.theme.ConduitColors
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
+
+/** What the bot editor opens on: a new bot, or an existing bot by its profile name (iOS `BotEditorSheet.Mode`). */
+sealed interface BotEditorTarget {
+    data object New : BotEditorTarget
+    data class Edit(val name: String) : BotEditorTarget
+}
+
+/**
+ * New Bot and Edit Bot (iOS `BotEditorSheet`, BotEditorSheet.swift): the
+ * picture, its starter face, name, description, personality, then Advanced
+ * (Start From, model, keys, bundled skills, and the Skills, Tools and MCP
+ * choices). Create writes `profiles.create`, then the look and picture;
+ * Save writes only what changed. Not built: GIF/video and Bring to Life
+ * pictures, picture generation, Category, the plugin switch and the
+ * Work/Folder rows.
+ *
+ * [onClose] gets the sentence to show on Bots Home, if any (a save's warning).
+ */
+@Composable
+fun BotEditorScreen(
+    viewModel: BotsViewModel,
+    connection: ConduitConnection,
+    target: BotEditorTarget,
+    onClose: (notice: String?) -> Unit,
+    /** Opens the new bot's Bot Chat after a create. */
+    onOpenChat: (String) -> Unit = {},
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    val bot: BotProfile? = (target as? BotEditorTarget.Edit)?.let { edit -> state.roster.firstOrNull { it.name == edit.name } }
+    val isCreating = target is BotEditorTarget.New
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    var draft by remember {
+        mutableStateOf(
+            if (bot == null) {
+                BotEditorDraft()
+            } else {
+                BotEditorDraft(
+                    name = bot.botTitle.orEmpty(),
+                    description = bot.profileDescription,
+                    color = bot.appearanceColor,
+                    face = StarterFaces.storedFace(bot.botMeta) ?: bot.starterFace,
+                )
+            },
+        )
+    }
+    var details by remember { mutableStateOf<BotProfileDetails?>(null) }
+    var detailsFailed by remember { mutableStateOf(false) }
+    var reloadDetails by remember { mutableStateOf(0) }
+    var catalog by remember { mutableStateOf<ProfileModelDefaults?>(null) }
+    var showsAdvanced by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var confirmModel by remember { mutableStateOf<String?>(null) }
+    var pickedPreview by remember { mutableStateOf<Bitmap?>(null) }
+
+    // Edit Bot: the bot's own details (description, SOUL, model pin, skills, tools, MCP).
+    LaunchedEffect(bot?.name, reloadDetails) {
+        if (bot == null) return@LaunchedEffect
+        detailsFailed = false
+        val loaded = viewModel.describe(bot)
+        if (loaded == null) {
+            detailsFailed = true
+        } else {
+            details = loaded
+            draft = draft.copy(
+                description = loaded.description.ifEmpty { draft.description },
+                soul = loaded.soul,
+                provider = loaded.provider,
+                model = loaded.model,
+                capabilities = loaded.capabilities,
+                capabilitiesBaseline = loaded.capabilities,
+            )
+        }
+    }
+    // New Bot: the Start From profile's skills, tools and MCP, staged until Create.
+    LaunchedEffect(isCreating, draft.cloneFrom) {
+        if (!isCreating) return@LaunchedEffect
+        if (draft.cloneFrom.isBlank()) {
+            draft = draft.copy(capabilities = null, capabilitiesBaseline = null)
+            return@LaunchedEffect
+        }
+        val loaded = viewModel.capabilitiesOf(draft.cloneFrom)
+        draft = draft.copy(capabilities = loaded, capabilitiesBaseline = loaded)
+    }
+    // The model catalog for the Model pickers.
+    LaunchedEffect(showsAdvanced) {
+        if (showsAdvanced && catalog == null) {
+            catalog = try { connection.modelDefaults() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+        }
+    }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            val png = withContext(Dispatchers.IO) { BotPictureNormalizer.png(context, uri) }
+            if (png == null) {
+                error = "That picture could not be used."
+            } else {
+                error = null
+                draft = draft.copy(newAvatarPng = png, removesAvatar = false)
+                pickedPreview = BitmapFactory.decodeByteArray(png, 0, png.size)
+            }
+        }
+    }
+
+    val identity = if (isCreating) BotProfileSlug.slug(draft.name).let { slug ->
+        Triple(
+            slug,
+            BotProfileSlug.isValid(slug),
+            (state.roster.map { it.name }).any { it.equals(slug, ignoreCase = true) },
+        )
+    } else null
+    val canSave = !saving && when {
+        isCreating -> identity != null && identity.second && !identity.third
+        else -> bot != null
+    }
+
+    fun finish(result: BotSaveResult, createdSlug: String?) {
+        saving = false
+        when (result) {
+            is BotSaveResult.Saved -> {
+                if (createdSlug != null && !result.needsModel) {
+                    // A new bot's Bot Chat opens on its introduction (iOS `openNewBotChat`).
+                    val created = viewModel.state.value.roster.firstOrNull { it.name == createdSlug }
+                    if (created != null) viewModel.openChat(created, onOpenChat)
+                }
+                onClose(result.warning)
+            }
+            is BotSaveResult.ConfirmModel -> confirmModel = result.message
+            is BotSaveResult.Failed -> error = result.message
+        }
+    }
+
+    fun save() {
+        saving = true
+        error = null
+        scope.launch {
+            val result = if (bot == null) viewModel.create(draft) else viewModel.update(bot, draft, details)
+            finish(result, if (bot == null) BotProfileSlug.slug(draft.name) else null)
+        }
+    }
+
+    InfoPage(title = if (isCreating) "New Bot" else "Edit Bot", onBack = { onClose(null) }) {
+        error?.takeIf { it.isNotEmpty() }?.let { Text(it, color = ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp) }
+
+        // --- Picture ---
+        InfoSection("Picture") {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                EditorPortrait(bot = bot, draft = draft, preview = pickedPreview, stored = bot?.let { state.pictures[it.name] })
+                Spacer(Modifier.width(16.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        pictureStatus(bot, draft),
+                        color = ConduitColors.TextSecondary,
+                        fontSize = 13.sp,
+                    )
+                    TextButton(onClick = { picker.launch("image/*") }) { Text("Choose Photo", color = ConduitColors.Accent) }
+                    if (draft.newAvatarPng != null) {
+                        TextButton(onClick = {
+                            draft = draft.copy(newAvatarPng = null)
+                            pickedPreview = null
+                        }) { Text("Keep Photo", color = ConduitColors.Accent) }
+                    } else if (bot?.hasAvatar == true && !draft.removesAvatar) {
+                        TextButton(onClick = { draft = draft.copy(removesAvatar = true) }) {
+                            Text("Remove Photo", color = ConduitColors.Attention)
+                        }
+                    } else if (draft.removesAvatar) {
+                        TextButton(onClick = { draft = draft.copy(removesAvatar = false) }) { Text("Keep Photo", color = ConduitColors.Accent) }
+                    }
+                }
+            }
+        }
+
+        // --- Face ---
+        InfoSection("Face") {
+            val faces = StarterFaces.set
+            faces.indices.chunked(6).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    row.forEach { index ->
+                        val selected = (draft.face ?: bot?.starterFace ?: 0) == index
+                        FaceButton(faces[index], selected) {
+                            // The face's color is the bot's color until a picture is picked.
+                            draft = draft.copy(face = index, color = faces[index].hex)
+                        }
+                    }
+                }
+            }
+            Footnote("Shown until the bot has a picture. Its color is the bot's color in Conduit.")
+        }
+
+        // --- Name ---
+        if (isCreating) {
+            InfoSection("Name") {
+                OutlinedTextField(
+                    value = draft.name,
+                    onValueChange = { draft = draft.copy(name = it); error = null },
+                    placeholder = { Text("Name") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    colors = sheetFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                when {
+                    identity == null || draft.name.isBlank() ->
+                        Footnote("The bot gets its own Hermes profile, chat, memory and skills.")
+                    !identity.second -> Text("Use at least one letter or number.", color = ConduitColors.Attention, fontSize = 13.sp)
+                    identity.third -> Text("A profile named ${identity.first} already exists.", color = ConduitColors.Attention, fontSize = 13.sp)
+                    else -> Footnote("Profile ID: ${identity.first}")
+                }
+            }
+        } else if (bot != null) {
+            InfoSection("Display Name") {
+                OutlinedTextField(
+                    value = draft.name,
+                    onValueChange = { draft = draft.copy(name = it); error = null },
+                    placeholder = { Text(bot.displayName.ifEmpty { bot.name }) },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
+                    colors = sheetFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Footnote("Profile ID: ${bot.name}")
+            }
+        }
+
+        // --- Description ---
+        InfoSection("Description") {
+            OutlinedTextField(
+                value = draft.description,
+                onValueChange = { draft = draft.copy(description = it) },
+                placeholder = { Text("What this bot is for") },
+                minLines = 2,
+                maxLines = 5,
+                colors = sheetFieldColors(),
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+
+        // --- Personality (SOUL) ---
+        InfoSection("Personality") {
+            when {
+                isCreating || details != null -> {
+                    OutlinedTextField(
+                        value = draft.soul,
+                        onValueChange = { draft = draft.copy(soul = it) },
+                        placeholder = { Text("Not set") },
+                        minLines = 3,
+                        maxLines = 10,
+                        colors = sheetFieldColors(),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Footnote(
+                        if (isCreating) {
+                            "Optional. Leave empty to start from a short identity built from the name and description."
+                        } else {
+                            "Saved as the bot's SOUL.md."
+                        },
+                    )
+                }
+                detailsFailed -> {
+                    Text("Could not load this bot's personality.", color = ConduitColors.Attention, fontSize = 13.sp)
+                    ActionButton("Try Again", ConduitColors.Accent) { reloadDetails += 1 }
+                }
+                else -> CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+            }
+        }
+
+        // --- Advanced ---
+        InfoSection("Advanced") {
+            Row(
+                Modifier.fillMaxWidth().clickable { showsAdvanced = !showsAdvanced }.padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text("Advanced", color = ConduitColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.weight(1f))
+                Text(if (showsAdvanced) "Shown" else "Hidden", color = ConduitColors.TextSecondary, fontSize = 14.sp)
+            }
+            if (showsAdvanced) {
+                if (isCreating) {
+                    val others = state.roster.filter { !BotManagement.isDefaultProfile(it.name) }
+                    MenuRow(
+                        label = "Start From",
+                        value = startFromTitle(draft.cloneFrom, state.roster),
+                        choices = listOf(BotCreateRequest.MAIN_PROFILE to "Main Profile") +
+                            others.map { it.name to it.displayLabel } +
+                            listOf("" to "Fresh Profile"),
+                        onPick = { draft = draft.copy(cloneFrom = it) },
+                    )
+                }
+                val providers = catalog?.providers.orEmpty()
+                if (providers.isNotEmpty()) {
+                    val provider = providers.firstOrNull { it.name == draft.provider || it.matches(draft.provider) }
+                    MenuRow(
+                        label = "Provider",
+                        value = provider?.title ?: draft.provider.ifEmpty { if (isCreating) "Same as Start From" else "Not set" },
+                        choices = (if (isCreating) listOf("" to "Same as Start From") else emptyList()) +
+                            providers.map { it.name to it.title },
+                        onPick = { picked ->
+                            val first = providers.firstOrNull { it.name == picked }?.models?.firstOrNull()?.id.orEmpty()
+                            draft = draft.copy(provider = picked, model = if (picked.isEmpty()) "" else first)
+                        },
+                    )
+                    val models = provider?.models.orEmpty()
+                    if (models.isNotEmpty()) {
+                        MenuRow(
+                            label = "Model",
+                            value = models.firstOrNull { it.id == draft.model }?.let { it.label ?: it.id }
+                                ?: draft.model.ifEmpty { "Not set" },
+                            choices = models.map { it.id to (it.label ?: it.id) },
+                            onPick = { draft = draft.copy(model = it) },
+                        )
+                    }
+                } else if (catalog == null) {
+                    CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
+                } else {
+                    Footnote("Couldn't load Hermes' model catalog.")
+                }
+                if (isCreating) {
+                    MenuRow(
+                        label = "Reasoning",
+                        value = if (draft.reasoning.isEmpty()) "Same as Start From" else ReasoningLevel.displayTitle(draft.reasoning),
+                        choices = listOf("" to "Same as Start From") + ReasoningLevel.entries.map { it.word to it.title },
+                        onPick = { draft = draft.copy(reasoning = it) },
+                    )
+                    SwitchRow("Share Keys and Accounts", draft.shareAuth) { draft = draft.copy(shareAuth = it) }
+                    Footnote(
+                        "Shared keys and accounts stay one set with the main profile, so a sign-in refresh in one never " +
+                            "signs the other out. Turn it off for a separate copy.",
+                    )
+                    SwitchRow("Skip Bundled Skills", draft.noSkills) { draft = draft.copy(noSkills = it) }
+                    Footnote(
+                        if (draft.cloneFrom.isBlank()) {
+                            "A fresh profile starts with Hermes' bundled skills and default tools. Edit the bot afterwards to change them."
+                        } else {
+                            "The bot copies the skills, tools and MCP servers of the profile it starts from."
+                        },
+                    )
+                }
+                val caps = draft.capabilities
+                if (caps != null && !(isCreating && draft.noSkills && draft.cloneFrom.isBlank())) {
+                    CapabilityList("Skills", caps.skills, enabledOverride = !draft.noSkills) { name, on ->
+                        draft = draft.copy(capabilities = caps.setEnabled(BotCapabilities.Kind.Skills, name, on))
+                    }
+                    CapabilityList("Tools", caps.toolsets) { name, on ->
+                        draft = draft.copy(capabilities = caps.setEnabled(BotCapabilities.Kind.Toolsets, name, on))
+                    }
+                    CapabilityList("MCP", caps.mcpServers) { name, on ->
+                        draft = draft.copy(capabilities = caps.setEnabled(BotCapabilities.Kind.McpServers, name, on))
+                    }
+                } else if (!isCreating && detailsFailed) {
+                    Text("Could not load skills, tools or MCP servers.", color = ConduitColors.Attention, fontSize = 13.sp)
+                    ActionButton("Try Again", ConduitColors.Accent) { reloadDetails += 1 }
+                }
+            }
+        }
+
+        ActionButton(
+            label = when {
+                saving -> if (isCreating) "Creating…" else "Saving…"
+                isCreating -> "Create"
+                else -> "Save"
+            },
+            tint = ConduitColors.Accent,
+            enabled = canSave,
+        ) { save() }
+        ActionButton("Cancel", ConduitColors.TextSecondary, enabled = !saving) { onClose(null) }
+    }
+
+    confirmModel?.let { message ->
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Use This Model?") },
+            text = { Text(message) },
+            confirmButton = {
+                TextButton(onClick = {
+                    confirmModel = null
+                    saving = true
+                    scope.launch {
+                        val result = if (bot != null) viewModel.confirmModel(bot, draft.provider, draft.model) else BotSaveResult.Saved()
+                        saving = false
+                        onClose(if (result is BotSaveResult.Saved) null else "The model was not saved.")
+                    }
+                }) { Text("Use Anyway") }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    confirmModel = null
+                    onClose("The model was not saved.")
+                }) { Text("Cancel") }
+            },
+        )
+    }
+}
+
+private fun pictureStatus(bot: BotProfile?, draft: BotEditorDraft): String = when {
+    draft.newAvatarPng != null -> "New photo chosen"
+    draft.removesAvatar -> "Photo will be removed"
+    bot?.hasAvatar == true -> "Photo set"
+    else -> "No photo"
+}
+
+private fun startFromTitle(source: String, roster: List<BotProfile>): String = when {
+    source.isEmpty() -> "Fresh Profile"
+    BotManagement.isDefaultProfile(source) -> "Main Profile"
+    else -> roster.firstOrNull { it.name == source }?.displayLabel ?: source
+}
+
+/** The portrait the editor shows: the picked photo, the bot's stored one, else its face. */
+@Composable
+private fun EditorPortrait(bot: BotProfile?, draft: BotEditorDraft, preview: Bitmap?, stored: androidx.compose.ui.graphics.ImageBitmap?) {
+    val face = StarterFaces.face(draft.face ?: bot?.starterFace ?: 0)
+    val color = botColorOf(draft.color ?: bot?.shownColor) ?: toColor(face.rgb)
+    Box(Modifier.size(84.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+        val shown = when {
+            preview != null -> preview.asImageBitmap()
+            draft.removesAvatar -> null
+            else -> stored
+        }
+        if (shown != null) {
+            Image(bitmap = shown, contentDescription = "Picture", contentScale = ContentScale.Crop, modifier = Modifier.size(84.dp))
+        } else {
+            Canvas(Modifier.size(84.dp)) { drawStarterFace(face) }
+        }
+    }
+}
+
+@Composable
+private fun FaceButton(face: StarterFace, selected: Boolean, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(toColor(face.rgb))
+            .border(if (selected) 3.dp else 0.dp, if (selected) ConduitColors.Accent else androidx.compose.ui.graphics.Color.Transparent, CircleShape)
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Canvas(Modifier.size(44.dp)) { drawStarterFace(face) }
+    }
+}
+
+@Composable
+private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = ConduitColors.TextPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+/** A Skills, Tools or MCP row (iOS Edit Bot's capability pages): "12 of 20 on", opening to switches. */
+@Composable
+private fun CapabilityList(
+    title: String,
+    rows: List<app.conduit.android.data.BotCapability>,
+    enabledOverride: Boolean = true,
+    onToggle: (String, Boolean) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().clickable { open = !open }.padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, color = ConduitColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.weight(1f))
+        Text(
+            if (!enabledOverride) "None" else BotCapabilities.onSummary(rows) ?: "None",
+            color = ConduitColors.TextSecondary,
+            fontSize = 14.sp,
+        )
+    }
+    if (open && enabledOverride && rows.isNotEmpty()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(max = 320.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            rows.forEach { row ->
+                Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(row.label ?: row.name, color = ConduitColors.TextPrimary, fontSize = 14.sp, maxLines = 1)
+                        if (row.description.isNotBlank()) {
+                            Text(row.description, color = ConduitColors.TextSecondary, fontSize = 12.sp, maxLines = 2)
+                        }
+                    }
+                    Switch(checked = row.enabled, onCheckedChange = { onToggle(row.name, it) })
+                }
+            }
+        }
+    }
+}
+
+/**
+ * A picked picture as Desktop stores one (iOS `BotAvatarImage.normalizedPNG`):
+ * center-cropped to a square and downsized to [BotManagement.AVATAR_EDGE] px,
+ * as a PNG, the form `profiles.set_asset` takes (its cap is 2 MB).
+ */
+internal object BotPictureNormalizer {
+    fun png(context: Context, uri: Uri): ByteArray? = try {
+        val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+        var sample = 1
+        while (minOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= BotManagement.AVATAR_EDGE * 2) sample *= 2
+        val source = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, BitmapFactory.Options().apply { inSampleSize = sample })
+        if (source == null) {
+            null
+        } else {
+            val (x, y, side) = BotAvatarImage.centerCrop(source.width, source.height) ?: return null
+            val square = Bitmap.createBitmap(source, x, y, side, side)
+            val scaled = Bitmap.createScaledBitmap(square, BotManagement.AVATAR_EDGE, BotManagement.AVATAR_EDGE, true)
+            ByteArrayOutputStream().also { scaled.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        }
+    } catch (e: Exception) {
+        null
+    }
+}
