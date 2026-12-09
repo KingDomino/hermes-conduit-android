@@ -584,7 +584,7 @@ private fun JobRow(job: CronJob, busy: Boolean, onOpen: () -> Unit, onToggle: (B
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            val nextColor = if (job.isActive) ConduitColors.Scheduled else ConduitColors.TextTertiary
+            val nextColor = if (job.isActive) ConduitColors.Scheduled else ConduitColors.TextPrimary.copy(alpha = 0.45f)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                 Icon(
                     ConduitIcons.Clock,
