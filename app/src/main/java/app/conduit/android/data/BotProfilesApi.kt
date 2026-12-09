@@ -398,9 +398,38 @@ class BotManager(
     suspend fun setHidden(bot: BotProfile, hidden: Boolean): String? =
         writeFlag(bot, "hidden", hidden)
 
-    private suspend fun writeFlag(bot: BotProfile, key: String, value: Boolean): String? {
+    private suspend fun writeFlag(bot: BotProfile, key: String, value: Boolean): String? =
+        writePatch(bot, mapOf<String, JsonElement?>(key to JsonPrimitive(value)))
+
+    /**
+     * Files [bot] under the category [name] (null: takes it out), among [roster]'s bots for the
+     * id a name already has. Null when it landed or needed no write, else the message
+     * (iOS `AppState.fileBot`).
+     */
+    suspend fun fileUnder(bot: BotProfile, name: String?, roster: List<BotProfile>): String? {
+        val patch = BotCategories.editPatch(bot.category, name, roster) ?: return null
+        return writePatch(bot, patch)
+    }
+
+    /**
+     * Renames ([to] set) or deletes ([to] null) a category on every bot it holds, one write per
+     * bot in turn; the first failure is what is said (iOS `renameBotCategory`/`deleteBotCategory`).
+     */
+    suspend fun refile(category: String, to: String?, roster: List<BotProfile>): String? {
+        var problem: String? = null
+        val name = BotCategories.clean(to)
+        // One id for every bot the rename re-files, so they stay one category on Desktop too.
+        val shared = name?.let { BotCategories.tag(it, roster) }
+        for (bot in roster.filter { BotCategories.same(it.category?.name, category) }) {
+            if (bot.category?.name == name) continue
+            val failure = writePatch(bot, BotCategories.patch(shared))
+            if (problem == null) problem = failure
+        }
+        return problem
+    }
+
+    private suspend fun writePatch(bot: BotProfile, patch: Map<String, JsonElement?>): String? {
         val failed = "Could not update ${bot.displayLabel}."
-        val patch = mapOf<String, JsonElement?>(key to JsonPrimitive(value))
         return try {
             val result = api.configure(
                 bot.name,

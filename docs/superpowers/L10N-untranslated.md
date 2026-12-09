@@ -97,6 +97,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `ui/BotReorderScreen.kt`
 - Bots Home, New Group Chat and Mention a Bot follow this order. Pinned bots stay first.
 
+### `ui/BotScreenView.kt`
+- ConduitBotScreen
+
 ### `ui/BotsScreen.kt`
 - This Hermes has no Bot Mode yet.
 - Couldn't load your bots.

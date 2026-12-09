@@ -56,6 +56,8 @@ import app.conduit.android.data.GroupMentions
 import app.conduit.android.data.GroupRoomSession
 import app.conduit.android.proto.GroupRoomLimits
 import app.conduit.android.data.GroupRow
+import app.conduit.android.data.AttachmentStaging
+import app.conduit.android.data.adopting
 import app.conduit.android.data.GroupsApi
 import app.conduit.android.proto.BotProfile
 import app.conduit.android.proto.GroupCapabilities
@@ -69,7 +71,25 @@ import kotlinx.coroutines.launch
 import java.util.UUID
 
 /** What the rooms list shows. */
-private class RoomsController(private val api: GroupsApi?) {
+private class RoomsController(private val api: GroupsApi?, private val invitesApi: app.conduit.android.data.RoomInvitesApi? = null) {
+    /** Invites to rooms people you've linked host (plugin `rooms/invites`); empty where the host has none. */
+    var invites by mutableStateOf<List<app.conduit.android.data.RoomInvite>>(emptyList())
+    var dismissedInvites by mutableStateOf<Set<String>>(emptySet())
+    val inviteRows: List<app.conduit.android.data.RoomInvite>
+        get() = app.conduit.android.data.RoomInviteRows.rows(invites, dismissedInvites)
+
+    /** A host without the invites route (or without Links) simply has none: nothing is shown. */
+    suspend fun loadInvites() {
+        val invitesApi = invitesApi ?: return
+        try {
+            invites = invitesApi.invites()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            // Older plugin or no Links: no invites, no error row.
+        }
+    }
+
     var capabilities by mutableStateOf<GroupCapabilities?>(null)
     var rooms by mutableStateOf<List<GroupRoom>>(emptyList())
     var loading by mutableStateOf(true)
@@ -88,6 +108,7 @@ private class RoomsController(private val api: GroupsApi?) {
                 rooms = api.list().sortedByDescending { it.updatedAt }
                 unsupported = false
                 error = null
+                loadInvites()
             }
         } catch (e: CancellationException) {
             throw e
@@ -109,8 +130,11 @@ private class RoomsController(private val api: GroupsApi?) {
 @Composable
 fun GroupChatsScreen(connection: ConduitConnection, onBack: () -> Unit) {
     val api = remember(connection) { connection.groupsApi() }
-    val controller = remember(api) { RoomsController(api) }
+    val pluginRequest = remember(connection) { connection.roomPluginRequest() }
+    val invitesApi = remember(pluginRequest) { pluginRequest?.let { app.conduit.android.data.RoomInvitesApi(it) } }
+    val controller = remember(api) { RoomsController(api, invitesApi) }
     var open by remember { mutableStateOf<GroupRoom?>(null) }
+    var openInvite by remember { mutableStateOf<app.conduit.android.data.RoomInvite?>(null) }
     var creating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -121,6 +145,7 @@ fun GroupChatsScreen(connection: ConduitConnection, onBack: () -> Unit) {
         GroupRoomScreen(
             api = api,
             room = room,
+            pluginRequest = pluginRequest,
             capabilities = controller.capabilities,
             onBack = { open = null; scope.launch { controller.load() } },
         )
@@ -155,13 +180,33 @@ fun GroupChatsScreen(connection: ConduitConnection, onBack: () -> Unit) {
             when {
                 controller.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
                 controller.unsupported -> CenteredNote("This Hermes has no Group Chat yet.")
-                controller.rooms.isEmpty() -> CenteredNote("No group chats yet. Tap + to start one with two or more bots.")
+                controller.rooms.isEmpty() && controller.inviteRows.isEmpty() ->
+                    CenteredNote("No group chats yet. Tap + to start one with two or more bots.")
                 else -> LazyColumn(Modifier.fillMaxSize()) {
+                    items(controller.inviteRows, key = { "invite:" + it.id }) { invite ->
+                        RoomInviteRow(invite) { openInvite = invite }
+                    }
                     items(controller.rooms, key = { it.roomId }) { room ->
                         RoomRow(room) { open = room }
                     }
                 }
             }
+        }
+    }
+
+    openInvite?.let { invite ->
+        if (invitesApi != null) {
+            RoomInviteSheet(
+                invite = invite,
+                api = invitesApi,
+                roster = { connection.botRoster()?.bots.orEmpty() },
+                onChanged = { answered -> controller.invites = controller.invites.adopting(answered) },
+                onRemoved = { removed ->
+                    controller.invites = controller.invites.adopting(removed)
+                    controller.dismissedInvites = controller.dismissedInvites + removed.id
+                },
+                onDismiss = { openInvite = null },
+            )
         }
     }
 
@@ -315,6 +360,7 @@ private fun roster_find(bots: List<BotProfile>?, name: String): BotProfile? = bo
 private fun GroupRoomScreen(
     api: GroupsApi,
     room: GroupRoom,
+    pluginRequest: app.conduit.android.data.RoomPluginRequest?,
     capabilities: GroupCapabilities?,
     onBack: () -> Unit,
 ) {
@@ -327,6 +373,23 @@ private fun GroupRoomScreen(
     var confirmDisband by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var renaming by remember { mutableStateOf<String?>(null) }
+    var staged by remember { mutableStateOf<List<app.conduit.android.data.Attachment>>(emptyList()) }
+    var uploading by remember { mutableStateOf(false) }
+    var fileProblem by remember { mutableStateOf<String?>(null) }
+    val hasPeers = state.room.members.any { it.isPeer }
+    val filePicker = rememberRoomFilePicker(
+        capMegabytes = app.conduit.android.data.RoomFiles.capMegabytes(hasPeers),
+        onStaged = { file -> staged = staged + file },
+        onProblem = { fileProblem = it },
+    )
+    val filesClient = remember(pluginRequest) {
+        pluginRequest?.let { request ->
+            app.conduit.android.data.RoomFilesClient(
+                request = { path, body, _ -> request.call("POST", path, body) },
+                readBytes = { AttachmentStaging.readBytes(it, app.conduit.android.data.RoomFiles.MAXIMUM_MEGABYTES) },
+            )
+        }
+    }
 
     LaunchedEffect(session) {
         session.open()
@@ -390,6 +453,10 @@ private fun GroupRoomScreen(
             Text(it, color = ConduitColors.Attention, style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.fillMaxWidth().clickable { session.clearError() }.padding(horizontal = 16.dp, vertical = 6.dp))
         }
+        fileProblem?.let {
+            Text(it, color = ConduitColors.Attention, style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth().clickable { fileProblem = null }.padding(horizontal = 16.dp, vertical = 6.dp))
+        }
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             if (state.loading) {
@@ -447,10 +514,18 @@ private fun GroupRoomScreen(
             )
         }
 
+        StagedRoomFiles(staged) { file -> staged = staged - file }
         Row(
             Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.Bottom,
         ) {
+            if (filesClient != null && !state.room.isDisbanded) {
+                Icon(
+                    ConduitIcons.PlusCircle, tr("Attach a file"), tint = ConduitColors.Accent,
+                    modifier = Modifier.clip(CircleShape).clickable(enabled = !uploading) { filePicker.open() }.padding(6.dp).size(28.dp),
+                )
+                Spacer(Modifier.width(4.dp))
+            }
             Box(
                 Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(ConduitColors.Surface)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -463,12 +538,30 @@ private fun GroupRoomScreen(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            val canSend = draft.isNotBlank() && !state.sending && !state.room.isDisbanded
+            val canSend = (draft.isNotBlank() || staged.isNotEmpty()) && !state.sending && !uploading && !state.room.isDisbanded
             Box(
                 Modifier.size(40.dp).clip(CircleShape)
                     .background(if (canSend) ConduitColors.Accent else ConduitColors.Accent.copy(alpha = 0.3f))
                     .clickable(enabled = canSend) {
-                        scope.launch { if (session.send(draft)) draft = "" }
+                        scope.launch {
+                            var text = draft
+                            val files = staged
+                            if (files.isNotEmpty() && filesClient != null) {
+                                // Files go up first; their `@file:` lines lead the message (iOS roomMessageText).
+                                uploading = true
+                                try {
+                                    text = filesClient.messageText(draft, files)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (e: Throwable) {
+                                    fileProblem = e.message
+                                    uploading = false
+                                    return@launch
+                                }
+                                uploading = false
+                            }
+                            if (session.send(text)) { draft = ""; staged = emptyList() }
+                        }
                     },
                 contentAlignment = Alignment.Center,
             ) { Icon(ConduitIcons.Send, tr("Send"), tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(20.dp)) }

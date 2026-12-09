@@ -1,6 +1,7 @@
 package app.conduit.android.ui
 
 import app.conduit.android.ConduitApp
+import app.conduit.android.data.BotCategoryOps
 import app.conduit.android.data.BotOrderSync
 import app.conduit.android.data.BotWorkFeed
 import app.conduit.android.data.InstallationId
@@ -144,6 +145,8 @@ fun SessionsScreen(
     // Bots tab: New Bot / Edit Bot and Reorder Bots (their ViewModel is the Bots tab's).
     var botEditor by remember { mutableStateOf<BotEditorTarget?>(null) }
     var botReorderOpen by remember { mutableStateOf(false) }
+    var screenBot by remember { mutableStateOf<app.conduit.android.proto.BotProfile?>(null) }
+    var holdsBot by remember { mutableStateOf<app.conduit.android.proto.BotProfile?>(null) }
     var botNotice by remember { mutableStateOf<String?>(null) }
     val botContext = LocalContext.current
     val botsVm: BotsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
@@ -164,6 +167,17 @@ fun SessionsScreen(
                         deviceName = android.os.Build.MODEL.orEmpty(),
                     ),
                     orderLedger = DeviceBotOrderLedger(botContext),
+                    categoryStore = DeviceBotCategoryStore(botContext),
+                    categorySync = BotOrderSync(
+                        request = { method, path, body ->
+                            val profile = connection.savedCredentials()?.profile ?: "default"
+                            app.connection.dashboardPluginRequest(method, path, profile, emptyList(), body)
+                        },
+                        installationId = { InstallationId.of(botContext) },
+                        deviceName = android.os.Build.MODEL.orEmpty(),
+                        key = BotCategoryOps.SYNC_KEY,
+                    ),
+                    categoryLedger = DeviceBotCategoryLedger(botContext),
                     // Each bot's workstreams feed its status pill.
                     workFeed = { bot ->
                         app.connection.dashboardPluginRequest("GET", BotWorkFeed.PATH, bot, emptyList(), null)
@@ -232,6 +246,8 @@ fun SessionsScreen(
                 CallsSettingsScreen(connection = connection, onBack = { openInfoPage = null })
             } else if (openInfoPage == "skills") {
                 CapabilitiesScreen(connection = connection, onBack = { openInfoPage = null })
+            } else if (openInfoPage == "directory") {
+                BotDirectorySettingsScreen(connection = connection, onBack = { openInfoPage = null })
             } else if (openInfoPage == "appearance") {
                 AppearanceSettingsScreen(onBack = { openInfoPage = null })
             } else if (openInfoPage == "setup") {
@@ -333,7 +349,27 @@ fun SessionsScreen(
                                     onNewBot = { botEditor = BotEditorTarget.New },
                                     onEditBot = { botEditor = BotEditorTarget.Edit(it.name) },
                                     onReorder = { botReorderOpen = true },
+                                    onDirectory = { holdsBot = it },
+                                    onScreen = { screenBot = it },
                                 )
+                                screenBot?.let { bot ->
+                                    androidx.compose.ui.window.Dialog(
+                                        onDismissRequest = { screenBot = null },
+                                        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+                                    ) {
+                                        Box(Modifier.fillMaxSize().background(ConduitColors.Background)) {
+                                            BotScreenScreen(connection, bot, onBack = { screenBot = null })
+                                        }
+                                    }
+                                }
+                                holdsBot?.let { bot ->
+                                    BotHoldsSheet(
+                                        connection = connection,
+                                        profile = bot.name,
+                                        botName = bot.displayLabel,
+                                        onDismiss = { holdsBot = null },
+                                    )
+                                }
                             }
                             else -> SettingsTab(
                                 state = state,
@@ -1057,6 +1093,7 @@ private fun SettingsTab(
                 SettingsRow(tr("Edit profile"), tr("Profile-specific preferences"), Icons.Outlined.Person) { onOpenProfiles() },
                 SettingsRow(tr("Memory & delegation"), tr("Memory, compression, and child agents"), Icons.Outlined.Psychology) { onOpenPage(ProfileSettingsPage.MEMORY) },
                 SettingsRow(tr("Skills & tools"), tr("Skills, tools, connectors, and plugins"), Icons.Outlined.Extension) { onOpenInfo("skills") },
+                SettingsRow(tr("Bot directory"), tr("Who can find what your bots hold"), Icons.Outlined.Person) { onOpenInfo("directory") },
                 SettingsRow(tr("Approvals & safety"), tr("Working directory, approvals, and privacy"), Icons.Outlined.VerifiedUser) { onOpenPage(ProfileSettingsPage.WORKSPACE) },
                 SettingsRow(tr("Advanced"), tr("Turn limits, terminal, and tool output"), Icons.Outlined.Build) { onOpenPage(ProfileSettingsPage.ADVANCED) },
             ),

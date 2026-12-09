@@ -241,6 +241,21 @@ interface ConduitConnection {
     /** Hosted Group Chat calls; null when there is no connection. */
     fun groupsApi(): app.conduit.android.data.GroupsApi? = null
 
+    /** The `display.*` calls of a bot's screen; null when there is no connection. */
+    fun botScreenApi(): app.conduit.android.data.BotScreenApi? = null
+
+    /** Dials a screen's RFB stream; null when there is no connection. */
+    fun botScreenOpener(): app.conduit.android.data.BotScreenStreamOpener? = null
+
+    /** `session.active_list` for one profile (the chats it has running or waiting); null when unreadable. */
+    suspend fun activeSessions(profile: String): kotlinx.serialization.json.JsonElement? = null
+
+    /** The dashboard's plugin routes for any profile (bot directory); null when there is no dashboard. */
+    fun dashboardRequest(): app.conduit.android.push.DashboardRequest? = null
+
+    /** The notifier plugin's profile-less room routes (files, invites); null when there is no dashboard. */
+    fun roomPluginRequest(): app.conduit.android.data.RoomPluginRequest? = null
+
     /** Bot management (create, edit, pictures, order); null when there is no connection. */
     fun botManager(): app.conduit.android.data.BotManager? = null
 
@@ -429,6 +444,22 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
         try { inner.cronApi() } catch (e: IllegalStateException) { null }
 
     override fun groupsApi(): app.conduit.android.data.GroupsApi? = inner.groupsApi()
+
+    override fun botScreenApi(): app.conduit.android.data.BotScreenApi = inner.botScreenApi()
+
+    override fun botScreenOpener(): app.conduit.android.data.BotScreenStreamOpener = inner.botScreenOpener()
+
+    override suspend fun activeSessions(profile: String): kotlinx.serialization.json.JsonElement? = inner.activeSessions(profile)
+
+    override fun dashboardRequest(): app.conduit.android.push.DashboardRequest =
+        app.conduit.android.push.DashboardRequest { method, path, profile, query, body ->
+            inner.dashboardPluginRequest(method, path, profile, query, body)
+        }
+
+    override fun roomPluginRequest(): app.conduit.android.data.RoomPluginRequest =
+        app.conduit.android.data.RoomPluginRequest { method, path, body ->
+            inner.dashboardPluginRequest(method, path, "default", emptyList(), body)
+        }
 
     override fun botManager(): app.conduit.android.data.BotManager? =
         try { inner.botManager() } catch (e: IllegalStateException) { null }
