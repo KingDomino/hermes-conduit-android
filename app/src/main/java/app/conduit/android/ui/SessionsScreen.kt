@@ -1,6 +1,8 @@
 package app.conduit.android.ui
 
 import app.conduit.android.data.tr
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -110,6 +112,10 @@ fun SessionsScreen(
     socketState: SocketState = SocketState.Open,
     dashboardUrl: String = "",
     pushClient: PushPairingClient? = null,
+    /** A saved dashboard was opened: the app reloads on it. */
+    onSwitched: () -> Unit = {},
+    /** Add Dashboard: the app goes to an empty sign-in, the open dashboard stays saved. */
+    onAddDashboard: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var selectedTab by remember { mutableStateOf(0) }
@@ -129,6 +135,7 @@ fun SessionsScreen(
     // Settings pages that are not config-driven: "help", "connection", "dashboards", "skills", "appearance", "setup", "calls".
     var openInfoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var openVoice by rememberSaveable { mutableStateOf(false) }
+    var biometricOn by remember { mutableStateOf(viewModel.requiresBiometric()) }
     var openGroups by rememberSaveable { mutableStateOf(false) }
     // Bots tab: New Bot / Edit Bot and Reorder Bots (their ViewModel is the Bots tab's).
     var botEditor by remember { mutableStateOf<BotEditorTarget?>(null) }
@@ -194,6 +201,8 @@ fun SessionsScreen(
                     onReconnect = { connection.savedCredentials()?.let { connection.resumeSaved(it) } },
                     onSignOut = { openInfoPage = null; onSignOut() },
                     onBack = { openInfoPage = null },
+                    useBiometrics = if (BiometricAuth.isAvailable(botContext)) biometricOn else null,
+                    onUseBiometrics = { biometricOn = it; viewModel.setRequireBiometric(it) },
                 )
             } else if (openInfoPage == "calls") {
                 CallsSettingsScreen(connection = connection, onBack = { openInfoPage = null })
@@ -210,17 +219,45 @@ fun SessionsScreen(
                     onBack = { openInfoPage = null },
                 )
             } else if (openInfoPage == "dashboards") {
-                SavedDashboardsScreen(
-                    dashboardUrl = dashboardUrl,
-                    username = connection.savedCredentials()?.username.orEmpty(),
-                    socketState = socketState,
-                    onRemove = {
-                        openInfoPage = null
-                        viewModel.removeDashboard()
-                        onSignOut()
-                    },
-                    onBack = { openInfoPage = null },
-                )
+                val appLock = (botContext.applicationContext as app.conduit.android.ConduitApp).appLock
+                val dashboardScope = rememberCoroutineScope()
+                var dashboardsVersion by remember { mutableStateOf(0) }
+                dashboardsVersion.let {
+                    SavedDashboardsScreen(
+                        dashboards = viewModel.savedDashboards(),
+                        activeId = viewModel.activeDashboardId(),
+                        socketState = socketState,
+                        onSwitch = { entry ->
+                            dashboardScope.launch {
+                                // A sign-in behind biometrics asks first, as iOS does on a switch
+                                // (one unlock holds for the rest of the launch).
+                                val guarded = entry.credentials()
+                                if (appLock.needsUnlock(guarded)) {
+                                    val activity = botContext.findFragmentActivity() ?: return@launch
+                                    if (!BiometricAuth.authenticate(activity, tr("Unlock Conduit"))) return@launch
+                                    appLock.unlocked()
+                                }
+                                openInfoPage = null
+                                if (viewModel.switchDashboard(entry.id)) onSwitched() else onAddDashboard()
+                            }
+                        },
+                        onRename = { id, name -> viewModel.renameDashboard(id, name); dashboardsVersion++ },
+                        onRemove = { entry ->
+                            if (viewModel.removeSavedDashboard(entry.id)) {
+                                openInfoPage = null
+                                onSignOut()
+                            } else {
+                                dashboardsVersion++
+                            }
+                        },
+                        onAdd = {
+                            openInfoPage = null
+                            viewModel.addDashboard()
+                            onAddDashboard()
+                        },
+                        onBack = { openInfoPage = null },
+                    )
+                }
             } else if (openPage != null) {
                 ProfileSettingsScreen(
                     connection = connection,
@@ -1314,4 +1351,15 @@ fun ChatListUpdatingPill(isUpdating: Boolean) {
             }
         }
     }
+}
+
+
+/** The activity behind a Compose context (the context may be wrapped for the app language). */
+internal fun android.content.Context.findFragmentActivity(): androidx.fragment.app.FragmentActivity? {
+    var c: android.content.Context? = this
+    while (c is android.content.ContextWrapper) {
+        if (c is androidx.fragment.app.FragmentActivity) return c
+        c = c.baseContext
+    }
+    return null
 }

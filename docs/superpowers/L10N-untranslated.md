@@ -271,3 +271,10 @@ reach them. Wrap them where they are drawn (`Text(tr(item.title))`) or turn the 
 - Teal
 - Purple
 - Pink
+
+### `ui/SignInScreen.kt`, `ui/LockScreen.kt`, `ui/SettingsInfoScreens.kt` (app lock, saved dashboards)
+- Use biometrics
+- Your fingerprint, face or screen lock unlocks the saved sign-in when Conduit opens.
+- Sign-in
+- Open
+- Add Dashboard

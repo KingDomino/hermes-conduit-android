@@ -35,6 +35,8 @@ data class SignInUiState(
     val confirmHost: String? = null,
     /** True while a saved dashboard's address is remembered (iOS Saved Dashboard). */
     val hasRememberedDashboard: Boolean = false,
+    /** Biometric unlock guards the saved sign-in at launch (iOS "Use Face ID"). */
+    val useBiometrics: Boolean = false,
 )
 
 /**
@@ -52,9 +54,12 @@ class SignInViewModel(
     private val credentialStore: CredentialStore? = null,
     /** The offline copy Remove Dashboard forgets with the address (task 2.8). */
     private val cache: ChatCache? = null,
+    /** Whether this phone can guard a sign-in (a screen lock or biometric is set up); iOS `BiometricAuth.isAvailable`. */
+    private val biometricsAvailable: Boolean = false,
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(SignInUiState())
+    // iOS starts the switch on when the phone has Face ID / Touch ID.
+    private val _state = MutableStateFlow(SignInUiState(useBiometrics = biometricsAvailable))
     val state: StateFlow<SignInUiState> = _state.asStateFlow()
 
     /**
@@ -89,6 +94,8 @@ class SignInViewModel(
     fun onUsernameChange(username: String) = _state.update { it.copy(username = username, error = null) }
     fun onPasswordChange(password: String) = _state.update { it.copy(password = password, error = null) }
     fun onTokenChange(token: String) = _state.update { it.copy(token = token, error = null) }
+    fun onUseBiometricsChange(on: Boolean) = _state.update { it.copy(useBiometrics = on && biometricsAvailable) }
+    val canUseBiometrics: Boolean get() = biometricsAvailable
 
     /**
      * Prefill the screen from a `conduit://connect` link. Never connects on its
@@ -238,7 +245,9 @@ class SignInViewModel(
 
     private suspend fun connect(baseUrl: String, mode: AuthMode?) {
         try {
-            connection.signIn(Credentials(baseUrl = baseUrl, mode = mode, profile = "default"))
+            // Loopback sign-ins keep no secret, so there is nothing to guard.
+            val guarded = mode != null && biometricsAvailable && _state.value.useBiometrics
+            connection.signIn(Credentials(baseUrl = baseUrl, mode = mode, profile = "default", requireBiometric = guarded))
             _state.update { it.copy(busy = false, error = null, signedIn = true, hasRememberedDashboard = true) }
         } catch (e: AuthError) {
             _state.update { it.copy(busy = false, error = messageFor(e), signedIn = false) }

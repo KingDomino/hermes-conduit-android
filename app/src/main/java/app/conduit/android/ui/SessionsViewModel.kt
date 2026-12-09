@@ -402,6 +402,77 @@ class SessionsViewModel(
         connection.signOut()
     }
 
+    // --- saved dashboards (iOS multi-dashboard, SavedDashboardsView) ---
+
+    private val registry get() = (credentialStore as? app.conduit.android.data.RegistryCredentialStore)?.registry
+
+    /** Every dashboard saved on this phone. */
+    fun savedDashboards(): List<app.conduit.android.data.SavedDashboardEntry> = registry?.dashboards().orEmpty()
+
+    /** The dashboard that is open now. */
+    fun activeDashboardId(): String? = registry?.activeId()
+
+    /** Whether biometric unlock guards the open dashboard's saved sign-in. */
+    fun requiresBiometric(): Boolean = (connection.savedCredentials() ?: credentialStore.load())?.requireBiometric == true
+
+    /** Settings > Connection > Use biometrics: guards (or stops guarding) the saved sign-in. */
+    fun setRequireBiometric(on: Boolean) {
+        val current = connection.savedCredentials() ?: credentialStore.load() ?: return
+        if (current.requireBiometric != on) credentialStore.save(current.copy(requireBiometric = on))
+    }
+
+    /**
+     * Opens a saved dashboard (iOS switch): its own sign-in connects and its
+     * own saved chats show. A dashboard Sign Out left in the list has no
+     * sign-in, so its address fills the sign-in screen instead and the
+     * result is `false`. The caller asks for the unlock first when the
+     * dashboard's sign-in is behind one.
+     * @return true when the dashboard connects with its saved sign-in.
+     */
+    fun switchDashboard(id: String): Boolean {
+        val registry = registry ?: return false
+        val entry = registry.entry(id) ?: return false
+        val credentials = entry.credentials()
+        // Nothing active while the outgoing dashboard is closed: its sign-in
+        // is not Signed Out, only left.
+        registry.setActive(null)
+        connection.signOut()
+        if (credentials == null) {
+            credentialStore.remember(app.conduit.android.data.RememberedDashboard(entry.baseUrl, entry.username))
+            return false
+        }
+        registry.setActive(id)
+        connection.resumeSaved(credentials)
+        return true
+    }
+
+    /** Add Dashboard: the sign-in screen opens empty and the open dashboard stays saved. */
+    fun addDashboard() {
+        registry?.setActive(null)
+        connection.signOut()
+        credentialStore.remember(null)
+    }
+
+    fun renameDashboard(id: String, name: String) {
+        registry?.rename(id, name)
+    }
+
+    /**
+     * Remove Dashboard for any saved one (iOS `removeDashboard`): its sign-in
+     * and saved chats go. Returns true when it was the open one, so the app
+     * goes to Sign in.
+     */
+    fun removeSavedDashboard(id: String): Boolean {
+        val registry = registry ?: return false
+        if (registry.activeId() == id) {
+            removeDashboard()
+            return true
+        }
+        registry.entry(id)?.baseUrl?.takeIf { it.isNotBlank() }?.let { cache?.wipeDashboard(it) }
+        registry.remove(id)
+        return false
+    }
+
     companion object {
         const val RELOAD_DEBOUNCE_MS = 500L
     }

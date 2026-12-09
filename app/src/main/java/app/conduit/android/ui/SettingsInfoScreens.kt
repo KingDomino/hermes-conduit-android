@@ -30,6 +30,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import app.conduit.android.data.SavedDashboardEntry
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -263,9 +264,17 @@ fun ConnectionSettingsScreen(
     onReconnect: () -> Unit,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
+    /** Null when the phone has no screen lock or biometric to guard with. */
+    useBiometrics: Boolean? = null,
+    onUseBiometrics: (Boolean) -> Unit = {},
 ) {
     val (statusText, statusColor) = statusOf(socketState)
     InfoPage(tr("Connection"), onBack) {
+        if (useBiometrics != null) {
+            InfoSection(tr("Sign-in")) {
+                BiometricRow(useBiometrics, onUseBiometrics)
+            }
+        }
         InfoSection(tr("Connection")) {
             MetricRow(tr("Server"), server.ifBlank { "—" })
             MetricRow(tr("Status"), statusText, valueColor = statusColor, dot = statusColor)
@@ -282,37 +291,54 @@ fun ConnectionSettingsScreen(
 }
 
 /**
- * Settings > Saved Dashboards (iOS `SavedDashboardsSettingsDetail`). This
- * build keeps the one dashboard that last signed in, so the page lists it
- * with its status and Remove Dashboard; switching, renaming and combining
- * several are not built.
+ * Settings > Saved Dashboards (iOS `SavedDashboardsSettingsDetail`): every
+ * dashboard saved on this phone with its status, Open (switch), Rename and
+ * Remove, and Add Dashboard. Combined dashboards are not built.
  */
 @Composable
 fun SavedDashboardsScreen(
-    dashboardUrl: String,
-    username: String,
+    dashboards: List<SavedDashboardEntry>,
+    activeId: String?,
     socketState: SocketState,
-    onRemove: () -> Unit,
+    onSwitch: (SavedDashboardEntry) -> Unit,
+    onRename: (id: String, name: String) -> Unit,
+    onRemove: (SavedDashboardEntry) -> Unit,
+    onAdd: () -> Unit,
     onBack: () -> Unit,
 ) {
-    var confirming by remember { mutableStateOf(false) }
+    var removing by remember { mutableStateOf<SavedDashboardEntry?>(null) }
+    var renaming by remember { mutableStateOf<SavedDashboardEntry?>(null) }
+    var newName by remember { mutableStateOf("") }
     val (statusText, statusColor) = statusOf(socketState)
     InfoPage(tr("Saved Dashboards"), onBack) {
         Footnote("Each dashboard keeps its own sign-in and cookies on this device.")
-        if (dashboardUrl.isBlank()) {
+        if (dashboards.isEmpty()) {
             InfoSection("Dashboards") { Footnote(tr("Add your first Hermes dashboard")) }
-        } else {
-            InfoSection("Dashboards") {
-                MetricRow(tr("Address"), dashboardUrl)
-                if (username.isNotBlank()) MetricRow("Signed in as", username)
-                MetricRow(tr("Status"), statusText, valueColor = statusColor, dot = statusColor)
-                ActionButton(tr("Remove Dashboard"), Color(0xFFFF453A)) { confirming = true }
+        }
+        dashboards.forEach { d ->
+            val active = d.id == activeId
+            InfoSection(d.displayName) {
+                MetricRow(tr("Address"), d.baseUrl)
+                if (d.username.isNotBlank()) MetricRow("Signed in as", d.username)
+                if (active) {
+                    MetricRow(tr("Status"), statusText, valueColor = statusColor, dot = statusColor)
+                } else {
+                    MetricRow(
+                        tr("Status"),
+                        if (d.signedIn) tr("Saved sign-in") else tr("Sign in needed"),
+                        valueColor = if (d.signedIn) ConduitColors.TextPrimary else Color(0xFFFF9F0A),
+                    )
+                }
+                if (!active) ActionButton(if (d.signedIn) tr("Open") else tr("Sign in"), ConduitColors.Aura) { onSwitch(d) }
+                ActionButton(tr("Rename"), ConduitColors.Aura) { newName = d.name; renaming = d }
+                ActionButton(tr("Remove Dashboard"), Color(0xFFFF453A)) { removing = d }
             }
         }
+        ActionButton(tr("Add Dashboard"), ConduitColors.Aura, onClick = onAdd)
     }
-    if (confirming) {
+    removing?.let { d ->
         AlertDialog(
-            onDismissRequest = { confirming = false },
+            onDismissRequest = { removing = null },
             title = { Text(tr("Remove Dashboard")) },
             text = {
                 Text(
@@ -321,11 +347,32 @@ fun SavedDashboardsScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    confirming = false
-                    onRemove()
+                    removing = null
+                    onRemove(d)
                 }) { Text(tr("Remove Dashboard"), color = Color(0xFFFF453A)) }
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text(tr("Cancel")) } },
+            dismissButton = { TextButton(onClick = { removing = null }) { Text(tr("Cancel")) } },
+        )
+    }
+    renaming?.let { d ->
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text(tr("Rename")) },
+            text = {
+                androidx.compose.material3.OutlinedTextField(
+                    value = newName,
+                    onValueChange = { newName = it },
+                    singleLine = true,
+                    placeholder = { Text(SavedDashboardEntry.hostOf(d.baseUrl)) },
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    renaming = null
+                    onRename(d.id, newName)
+                }) { Text(tr("Save")) }
+            },
+            dismissButton = { TextButton(onClick = { renaming = null }) { Text(tr("Cancel")) } },
         )
     }
 }
