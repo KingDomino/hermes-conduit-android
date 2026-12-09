@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -76,13 +77,13 @@ fun ModelDefaultsSection(connection: ConduitConnection) {
         }
     }
 
-    InfoSection("Default model") {
-        Footnote("These defaults apply to new sessions in this profile.")
+    InfoSection(tr("Default model")) {
+        Footnote(tr("These defaults apply to new sessions in this profile."))
         val current = defaults
         when {
             current == null && failed -> {
                 Footnote("Couldn't load Hermes' model catalog.")
-                ActionButton("Try Again", ConduitColors.Accent) { reload += 1 }
+                ActionButton(tr("Try Again"), ConduitColors.Accent) { reload += 1 }
             }
             current == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp)
@@ -90,8 +91,8 @@ fun ModelDefaultsSection(connection: ConduitConnection) {
             else -> {
                 val row = current.providers.firstOrNull { it.name == provider }
                 MenuRow(
-                    label = "Provider",
-                    value = row?.title ?: provider.ifEmpty { "Not set" },
+                    label = tr("Provider"),
+                    value = row?.title ?: provider.ifEmpty { tr("Not set") },
                     choices = current.providers.map { it.name to it.title },
                     onPick = { picked ->
                         if (picked != provider) {
@@ -109,22 +110,22 @@ fun ModelDefaultsSection(connection: ConduitConnection) {
                     models.map { it.id to (it.label ?: it.id) }
                 }
                 MenuRow(
-                    label = "Model",
-                    value = shownModels.firstOrNull { it.first == model }?.second ?: model.ifEmpty { "Not set" },
+                    label = tr("Model"),
+                    value = shownModels.firstOrNull { it.first == model }?.second ?: model.ifEmpty { tr("Not set") },
                     choices = shownModels,
                     onPick = { model = it; saved = false },
                 )
                 MenuRow(
-                    label = "Reasoning",
+                    label = tr("Reasoning"),
                     value = ReasoningLevel.displayTitle(reasoning),
                     choices = ReasoningLevel.entries.map { it.word to it.title },
                     onPick = { reasoning = it; saved = false },
                 )
                 ActionButton(
                     label = when {
-                        saving -> "Saving…"
-                        saved -> "Saved"
-                        else -> "Save model defaults"
+                        saving -> tr("Saving…")
+                        saved -> tr("Saved")
+                        else -> tr("Save model defaults")
                     },
                     tint = ConduitColors.Accent,
                     enabled = !saving && provider.isNotEmpty() && model.isNotEmpty(),
@@ -164,7 +165,7 @@ private fun MenuRow(label: String, value: String, choices: List<Pair<String, Str
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(label, color = ConduitColors.TextSecondary, fontSize = 15.sp)
+            Text(tr(label), color = ConduitColors.TextSecondary, fontSize = 15.sp)
             Spacer(Modifier.width(12.dp))
             Spacer(Modifier.weight(1f))
             Text(
@@ -180,7 +181,7 @@ private fun MenuRow(label: String, value: String, choices: List<Pair<String, Str
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             choices.forEach { (id, title) ->
-                DropdownMenuItem(text = { Text(title) }, onClick = { open = false; onPick(id) })
+                DropdownMenuItem(text = { Text(tr(title)) }, onClick = { open = false; onPick(id) })
             }
         }
     }

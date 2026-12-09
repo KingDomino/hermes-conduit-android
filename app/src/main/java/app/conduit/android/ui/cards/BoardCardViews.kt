@@ -1,5 +1,7 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -131,7 +133,7 @@ fun TableCardView(card: TableCard) {
             }
             if (rows.size > TableShownRows) {
                 Text(
-                    text = if (showsAll) "Show fewer" else "Show all",
+                    text = if (showsAll) tr("Show fewer") else tr("Show all"),
                     color = ConduitColors.Accent,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -193,7 +195,7 @@ fun TimelineCardView(card: TimelineCard) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            text = day.label,
+                            text = tr(day.label),
                             color = ConduitColors.Accent,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.Bold,
@@ -305,7 +307,7 @@ fun ChecklistCardView(card: ChecklistCard) {
     CardFrame(title = card.title, source = card.source) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(
-                text = "$done of ${card.checklist.size} done",
+                text = trf("%s of %s done", done, card.checklist.size),
                 color = ConduitColors.TextSecondary,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -347,7 +349,7 @@ private fun ChecklistRow(item: CardChecklistItem, done: Boolean, onToggle: () ->
     ) {
         Icon(
             imageVector = if (done) ConduitIcons.CheckCircle else ConduitIcons.CircleOutline,
-            contentDescription = if (done) "Done" else null,
+            contentDescription = if (done) tr("Done") else null,
             modifier = Modifier.size(20.dp),
             tint = if (done) ConduitColors.Accent else ConduitColors.TextSecondary,
         )
@@ -412,7 +414,7 @@ fun ListCardView(card: ListCard) {
                     item.photo?.let { photo ->
                         AsyncImage(
                             model = photo.url,
-                            contentDescription = "Source: ${photo.source}",
+                            contentDescription = trf("Source: %s", photo.source),
                             contentScale = ContentScale.Crop,
                             modifier = Modifier
                                 .size(44.dp)
@@ -421,7 +423,7 @@ fun ListCardView(card: ListCard) {
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = item.title,
+                            text = tr(item.title),
                             color = if (opens) ConduitColors.Accent else ConduitColors.TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -454,7 +456,7 @@ fun ProgressCardView(card: ProgressCard) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text = item.label,
+                            text = tr(item.label),
                             color = ConduitColors.TextPrimary,
                             fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold,

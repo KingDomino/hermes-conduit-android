@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -91,7 +92,7 @@ fun BotsScreen(
         }
         state.error?.let { message ->
             Text(
-                text = message,
+                text = tr(message),
                 color = ConduitColors.Attention,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
@@ -156,7 +157,7 @@ private fun BotsBar(
                         ) {
                             Icon(
                                 imageVector = if (option == BotsLayout.Grid) ConduitIcons.Grid else ListGlyph,
-                                contentDescription = option.title,
+                                contentDescription = tr(option.title),
                                 tint = if (on) ConduitColors.Accent else ConduitColors.TextSecondary,
                                 modifier = Modifier.size(20.dp),
                             )
@@ -176,7 +177,7 @@ private fun BotsBar(
                     .clickable(onClick = onSearch),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(ConduitIcons.Search, "Search bots", tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
+                Icon(ConduitIcons.Search, tr("Search bots"), tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
             }
         }
     }
@@ -201,7 +202,7 @@ private fun BotSearchField(query: String, onQuery: (String) -> Unit, onCancel: (
             Spacer(Modifier.width(8.dp))
             Box(Modifier.weight(1f)) {
                 if (query.isEmpty()) {
-                    Text("Search bots", color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
+                    Text(tr("Search bots"), color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
                 }
                 BasicTextField(
                     value = query,
@@ -215,14 +216,14 @@ private fun BotSearchField(query: String, onQuery: (String) -> Unit, onCancel: (
             if (query.isNotEmpty()) {
                 Icon(
                     ConduitIcons.Xmark,
-                    "Clear search",
+                    tr("Clear search"),
                     tint = ConduitColors.TextSecondary,
                     modifier = Modifier.size(16.dp).clickable { onQuery("") },
                 )
             }
         }
         Text(
-            "Cancel",
+            tr("Cancel"),
             color = ConduitColors.Accent,
             style = MaterialTheme.typography.bodyMedium,
             modifier = Modifier.clickable(onClick = onCancel).padding(start = 12.dp, top = 10.dp, bottom = 10.dp),
@@ -240,7 +241,7 @@ private fun BotsMessage(text: String, retry: (() -> Unit)? = null) {
         Text(text, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
         if (retry != null) {
             Text(
-                "Try again",
+                tr("Try again"),
                 color = ConduitColors.Accent,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.clickable(onClick = retry).padding(top = 12.dp),
@@ -253,7 +254,7 @@ private fun BotsMessage(text: String, retry: (() -> Unit)? = null) {
 @Composable
 private fun CategoryHeading(name: String?) {
     Text(
-        text = name ?: "Other",
+        text = name ?: tr("Other"),
         color = ConduitColors.TextSecondary,
         style = MaterialTheme.typography.labelLarge,
         fontWeight = FontWeight.SemiBold,
@@ -321,7 +322,7 @@ private fun BotPortrait(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) 
             if (opening) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
             if (bot.isPinned) {
                 Icon(
-                    ConduitIcons.Pin, "Pinned",
+                    ConduitIcons.Pin, tr("Pinned"),
                     tint = ConduitColors.TextSecondary,
                     modifier = Modifier.align(Alignment.TopEnd).size(14.dp),
                 )
@@ -329,7 +330,7 @@ private fun BotPortrait(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) 
         }
         Spacer(Modifier.height(10.dp))
         Text(
-            bot.displayLabel,
+            tr(bot.displayLabel),
             color = ConduitColors.TextPrimary,
             style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold,
@@ -355,7 +356,7 @@ private fun BotRow(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) -> Un
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    bot.displayLabel,
+                    tr(bot.displayLabel),
                     color = ConduitColors.TextPrimary,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold,
@@ -364,7 +365,7 @@ private fun BotRow(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) -> Un
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 if (bot.isPinned) {
-                    Icon(ConduitIcons.Pin, "Pinned", tint = ConduitColors.TextSecondary, modifier = Modifier.padding(start = 6.dp).size(12.dp))
+                    Icon(ConduitIcons.Pin, tr("Pinned"), tint = ConduitColors.TextSecondary, modifier = Modifier.padding(start = 6.dp).size(12.dp))
                 }
                 Spacer(Modifier.weight(1f))
                 BotsListTime.label(bot.lastActivity)?.let {
@@ -403,7 +404,7 @@ object BotsListTime {
             return if (seconds < 3600) "${maxOf(seconds, 60) / 60}m" else "${seconds / 3600}h"
         }
         val yesterday = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -1) }
-        if (sameDay(then, yesterday)) return "Yesterday"
+        if (sameDay(then, yesterday)) return tr("Yesterday")
         return if (seconds < 6 * 86_400) {
             java.text.SimpleDateFormat("EEE", java.util.Locale.getDefault()).format(java.util.Date(at))
         } else {

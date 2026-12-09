@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -130,10 +131,10 @@ fun PictureViewer(
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ViewerTextButton(text = "Done", onClick = onClose)
+                ViewerTextButton(text = tr("Done"), onClick = onClose)
                 Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = current.title,
+                        text = tr(current.title),
                         color = Color.White,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -148,7 +149,7 @@ fun PictureViewer(
                         )
                     }
                 }
-                ViewerIconButton(contentDescription = "Share") {
+                ViewerIconButton(contentDescription = tr("Share")) {
                     scope.launch {
                         val bytes = onBytes(current.url) ?: return@launch
                         val uri = PictureSharing.stage(
@@ -161,10 +162,10 @@ fun PictureViewer(
                             putExtra(Intent.EXTRA_STREAM, uri)
                             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                         }
-                        context.startActivity(Intent.createChooser(send, "Share"))
+                        context.startActivity(Intent.createChooser(send, tr("Share")))
                     }
                 }
-                ViewerIconButton(contentDescription = "Save") {
+                ViewerIconButton(contentDescription = tr("Save")) {
                     pendingSave = null
                     scope.launch {
                         val bytes = onBytes(current.url) ?: return@launch

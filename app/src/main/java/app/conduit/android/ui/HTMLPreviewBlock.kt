@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import android.content.Intent
 import android.graphics.Color as AndroidColor
 import android.os.Handler
@@ -85,7 +86,7 @@ fun HTMLPreviewBlock(
     // (iOS MarkdownText.swift:3948-3951). With no way to read the file, the
     // card is the block from its first frame (HTMLPreviewBlock.swift:132).
     if (!HtmlPreviewDocument.isHtml(path) || read == null) {
-        PreviewFileCard(name = name, label = "File", failed = false, modifier = modifier)
+        PreviewFileCard(name = name, label = tr("File"), failed = false, modifier = modifier)
         return
     }
 
@@ -105,7 +106,7 @@ fun HTMLPreviewBlock(
     when (val shown = state) {
         PreviewState.Loading -> PreviewLoadingCard(name = name, modifier = modifier)
         PreviewState.Unavailable ->
-            PreviewFileCard(name = name, label = "Couldn't open this file", failed = true, modifier = modifier)
+            PreviewFileCard(name = name, label = tr("Couldn't open this file"), failed = true, modifier = modifier)
         is PreviewState.Loaded -> PreviewPageCard(
             name = name,
             html = shown.html,
@@ -219,7 +220,7 @@ private fun PreviewLoadingCard(name: String, modifier: Modifier) {
                     color = ConduitColors.Accent,
                 )
                 Text(
-                    text = "Loading preview…",
+                    text = tr("Loading preview…"),
                     color = ConduitColors.TextSecondary,
                     fontSize = 12.sp,
                 )
@@ -282,7 +283,7 @@ private fun PreviewFileCard(
         }
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = name.ifEmpty { "Page" },
+                text = name.ifEmpty { tr("Page") },
                 color = ConduitColors.TextPrimary,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -290,7 +291,7 @@ private fun PreviewFileCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = label,
+                text = tr(label),
                 color = ConduitColors.TextSecondary,
                 fontSize = 11.sp,
             )

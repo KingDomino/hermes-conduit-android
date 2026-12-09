@@ -1,5 +1,6 @@
 package app.conduit.android
 
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -8,12 +9,18 @@ import androidx.activity.compose.setContent
 import app.conduit.android.push.PushNotifier
 import app.conduit.android.push.PushTap
 import app.conduit.android.push.PushTapBus
+import app.conduit.android.ui.AppLanguageController
 import app.conduit.android.ui.AppNav
 import app.conduit.android.ui.ConduitTheme
 import app.conduit.android.ui.ConnectLink
 import app.conduit.android.ui.ConnectLinkBus
 
 class MainActivity : ComponentActivity() {
+    /** The app language (Settings > Appearance > App language) decides the words and dates. */
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(AppLanguageController.wrap(newBase))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 

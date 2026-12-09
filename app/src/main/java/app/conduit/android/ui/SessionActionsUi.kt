@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -83,36 +84,36 @@ fun SessionActionsMenu(
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         DropdownMenuItem(
-            text = { Text("Rename…") },
+            text = { Text(tr("Rename…")) },
             leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
             onClick = { onDismiss(); onAction(SessionAction.Rename) },
         )
         DropdownMenuItem(
-            text = { Text(if (pinned) "Unpin" else "Pin") },
+            text = { Text(if (pinned) tr("Unpin") else tr("Pin")) },
             leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null) },
             onClick = { onDismiss(); onAction(if (pinned) SessionAction.Unpin else SessionAction.Pin) },
         )
         if (pinned) {
             DropdownMenuItem(
-                text = { Text("Reorder pinned chats") },
+                text = { Text(tr("Reorder pinned chats")) },
                 leadingIcon = { Icon(Icons.Filled.ArrowUpward, contentDescription = null) },
                 onClick = { onDismiss(); onAction(SessionAction.ReorderPinned) },
             )
         }
         DropdownMenuItem(
-            text = { Text(if (done) "Mark as Not Done" else "Mark as Done") },
+            text = { Text(if (done) tr("Mark as Not Done") else tr("Mark as Done")) },
             leadingIcon = {
                 Icon(if (done) Icons.AutoMirrored.Filled.Undo else Icons.Filled.CheckCircle, contentDescription = null)
             },
             onClick = { onDismiss(); onAction(if (done) SessionAction.MarkNotDone else SessionAction.MarkDone) },
         )
         DropdownMenuItem(
-            text = { Text("Archive") },
+            text = { Text(tr("Archive")) },
             leadingIcon = { Icon(Icons.Filled.Archive, contentDescription = null) },
             onClick = { onDismiss(); onAction(SessionAction.Archive) },
         )
         DropdownMenuItem(
-            text = { Text("Delete", color = Destructive) },
+            text = { Text(tr("Delete"), color = Destructive) },
             leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = Destructive) },
             onClick = { onDismiss(); onAction(SessionAction.Delete) },
         )
@@ -130,14 +131,14 @@ fun SessionsFilterButton(
         IconButton(onClick = { open = true }) {
             Icon(
                 Icons.Filled.FilterList,
-                contentDescription = "Filter",
+                contentDescription = tr("Filter"),
                 tint = if (filter == SessionsFilter.All) ConduitColors.TextPrimary else ConduitColors.Accent,
             )
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             SessionsFilter.entries.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option.label) },
+                    text = { Text(tr(option.label)) },
                     trailingIcon = {
                         if (option == filter) {
                             Icon(Icons.Filled.Check, contentDescription = null, tint = ConduitColors.Accent)
@@ -178,22 +179,22 @@ fun RenameSessionDialog(
     val normalized = SessionManagement.normalizedTitle(draft, initialTitle)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename") },
+        title = { Text(tr("Rename")) },
         text = {
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },
-                placeholder = { Text("Conversation title") },
+                placeholder = { Text(tr("Conversation title")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         },
         confirmButton = {
             TextButton(enabled = normalized != null, onClick = { normalized?.let(onRename) }) {
-                Text("Rename")
+                Text(tr("Rename"))
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
     LaunchedEffect(Unit) { focus.requestFocus() }
 }
@@ -203,12 +204,12 @@ fun RenameSessionDialog(
 fun DeleteSessionDialog(onDismiss: () -> Unit, onDelete: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete conversation?") },
-        text = { Text("This permanently deletes the conversation and cannot be undone.") },
+        title = { Text(tr("Delete conversation?")) },
+        text = { Text(tr("This permanently deletes the conversation and cannot be undone.")) },
         confirmButton = {
-            TextButton(onClick = onDelete) { Text("Delete", color = Destructive) }
+            TextButton(onClick = onDelete) { Text(tr("Delete"), color = Destructive) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -229,7 +230,7 @@ fun ReorderPinnedSheet(
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             Text(
-                text = "Reorder pinned chats",
+                text = tr("Reorder pinned chats"),
                 color = ConduitColors.TextPrimary,
                 style = MaterialTheme.typography.titleMedium,
             )
@@ -249,14 +250,14 @@ fun ReorderPinnedSheet(
                     IconButton(onClick = { onMove(index, index - 1) }, enabled = index > 0) {
                         Icon(
                             Icons.Filled.ArrowUpward,
-                            contentDescription = "Move up",
+                            contentDescription = tr("Move up"),
                             tint = if (index > 0) ConduitColors.TextPrimary else ConduitColors.TextTertiary,
                         )
                     }
                     IconButton(onClick = { onMove(index, index + 1) }, enabled = index < pinned.lastIndex) {
                         Icon(
                             Icons.Filled.ArrowDownward,
-                            contentDescription = "Move down",
+                            contentDescription = tr("Move down"),
                             tint = if (index < pinned.lastIndex) ConduitColors.TextPrimary else ConduitColors.TextTertiary,
                         )
                     }

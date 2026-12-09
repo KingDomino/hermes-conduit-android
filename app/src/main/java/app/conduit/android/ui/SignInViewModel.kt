@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.conduit.android.data.ChatCache
@@ -116,7 +117,7 @@ class SignInViewModel(
     fun connectConfirmed() {
         val s = _state.value
         val baseUrl = normalizeOrNull(s.url) ?: run {
-            _state.update { it.copy(error = "Enter a valid dashboard URL.") }; return
+            _state.update { it.copy(error = tr("Enter a valid dashboard URL.")) }; return
         }
         _state.update { it.copy(url = baseUrl, busy = true, error = null) }
         viewModelScope.launch {
@@ -155,7 +156,7 @@ class SignInViewModel(
     fun checkUrl() {
         val baseUrl = normalizeOrNull(_state.value.url)
         if (baseUrl == null) {
-            _state.update { it.copy(error = "Enter a valid dashboard URL.", insecureWarning = insecureWarning(_state.value.url)) }
+            _state.update { it.copy(error = tr("Enter a valid dashboard URL."), insecureWarning = insecureWarning(_state.value.url)) }
             return
         }
         _state.update { it.copy(url = baseUrl, insecureWarning = insecureWarning(baseUrl), busy = true, error = null) }
@@ -183,7 +184,7 @@ class SignInViewModel(
     fun signInWithPassword() {
         val s = _state.value
         val baseUrl = normalizeOrNull(s.url) ?: run {
-            _state.update { it.copy(error = "Enter a valid dashboard URL.") }; return
+            _state.update { it.copy(error = tr("Enter a valid dashboard URL.")) }; return
         }
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {
@@ -195,7 +196,7 @@ class SignInViewModel(
     fun signInWithToken() {
         val s = _state.value
         val baseUrl = normalizeOrNull(s.url) ?: run {
-            _state.update { it.copy(error = "Enter a valid dashboard URL.") }; return
+            _state.update { it.copy(error = tr("Enter a valid dashboard URL.")) }; return
         }
         _state.update { it.copy(busy = true, error = null) }
         viewModelScope.launch {

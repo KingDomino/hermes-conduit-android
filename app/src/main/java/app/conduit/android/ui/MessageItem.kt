@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -231,7 +232,7 @@ private fun UserBubble(
         }
         if (message.pending) {
             Text(
-                text = "Sends when connected",
+                text = tr("Sends when connected"),
                 style = MaterialTheme.typography.labelSmall,
                 color = ConduitColors.TextSecondary,
                 modifier = Modifier.padding(end = 8.dp, top = 2.dp),
@@ -280,7 +281,7 @@ fun ReplyReferenceQuoteCard(quote: String, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "Replying to",
+                    text = tr("Replying to"),
                     color = Color.White,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -373,7 +374,7 @@ private fun AssistantMessage(
                         }
                     }
                 }
-                message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = "Thinking", body = it, monospace = false) }
+                message.reasoning?.takeIf { it.isNotBlank() }?.let { CollapsibleRow(label = tr("Thinking"), body = it, monospace = false) }
                 if (stepTools.isNotEmpty()) {
                     CollapsibleRow(label = "${stepTools.size} steps", body = stepTools.joinToString("\n") { it.name }, monospace = true)
                 }
@@ -510,7 +511,7 @@ private fun CollapsibleRow(label: String, body: String, monospace: Boolean) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = label,
+                text = tr(label),
                 color = ConduitColors.TextSecondary,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Medium,
@@ -794,9 +795,9 @@ private fun PictureChip(state: PictureState) {
         Spacer(Modifier.width(6.dp))
         Text(
             text = when (state) {
-                PictureState.Loading -> "Loading image…"
-                PictureState.Unavailable -> "Image unavailable"
-                else -> "Image attached"
+                PictureState.Loading -> tr("Loading image…")
+                PictureState.Unavailable -> tr("Image unavailable")
+                else -> tr("Image attached")
             },
             color = Color.White,
             fontSize = 12.sp,

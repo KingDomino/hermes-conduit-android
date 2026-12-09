@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -83,7 +85,7 @@ import okhttp3.OkHttpClient
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
-    title: String = "Chat",
+    title: String = tr("Chat"),
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -143,7 +145,7 @@ fun ChatScreen(
                 .map { Picture(it.uri, it.displayName) }
             val replies = if (message.role == Role.Assistant) {
                 ReplyPictures.pictures(message.text).mapNotNull { (raw, alt) ->
-                    viewModel.pictureUrl(raw)?.let { Picture(it, alt.ifBlank { "Picture" }) }
+                    viewModel.pictureUrl(raw)?.let { Picture(it, alt.ifBlank { tr("Picture") }) }
                 }
             } else {
                 emptyList()
@@ -157,7 +159,7 @@ fun ChatScreen(
         viewer = if (index >= 0) {
             ViewerRequest(pictures, index)
         } else {
-            ViewerRequest(listOf(Picture(url, "Picture")), 0)
+            ViewerRequest(listOf(Picture(url, tr("Picture"))), 0)
         }
     }
 
@@ -357,7 +359,7 @@ fun ChatScreen(
 
                 Composer(
                     text = composerText,
-                    placeholder = "Message ${ChatViewModel.AGENT_NAME}…",
+                    placeholder = trf("Message %s…", ChatViewModel.AGENT_NAME),
                     replyReference = replyReference,
                     action = action,
                     isSlashCommand = app.conduit.android.proto.Parse.parseSlashCommand(composerText) != null,
@@ -482,7 +484,7 @@ private fun ChatHeader(
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
         GlassCircleButton(
-            contentDescription = "Back",
+            contentDescription = tr("Back"),
             onClick = onBack,
             modifier = Modifier.align(Alignment.CenterStart),
         ) {
@@ -504,7 +506,7 @@ private fun ChatHeader(
                 .widthIn(max = 280.dp),
         ) {
             Text(
-                text = title,
+                text = tr(title),
                 color = ConduitColors.TextPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -516,7 +518,7 @@ private fun ChatHeader(
 
         Box(modifier = Modifier.align(Alignment.CenterEnd)) {
             GlassCircleButton(
-                contentDescription = "Conversation options",
+                contentDescription = tr("Conversation options"),
                 onClick = { onMenuOpenChange(true) },
             ) {
                 Icon(
@@ -535,41 +537,41 @@ private fun ChatHeader(
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { onMenuOpenChange(false) }) {
                 DropdownMenuItem(
-                    text = { Text("Refresh conversation") },
+                    text = { Text(tr("Refresh conversation")) },
                     enabled = canRefresh,
                     onClick = { onMenuOpenChange(false); onRefresh() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Artifacts") },
+                    text = { Text(tr("Artifacts")) },
                     onClick = { onMenuOpenChange(false); comingSoon() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Change Folder…") },
+                    text = { Text(tr("Change Folder…")) },
                     onClick = { onMenuOpenChange(false); comingSoon() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Bot's Screen") },
+                    text = { Text(tr("Bot's Screen")) },
                     onClick = { onMenuOpenChange(false); comingSoon() },
                 )
                 HorizontalDivider()
                 DropdownMenuItem(
-                    text = { Text("Rename…") },
+                    text = { Text(tr("Rename…")) },
                     onClick = { onMenuOpenChange(false); onRename() },
                 )
                 DropdownMenuItem(
-                    text = { Text(if (pinned) "Unpin" else "Pin") },
+                    text = { Text(if (pinned) tr("Unpin") else tr("Pin")) },
                     onClick = { onMenuOpenChange(false); onTogglePin() },
                 )
                 DropdownMenuItem(
-                    text = { Text(if (done) "Mark as Not Done" else "Mark as Done") },
+                    text = { Text(if (done) tr("Mark as Not Done") else tr("Mark as Done")) },
                     onClick = { onMenuOpenChange(false); onToggleDone() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Archive") },
+                    text = { Text(tr("Archive")) },
                     onClick = { onMenuOpenChange(false); onArchive() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Delete", color = Color(0xFFFF453A)) },
+                    text = { Text(tr("Delete"), color = Color(0xFFFF453A)) },
                     onClick = { onMenuOpenChange(false); onDelete() },
                 )
                 HorizontalDivider()
@@ -582,7 +584,7 @@ private fun ChatHeader(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                 )
                 DropdownMenuItem(
-                    text = { Text("Gateway") },
+                    text = { Text(tr("Gateway")) },
                     onClick = { onMenuOpenChange(false); comingSoon() },
                 )
             }
@@ -643,9 +645,9 @@ internal fun connectionDotColor(status: ConnectionStatus): Color = when {
 
 /** The ⋯ menu's status word, as iOS `statusWord` (V2ConversationScreen.swift:1293-1296). */
 internal fun connectionStatusWord(status: ConnectionStatus): String = when {
-    status.connected -> "Connected"
-    status.recovering -> "Reconnecting…"
-    else -> "Disconnected"
+    status.connected -> tr("Connected")
+    status.recovering -> tr("Reconnecting…")
+    else -> tr("Disconnected")
 }
 
 @Composable

@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -130,7 +131,7 @@ fun SlashSuggestions(
                     }
                     if (command.description.isNotEmpty()) {
                         Text(
-                            text = command.description,
+                            text = tr(command.description),
                             color = ConduitColors.TextSecondary,
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,

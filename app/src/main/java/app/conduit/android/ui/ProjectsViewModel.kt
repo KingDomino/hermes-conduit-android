@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.conduit.android.data.CredentialStore
@@ -193,7 +195,7 @@ class ProjectsViewModel(
 
     /** iOS words: a Hermes without the verb says so once; else "Could not rename X: reason". */
     private fun mutationError(verb: String, project: ProjectSummary, t: Throwable): String {
-        if (t is RpcError && t.code == METHOD_NOT_FOUND) return "This Hermes version can't rename or delete projects."
+        if (t is RpcError && t.code == METHOD_NOT_FOUND) return tr("This Hermes version can't rename or delete projects.")
         return "Could not $verb ${project.title}: ${reason(t)}"
     }
 
@@ -206,7 +208,7 @@ class ProjectsViewModel(
         } catch (t: CancellationException) {
             throw t
         } catch (t: Throwable) {
-            _state.update { it.copy(error = "Could not rename this conversation: ${reason(t)}") }
+            _state.update { it.copy(error = trf("Could not rename this conversation: %s", reason(t))) }
             false
         }
     }
@@ -220,7 +222,7 @@ class ProjectsViewModel(
         } catch (t: CancellationException) {
             throw t
         } catch (t: Throwable) {
-            _state.update { it.copy(error = "Could not delete this conversation: ${reason(t)}") }
+            _state.update { it.copy(error = trf("Could not delete this conversation: %s", reason(t))) }
             false
         }
     }
@@ -282,7 +284,7 @@ class ProjectsViewModel(
         return try {
             val project = connection.createProject(trimmed, folders)
             if (project == null) {
-                ProjectCreateOutcome.Failed("Hermes could not create this project.")
+                ProjectCreateOutcome.Failed(tr("Hermes could not create this project."))
             } else {
                 reload()
                 ProjectCreateOutcome.Created(project)

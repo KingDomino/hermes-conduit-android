@@ -1,5 +1,6 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
 import androidx.compose.foundation.background
@@ -113,7 +114,7 @@ fun ComposedCardView(card: ComposedCard) {
             }
             if (card.sections.any { it.more }) {
                 Text(
-                    text = if (open) "Show less" else "Show more",
+                    text = if (open) tr("Show less") else tr("Show more"),
                     color = ConduitColors.Accent,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -311,7 +312,7 @@ private fun ComposedFieldView(field: CardField, inRow: Boolean, value: String, o
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         if (field.label != null && field.input != CardFieldInput.Toggle) {
-            Text(field.label, color = ConduitColors.TextSecondary, fontSize = 12.sp)
+            Text(tr(field.label), color = ConduitColors.TextSecondary, fontSize = 12.sp)
         }
         when (field.input) {
             CardFieldInput.Text -> FieldBox(
@@ -383,7 +384,7 @@ private fun FieldBox(
                 contentAlignment = Alignment.CenterStart,
             ) {
                 if (value.isEmpty() && placeholder != null) {
-                    Text(placeholder, color = ConduitColors.TextSecondary, fontSize = 15.sp)
+                    Text(tr(placeholder), color = ConduitColors.TextSecondary, fontSize = 15.sp)
                 }
                 inner()
             }
@@ -444,7 +445,7 @@ private fun DateField(field: CardField, value: String, onChange: (String) -> Uni
                 .padding(horizontal = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Not set", color = ConduitColors.TextPrimary, fontSize = 15.sp)
+            Text(tr("Not set"), color = ConduitColors.TextPrimary, fontSize = 15.sp)
         }
         return
     }
@@ -489,7 +490,7 @@ private fun DateField(field: CardField, value: String, onChange: (String) -> Uni
         if (field.value == null) {
             Icon(
                 ConduitIcons.Xmark,
-                contentDescription = "Clear",
+                contentDescription = tr("Clear"),
                 modifier = Modifier
                     .clip(CircleShape)
                     .clickable { onChange("") }
@@ -640,7 +641,7 @@ internal fun ComposedButtonRow(card: ComposedCard, buttons: List<CardButton>, va
                     }
                 }
                 Text(
-                    text = if (state == ComposedTapMemory.State.Sent) "Sent" else button.label,
+                    text = if (state == ComposedTapMemory.State.Sent) tr("Sent") else button.label,
                     color = colors.first,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -659,12 +660,12 @@ internal fun ComposedButtonRow(card: ComposedCard, buttons: List<CardButton>, va
                     run(button)
                 }) {
                     Text(
-                        button.label,
+                        tr(button.label),
                         color = if (button.style == CardButtonStyle.Destructive) BadRed else ConduitColors.Accent,
                     )
                 }
             },
-            dismissButton = { TextButton(onClick = { asking = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { asking = null }) { Text(tr("Cancel")) } },
         )
     }
 }

@@ -1,5 +1,6 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -160,7 +161,7 @@ private fun MediaText(item: CardMedia) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         item.title?.let { title ->
             Text(
-                text = title,
+                text = tr(title),
                 color = ConduitColors.TextPrimary,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -179,7 +180,7 @@ private fun MediaText(item: CardMedia) {
         }
         item.caption?.let { caption ->
             Text(
-                text = caption,
+                text = tr(caption),
                 color = ConduitColors.TextSecondary,
                 fontSize = 12.sp,
                 maxLines = 3,
@@ -238,7 +239,7 @@ private fun MediaAudioRow(item: CardMedia) {
         }
         Icon(
             ConduitIcons.PlayCircleFill,
-            contentDescription = "Play",
+            contentDescription = tr("Play"),
             modifier = Modifier
                 .size(26.dp)
                 .clickable { openUrl(context, item.url) },
@@ -269,7 +270,7 @@ private fun MediaViewer(item: CardMedia, onClose: () -> Unit) {
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ViewerTextButton(text = "Close", onClick = onClose)
+                ViewerTextButton(text = tr("Close"), onClick = onClose)
                 Spacer(Modifier.weight(1f))
                 item.page?.let { page ->
                     Box(
@@ -281,7 +282,7 @@ private fun MediaViewer(item: CardMedia, onClose: () -> Unit) {
                     ) {
                         Icon(
                             ConduitIcons.Globe,
-                            contentDescription = "Website",
+                            contentDescription = tr("Website"),
                             modifier = Modifier.size(22.dp),
                             tint = Color.White,
                         )

@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -138,15 +140,15 @@ fun TasksScreen(connection: ConduitConnection) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SegmentChip("Board", segment == 0) { segment = 0 }
-            SegmentChip("Scheduled", segment == 1) { segment = 1 }
+            SegmentChip(tr("Board"), segment == 0) { segment = 0 }
+            SegmentChip(tr("Scheduled"), segment == 1) { segment = 1 }
             Spacer(Modifier.weight(1f))
             if (segment == 0) {
                 BoardPicker(controller) { slug ->
                     controller.boardSlug = slug
                     scope.launch { controller.load(refreshBoards = false) }
                 }
-                TextButton(onClick = { newTaskLane = KanbanDraft.initialStatus(null) }) { Text("New task") }
+                TextButton(onClick = { newTaskLane = KanbanDraft.initialStatus(null) }) { Text(tr("New task")) }
             }
         }
         if (segment == 1) {
@@ -195,7 +197,7 @@ fun TasksScreen(connection: ConduitConnection) {
 @Composable
 private fun SegmentChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Text(
-        label,
+        tr(label),
         color = if (selected) ConduitColors.TextPrimary else ConduitColors.TextSecondary,
         style = MaterialTheme.typography.labelLarge,
         modifier = Modifier
@@ -214,11 +216,11 @@ private fun BoardPicker(controller: TasksController, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     val current = controller.boards.firstOrNull { it.slug == controller.boardSlug }
     Box {
-        TextButton(onClick = { open = true }) { Text(current?.displayName ?: "Board") }
+        TextButton(onClick = { open = true }) { Text(current?.displayName ?: tr("Board")) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             controller.boards.forEach { b ->
                 DropdownMenuItem(
-                    text = { Text(b.displayName) },
+                    text = { Text(tr(b.displayName)) },
                     onClick = { open = false; onPick(b.slug) },
                 )
             }
@@ -248,7 +250,7 @@ private fun ColumnLane(column: KanbanColumn, onOpen: (KanbanTask) -> Unit) {
             modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(presentation.displayName, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
+            Text(tr(presentation.displayName), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleSmall)
             Spacer(Modifier.width(8.dp))
             Text("${column.tasks.size}", color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelMedium)
         }
@@ -271,7 +273,7 @@ private fun TaskCard(task: KanbanTask, onClick: () -> Unit) {
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(task.title, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        Text(tr(task.title), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
         task.latestSummary?.takeIf { it.isNotBlank() }?.let {
             Text(it, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -320,7 +322,7 @@ private fun TaskDetailSheet(
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(shown.title, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+            Text(tr(shown.title), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
                     KanbanStatusPresentation.forStatus(shown.status).displayName,
@@ -336,7 +338,7 @@ private fun TaskDetailSheet(
                             .filter { it.rawValue != shown.status }
                             .forEach { status ->
                                 DropdownMenuItem(
-                                    text = { Text("Move to ${status.displayName}") },
+                                    text = { Text(trf("Move to %s", status.displayName)) },
                                     onClick = {
                                         moveOpen = false
                                         scope.launch {
@@ -353,7 +355,7 @@ private fun TaskDetailSheet(
                 Text(it, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
             }
             shown.result?.takeIf { it.isNotBlank() }?.let {
-                SectionLabel("Result")
+                SectionLabel(tr("Result"))
                 Text(it, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodyMedium)
             }
             shown.lastFailureError?.takeIf { it.isNotBlank() }?.let {
@@ -361,7 +363,7 @@ private fun TaskDetailSheet(
             }
             failure?.let { Text(it, color = Destructive, style = MaterialTheme.typography.bodySmall) }
             detail?.comments?.takeIf { it.isNotEmpty() }?.let { comments ->
-                SectionLabel("Comments")
+                SectionLabel(tr("Comments"))
                 comments.forEach { c ->
                     Column {
                         Text(c.author, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelSmall)
@@ -386,7 +388,7 @@ private fun TaskDetailSheet(
                             reload()
                         }
                     },
-                ) { Text("Send") }
+                ) { Text(tr("Send")) }
             }
             TextButton(enabled = !controller.busy, onClick = { confirmDelete = true }) {
                 Text("Delete task", color = Destructive)
@@ -405,9 +407,9 @@ private fun TaskDetailSheet(
                     scope.launch {
                         if (controller.mutate { a, slug -> a.deleteTask(task.id, slug) }) onDismiss()
                     }
-                }) { Text("Delete", color = Destructive) }
+                }) { Text(tr("Delete"), color = Destructive) }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -430,20 +432,20 @@ private fun NewTaskDialog(
     val problem = KanbanDraft.validate(title)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New task") },
+        title = { Text(tr("New task")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
-                    placeholder = { Text("Title") },
+                    placeholder = { Text(tr("Title")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
                     value = body,
                     onValueChange = { body = it },
-                    placeholder = { Text("Details") },
+                    placeholder = { Text(tr("Details")) },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Box {
@@ -453,7 +455,7 @@ private fun NewTaskDialog(
                     DropdownMenu(expanded = laneOpen, onDismissRequest = { laneOpen = false }) {
                         KanbanStatusPresentation.taskCreatableStatuses.forEach { s ->
                             DropdownMenuItem(
-                                text = { Text(s.displayName) },
+                                text = { Text(tr(s.displayName)) },
                                 onClick = { lane = s.rawValue; laneOpen = false },
                             )
                         }
@@ -462,8 +464,8 @@ private fun NewTaskDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = problem == null, onClick = { onCreate(title, body, lane) }) { Text("Create") }
+            TextButton(enabled = problem == null, onClick = { onCreate(title, body, lane) }) { Text(tr("Create")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }

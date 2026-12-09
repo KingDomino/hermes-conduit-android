@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -101,7 +103,7 @@ fun ContextSheet(viewModel: ChatViewModel, onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             Text(
-                text = "Context",
+                text = tr("Context"),
                 color = ConduitColors.TextPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -242,7 +244,7 @@ private fun ContextSection(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SectionLabel("Context", Icons.Outlined.DonutLarge)
+        SectionLabel(tr("Context"), Icons.Outlined.DonutLarge)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 text = "$percent%",
@@ -254,14 +256,14 @@ private fun ContextSection(
             )
             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(
-                    text = "of the window is used",
+                    text = tr("of the window is used"),
                     color = ConduitColors.TextPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
                     text = if (capacity > 0) {
-                        "${contextNumber(used)} of ${contextNumber(capacity)} tokens"
+                        trf("%s of %s tokens", contextNumber(used), contextNumber(capacity))
                     } else {
                         "${contextNumber(used)} tokens"
                     },
@@ -311,9 +313,9 @@ private fun PromptCachePill(warmUntil: Double?) {
         )
         Text(
             text = if (live) {
-                "Prompt cache live · ${promptCacheTimeLeft(warmUntil, now)} left (until ${promptCacheClock(warmUntil)})"
+                trf("Prompt cache live · %s left (until %s)", promptCacheTimeLeft(warmUntil, now), promptCacheClock(warmUntil))
             } else {
-                "Prompt cache cold"
+                tr("Prompt cache cold")
             },
             color = if (live) ConduitColors.Accent else ConduitColors.TextSecondary,
             fontSize = 12.sp,
@@ -331,7 +333,7 @@ internal fun promptCacheTimeLeft(warmUntil: Double, nowSeconds: Double): String 
     return when {
         hours > 0 && minutes > 0 -> "$hours hr, $minutes min"
         hours > 0 -> "$hours hr"
-        else -> "$minutes min"
+        else -> trf("%s min", minutes)
     }
 }
 
@@ -382,7 +384,7 @@ private fun ContextLegend(segments: List<ContextSegment>, capacity: Int, used: I
     val shown = segments.filter { it.tokens > 0 }
     val filled = maxOf(shown.sumOf { it.tokens }, used)
     val rows = shown.map { it to true } +
-        (if (capacity - filled > 0) listOf(ContextSegment("free", "Free", capacity - filled, Color.Transparent) to false) else emptyList())
+        (if (capacity - filled > 0) listOf(ContextSegment("free", tr("Free"), capacity - filled, Color.Transparent) to false) else emptyList())
     Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
         rows.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -421,7 +423,7 @@ private fun LegendRow(segment: ContextSegment, filledDot: Boolean, modifier: Mod
             }
         }
         Text(
-            text = segment.label,
+            text = tr(segment.label),
             color = ConduitColors.TextPrimary,
             fontSize = 13.sp,
             maxLines = 1,
@@ -449,10 +451,10 @@ private fun CompressCard(enabled: Boolean, onCompress: () -> Unit) {
         ) {
             Icon(Icons.Outlined.Compress, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
-            Text("Compress Now")
+            Text(tr("Compress Now"))
         }
         Text(
-            text = "Summarizes older messages so the chat has room again. The chat and its memory stay.",
+            text = tr("Summarizes older messages so the chat has room again. The chat and its memory stay."),
             color = ConduitColors.TextSecondary,
             fontSize = 13.sp,
         )
@@ -470,7 +472,7 @@ private fun UsageSection(readout: SessionUsageReadout?) {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SectionLabel("Usage", Icons.Outlined.AttachMoney)
+        SectionLabel(tr("Usage"), Icons.Outlined.AttachMoney)
         when (val shown = readout) {
             null -> Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -481,16 +483,16 @@ private fun UsageSection(readout: SessionUsageReadout?) {
                     color = ConduitColors.TextSecondary,
                     strokeWidth = 1.5.dp,
                 )
-                Text("Loading…", color = ConduitColors.TextSecondary, fontSize = 15.sp)
+                Text(tr("Loading…"), color = ConduitColors.TextSecondary, fontSize = 15.sp)
             }
             is SessionUsageReadout.Loaded -> UsageTiles(shown.usage)
             SessionUsageReadout.NothingYet ->
-                UsageCaption("Nothing has run in this chat yet.")
+                UsageCaption(tr("Nothing has run in this chat yet."))
             SessionUsageReadout.NeedsPluginUpdate ->
-                UsageCaption("Update the Conduit plugin on this host to see this chat's tokens and cost.")
+                UsageCaption(tr("Update the Conduit plugin on this host to see this chat's tokens and cost."))
             is SessionUsageReadout.Unavailable -> UsageCaption(shown.reason)
             SessionUsageReadout.Failed ->
-                UsageCaption("Couldn't load this chat's usage.")
+                UsageCaption(tr("Couldn't load this chat's usage."))
         }
     }
 }
@@ -503,18 +505,18 @@ private fun UsageTiles(usage: SessionUsage) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            UsageTile("Input", usageNumber(usage.input))
-            UsageTile("Output", usageNumber(usage.output))
-            if (usage.cacheRead > 0) UsageTile("Cache reads", usageNumber(usage.cacheRead))
+            UsageTile(tr("Input"), usageNumber(usage.input))
+            UsageTile(tr("Output"), usageNumber(usage.output))
+            if (usage.cacheRead > 0) UsageTile(tr("Cache reads"), usageNumber(usage.cacheRead))
             UsageTile(
-                label = if (usage.costStatus == SessionUsage.CostStatus.Estimated) "Estimated cost" else "Cost",
+                label = if (usage.costStatus == SessionUsage.CostStatus.Estimated) tr("Estimated cost") else tr("Cost"),
                 value = usageCost(usage),
                 tinted = true,
             )
-            UsageTile("API calls", usageNumber(usage.apiCalls))
+            UsageTile(tr("API calls"), usageNumber(usage.apiCalls))
         }
         if (usage.compressions > 0 || usage.subagentRuns > 0) {
-            UsageCaption("Includes the chat's compressions and the agents it started.")
+            UsageCaption(tr("Includes the chat's compressions and the agents it started."))
         }
     }
 }
@@ -532,7 +534,7 @@ private fun UsageTile(label: String, value: String, tinted: Boolean = false) {
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Text(
-            text = label,
+            text = tr(label),
             color = if (tinted) ConduitColors.Accent else ConduitColors.TextSecondary,
             fontSize = 12.sp,
             maxLines = 2,
@@ -560,7 +562,7 @@ private fun SectionLabel(title: String, icon: androidx.compose.ui.graphics.vecto
     ) {
         Icon(icon, contentDescription = null, tint = ConduitColors.Accent, modifier = Modifier.size(12.dp))
         Text(
-            text = title,
+            text = tr(title),
             color = ConduitColors.TextSecondary,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
@@ -570,12 +572,12 @@ private fun SectionLabel(title: String, icon: androidx.compose.ui.graphics.vecto
 
 /** The Usage card's cost, as iOS words it (`SessionUsageSection.cost`). */
 internal fun usageCost(usage: SessionUsage): String = when (usage.costStatus) {
-    SessionUsage.CostStatus.Unknown -> "Not reported by this host"
-    SessionUsage.CostStatus.Included -> "Included in your plan"
+    SessionUsage.CostStatus.Unknown -> tr("Not reported by this host")
+    SessionUsage.CostStatus.Included -> tr("Included in your plan")
     SessionUsage.CostStatus.Partial ->
-        usage.costUSD?.let { "At least ${usageMoney(it)}" } ?: "Not reported by this host"
+        usage.costUSD?.let { trf("At least %s", usageMoney(it)) } ?: tr("Not reported by this host")
     SessionUsage.CostStatus.Actual, SessionUsage.CostStatus.Estimated ->
-        usage.costUSD?.let { usageMoney(it) } ?: "Not reported by this host"
+        usage.costUSD?.let { usageMoney(it) } ?: tr("Not reported by this host")
 }
 
 /** Hermes keeps cost in USD; small sums keep more digits (iOS `SessionUsageSection.money`). */

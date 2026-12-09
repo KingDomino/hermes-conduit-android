@@ -1,5 +1,7 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -115,7 +117,7 @@ fun CardFrame(
         ) {
             if (title != null) {
                 Text(
-                    text = title,
+                    text = tr(title),
                     color = ConduitColors.TextPrimary,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -150,7 +152,7 @@ fun CardSourceLine(source: CardSource?) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(11.dp), tint = ConduitColors.TextSecondary)
         Spacer(Modifier.width(4.dp))
         Text(
-            text = if (source != null) "Source: ${source.name}" else "From Hermes",
+            text = if (source != null) trf("Source: %s", source.name) else tr("From Hermes"),
             color = ConduitColors.TextSecondary,
             fontSize = 11.sp,
             textDecoration = if (source?.url != null) TextDecoration.Underline else null,
@@ -239,7 +241,7 @@ fun LiveUpdatedLine(title: String?) {
         )
         Spacer(Modifier.width(4.dp))
         Text(
-            text = if (title != null) "$title · Updated below" else "Updated below",
+            text = if (title != null) "$title · Updated below" else tr("Updated below"),
             color = ConduitColors.TextSecondary,
             fontSize = 13.sp,
         )

@@ -1,5 +1,6 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -129,7 +130,7 @@ private fun SingleFile(file: CardDiffFile, onOpen: (Int?) -> Unit) {
         DiffFileRow(
             file = file,
             opens = true,
-            modifier = Modifier.clickable(onClickLabel = "Opens the changes") { onOpen(file.id) },
+            modifier = Modifier.clickable(onClickLabel = tr("Opens the changes")) { onOpen(file.id) },
         )
         DiffLinesPreview(file)
         if (file.lineCount > ShownLines) {
@@ -152,7 +153,7 @@ private fun FileRows(diff: CardDiff, onOpen: (Int?) -> Unit) {
                 DiffFileRow(
                     file = file,
                     opens = true,
-                    modifier = Modifier.clickable(onClickLabel = "Opens the changes") { onOpen(file.id) },
+                    modifier = Modifier.clickable(onClickLabel = tr("Opens the changes")) { onOpen(file.id) },
                 )
             } else {
                 DiffFileRow(file = file, opens = false)
@@ -331,10 +332,10 @@ private fun fileTint(file: CardDiffFile): Color = when {
 }
 
 private fun statusName(file: CardDiffFile): String? = when {
-    file.binary -> "Binary"
-    file.status == CardDiffStatus.Added -> "New"
-    file.status == CardDiffStatus.Deleted -> "Deleted"
-    file.status == CardDiffStatus.Renamed -> "Renamed"
+    file.binary -> tr("Binary")
+    file.status == CardDiffStatus.Added -> tr("New")
+    file.status == CardDiffStatus.Deleted -> tr("Deleted")
+    file.status == CardDiffStatus.Renamed -> tr("Renamed")
     else -> null
 }
 
@@ -469,7 +470,7 @@ private fun DiffLineView(line: CardDiffLine, digits: Int, wraps: Boolean) {
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(
-                text = { Text("Copy Line") },
+                text = { Text(tr("Copy Line")) },
                 leadingIcon = { Icon(ConduitIcons.Copy, contentDescription = null) },
                 onClick = {
                     clipboard.setText(AnnotatedString(line.text))
@@ -524,9 +525,9 @@ private fun lineBackground(kind: CardDiffKind): Color = when (kind) {
 }
 
 private fun kindName(kind: CardDiffKind): String = when (kind) {
-    CardDiffKind.Added -> "Added"
-    CardDiffKind.Removed -> "Removed"
-    CardDiffKind.Context -> "Unchanged"
+    CardDiffKind.Added -> tr("Added")
+    CardDiffKind.Removed -> tr("Removed")
+    CardDiffKind.Context -> tr("Unchanged")
 }
 
 /**
@@ -577,23 +578,23 @@ private fun DiffSheet(card: DiffCard, diff: CardDiff, focus: Int?, onClose: () -
                 CenterAlignedTopAppBar(
                     title = {
                         Text(
-                            text = card.title ?: "Changes",
+                            text = card.title ?: tr("Changes"),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     },
                     actions = {
-                        TextButton(onClick = onClose) { Text("Done") }
+                        TextButton(onClick = onClose) { Text(tr("Done")) }
                         Box {
                             IconButton(onClick = { menuOpen = true }) {
                                 Icon(
                                     imageVector = ConduitIcons.EllipsisCircle,
-                                    contentDescription = "More",
+                                    contentDescription = tr("More"),
                                 )
                             }
                             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                                 DropdownMenuItem(
-                                    text = { Text("Wrap Lines") },
+                                    text = { Text(tr("Wrap Lines")) },
                                     leadingIcon = { Icon(ConduitIcons.TextWordSpacing, contentDescription = null) },
                                     trailingIcon = {
                                         if (wraps) Icon(ConduitIcons.CheckCircle, contentDescription = null)
@@ -605,7 +606,7 @@ private fun DiffSheet(card: DiffCard, diff: CardDiff, focus: Int?, onClose: () -
                                 )
                                 if (diff.files.size > 1) {
                                     Text(
-                                        text = "Files",
+                                        text = tr("Files"),
                                         color = ConduitColors.TextSecondary,
                                         fontSize = 12.sp,
                                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
@@ -710,7 +711,7 @@ private fun DiffFileHeader(
                 .clickable(onClick = onToggle)
                 .semantics {
                     heading()
-                    stateDescription = if (folded) "Collapsed" else "Expanded"
+                    stateDescription = if (folded) tr("Collapsed") else tr("Expanded")
                 },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -728,13 +729,13 @@ private fun DiffFileHeader(
                 IconButton(onClick = { menu = true }) {
                     Icon(
                         imageVector = ConduitIcons.Ellipsis,
-                        contentDescription = "More",
+                        contentDescription = tr("More"),
                         tint = ConduitColors.TextSecondary,
                     )
                 }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                     DropdownMenuItem(
-                        text = { Text("Copy Changes") },
+                        text = { Text(tr("Copy Changes")) },
                         leadingIcon = { Icon(ConduitIcons.Copy, contentDescription = null) },
                         onClick = {
                             onCopyChanges()
@@ -742,7 +743,7 @@ private fun DiffFileHeader(
                         },
                     )
                     DropdownMenuItem(
-                        text = { Text("Copy Path") },
+                        text = { Text(tr("Copy Path")) },
                         leadingIcon = { Icon(ConduitIcons.Folder, contentDescription = null) },
                         onClick = {
                             onCopyPath()
@@ -759,11 +760,11 @@ private fun DiffFileHeader(
 @Composable
 private fun FileBody(file: CardDiffFile, wraps: Boolean) {
     if (file.binary) {
-        DiffNote("A binary file: no lines to show.")
+        DiffNote(tr("A binary file: no lines to show."))
         return
     }
     if (file.hunks.isEmpty()) {
-        DiffNote("No lines changed.")
+        DiffNote(tr("No lines changed."))
         return
     }
     val digits = diffDigits(file)
@@ -775,7 +776,7 @@ private fun FileBody(file: CardDiffFile, wraps: Boolean) {
         diffRows(file).forEach { row ->
             DiffRowView(row = row, digits = digits, wraps = wraps)
         }
-        if (file.cut) DiffNote("Its other changes aren't shown.")
+        if (file.cut) DiffNote(tr("Its other changes aren't shown."))
     }
 }
 

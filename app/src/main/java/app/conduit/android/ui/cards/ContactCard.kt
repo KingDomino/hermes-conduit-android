@@ -1,5 +1,6 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -145,31 +146,31 @@ private fun PersonActions(person: CardPerson) {
         // Messages sends a text to a number or, over iMessage, an email;
         // Android's messaging app needs a number.
         if (message != null && dialable != null) {
-            ActionChip(title = "Send text", icon = ConduitIcons.Paperplane, prominent = true) {
+            ActionChip(title = tr("Send text"), icon = ConduitIcons.Paperplane, prominent = true) {
                 sendText(context, dialable, message)
             }
         }
         dialable?.let { number ->
-            ActionChip(title = "Call", icon = ConduitIcons.Phone) {
+            ActionChip(title = tr("Call"), icon = ConduitIcons.Phone) {
                 launch(context, Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null)))
             }
             // A person with a text to send has Send text in Message's place.
             if (message == null) {
-                ActionChip(title = "Message", icon = ConduitIcons.Chat) {
+                ActionChip(title = tr("Message"), icon = ConduitIcons.Chat) {
                     launch(context, Intent(Intent.ACTION_SENDTO, Uri.fromParts("sms", number, null)))
                 }
             }
         }
         person.email?.let { email ->
-            ActionChip(title = "Email", icon = ConduitIcons.Envelope) {
+            ActionChip(title = tr("Email"), icon = ConduitIcons.Envelope) {
                 launch(context, Intent(Intent.ACTION_SENDTO, Uri.fromParts("mailto", email, null)))
             }
         }
         person.url?.let { url ->
-            ActionChip(title = "Website", icon = ConduitIcons.Globe) { openUrl(context, url) }
+            ActionChip(title = tr("Website"), icon = ConduitIcons.Globe) { openUrl(context, url) }
         }
         if (reachable) {
-            ActionChip(title = "Add to Contacts", icon = ConduitIcons.PersonAdd) {
+            ActionChip(title = tr("Add to Contacts"), icon = ConduitIcons.PersonAdd) {
                 addToContacts(context, person)
             }
         }
@@ -194,7 +195,7 @@ private fun ActionChip(
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(12.dp), tint = content)
         Spacer(Modifier.width(4.dp))
-        Text(text = title, color = content, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = tr(title), color = content, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 

@@ -1,5 +1,6 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -87,7 +88,7 @@ fun PlacesCardView(card: PlacesCard) {
                     TextButton(
                         onClick = { opened = null },
                         modifier = Modifier.align(Alignment.End),
-                    ) { Text("Done") }
+                    ) { Text(tr("Done")) }
                 }
             }
         }

@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -284,7 +286,7 @@ fun ScheduledJobsScreen(connection: ConduitConnection) {
                 }
                 item {
                     Text(
-                        "Each run is saved as its own conversation. Chats lists them under the Scheduled filter. Ask Hermes to add or change a schedule.",
+                        tr("Each run is saved as its own conversation. Chats lists them under the Scheduled filter. Ask Hermes to add or change a schedule."),
                         color = ConduitColors.TextSecondary,
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
@@ -309,15 +311,15 @@ fun ScheduledJobsScreen(connection: ConduitConnection) {
     deleteTarget?.let { job ->
         AlertDialog(
             onDismissRequest = { deleteTarget = null },
-            title = { Text("Delete scheduled job?") },
-            text = { Text("This removes ${job.displayName} from Hermes, so it won't run again. Chats from its past runs are kept.") },
+            title = { Text(tr("Delete scheduled job?")) },
+            text = { Text(trf("This removes %s from Hermes, so it won't run again. Chats from its past runs are kept.", job.displayName)) },
             confirmButton = {
                 TextButton(onClick = {
                     deleteTarget = null
                     scope.launch { if (controller.delete(job)) openJob = null }
-                }) { Text("Delete", color = ScheduledDestructive) }
+                }) { Text(tr("Delete"), color = ScheduledDestructive) }
             },
-            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { deleteTarget = null }) { Text(tr("Cancel")) } },
         )
     }
     editor?.let { target ->
@@ -337,8 +339,8 @@ private sealed interface EditorTarget {
 private fun nextRunLine(job: CronJob): String {
     if (!job.isActive) return job.statusLabel
     val raw = job.nextRunAt?.takeIf { it.isNotEmpty() } ?: return job.statusLabel
-    val date = CronScheduleText.parseDate(raw) ?: return "Next run $raw"
-    return "Next run ${CronScheduleText.runTimeText(date)}"
+    val date = CronScheduleText.parseDate(raw) ?: return trf("Next run %s", raw)
+    return trf("Next run %s", CronScheduleText.runTimeText(date))
 }
 
 /**
@@ -361,7 +363,7 @@ private fun ScheduledSection(
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(12.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                text = title,
+                text = tr(title),
                 color = ConduitColors.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
@@ -387,7 +389,7 @@ private fun ScheduledSection(
 @Composable
 private fun MetricLine(label: String, value: String, valueColor: Color = ConduitColors.TextPrimary) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = ConduitColors.TextSecondary, fontSize = 15.sp)
+        Text(tr(label), color = ConduitColors.TextSecondary, fontSize = 15.sp)
         Spacer(Modifier.width(16.dp))
         Text(
             text = value,
@@ -473,7 +475,7 @@ private fun NewJobButton(enabled: Boolean, onCreate: () -> Unit) {
         )
         Spacer(Modifier.width(6.dp))
         Text(
-            text = "New job",
+            text = tr("New job"),
             color = ConduitColors.Background,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -500,7 +502,7 @@ private fun EmptyScheduledJobs(enabled: Boolean, onCreate: () -> Unit) {
         )
         Spacer(Modifier.height(10.dp))
         Text(
-            text = "No Scheduled Jobs",
+            text = tr("No Scheduled Jobs"),
             color = ConduitColors.TextPrimary,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
@@ -508,7 +510,7 @@ private fun EmptyScheduledJobs(enabled: Boolean, onCreate: () -> Unit) {
         )
         Spacer(Modifier.height(4.dp))
         Text(
-            text = "Scheduled jobs from Hermes appear here.",
+            text = tr("Scheduled jobs from Hermes appear here."),
             color = ConduitColors.TextSecondary,
             fontSize = 13.sp,
             lineHeight = 17.sp,
@@ -568,7 +570,7 @@ private fun JobRow(job: CronJob, busy: Boolean, onOpen: () -> Unit, onToggle: (B
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(
-                job.displayName,
+                tr(job.displayName),
                 color = ConduitColors.TextPrimary,
                 fontSize = 16.sp,
                 lineHeight = 21.sp,
@@ -577,7 +579,7 @@ private fun JobRow(job: CronJob, busy: Boolean, onOpen: () -> Unit, onToggle: (B
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                CronScheduleText.describe(job) ?: "No schedule",
+                CronScheduleText.describe(job) ?: tr("No schedule"),
                 color = ConduitColors.TextSecondary,
                 fontSize = 15.sp,
                 lineHeight = 20.sp,
@@ -622,7 +624,7 @@ private fun SheetHeader(title: String, onClose: () -> Unit) {
             .padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 8.dp),
     ) {
         Text(
-            text = title,
+            text = tr(title),
             color = ConduitColors.TextPrimary,
             fontSize = 17.sp,
             lineHeight = 22.sp,
@@ -645,7 +647,7 @@ private fun SheetHeader(title: String, onClose: () -> Unit) {
         ) {
             Icon(
                 ConduitIcons.Xmark,
-                contentDescription = "Close $title",
+                contentDescription = trf("Close %s", title),
                 tint = ConduitColors.TextPrimary,
                 modifier = Modifier.size(15.dp),
             )
@@ -690,7 +692,7 @@ private fun JobDetailSheet(
         containerColor = ConduitColors.Background,
     ) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
-            SheetHeader("Scheduled job", onClose = onDismiss)
+            SheetHeader(tr("Scheduled job"), onClose = onDismiss)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -699,14 +701,14 @@ private fun JobDetailSheet(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 ScheduledSection(job.displayName, ConduitIcons.Clock, ConduitColors.Accent) {
-                    MetricLine("Status", job.statusLabel)
-                    MetricLine("Schedule", CronScheduleText.describe(job) ?: "—")
-                    MetricLine("Next run", if (job.isFinished) "—" else runTime(job.nextRunAt))
-                    MetricLine("Last run", runTime(job.lastRunAt))
-                    MetricLine("Delivery", job.deliver ?: "Local")
+                    MetricLine(tr("Status"), job.statusLabel)
+                    MetricLine(tr("Schedule"), CronScheduleText.describe(job) ?: "—")
+                    MetricLine(tr("Next run"), if (job.isFinished) "—" else runTime(job.nextRunAt))
+                    MetricLine(tr("Last run"), runTime(job.lastRunAt))
+                    MetricLine(tr("Delivery"), job.deliver ?: tr("Local"))
                     job.model?.takeIf { it.isNotBlank() }?.let { model ->
                         val provider = job.provider?.takeIf { it.isNotBlank() }
-                        MetricLine("Model", listOfNotNull(model, provider).joinToString(" · "))
+                        MetricLine(tr("Model"), listOfNotNull(model, provider).joinToString(" · "))
                     }
                 }
                 job.lastError?.takeIf { it.isNotBlank() }?.let {
@@ -716,7 +718,7 @@ private fun JobDetailSheet(
                     // A finished one-shot job has nothing left to pause or resume.
                     if (!job.isFinished) {
                         GlassAction(
-                            text = if (job.enabled) "Pause" else "Resume",
+                            text = if (job.enabled) tr("Pause") else tr("Resume"),
                             icon = if (job.enabled) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
                             tint = ConduitColors.Attention,
                             enabled = !acting,
@@ -732,7 +734,7 @@ private fun JobDetailSheet(
                         )
                     }
                     GlassAction(
-                        text = if (working) "Working…" else "Run now",
+                        text = if (working) tr("Working…") else tr("Run now"),
                         icon = Icons.Outlined.PlayArrow,
                         prominent = true,
                         enabled = !acting,
@@ -744,9 +746,9 @@ private fun JobDetailSheet(
                         },
                     )
                 }
-                GlassAction("Edit job", ConduitIcons.Pencil, onClick = onEdit)
+                GlassAction(tr("Edit job"), ConduitIcons.Pencil, onClick = onEdit)
                 GlassAction(
-                    text = "Delete job",
+                    text = tr("Delete job"),
                     icon = Icons.Outlined.Delete,
                     tint = ScheduledDestructive,
                     labelColor = ScheduledDestructive,
@@ -754,7 +756,7 @@ private fun JobDetailSheet(
                     onClick = onDelete,
                 )
                 job.prompt?.takeIf { it.isNotBlank() }?.let { prompt ->
-                    ScheduledSection("Prompt", ConduitIcons.TextQuote, ConduitColors.Aura) {
+                    ScheduledSection(tr("Prompt"), ConduitIcons.TextQuote, ConduitColors.Aura) {
                         SelectionContainer {
                             Text(
                                 text = prompt,
@@ -765,7 +767,7 @@ private fun JobDetailSheet(
                         }
                     }
                 }
-                ScheduledSection("Run history", Icons.Outlined.History, ConduitColors.Aura) {
+                ScheduledSection(tr("Run history"), Icons.Outlined.History, ConduitColors.Aura) {
                     when {
                         controller.runsFailure != null && !controller.runsLoaded ->
                             SectionFootnote(controller.runsFailure.orEmpty())
@@ -775,7 +777,7 @@ private fun JobDetailSheet(
                                 strokeWidth = 2.dp,
                                 modifier = Modifier.size(16.dp),
                             )
-                        controller.runs.isEmpty() -> SectionFootnote("This job has not run yet.")
+                        controller.runs.isEmpty() -> SectionFootnote(tr("This job has not run yet."))
                         else -> controller.runs.forEach { run ->
                             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                                 Column(
@@ -783,7 +785,7 @@ private fun JobDetailSheet(
                                     verticalArrangement = Arrangement.spacedBy(2.dp),
                                 ) {
                                     Text(
-                                        run.displayName,
+                                        tr(run.displayName),
                                         color = ConduitColors.TextPrimary,
                                         fontSize = 15.sp,
                                         lineHeight = 19.sp,
@@ -846,7 +848,7 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
     val schedule = draft.schedule
     val preview = schedule.scheduleString?.let {
         schedule.previewSchedule?.let { p -> CronScheduleText.describe(p) } ?: it
-    } ?: if (schedule.mode == CronScheduleDraft.Mode.TIME) "Pick at least one day." else "Not a schedule yet."
+    } ?: if (schedule.mode == CronScheduleDraft.Mode.TIME) tr("Pick at least one day.") else tr("Not a schedule yet.")
     val canCreate = draft.canSave && !saving
 
     ModalBottomSheet(
@@ -856,7 +858,7 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
     ) {
         Column(modifier = Modifier.fillMaxWidth().navigationBarsPadding()) {
             SheetHeader(
-                title = if (edited == null) "New scheduled job" else "Edit scheduled job",
+                title = if (edited == null) tr("New scheduled job") else tr("Edit scheduled job"),
                 onClose = { if (!saving) onDismiss() },
             )
             Column(
@@ -869,22 +871,22 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                 failure?.let {
                     Text(it, color = ScheduledDestructive, fontSize = 13.sp, lineHeight = 17.sp)
                 }
-                ScheduledSection("Name", Icons.Outlined.TextFields, ConduitColors.Accent) {
+                ScheduledSection(tr("Name"), Icons.Outlined.TextFields, ConduitColors.Accent) {
                     OutlinedTextField(
                         value = draft.name,
                         onValueChange = { draft = draft.copy(name = it) },
-                        placeholder = { Text("Name, like Morning brief") },
+                        placeholder = { Text(tr("Name, like Morning brief")) },
                         singleLine = true,
                         enabled = !saving,
                         colors = editorFieldColors(),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                ScheduledSection("Prompt", ConduitIcons.TextBubble, ConduitColors.Aura) {
+                ScheduledSection(tr("Prompt"), ConduitIcons.TextBubble, ConduitColors.Aura) {
                     OutlinedTextField(
                         value = draft.prompt,
                         onValueChange = { draft = draft.copy(prompt = it) },
-                        placeholder = { Text("What Hermes should do each time") },
+                        placeholder = { Text(tr("What Hermes should do each time")) },
                         minLines = 3,
                         maxLines = 10,
                         enabled = !saving,
@@ -892,13 +894,13 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-                ScheduledSection("Schedule", Icons.Outlined.CalendarMonth, ConduitColors.Attention) {
+                ScheduledSection(tr("Schedule"), Icons.Outlined.CalendarMonth, ConduitColors.Attention) {
                     SegmentedChoice(
                         options = listOf(
-                            CronScheduleDraft.Mode.TIME to "At a time",
-                            CronScheduleDraft.Mode.INTERVAL to "Every…",
-                            CronScheduleDraft.Mode.ONCE to "Once",
-                            CronScheduleDraft.Mode.CUSTOM to "Custom",
+                            CronScheduleDraft.Mode.TIME to tr("At a time"),
+                            CronScheduleDraft.Mode.INTERVAL to tr("Every…"),
+                            CronScheduleDraft.Mode.ONCE to tr("Once"),
+                            CronScheduleDraft.Mode.CUSTOM to tr("Custom"),
                         ),
                         selected = schedule.mode,
                         enabled = !saving,
@@ -950,7 +952,7 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                                     TextButton(
                                         enabled = !saving,
                                         onClick = { setSchedule { it.copy(days = days) } },
-                                    ) { Text(label, fontSize = 13.sp) }
+                                    ) { Text(tr(label), fontSize = 13.sp) }
                                 }
                             }
                             WeekdayCircles(
@@ -967,7 +969,7 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                                 onValueChange = { v ->
                                     CronScheduleDraft.typedInterval(v)?.let { n -> setSchedule { it.copy(intervalValue = n) } }
                                 },
-                                label = { Text("Every…") },
+                                label = { Text(tr("Every…")) },
                                 singleLine = true,
                                 enabled = !saving,
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -976,9 +978,9 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                             )
                             SegmentedChoice(
                                 options = listOf(
-                                    CronScheduleDraft.IntervalUnit.MINUTES to "Minutes",
-                                    CronScheduleDraft.IntervalUnit.HOURS to "Hours",
-                                    CronScheduleDraft.IntervalUnit.DAYS to "Days",
+                                    CronScheduleDraft.IntervalUnit.MINUTES to tr("Minutes"),
+                                    CronScheduleDraft.IntervalUnit.HOURS to tr("Hours"),
+                                    CronScheduleDraft.IntervalUnit.DAYS to tr("Days"),
                                 ),
                                 selected = schedule.intervalUnit,
                                 enabled = !saving,
@@ -996,7 +998,7 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                                     // Kept as typed until it reads as a date and time.
                                 }
                             },
-                            label = { Text("Runs at") },
+                            label = { Text(tr("Runs at")) },
                             placeholder = { Text("2026-12-31 09:00") },
                             singleLine = true,
                             enabled = !saving,
@@ -1006,7 +1008,7 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                         CronScheduleDraft.Mode.CUSTOM -> OutlinedTextField(
                             value = schedule.custom,
                             onValueChange = { v -> setSchedule { it.copy(custom = v) } },
-                            placeholder = { Text("0 9 * * 1 or every monday 9am", fontFamily = FontFamily.Monospace) },
+                            placeholder = { Text(tr("0 9 * * 1 or every monday 9am"), fontFamily = FontFamily.Monospace) },
                             textStyle = androidx.compose.ui.text.TextStyle(
                                 fontFamily = FontFamily.Monospace,
                                 fontSize = 15.sp,
@@ -1027,11 +1029,11 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                             fontWeight = FontWeight.SemiBold,
                         )
                         if (schedule.mode == CronScheduleDraft.Mode.CUSTOM) {
-                            SectionFootnote("A cron expression, or a phrase Hermes reads, like every 2h or weekdays at 9am.")
+                            SectionFootnote(tr("A cron expression, or a phrase Hermes reads, like every 2h or weekdays at 9am."))
                         }
                     }
                 }
-                ScheduledSection("Delivery", ConduitIcons.Paperplane, ConduitColors.Success) {
+                ScheduledSection(tr("Delivery"), ConduitIcons.Paperplane, ConduitColors.Success) {
                     val choices = CronDeliveryTarget.choices(controller.targets, draft.deliver)
                     val current = choices.firstOrNull { it.id == draft.deliver }
                     DeliveryPicker(
@@ -1043,9 +1045,9 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                         onSelect = { draft = draft.copy(deliver = it) },
                     )
                     if (current != null && !current.homeTargetSet) {
-                        SectionFootnote("This platform has no home channel yet. Set one in Hermes, or the run is only saved.")
+                        SectionFootnote(tr("This platform has no home channel yet. Set one in Hermes, or the run is only saved."))
                     } else {
-                        SectionFootnote("Each run is also saved as its own conversation.")
+                        SectionFootnote(tr("Each run is also saved as its own conversation."))
                     }
                 }
                 Row(
@@ -1057,7 +1059,7 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                         enabled = !saving,
                         onClick = onDismiss,
                         modifier = Modifier.weight(1f),
-                    ) { Text("Cancel", color = ConduitColors.TextPrimary) }
+                    ) { Text(tr("Cancel"), color = ConduitColors.TextPrimary) }
                     if (saving) {
                         Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
                             CircularProgressIndicator(
@@ -1088,7 +1090,7 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                             modifier = Modifier.weight(1f),
                         ) {
                             Text(
-                                text = if (edited == null) "Create" else "Save",
+                                text = if (edited == null) tr("Create") else tr("Save"),
                                 color = if (canCreate) ConduitColors.Accent else ConduitColors.TextSecondary,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -1128,7 +1130,7 @@ private fun <T> SegmentedChoice(
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
-                    text = label,
+                    text = tr(label),
                     color = if (on) ConduitColors.TextPrimary else ConduitColors.TextSecondary,
                     fontSize = 13.sp,
                     fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal,
@@ -1192,7 +1194,7 @@ private fun DeliveryPicker(
                 .clickable(enabled = enabled && choices.isNotEmpty()) { onOpenChange(true) }
                 .padding(horizontal = 12.dp, vertical = 12.dp),
         ) {
-            Text("Deliver to", color = ConduitColors.TextSecondary, fontSize = 15.sp)
+            Text(tr("Deliver to"), color = ConduitColors.TextSecondary, fontSize = 15.sp)
             Spacer(Modifier.width(12.dp))
             Text(
                 text = CronDeliveryTarget.title(current, selected?.name),

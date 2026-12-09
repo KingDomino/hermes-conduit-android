@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -95,20 +96,20 @@ fun DictationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                 IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                     Icon(
                         ConduitIcons.ChevronBack,
-                        contentDescription = "Back",
+                        contentDescription = tr("Back"),
                         tint = ConduitColors.TextPrimary,
                         modifier = Modifier.size(20.dp),
                     )
                 }
                 Spacer(Modifier.width(4.dp))
-                Text("Voice", color = ConduitColors.TextPrimary, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Voice"), color = ConduitColors.TextPrimary, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold)
             }
 
             Column {
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 16.dp)) {
                     Icon(Icons.Outlined.Mic, contentDescription = null, tint = ConduitColors.Accent, modifier = Modifier.size(12.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Dictation", color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Dictation"), color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.size(8.dp))
                 Column(
@@ -120,7 +121,7 @@ fun DictationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     Row {
-                        Text("Engine", color = ConduitColors.TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Text(tr("Engine"), color = ConduitColors.TextSecondary, fontSize = 15.sp, modifier = Modifier.weight(1f))
                         Text("Android", color = ConduitColors.TextPrimary, fontSize = 15.sp)
                     }
                     Text(
@@ -130,9 +131,9 @@ fun DictationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                         lineHeight = 15.sp,
                     )
 
-                    Text("Custom words", color = ConduitColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("Custom words"), color = ConduitColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "Names and terms dictation should expect, written the way you want them: your company, people, products.",
+                        tr("Names and terms dictation should expect, written the way you want them: your company, people, products."),
                         color = ConduitColors.TextSecondary,
                         fontSize = 12.sp,
                         lineHeight = 15.sp,
@@ -143,7 +144,7 @@ fun DictationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             TextButton(onClick = {
                                 draft = word
                                 editingWord = word
-                            }) { Text("Edit") }
+                            }) { Text(tr("Edit")) }
                             TextButton(onClick = {
                                 // Deleting the word in the field ends that edit, so Add can't put it straight back.
                                 if (editingWord == word) {
@@ -151,7 +152,7 @@ fun DictationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                     draft = ""
                                 }
                                 save(words.filter { it != word })
-                            }) { Text("Delete", color = ConduitColors.Attention) }
+                            }) { Text(tr("Delete"), color = ConduitColors.Attention) }
                         }
                     }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -162,7 +163,7 @@ fun DictationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                         ) {
                             if (draft.isEmpty()) {
-                                Text("Add a word or name", color = ConduitColors.TextSecondary, fontSize = 15.sp)
+                                Text(tr("Add a word or name"), color = ConduitColors.TextSecondary, fontSize = 15.sp)
                             }
                             BasicTextField(
                                 value = draft,
@@ -178,7 +179,7 @@ fun DictationSettingsScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
                             onClick = ::add,
                             enabled = DictationCustomWords.canonicalized(draft).isNotEmpty() &&
                                 (editingWord != null || words.size < DictationCustomWords.MAXIMUM_COUNT),
-                        ) { Text(if (editingWord == null) "Add" else "Save") }
+                        ) { Text(if (editingWord == null) tr("Add") else tr("Save")) }
                     }
                 }
             }

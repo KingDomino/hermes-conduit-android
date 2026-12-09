@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,14 +76,14 @@ internal fun InfoPage(title: String, onBack: () -> Unit, content: @Composable Co
             IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                 Icon(
                     ConduitIcons.ChevronBack,
-                    contentDescription = "Back",
+                    contentDescription = tr("Back"),
                     tint = ConduitColors.TextPrimary,
                     modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.width(4.dp))
             Text(
-                text = title,
+                text = tr(title),
                 color = ConduitColors.TextPrimary,
                 fontSize = 24.sp,
                 lineHeight = 29.sp,
@@ -104,7 +105,7 @@ internal fun InfoSection(title: String, content: @Composable ColumnScope.() -> U
             Box(Modifier.size(6.dp).background(ConduitColors.Aura, CircleShape))
             Spacer(Modifier.width(7.dp))
             Text(
-                text = title,
+                text = tr(title),
                 color = ConduitColors.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
@@ -133,7 +134,7 @@ internal fun Footnote(text: String) {
 @Composable
 internal fun MetricRow(label: String, value: String, valueColor: Color = ConduitColors.TextPrimary, dot: Color? = null) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = ConduitColors.TextSecondary, fontSize = 15.sp, modifier = Modifier.width(110.dp))
+        Text(tr(label), color = ConduitColors.TextSecondary, fontSize = 15.sp, modifier = Modifier.width(110.dp))
         Spacer(Modifier.weight(1f))
         if (dot != null) {
             Box(Modifier.size(8.dp).background(dot, CircleShape))
@@ -160,7 +161,7 @@ private fun LinkRow(title: String, url: String) {
             .clickable { runCatching { uriHandler.openUri(url) } },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(title, color = ConduitColors.Accent, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(tr(title), color = ConduitColors.Accent, fontSize = 16.sp, modifier = Modifier.weight(1f))
         Text("↗", color = ConduitColors.TextSecondary, fontSize = 14.sp)
     }
 }
@@ -176,7 +177,7 @@ internal fun ActionButton(label: String, tint: Color, enabled: Boolean = true, o
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            label,
+            tr(label),
             color = if (enabled) tint else ConduitColors.TextSecondary,
             fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
@@ -198,37 +199,37 @@ fun HelpPrivacyScreen(
     val context = LocalContext.current
     var confirming by remember { mutableStateOf(false) }
     var deleted by remember { mutableStateOf(false) }
-    InfoPage("Help & privacy", onBack) {
+    InfoPage(tr("Help & privacy"), onBack) {
         InfoSection("Hermes Conduit") {
-            Footnote("A touch-first native client for your Hermes gateway.")
-            MetricRow("Active profile", profileName)
-            MetricRow("Version", appVersion(context))
+            Footnote(tr("A touch-first native client for your Hermes gateway."))
+            MetricRow(tr("Active profile"), profileName)
+            MetricRow(tr("Version"), appVersion(context))
         }
-        InfoSection("Data handling") {
-            Footnote("Conduit connects to the dashboard and gateway you configure. Conversations and attachments are handled by that Hermes installation.")
-            Footnote("Conduit keeps your Chats lists, recent conversations and what each screen last showed on this device, so it opens straight to them while it connects. Each dashboard keeps its own until you sign out of it or remove it.")
+        InfoSection(tr("Data handling")) {
+            Footnote(tr("Conduit connects to the dashboard and gateway you configure. Conversations and attachments are handled by that Hermes installation."))
+            Footnote(tr("Conduit keeps your Chats lists, recent conversations and what each screen last showed on this device, so it opens straight to them while it connects. Each dashboard keeps its own until you sign out of it or remove it."))
             ActionButton(
-                label = if (deleted) "Saved Chats Deleted" else "Delete Saved Chats",
+                label = if (deleted) tr("Saved Chats Deleted") else tr("Delete Saved Chats"),
                 tint = ConduitColors.Attention,
                 enabled = !deleted,
             ) { confirming = true }
         }
-        InfoSection("Links") {
-            LinkRow("Privacy policy", PRIVACY_URL)
-            LinkRow("Support", SUPPORT_URL)
+        InfoSection(tr("Links")) {
+            LinkRow(tr("Privacy policy"), PRIVACY_URL)
+            LinkRow(tr("Support"), SUPPORT_URL)
             LinkRow("GitHub", GITHUB_URL)
         }
-        InfoSection("Disclaimer") {
-            Footnote("Hermes Conduit is an independent client and is not affiliated with or endorsed by Nous Research. © 2026 Milim.")
+        InfoSection(tr("Disclaimer")) {
+            Footnote(tr("Hermes Conduit is an independent client and is not affiliated with or endorsed by Nous Research. © 2026 Milim."))
         }
     }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("Delete the chats saved on this device?") },
+            title = { Text(tr("Delete the chats saved on this device?")) },
             text = {
                 Text(
-                    "This deletes the saved Chats lists, conversation copies, pictures, command notes and what each screen last showed, for every dashboard. Nothing changes on Hermes, and Conduit saves them again as you use it, except the command notes, which Hermes doesn't keep.",
+                    tr("This deletes the saved Chats lists, conversation copies, pictures, command notes and what each screen last showed, for every dashboard. Nothing changes on Hermes, and Conduit saves them again as you use it, except the command notes, which Hermes doesn't keep."),
                 )
             },
             confirmButton = {
@@ -236,9 +237,9 @@ fun HelpPrivacyScreen(
                     confirming = false
                     onDeleteSavedChats()
                     deleted = true
-                }) { Text("Delete Saved Chats", color = ConduitColors.Attention) }
+                }) { Text(tr("Delete Saved Chats"), color = ConduitColors.Attention) }
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(tr("Cancel")) } },
         )
     }
 }
@@ -264,19 +265,19 @@ fun ConnectionSettingsScreen(
     onBack: () -> Unit,
 ) {
     val (statusText, statusColor) = statusOf(socketState)
-    InfoPage("Connection", onBack) {
-        InfoSection("Connection") {
-            MetricRow("Server", server.ifBlank { "—" })
-            MetricRow("Status", statusText, valueColor = statusColor, dot = statusColor)
+    InfoPage(tr("Connection"), onBack) {
+        InfoSection(tr("Connection")) {
+            MetricRow(tr("Server"), server.ifBlank { "—" })
+            MetricRow(tr("Status"), statusText, valueColor = statusColor, dot = statusColor)
             ActionButton(
-                label = if (socketState == SocketState.Connecting) "Reconnecting…" else "Reconnect",
+                label = if (socketState == SocketState.Connecting) tr("Reconnecting…") else tr("Reconnect"),
                 tint = ConduitColors.Aura,
                 enabled = socketState != SocketState.Connecting && server.isNotBlank(),
                 onClick = onReconnect,
             )
             Footnote("Reconnect only reconnects Conduit.")
         }
-        ActionButton("Sign Out of This Dashboard", Color(0xFFFF453A), onClick = onSignOut)
+        ActionButton(tr("Sign Out of This Dashboard"), Color(0xFFFF453A), onClick = onSignOut)
     }
 }
 
@@ -296,35 +297,35 @@ fun SavedDashboardsScreen(
 ) {
     var confirming by remember { mutableStateOf(false) }
     val (statusText, statusColor) = statusOf(socketState)
-    InfoPage("Saved Dashboards", onBack) {
+    InfoPage(tr("Saved Dashboards"), onBack) {
         Footnote("Each dashboard keeps its own sign-in and cookies on this device.")
         if (dashboardUrl.isBlank()) {
-            InfoSection("Dashboards") { Footnote("Add your first Hermes dashboard") }
+            InfoSection("Dashboards") { Footnote(tr("Add your first Hermes dashboard")) }
         } else {
             InfoSection("Dashboards") {
-                MetricRow("Address", dashboardUrl)
+                MetricRow(tr("Address"), dashboardUrl)
                 if (username.isNotBlank()) MetricRow("Signed in as", username)
-                MetricRow("Status", statusText, valueColor = statusColor, dot = statusColor)
-                ActionButton("Remove Dashboard", Color(0xFFFF453A)) { confirming = true }
+                MetricRow(tr("Status"), statusText, valueColor = statusColor, dot = statusColor)
+                ActionButton(tr("Remove Dashboard"), Color(0xFFFF453A)) { confirming = true }
             }
         }
     }
     if (confirming) {
         AlertDialog(
             onDismissRequest = { confirming = false },
-            title = { Text("Remove Dashboard") },
+            title = { Text(tr("Remove Dashboard")) },
             text = {
                 Text(
-                    "This dashboard's saved sign-in and cookies will be deleted from this device, and location, health and phone sharing with it stops. Its notifications stop coming to this device. Other dashboards are not affected.",
+                    tr("This dashboard's saved sign-in and cookies will be deleted from this device, and location, health and phone sharing with it stops. Its notifications stop coming to this device. Other dashboards are not affected."),
                 )
             },
             confirmButton = {
                 TextButton(onClick = {
                     confirming = false
                     onRemove()
-                }) { Text("Remove Dashboard", color = Color(0xFFFF453A)) }
+                }) { Text(tr("Remove Dashboard"), color = Color(0xFFFF453A)) }
             },
-            dismissButton = { TextButton(onClick = { confirming = false }) { Text("Cancel") } },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(tr("Cancel")) } },
         )
     }
 }

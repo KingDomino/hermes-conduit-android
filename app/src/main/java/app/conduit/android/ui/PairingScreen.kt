@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
@@ -120,14 +122,14 @@ fun PairingScreen(
                 IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                     Icon(
                         ConduitIcons.ChevronBack,
-                        contentDescription = "Back",
+                        contentDescription = tr("Back"),
                         tint = ConduitColors.TextPrimary,
                         modifier = Modifier.size(20.dp),
                     )
                 }
                 Spacer(Modifier.width(4.dp))
                 Text(
-                    text = "Notifications",
+                    text = tr("Notifications"),
                     color = ConduitColors.TextPrimary,
                     fontSize = 24.sp,
                     lineHeight = 29.sp,
@@ -143,16 +145,16 @@ fun PairingScreen(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Notifications",
+                            text = tr("Notifications"),
                             color = ConduitColors.TextPrimary,
                             fontSize = 15.sp,
                             lineHeight = 19.sp,
                         )
                         Text(
                             text = when {
-                                state.working -> "Updating"
-                                state.isRegistered -> "Enabled"
-                                else -> "Off"
+                                state.working -> tr("Updating")
+                                state.isRegistered -> tr("Enabled")
+                                else -> tr("Off")
                             },
                             color = if (state.isRegistered) ConduitColors.Success else ConduitColors.TextSecondary,
                             fontSize = 12.sp,
@@ -172,7 +174,7 @@ fun PairingScreen(
 
             if (state.isRegistered) {
                 PairingSection(
-                    title = "Show in notifications",
+                    title = tr("Show in notifications"),
                     icon = Icons.Outlined.Notifications,
                     tint = ConduitColors.Aura,
                 ) {
@@ -180,7 +182,7 @@ fun PairingScreen(
                 }
 
                 PairingSection(
-                    title = "Connect a Hermes profile",
+                    title = tr("Connect a Hermes profile"),
                     icon = Icons.Outlined.Link,
                     tint = ConduitColors.Aura,
                 ) {
@@ -188,7 +190,7 @@ fun PairingScreen(
                 }
 
                 PairingSection(
-                    title = "Verify pairing",
+                    title = tr("Verify pairing"),
                     icon = Icons.Outlined.CheckCircle,
                     tint = ConduitColors.Accent,
                 ) {
@@ -198,17 +200,17 @@ fun PairingScreen(
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
                     )
-                    SetupCommand(step = 4, title = "Check pairing status", command = "hermes conduit-push status")
-                    SetupCommand(step = 5, title = "Send a test notification", command = "hermes conduit-push test")
+                    SetupCommand(step = 4, title = tr("Check pairing status"), command = "hermes conduit-push status")
+                    SetupCommand(step = 5, title = tr("Send a test notification"), command = "hermes conduit-push test")
                 }
 
                 PairingSection(
-                    title = "How it works",
+                    title = tr("How it works"),
                     icon = Icons.Outlined.Info,
                     tint = ConduitColors.Aura,
                 ) {
                     Text(
-                        text = "The notifier receives a revocable credential for this phone. Your gateway never needs the phone’s push token, and you can turn notifications off here at any time.",
+                        text = tr("The notifier receives a revocable credential for this phone. Your gateway never needs the phone’s push token, and you can turn notifications off here at any time."),
                         color = ConduitColors.TextSecondary,
                         fontSize = 13.sp,
                         lineHeight = 17.sp,
@@ -219,7 +221,7 @@ fun PairingScreen(
             // Always shown (iOS #255): the relay has no default, and notifications
             // can't turn on without one.
             PairingSection(
-                title = "Push relay",
+                title = tr("Push relay"),
                 icon = Icons.Outlined.Link,
                 tint = ConduitColors.Aura,
             ) {
@@ -252,7 +254,7 @@ private fun PairingSection(
             Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(12.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                text = title,
+                text = tr(title),
                 color = ConduitColors.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
@@ -286,7 +288,7 @@ private fun DetailPicker(selected: NotificationDetail, onSelect: (NotificationDe
                 .clickable { onSelect(detail) },
         ) {
             Text(
-                text = detail.title,
+                text = tr(detail.title),
                 color = ConduitColors.TextPrimary,
                 fontSize = 15.sp,
                 modifier = Modifier.weight(1f),
@@ -294,14 +296,14 @@ private fun DetailPicker(selected: NotificationDetail, onSelect: (NotificationDe
             if (detail == selected) {
                 Icon(
                     ConduitIcons.Checkmark,
-                    contentDescription = "Selected",
+                    contentDescription = tr("Selected"),
                     tint = ConduitColors.Accent,
                     modifier = Modifier.size(16.dp),
                 )
             }
         }
     }
-    Text(text = selected.caption, color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp)
+    Text(text = tr(selected.caption), color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp)
 }
 
 /** iOS `oneTapPairing`: the Pair button, what it did, and the devices notified. */
@@ -313,7 +315,7 @@ private fun ConnectProfile(
     onRetry: () -> Unit,
 ) {
     GlassButton(
-        text = if (state.pairing) "Pairing…" else "Pair $profile with this phone",
+        text = if (state.pairing) tr("Pairing…") else "Pair $profile with this phone",
         icon = ConduitIcons.Link,
         enabled = !state.pairDisabled,
         onClick = onPair,
@@ -355,7 +357,7 @@ private fun DevicesNotified(state: PairingUiState, onRetry: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = message,
+                    text = tr(message),
                     color = ConduitColors.TextSecondary,
                     fontSize = 13.sp,
                     lineHeight = 17.sp,
@@ -363,7 +365,7 @@ private fun DevicesNotified(state: PairingUiState, onRetry: () -> Unit) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Try Again",
+                    text = tr("Try Again"),
                     color = ConduitColors.Accent,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -376,7 +378,7 @@ private fun DevicesNotified(state: PairingUiState, onRetry: () -> Unit) {
         }
         if (state.devices.isNotEmpty()) {
             Text(
-                text = "Devices notified",
+                text = tr("Devices notified"),
                 color = ConduitColors.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
@@ -407,12 +409,12 @@ private fun PairedDeviceRow(device: PairedDevice) {
                 lineHeight = 18.sp,
             )
             if (device.isMain) {
-                Text(text = "Calls ring here", color = ConduitColors.TextSecondary, fontSize = 12.sp, lineHeight = 15.sp)
+                Text(text = tr("Calls ring here"), color = ConduitColors.TextSecondary, fontSize = 12.sp, lineHeight = 15.sp)
             }
             if (device.relayRejected) {
                 // The relay refused its last push: it gets nothing until paired again.
                 Text(
-                    text = "The relay no longer knows this device. Pair it again.",
+                    text = tr("The relay no longer knows this device. Pair it again."),
                     color = ConduitColors.Attention,
                     fontSize = 12.sp,
                     lineHeight = 15.sp,
@@ -431,7 +433,7 @@ private fun RelayField(state: PairingUiState, onChange: (String) -> Unit, onSave
         enabled = !state.working,
         singleLine = true,
         placeholder = { Text("https://push.example.com", fontFamily = FontFamily.Monospace) },
-        label = { Text("Push relay URL") },
+        label = { Text(tr("Push relay URL")) },
         textStyle = androidx.compose.ui.text.TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { onSave() }),
@@ -439,7 +441,7 @@ private fun RelayField(state: PairingUiState, onChange: (String) -> Unit, onSave
     )
     if (state.relayDraftInvalid) {
         NoteLine(
-            text = "Enter a full HTTPS relay URL, like https://push.example.com.",
+            text = tr("Enter a full HTTPS relay URL, like https://push.example.com."),
             icon = ConduitIcons.WarningTriangle,
             tint = ConduitColors.Attention,
         )
@@ -453,7 +455,7 @@ private fun RelayField(state: PairingUiState, onChange: (String) -> Unit, onSave
         )
     }
     if (state.relayDraftUnsaved) {
-        GlassButton(text = "Save relay", icon = ConduitIcons.Checkmark, enabled = !state.working, onClick = onSave)
+        GlassButton(text = tr("Save relay"), icon = ConduitIcons.Checkmark, enabled = !state.working, onClick = onSave)
     }
 }
 
@@ -485,7 +487,7 @@ private fun SetupCommand(step: Int, title: String, command: String) {
             }
             Spacer(Modifier.width(8.dp))
             Text(
-                text = title,
+                text = tr(title),
                 color = ConduitColors.TextPrimary,
                 fontSize = 15.sp,
                 lineHeight = 19.sp,
@@ -517,7 +519,7 @@ private fun SetupCommand(step: Int, title: String, command: String) {
             Spacer(Modifier.width(8.dp))
             Icon(
                 if (copied) ConduitIcons.Checkmark else ConduitIcons.Copy,
-                contentDescription = if (copied) "Copied $title command" else "Copy $title command",
+                contentDescription = if (copied) "Copied $title command" else trf("Copy %s command", title),
                 tint = ConduitColors.TextSecondary,
                 modifier = Modifier.size(13.dp),
             )

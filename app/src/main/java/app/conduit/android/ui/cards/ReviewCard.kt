@@ -1,5 +1,7 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -161,7 +163,7 @@ fun ReviewCardView(card: ReviewCard) {
             SettledLines(review.settled)
             if (state.failed) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("The options couldn't be loaded.", color = ConduitColors.TextSecondary, fontSize = 13.sp)
+                    Text(tr("The options couldn't be loaded."), color = ConduitColors.TextSecondary, fontSize = 13.sp)
                     TryAgain { scope.launch { state.load() } }
                 }
             } else if (state.stale) {
@@ -290,7 +292,7 @@ private fun DecisionRows(decisions: List<CardReviewDecision>, round: CardReviewR
                     .padding(horizontal = 12.dp, vertical = 9.dp),
             ) {
                 Text(
-                    text = decision.title,
+                    text = tr(decision.title),
                     color = ConduitColors.TextPrimary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -315,7 +317,7 @@ private fun DecisionRows(decisions: List<CardReviewDecision>, round: CardReviewR
 @Composable
 private fun TryAgain(onClick: () -> Unit) {
     Text(
-        text = "Try again",
+        text = tr("Try again"),
         color = ConduitColors.Accent,
         fontSize = 13.sp,
         fontWeight = FontWeight.SemiBold,
@@ -340,7 +342,7 @@ private fun Footer(review: CardReview, sent: Boolean, canReview: Boolean, onRevi
                     tint = ConduitColors.TextSecondary,
                 )
                 Text(
-                    text = "Sent",
+                    text = tr("Sent"),
                     color = ConduitColors.TextSecondary,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -349,7 +351,7 @@ private fun Footer(review: CardReview, sent: Boolean, canReview: Boolean, onRevi
         }
         Spacer(Modifier.weight(1f))
         if (!review.isQuickPick && canReview) {
-            ReviewPill(text = "Review", filled = !sent, onClick = onReview)
+            ReviewPill(text = tr("Review"), filled = !sent, onClick = onReview)
         }
     }
 }
@@ -405,7 +407,7 @@ private fun QuickPick(
             ) {
                 ReviewNoteField(
                     value = state.note,
-                    placeholder = "Add a note (optional)",
+                    placeholder = tr("Add a note (optional)"),
                     maxLines = 4,
                     onValueChange = { state.note = CardReviewMark.capped(it) },
                     modifier = Modifier.weight(1f),
@@ -539,7 +541,7 @@ private fun ExpandButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Icon(
             ConduitIcons.Expand,
-            contentDescription = "Open full screen",
+            contentDescription = tr("Open full screen"),
             modifier = Modifier.size(12.dp),
             tint = ConduitColors.TextPrimary,
         )
@@ -566,7 +568,7 @@ private fun SendPill(enabled: Boolean, sending: Boolean, onClick: () -> Unit) {
                 color = Color.White,
             )
         }
-        Text(text = "Send", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(text = tr("Send"), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -678,7 +680,7 @@ private fun FullPage(page: CardFullPage, onClose: () -> Unit) {
                     modifier = Modifier.align(Alignment.Center).padding(horizontal = 64.dp),
                 )
                 Text(
-                    text = "Done",
+                    text = tr("Done"),
                     color = ConduitColors.Accent,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -775,7 +777,7 @@ private fun ReviewSheet(card: ReviewCard, actions: CardActions?, onSent: () -> U
                 }
                 if (state.failed) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("The options couldn't be loaded.", color = ConduitColors.TextSecondary, fontSize = 13.sp)
+                        Text(tr("The options couldn't be loaded."), color = ConduitColors.TextSecondary, fontSize = 13.sp)
                         TryAgain { scope.launch { state.load() } }
                     }
                 } else if (state.stale) {
@@ -788,7 +790,7 @@ private fun ReviewSheet(card: ReviewCard, actions: CardActions?, onSent: () -> U
                 if (editable) {
                     ReviewNoteField(
                         value = state.note,
-                        placeholder = "Note on this round (optional)",
+                        placeholder = tr("Note on this round (optional)"),
                         maxLines = 5,
                         onValueChange = { state.note = CardReviewMark.capped(it) },
                     )
@@ -827,7 +829,7 @@ private fun ReviewSheet(card: ReviewCard, actions: CardActions?, onSent: () -> U
 private fun SheetBar(title: String, state: ReviewSheetState, onClose: () -> Unit) {
     Box(Modifier.fillMaxWidth().height(52.dp)) {
         Text(
-            text = title,
+            text = tr(title),
             color = ConduitColors.TextPrimary,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
@@ -837,7 +839,7 @@ private fun SheetBar(title: String, state: ReviewSheetState, onClose: () -> Unit
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp),
         )
         Text(
-            text = "Close",
+            text = tr("Close"),
             color = ConduitColors.Accent,
             fontSize = 16.sp,
             modifier = Modifier
@@ -849,7 +851,7 @@ private fun SheetBar(title: String, state: ReviewSheetState, onClose: () -> Unit
             var menuOpen by remember { mutableStateOf(false) }
             Icon(
                 state.width.symbol,
-                contentDescription = "Width",
+                contentDescription = tr("Width"),
                 modifier = Modifier
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .size(22.dp)
@@ -857,7 +859,7 @@ private fun SheetBar(title: String, state: ReviewSheetState, onClose: () -> Unit
                 tint = ConduitColors.Accent,
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                MenuLabel("Width")
+                MenuLabel(tr("Width"))
                 ReviewWidth.entries.forEach { width ->
                     DropdownMenuItem(
                         text = { Text(reviewWidthTitle(width)) },
@@ -872,14 +874,14 @@ private fun SheetBar(title: String, state: ReviewSheetState, onClose: () -> Unit
                     )
                 }
                 HorizontalDivider()
-                MenuLabel("Appearance")
+                MenuLabel(tr("Appearance"))
                 listOf<Pair<String, Boolean?>>(
                     "Automatic" to null,
                     "Light" to true,
                     "Dark" to false,
                 ).forEach { (label, choice) ->
                     DropdownMenuItem(
-                        text = { Text(label) },
+                        text = { Text(tr(label)) },
                         trailingIcon = {
                             if (choice == state.light) Icon(ConduitIcons.Checkmark, contentDescription = null, modifier = Modifier.size(16.dp))
                         },
@@ -891,7 +893,7 @@ private fun SheetBar(title: String, state: ReviewSheetState, onClose: () -> Unit
                 }
                 if (state.review.round > 1) {
                     HorizontalDivider()
-                    MenuLabel("Round")
+                    MenuLabel(tr("Round"))
                     (state.review.round downTo 1).forEach { number ->
                         DropdownMenuItem(
                             text = { Text("Round $number") },
@@ -959,7 +961,7 @@ private fun DecisionStrip(state: ReviewSheetState, actions: CardActions?) {
                     )
                 }
                 Text(
-                    text = decision.title,
+                    text = tr(decision.title),
                     color = ConduitColors.TextPrimary,
                     fontSize = 15.sp,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
@@ -1037,7 +1039,7 @@ private fun SheetDecision(
                 }
             }
             state.roundNumber != review.round || state.loaded?.wasSent == true -> Text(
-                text = "Not marked",
+                text = tr("Not marked"),
                 color = ConduitColors.TextSecondary,
                 fontSize = 13.sp,
             )
@@ -1086,7 +1088,7 @@ private fun OptionPanel(
             )
             if (option.recommended) {
                 Text(
-                    text = "Recommended",
+                    text = tr("Recommended"),
                     color = ConduitColors.TextPrimary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -1127,7 +1129,7 @@ private fun SegmentedPicker(decision: CardReviewDecision, selected: String, onCh
             ) {
                 Text(
                     text = if (decision.layout == CardReviewLayout.BeforeAfter && decision.options.size == 2) {
-                        if (index == 0) "Before" else "After"
+                        if (index == 0) tr("Before") else tr("After")
                     } else {
                         option.id
                     },
@@ -1187,7 +1189,7 @@ private fun MarkControls(decision: CardReviewDecision, state: ReviewSheetState, 
         if (mark != null) {
             ReviewNoteField(
                 value = mark.note,
-                placeholder = "Add a note (optional)",
+                placeholder = tr("Add a note (optional)"),
                 maxLines = 4,
                 onValueChange = { text ->
                     state.marks = state.marks + (decision.id to mark.copy(note = CardReviewMark.capped(text)))
@@ -1216,7 +1218,7 @@ private fun SheetSendBar(ready: Boolean, enabled: Boolean, onSend: () -> Unit) {
                 .defaultMinSize(minHeight = 50.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = "Send", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Text(text = tr("Send"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -1234,7 +1236,7 @@ private fun ReviewNoteField(
         value = value,
         onValueChange = onValueChange,
         placeholder = {
-            Text(text = placeholder, color = ConduitColors.TextSecondary, fontSize = 14.sp)
+            Text(text = tr(placeholder), color = ConduitColors.TextSecondary, fontSize = 14.sp)
         },
         textStyle = MaterialTheme.typography.bodyMedium.copy(color = ConduitColors.TextPrimary),
         shape = RoundedCornerShape(10.dp),
@@ -1476,27 +1478,27 @@ private suspend fun sendReview(
 
 /** The header's words: "Pick one", or "Review · Round 2". */
 internal fun reviewHeaderText(quickPick: Boolean, round: Int): String =
-    if (quickPick) "Pick one" else "Review · Round $round"
+    if (quickPick) tr("Pick one") else "Review · Round $round"
 
 /** The workstream's capsule: "For W3". */
-internal fun reviewForText(ref: String): String = "For $ref"
+internal fun reviewForText(ref: String): String = trf("For %s", ref)
 
 /** A mark's word (`RichReviewMarkBadge.word`). */
 internal fun reviewMarkWord(kind: CardReviewMarkKind): String = when (kind) {
-    CardReviewMarkKind.Approve -> "Approve"
-    CardReviewMarkKind.Change -> "Change"
-    CardReviewMarkKind.Skip -> "Skip"
+    CardReviewMarkKind.Approve -> tr("Approve")
+    CardReviewMarkKind.Change -> tr("Change")
+    CardReviewMarkKind.Skip -> tr("Skip")
 }
 
 /** A settled decision's word (`RichReviewSettledLines`). */
-internal fun settledWord(approved: Boolean): String = if (approved) "Approved earlier" else "Skipped earlier"
+internal fun settledWord(approved: Boolean): String = if (approved) tr("Approved earlier") else tr("Skipped earlier")
 
 /** A settled decision as it reads: "Icons: Outline". */
 internal fun settledText(title: String, choice: String?): String =
     if (choice != null) "$title: $choice" else title
 
 /** The sheet's title: the card's, or "Review" (`RichReviewSheet`). */
-internal fun reviewTitle(title: String?): String = if (title.isNullOrEmpty()) "Review" else title
+internal fun reviewTitle(title: String?): String = if (title.isNullOrEmpty()) tr("Review") else title
 
 /** A mark's symbol (`RichReviewMarkBadge.symbol`). */
 internal fun reviewMarkSymbol(kind: CardReviewMarkKind): ImageVector = when (kind) {

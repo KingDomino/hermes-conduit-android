@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.conduit.android.push.NotificationDetail
@@ -126,7 +127,7 @@ class PairingViewModel(
 
     /** The user refused POST_NOTIFICATIONS. */
     fun onPermissionDenied() {
-        _state.update { it.copy(notificationsError = "Notifications denied") }
+        _state.update { it.copy(notificationsError = tr("Notifications denied")) }
     }
 
     private fun switchNotifications(run: suspend () -> Unit) {

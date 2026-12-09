@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -214,7 +216,7 @@ fun Composer(
                 Box(contentAlignment = Alignment.CenterStart) {
                     if (text.isEmpty()) {
                         Text(
-                            text = placeholder,
+                            text = tr(placeholder),
                             color = ConduitColors.TextSecondary,
                             fontSize = 17.sp,
                             lineHeight = 22.sp,
@@ -596,7 +598,7 @@ private fun TrailingControls(
         if (!holdsSlot) {
             RoundComposerControl(
                 icon = Icons.Outlined.Mic,
-                contentDescription = "Dictate",
+                contentDescription = tr("Dictate"),
                 tint = ConduitColors.TextSecondary,
                 background = ConduitColors.Aura.copy(alpha = 0.14f),
                 onClick = dictation.onMicTap,
@@ -657,7 +659,7 @@ private fun AttachButton(
         ) {
             Icon(
                 Icons.Filled.Add,
-                contentDescription = "Attach",
+                contentDescription = tr("Attach"),
                 tint = ConduitColors.TextPrimary,
                 modifier = Modifier.size(17.dp),
             )
@@ -666,18 +668,18 @@ private fun AttachButton(
             // iOS V2's attach menu (ComposerBar.swift:1638-1686).
             if (hasCamera) {
                 DropdownMenuItem(
-                    text = { Text("Camera") },
+                    text = { Text(tr("Camera")) },
                     leadingIcon = { Icon(Icons.Filled.PhotoCamera, contentDescription = null) },
                     onClick = { open = false; onCamera() },
                 )
             }
             DropdownMenuItem(
-                text = { Text("Photo Library") },
+                text = { Text(tr("Photo Library")) },
                 leadingIcon = { Icon(Icons.Filled.Photo, contentDescription = null) },
                 onClick = { open = false; onPhotoLibrary() },
             )
             DropdownMenuItem(
-                text = { Text("Document") },
+                text = { Text(tr("Document")) },
                 leadingIcon = { Icon(Icons.Filled.Description, contentDescription = null) },
                 onClick = { open = false; onDocument() },
             )
@@ -722,7 +724,7 @@ private fun ComposerActionButton(
     var menuOpen by remember(action) { mutableStateOf(false) }
     val (tint, icon, label) = when (action) {
         ComposerAction.Stop ->
-            Triple(Color(0xFFFF453A), ConduitIcons.Stop, "Stop")
+            Triple(Color(0xFFFF453A), ConduitIcons.Stop, tr("Stop"))
         ComposerAction.Steer ->
             Triple(ConduitColors.Aura, MessageActionIcons.Steer, BusyInputMode.Steer.title)
         ComposerAction.Interrupt ->
@@ -730,9 +732,9 @@ private fun ComposerActionButton(
         ComposerAction.Queue ->
             Triple(ConduitColors.Aura, MessageActionIcons.Queue, BusyInputMode.Queue.title)
         ComposerAction.Send ->
-            Triple(ConduitColors.Accent, ConduitIcons.ArrowUp, "Send")
+            Triple(ConduitColors.Accent, ConduitIcons.ArrowUp, tr("Send"))
         ComposerAction.Unavailable ->
-            Triple(ConduitColors.TextSecondary.copy(alpha = 0.48f), ConduitIcons.ArrowUp, "Send")
+            Triple(ConduitColors.TextSecondary.copy(alpha = 0.48f), ConduitIcons.ArrowUp, tr("Send"))
     }
     Box {
         Box(
@@ -758,7 +760,7 @@ private fun ComposerActionButton(
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             choices.forEach { choice ->
                 DropdownMenuItem(
-                    text = { Text(choice.title) },
+                    text = { Text(tr(choice.title)) },
                     leadingIcon = {
                         Icon(
                             when (choice) {
@@ -809,7 +811,7 @@ fun ReplyReferenceChip(
         Spacer(Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = "Replying to ${reference.authorName}",
+                text = trf("Replying to %s", reference.authorName),
                 color = ConduitColors.TextPrimary,
                 style = MaterialTheme.typography.labelSmall,
                 maxLines = 1,
@@ -835,7 +837,7 @@ fun ReplyReferenceChip(
         ) {
             Icon(
                 Icons.Filled.Close,
-                contentDescription = "Remove quoted reply",
+                contentDescription = tr("Remove quoted reply"),
                 tint = ConduitColors.TextSecondary,
                 modifier = Modifier.size(16.dp),
             )

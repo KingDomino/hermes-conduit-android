@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -154,7 +156,7 @@ fun ProjectsScreen(
                 }
                 state.error?.let { message ->
                     Text(
-                        text = message,
+                        text = tr(message),
                         color = ConduitColors.Attention,
                         fontSize = 13.sp,
                         modifier = Modifier
@@ -170,7 +172,7 @@ fun ProjectsScreen(
                 ) {
                     when {
                         state.loading && state.projects.isEmpty() ->
-                            EmptyState("Loading projects…")
+                            EmptyState(tr("Loading projects…"))
                         state.projects.isEmpty() && state.loadFailed -> ProjectsLoadFailure(
                             onRetry = viewModel::refresh,
                         )
@@ -269,7 +271,7 @@ private fun ProjectsHeader(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        GlassCircleButton(contentDescription = "Back", onClick = onBack) {
+        GlassCircleButton(contentDescription = tr("Back"), onClick = onBack) {
             Icon(
                 ConduitIcons.ChevronBack,
                 contentDescription = null,
@@ -278,7 +280,7 @@ private fun ProjectsHeader(
             )
         }
         Text(
-            text = "Projects",
+            text = tr("Projects"),
             color = ConduitColors.TextPrimary,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold,
@@ -307,7 +309,7 @@ private fun ProjectsHeader(
                     DropdownMenuItem(
                         text = {
                             Text(
-                                option.title,
+                                tr(option.title),
                                 fontWeight = if (option == sort) FontWeight.SemiBold else FontWeight.Normal,
                             )
                         },
@@ -331,7 +333,7 @@ private fun ProjectsHeader(
         ) {
             Icon(
                 ConduitIcons.Add,
-                contentDescription = "New Project",
+                contentDescription = tr("New Project"),
                 tint = ConduitColors.Accent,
                 modifier = Modifier.size(16.dp),
             )
@@ -380,7 +382,7 @@ private fun ProjectRow(
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = project.title,
+                    text = tr(project.title),
                     color = ConduitColors.TextPrimary,
                     fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -390,7 +392,7 @@ private fun ProjectRow(
                 if (project.isAuto) {
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Discovered",
+                        text = tr("Discovered"),
                         color = ConduitColors.TextSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,
@@ -420,13 +422,13 @@ private fun ProjectRow(
     }
     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
         DropdownMenuItem(
-            text = { Text("Rename…") },
+            text = { Text(tr("Rename…")) },
             leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
             enabled = !busy,
             onClick = { menuOpen = false; onRename() },
         )
         DropdownMenuItem(
-            text = { Text("Delete", color = DestructiveRed) },
+            text = { Text(tr("Delete"), color = DestructiveRed) },
             leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = DestructiveRed) },
             enabled = !busy,
             onClick = { menuOpen = false; onDelete() },
@@ -444,7 +446,7 @@ private fun ProjectSearchField(query: String, onQuery: (String) -> Unit) {
     OutlinedTextField(
         value = query,
         onValueChange = onQuery,
-        placeholder = { Text("Search projects") },
+        placeholder = { Text(tr("Search projects")) },
         leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
         singleLine = true,
         modifier = Modifier
@@ -462,13 +464,13 @@ private fun NoMatchingProjects() {
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
         Text(
-            text = "No Matching Projects",
+            text = tr("No Matching Projects"),
             color = ConduitColors.TextPrimary,
             fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            text = "Try a different search.",
+            text = tr("Try a different search."),
             color = ConduitColors.TextSecondary,
             fontSize = 14.sp,
         )
@@ -488,20 +490,20 @@ private fun RenameProjectDialog(
     val changed = trimmed.isNotEmpty() && trimmed != initialName.trim()
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename project") },
+        title = { Text(tr("Rename project")) },
         text = {
             OutlinedTextField(
                 value = draft,
                 onValueChange = { draft = it },
-                placeholder = { Text("Project name") },
+                placeholder = { Text(tr("Project name")) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().focusRequester(focus),
             )
         },
         confirmButton = {
-            TextButton(enabled = changed, onClick = { onRename(trimmed) }) { Text("Rename") }
+            TextButton(enabled = changed, onClick = { onRename(trimmed) }) { Text(tr("Rename")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
     LaunchedEffect(Unit) { focus.requestFocus() }
 }
@@ -511,10 +513,10 @@ private fun RenameProjectDialog(
 private fun DeleteProjectDialog(title: String, onDismiss: () -> Unit, onDelete: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Delete project?") },
-        text = { Text("This removes $title from Hermes. Its folders, files and conversations are kept.") },
-        confirmButton = { TextButton(onClick = onDelete) { Text("Delete", color = DestructiveRed) } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        title = { Text(tr("Delete project?")) },
+        text = { Text(trf("This removes %s from Hermes. Its folders, files and conversations are kept.", title)) },
+        confirmButton = { TextButton(onClick = onDelete) { Text(tr("Delete"), color = DestructiveRed) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
 }
 
@@ -565,19 +567,19 @@ private fun ProjectsLoadFailure(onRetry: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "Couldn’t Load Projects",
+            text = tr("Couldn’t Load Projects"),
             color = ConduitColors.TextPrimary,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Hermes didn’t answer. Pull down or try again.",
+            text = tr("Hermes didn’t answer. Pull down or try again."),
             color = ConduitColors.TextSecondary,
             fontSize = 15.sp,
         )
         Spacer(Modifier.height(12.dp))
-        TextButton(onClick = onRetry) { Text("Try Again") }
+        TextButton(onClick = onRetry) { Text(tr("Try Again")) }
     }
 }
 
@@ -589,19 +591,19 @@ private fun NoProjects(onNewProject: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         Text(
-            text = "No Projects",
+            text = tr("No Projects"),
             color = ConduitColors.TextPrimary,
             fontSize = 18.sp,
             fontWeight = FontWeight.SemiBold,
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Projects you make here or in Hermes Desktop show here.",
+            text = tr("Projects you make here or in Hermes Desktop show here."),
             color = ConduitColors.TextSecondary,
             fontSize = 15.sp,
         )
         Spacer(Modifier.height(12.dp))
-        TextButton(onClick = onNewProject) { Text("New Project") }
+        TextButton(onClick = onNewProject) { Text(tr("New Project")) }
     }
 }
 
@@ -638,7 +640,7 @@ private fun ProjectPageScreen(
     val newChatProfiles = (listOf(ownerProfile) + page?.parts.orEmpty().map { it.profile })
         .distinctBy { it.lowercase() }
     val newConversationLabel =
-        if (!hasFolder && project.isHome) "New Chat" else "New conversation in ${project.title}"
+        if (!hasFolder && project.isHome) tr("New Chat") else trf("New conversation in %s", project.title)
 
     ConduitBackdrop {
         Column(modifier = Modifier.fillMaxSize()) {
@@ -649,7 +651,7 @@ private fun ProjectPageScreen(
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                GlassCircleButton(contentDescription = "Back", onClick = onBack) {
+                GlassCircleButton(contentDescription = tr("Back"), onClick = onBack) {
                     Icon(
                         ConduitIcons.ChevronBack,
                         contentDescription = null,
@@ -728,7 +730,7 @@ private fun ProjectPageScreen(
                                 .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            ProfileFilterChip("All", selected = shownFilter == null) {
+                            ProfileFilterChip(tr("All"), selected = shownFilter == null) {
                                 profileFilter = null
                             }
                             mixed.forEach { profile ->
@@ -757,7 +759,7 @@ private fun ProjectPageScreen(
                                     color = ConduitColors.TextSecondary,
                                     strokeWidth = 1.5.dp,
                                 )
-                                Text("Loading conversations…", color = ConduitColors.TextSecondary)
+                                Text(tr("Loading conversations…"), color = ConduitColors.TextSecondary)
                             }
                         }
                     }
@@ -768,17 +770,17 @@ private fun ProjectPageScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
-                                text = "Conversations unavailable",
+                                text = tr("Conversations unavailable"),
                                 color = ConduitColors.TextPrimary,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "Couldn't load this project's conversations.",
+                                text = tr("Couldn't load this project's conversations."),
                                 color = ConduitColors.TextSecondary,
                                 fontSize = 14.sp,
                             )
-                            TextButton(onClick = onRetry) { Text("Try Again") }
+                            TextButton(onClick = onRetry) { Text(tr("Try Again")) }
                         }
                     }
                     page != null && lanes.all { it.sessions.isEmpty() } -> item {
@@ -788,19 +790,19 @@ private fun ProjectPageScreen(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
-                                text = "No Conversations",
+                                text = tr("No Conversations"),
                                 color = ConduitColors.TextPrimary,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "This project does not have any conversations yet.",
+                                text = tr("This project does not have any conversations yet."),
                                 color = ConduitColors.TextSecondary,
                                 fontSize = 14.sp,
                             )
                             if (canStartConversation) {
                                 NewConversationButton(
-                                    label = "New conversation",
+                                    label = tr("New conversation"),
                                     profiles = newChatProfiles.takeIf { shownFilter == null && it.size > 1 }.orEmpty(),
                                     pageProfile = shownFilter ?: ownerProfile,
                                     onStart = onNewConversation,
@@ -854,12 +856,12 @@ private fun ProjectPageScreen(
                                         // (iOS `V2ProjectPage` rows, onRename / onDelete).
                                         DropdownMenu(expanded = rowMenu, onDismissRequest = { rowMenu = false }) {
                                             DropdownMenuItem(
-                                                text = { Text("Rename…") },
+                                                text = { Text(tr("Rename…")) },
                                                 leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
                                                 onClick = { rowMenu = false; onRenameSession(session) },
                                             )
                                             DropdownMenuItem(
-                                                text = { Text("Delete", color = DestructiveRed) },
+                                                text = { Text(tr("Delete"), color = DestructiveRed) },
                                                 leadingIcon = {
                                                     Icon(Icons.Filled.Delete, contentDescription = null, tint = DestructiveRed)
                                                 },
@@ -901,7 +903,7 @@ private fun NewConversationButton(
     }
     Box {
         if (asText) {
-            TextButton(onClick = onClick) { Text("New conversation") }
+            TextButton(onClick = onClick) { Text(tr("New conversation")) }
         } else {
             Box(
                 modifier = Modifier
@@ -959,7 +961,7 @@ private fun LaneHeader(
             modifier = Modifier.size(15.dp),
         )
         Text(
-            text = lane.title,
+            text = tr(lane.title),
             color = ConduitColors.TextPrimary,
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
@@ -1012,7 +1014,7 @@ private fun ProfileFilterChip(label: String, selected: Boolean, onClick: () -> U
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = label,
+            text = tr(label),
             color = if (selected) ConduitColors.TextPrimary else ConduitColors.TextSecondary,
             fontSize = 15.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,

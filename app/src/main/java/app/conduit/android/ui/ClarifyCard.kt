@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -67,11 +68,11 @@ private val ErrorRed = Color(0xFFFF453A)
 
 /** The card's status caption (iOS `ClarifyCard.statusTitle`). */
 fun clarifyStatusTitle(status: ClarifyStatus): String = when (status) {
-    ClarifyStatus.Pending -> "NEEDS YOUR INPUT"
-    ClarifyStatus.Submitting -> "SENDING ANSWER"
-    ClarifyStatus.Answered -> "ANSWERED"
-    ClarifyStatus.Error -> "TRY AGAIN"
-    ClarifyStatus.Expired -> "EXPIRED"
+    ClarifyStatus.Pending -> tr("NEEDS YOUR INPUT")
+    ClarifyStatus.Submitting -> tr("SENDING ANSWER")
+    ClarifyStatus.Answered -> tr("ANSWERED")
+    ClarifyStatus.Error -> tr("TRY AGAIN")
+    ClarifyStatus.Expired -> tr("EXPIRED")
 }
 
 private fun clarifyStatusColor(status: ClarifyStatus): Color = when (status) {
@@ -196,7 +197,7 @@ fun ClarifyCard(
 
             if (showsForm) {
                 Text(
-                    text = "Fill in what you know, and leave the rest blank.",
+                    text = tr("Fill in what you know, and leave the rest blank."),
                     color = ConduitColors.TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -223,7 +224,7 @@ fun ClarifyCard(
 
             if (showsForm) {
                 ClarifyActionButton(
-                    label = "Send",
+                    label = tr("Send"),
                     icon = Icons.Filled.ArrowUpward,
                     enabled = canSendForm,
                     background = ConduitColors.Accent.copy(alpha = 0.14f),
@@ -236,7 +237,7 @@ fun ClarifyCard(
                 // Dismisses the questions still open in one tap; on a form,
                 // ones with nothing filled in too, which Send can't.
                 ClarifyActionButton(
-                    label = "Skip all",
+                    label = tr("Skip all"),
                     icon = Icons.Filled.SkipNext,
                     enabled = true,
                     background = ConduitColors.overlay(0.06f),
@@ -279,7 +280,7 @@ private fun ClarifyActionButton(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = label,
+            text = tr(label),
             color = if (enabled) foreground else foreground.copy(alpha = 0.45f),
             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
         )
@@ -343,7 +344,7 @@ private fun ClarifyQuestionRow(
             ClarifyStatus.Answered -> AnsweredBlock(question)
             ClarifyStatus.Expired -> {
                 Text(
-                    text = "No longer active",
+                    text = tr("No longer active"),
                     color = ConduitColors.TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -370,7 +371,7 @@ private fun ClarifyQuestionRow(
                     color = ConduitColors.Attention,
                 )
                 Text(
-                    text = "Locking your answer…",
+                    text = tr("Locking your answer…"),
                     color = ConduitColors.TextSecondary,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -418,7 +419,7 @@ private fun ClarifyQuestionRow(
                             modifier = Modifier.size(14.dp),
                         )
                         Text(
-                            text = "Skip",
+                            text = tr("Skip"),
                             color = ConduitColors.TextSecondary,
                             style = MaterialTheme.typography.bodyMedium,
                         )
@@ -479,7 +480,7 @@ private fun AnsweredBlock(question: ClarifyQuestion) {
                 modifier = Modifier.size(14.dp),
             )
             Text(
-                text = "Skipped",
+                text = tr("Skipped"),
                 color = ConduitColors.TextSecondary,
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
             )
@@ -496,7 +497,7 @@ private fun AnsweredBlock(question: ClarifyQuestion) {
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
             Text(
-                text = "YOUR ANSWER",
+                text = tr("YOUR ANSWER"),
                 color = ConduitColors.Success,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
@@ -508,7 +509,7 @@ private fun AnsweredBlock(question: ClarifyQuestion) {
         // Answered elsewhere (another surface took it first): settled, but
         // this device's text must not display as what Hermes received.
         Text(
-            text = "Answered on another device",
+            text = tr("Answered on another device"),
             color = ConduitColors.TextSecondary,
             style = MaterialTheme.typography.bodySmall,
         )
@@ -530,7 +531,7 @@ private fun FormField(
         ClarifyTextField(
             value = customAnswer,
             onValueChange = onCustomAnswerChange,
-            placeholder = "Type your answer…",
+            placeholder = tr("Type your answer…"),
             enabled = question.isAnswerable,
         )
         return
@@ -538,8 +539,8 @@ private fun FormField(
 
     var menuOpen by remember(question.id) { mutableStateOf(false) }
     val parts = question.choices.filter { it.value in selection }.map { it.label }.toMutableList()
-    if (typesOwnAnswer) parts += "Something else…"
-    val menuTitle = if (parts.isEmpty()) "Choose" else parts.joinToString(", ")
+    if (typesOwnAnswer) parts += tr("Something else…")
+    val menuTitle = if (parts.isEmpty()) tr("Choose") else parts.joinToString(", ")
     val hasPick = selection.isNotEmpty() || typesOwnAnswer
 
     Box(modifier = Modifier.fillMaxWidth()) {
@@ -552,7 +553,7 @@ private fun FormField(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = menuTitle,
+                text = tr(menuTitle),
                 color = if (hasPick) ConduitColors.TextPrimary else ConduitColors.TextSecondary,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),
@@ -589,7 +590,7 @@ private fun FormField(
             }
             HorizontalDivider()
             DropdownMenuItem(
-                text = { Text("Something else…") },
+                text = { Text(tr("Something else…")) },
                 trailingIcon = {
                     if (typesOwnAnswer) Icon(Icons.Filled.Check, contentDescription = null, tint = ConduitColors.Accent)
                 },
@@ -601,7 +602,7 @@ private fun FormField(
             )
             if (hasPick) {
                 DropdownMenuItem(
-                    text = { Text("Leave blank") },
+                    text = { Text(tr("Leave blank")) },
                     onClick = {
                         menuOpen = false
                         onSelectionChange(emptySet())
@@ -617,7 +618,7 @@ private fun FormField(
         ClarifyTextField(
             value = customAnswer,
             onValueChange = onCustomAnswerChange,
-            placeholder = "Type your answer…",
+            placeholder = tr("Type your answer…"),
             enabled = question.isAnswerable,
         )
     }
@@ -667,7 +668,7 @@ private fun SingleChoiceControls(
             ClarifyTextField(
                 value = customAnswer,
                 onValueChange = onCustomAnswerChange,
-                placeholder = if (question.choices.isEmpty()) "Type your answer…" else "Something else…",
+                placeholder = if (question.choices.isEmpty()) tr("Type your answer…") else tr("Something else…"),
                 enabled = question.isAnswerable,
                 modifier = Modifier.weight(1f),
                 onSubmit = { onSubmitAnswer(customAnswer, question.isAnswerable, onSend) },
@@ -726,7 +727,7 @@ private fun MultiSelectControls(
         }
 
         ClarifyActionButton(
-            label = if (selection.isEmpty()) "Select to confirm" else "Confirm ${selection.size} selected",
+            label = if (selection.isEmpty()) tr("Select to confirm") else "Confirm ${selection.size} selected",
             icon = Icons.Filled.ArrowUpward,
             enabled = selection.isNotEmpty() && question.isAnswerable,
             background = ConduitColors.Accent.copy(alpha = 0.14f),
@@ -748,7 +749,7 @@ private fun MultiSelectControls(
             ClarifyTextField(
                 value = customAnswer,
                 onValueChange = onCustomAnswerChange,
-                placeholder = "Or type a custom answer…",
+                placeholder = tr("Or type a custom answer…"),
                 enabled = question.isAnswerable,
                 modifier = Modifier.weight(1f),
                 onSubmit = { onSubmitAnswer(customAnswer, question.isAnswerable, onSendCustom) },
@@ -782,7 +783,7 @@ private fun ClarifyTextField(
         enabled = enabled,
         placeholder = {
             Text(
-                text = placeholder,
+                text = tr(placeholder),
                 color = ConduitColors.TextSecondary,
                 style = MaterialTheme.typography.bodyMedium,
             )
@@ -821,7 +822,7 @@ private fun ClarifySendButton(enabled: Boolean, onClick: () -> Unit) {
     ) {
         Icon(
             Icons.Filled.ArrowUpward,
-            contentDescription = "Send answer",
+            contentDescription = tr("Send answer"),
             tint = Color.White,
             modifier = Modifier.size(16.dp),
         )

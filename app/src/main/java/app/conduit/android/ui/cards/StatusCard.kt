@@ -1,5 +1,6 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -99,7 +100,7 @@ fun StatusCardView(card: StatusCard) {
                                 tint = if (milestone.done) tint else ConduitColors.TextSecondary,
                             )
                             Text(
-                                text = milestone.label,
+                                text = tr(milestone.label),
                                 color = if (milestone.done) ConduitColors.TextPrimary else ConduitColors.TextSecondary,
                                 fontSize = 14.sp,
                             )
@@ -117,10 +118,10 @@ private fun PhaseBadge(phase: CardStatusPhase) {
     val color = phaseColor(phase)
     Text(
         text = when (phase) {
-            CardStatusPhase.Waiting -> "Not started"
-            CardStatusPhase.Active -> "In progress"
-            CardStatusPhase.Done -> "Done"
-            CardStatusPhase.Problem -> "Needs attention"
+            CardStatusPhase.Waiting -> tr("Not started")
+            CardStatusPhase.Active -> tr("In progress")
+            CardStatusPhase.Done -> tr("Done")
+            CardStatusPhase.Problem -> tr("Needs attention")
         },
         color = color,
         fontSize = 11.sp,

@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,7 +56,7 @@ fun SignInScreen(
     if (confirmForget) {
         AlertDialog(
             onDismissRequest = { confirmForget = false },
-            title = { Text("Remove Dashboard?") },
+            title = { Text(tr("Remove Dashboard?")) },
             text = { Text("This dashboard's saved sign-in and cookies will be deleted from this device.") },
             confirmButton = {
                 TextButton(
@@ -62,10 +64,10 @@ fun SignInScreen(
                         confirmForget = false
                         viewModel.forgetDashboard()
                     },
-                ) { Text("Remove Dashboard", color = ConduitColors.Attention) }
+                ) { Text(tr("Remove Dashboard"), color = ConduitColors.Attention) }
             },
             dismissButton = {
-                TextButton(onClick = { confirmForget = false }) { Text("Cancel") }
+                TextButton(onClick = { confirmForget = false }) { Text(tr("Cancel")) }
             },
         )
     }
@@ -81,7 +83,7 @@ fun SignInScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Text("Conduit", style = MaterialTheme.typography.headlineMedium, color = ConduitColors.TextPrimary)
+            Text(tr("Conduit"), style = MaterialTheme.typography.headlineMedium, color = ConduitColors.TextPrimary)
             Text("Sign in to your Hermes dashboard", style = MaterialTheme.typography.bodyMedium, color = ConduitColors.TextSecondary)
             Spacer(Modifier.height(24.dp))
 
@@ -106,13 +108,13 @@ fun SignInScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = if (state.username.isNotBlank()) "Saved dashboard · ${state.username}" else "Saved dashboard",
+                        text = if (state.username.isNotBlank()) "Saved dashboard · ${state.username}" else tr("Saved dashboard"),
                         color = ConduitColors.TextSecondary,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(onClick = { confirmForget = true }) {
-                        Text("Remove Dashboard", color = ConduitColors.Attention)
+                        Text(tr("Remove Dashboard"), color = ConduitColors.Attention)
                     }
                 }
             }
@@ -130,7 +132,7 @@ fun SignInScreen(
             state.confirmHost?.let { host ->
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    text = "Sign in to $host?",
+                    text = trf("Sign in to %s?", host),
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -140,7 +142,7 @@ fun SignInScreen(
                     enabled = !state.busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Text("Connect")
+                    Text(tr("Connect"))
                 }
             }
 
@@ -148,7 +150,7 @@ fun SignInScreen(
                 SignInStep.Url -> {
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = viewModel::checkUrl, enabled = state.url.isNotBlank() && !state.busy, modifier = Modifier.fillMaxWidth()) {
-                        Text("Connect")
+                        Text(tr("Connect"))
                     }
                 }
 
@@ -157,7 +159,7 @@ fun SignInScreen(
                     OutlinedTextField(
                         value = state.username,
                         onValueChange = viewModel::onUsernameChange,
-                        label = { Text("Username") },
+                        label = { Text(tr("Username")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -165,7 +167,7 @@ fun SignInScreen(
                     OutlinedTextField(
                         value = state.password,
                         onValueChange = viewModel::onPasswordChange,
-                        label = { Text("Password") },
+                        label = { Text(tr("Password")) },
                         singleLine = true,
                         visualTransformation = PasswordVisualTransformation(),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
@@ -173,10 +175,10 @@ fun SignInScreen(
                     )
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = viewModel::signInWithPassword, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
-                        Text("Sign in")
+                        Text(tr("Sign in"))
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = viewModel::backToUrl, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+                    OutlinedButton(onClick = viewModel::backToUrl, modifier = Modifier.fillMaxWidth()) { Text(tr("Back")) }
                 }
 
                 SignInStep.Token -> {
@@ -184,16 +186,16 @@ fun SignInScreen(
                     OutlinedTextField(
                         value = state.token,
                         onValueChange = viewModel::onTokenChange,
-                        label = { Text("Session token") },
+                        label = { Text(tr("Session token")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = viewModel::signInWithToken, enabled = !state.busy && state.token.isNotBlank(), modifier = Modifier.fillMaxWidth()) {
-                        Text("Sign in")
+                        Text(tr("Sign in"))
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = viewModel::backToUrl, modifier = Modifier.fillMaxWidth()) { Text("Back") }
+                    OutlinedButton(onClick = viewModel::backToUrl, modifier = Modifier.fillMaxWidth()) { Text(tr("Back")) }
                 }
             }
 
