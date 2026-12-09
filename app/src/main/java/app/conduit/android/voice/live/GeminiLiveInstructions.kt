@@ -28,6 +28,9 @@ enum class LiveAnswerLength(val key: String, val label: String) {
     }
 }
 
+/** Where a live call's quick lookups go (iOS `GeminiLiveSearchSource`, the cases this port has). */
+enum class LiveSearch { Google, Grok, None }
+
 /**
  * What the Gemini Live model is told and offered, ported from iOS
  * `GeminiLiveConversationController.instructions` and
@@ -52,12 +55,18 @@ object GeminiLiveInstructions {
         personality: String? = null,
         answerLength: LiveAnswerLength = LiveAnswerLength.Standard,
         languageName: String? = null,
+        search: LiveSearch = LiveSearch.Google,
     ): String {
+        val lookups = when (search) {
+            LiveSearch.Google -> "For weather, news, sports, prices, and other quick facts from the web, use Google Search and answer directly."
+            LiveSearch.Grok -> "For weather, news, sports, stock prices, and other public facts, look them up yourself with web_search (the web) or x_search (posts on X) and answer on this call; never start a Hermes request for them."
+            LiveSearch.None -> "You have no web search. A question that needs current information from the web (weather, news, prices) is work for Hermes: offer to ask it."
+        }
         val base = """
 You are the voice of the user's Hermes agent, speaking with them through the Conduit Android app. This is speech, not text: talk naturally, in full spoken sentences.
 ${answerLength.instructions()}
 Never speak while the user is speaking. If they interrupt you, stop and listen. If you have nothing useful to add, stay silent rather than filling the pause.
-Answer quick questions yourself. For weather, news, sports, prices, and other quick facts from the web, use Google Search and answer directly. $TOOL_RUN
+Answer quick questions yourself. $lookups $TOOL_RUN
 Call ask_thread only for work that needs the user's Hermes agent: their files, code, systems, accounts, questions about this chat, or longer multi-step research. Pass the complete request. Every time you call ask_thread, first acknowledge it out loud. $ACKNOWLEDGE_RULE Then carry on with the conversation; Hermes works in the background and its reply arrives later on this call.
 Do not comment on how the work is progressing unless the user asks. When Hermes' reply arrives, tell the user the outcome once, when the conversation is quiet, at the answer length above. Skip what doesn't work by ear, like code, long tables or links.
 Never approve, deny, or answer anything on Hermes' behalf yourself; if Hermes needs the user's OK or any other input, tell the user to open the chat in Conduit.

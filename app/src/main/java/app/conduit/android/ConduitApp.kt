@@ -116,6 +116,43 @@ class ConduitApp : Application() {
         )
     }
 
+    /** Qwen Live's credentials, from the same plugin's `qwen-live` routes. */
+    val qwenLiveTokens: app.conduit.android.voice.live.GeminiLiveTokenClient by lazy {
+        app.conduit.android.voice.live.GeminiLiveTokenClient(
+            request = DashboardRequest { method, path, profile, query, body ->
+                connection.dashboardPluginRequest(method, path, profile, query, body)
+            },
+            provider = app.conduit.android.voice.live.DirectLiveProvider.Qwen,
+            profile = { connection.savedCredentials()?.profile ?: "default" },
+        )
+    }
+
+    /** Grok Live's host routes (status only: the host relays the socket and holds xAI's sign-in). */
+    val grokLiveTokens: app.conduit.android.voice.live.GeminiLiveTokenClient by lazy {
+        app.conduit.android.voice.live.GeminiLiveTokenClient(
+            request = DashboardRequest { method, path, profile, query, body ->
+                connection.dashboardPluginRequest(method, path, profile, query, body)
+            },
+            provider = app.conduit.android.voice.live.DirectLiveProvider.Grok,
+            profile = { connection.savedCredentials()?.profile ?: "default" },
+        )
+    }
+
+    /** The token client for a live provider. */
+    fun liveTokens(provider: app.conduit.android.voice.live.DirectLiveProvider) = when (provider) {
+        app.conduit.android.voice.live.DirectLiveProvider.Gemini -> geminiLiveTokens
+        app.conduit.android.voice.live.DirectLiveProvider.Qwen -> qwenLiveTokens
+        app.conduit.android.voice.live.DirectLiveProvider.Grok -> grokLiveTokens
+    }
+
+    /** One connection to the host's Grok Live relay, signed like the speech sockets. */
+    suspend fun openGrokRelay(listener: okhttp3.WebSocketListener): okhttp3.WebSocket? =
+        connection.openAudioSocket(
+            app.conduit.android.voice.live.GrokLiveAdapter.SOCKET_PATH,
+            connection.savedCredentials()?.profile ?: "default",
+            listener,
+        )
+
     /** The wake phrase listener (Settings > Voice > Wake phrase). */
     lateinit var wake: app.conduit.android.voice.WakeController
         private set
