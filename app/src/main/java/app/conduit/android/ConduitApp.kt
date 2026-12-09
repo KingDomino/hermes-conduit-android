@@ -118,6 +118,9 @@ class ConduitApp : Application() {
         app.conduit.android.ui.AppLanguageController.init(this)
         // Theme and accent first: the first frame already draws in them.
         app.conduit.android.ui.theme.AppearanceSettings.load(this)
+        // Launcher shortcuts (New Chat, Talk) and the home-screen widget's words follow the app language.
+        app.conduit.android.launch.AppShortcuts.publish(this)
+        app.conduit.android.launch.LauncherWidget.refreshAll(this)
 
         httpClient = OkHttpClient.Builder()
             .pingInterval(10, TimeUnit.SECONDS)   // websocket protocol pings
