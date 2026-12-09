@@ -304,7 +304,7 @@ class DashboardHttp(
         const val HEADER_SESSION_TOKEN = "X-Hermes-Session-Token"
 
         /** Keepalive ping spacing for the audio sockets. */
-        const val SOCKET_PING_SECONDS = 15L
+        const val SOCKET_PING_SECONDS = 25L
 
         private val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         private const val MAX_DETAIL = 300

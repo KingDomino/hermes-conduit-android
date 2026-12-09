@@ -72,13 +72,20 @@ class RpcSocketClosedException(message: String) : IOException(message)
  * an [IOException]-derived exception, keepalive stops. [close] is idempotent.
  *
  * Keepalive: while [SocketState.Open], call `ping` every [keepaliveIntervalMs]
- * (default 25 000 ms); a failed ping closes the socket. Reconnect policy is
- * the caller's; this class only exposes [state].
+ * (default 15 000 ms), answering within [pingTimeoutMs] (default 10 000 ms).
+ * A host that stalls for seconds — a loaded PC or a slow mobile link — must
+ * not drop the socket on one unlucky ping, so only
+ * [PING_FAILURES_BEFORE_CLOSE] pings in a row close it: any inbound frame (a
+ * response or an event) proves the host alive and clears the missed count,
+ * and a ping that lands while a frame arrives is not counted as missed (iOS'
+ * `HermesClient.probe` tolerates a stalled host the same way). Reconnect
+ * policy is the caller's; this class only exposes [state].
  */
 class RpcSocket(
     private val client: OkHttpClient,
     private val scope: CoroutineScope,
     private val keepaliveIntervalMs: Long = DEFAULT_KEEPALIVE_INTERVAL_MS,
+    private val pingTimeoutMs: Long = PING_CALL_TIMEOUT_MS,
     private val log: (String) -> Unit = {},
 ) {
 
@@ -118,6 +125,12 @@ class RpcSocket(
     @Volatile private var openCompletion: CompletableDeferred<Unit>? = null
 
     private var keepaliveJob: Job? = null
+
+    /** Pings in a row that went unanswered with no inbound frame; any frame clears it. */
+    private val failedPings = AtomicInteger(0)
+
+    /** Inbound text frames seen; a change since a ping went out proves the host alive. */
+    private val inboundFrames = AtomicInteger(0)
 
     /**
      * Open the WebSocket at [url] (`ws`/`wss`, e.g. from
@@ -298,13 +311,15 @@ class RpcSocket(
     private fun startKeepalive() {
         stopKeepalive()
         if (keepaliveIntervalMs <= 0L) return
+        failedPings.set(0)
         keepaliveJob = scope.launch {
             while (isActive) {
                 delay(keepaliveIntervalMs)
                 if (_state.value != SocketState.Open) break
 
+                val framesBeforePing = inboundFrames.get()
                 val pingOk = try {
-                    call(PING_METHOD, timeoutMs = PING_CALL_TIMEOUT_MS)
+                    call(PING_METHOD, timeoutMs = pingTimeoutMs)
                     true
                 } catch (e: TimeoutCancellationException) {
                     false
@@ -314,9 +329,16 @@ class RpcSocket(
                     false
                 }
 
-                if (!pingOk) {
-                    socketDown(PingFailedException())
-                    break
+                when {
+                    // an answered ping is proof of life
+                    pingOk -> failedPings.set(0)
+                    // a frame since the ping went out proves the host alive even
+                    // though the ping itself went unanswered
+                    inboundFrames.get() != framesBeforePing -> failedPings.set(0)
+                    failedPings.incrementAndGet() >= PING_FAILURES_BEFORE_CLOSE -> {
+                        socketDown(PingFailedException())
+                        break
+                    }
                 }
             }
         }
@@ -328,6 +350,10 @@ class RpcSocket(
     }
 
     private fun handleText(webSocket: WebSocket, text: String) {
+        // Any frame from the host is proof the link is alive: clear a run of
+        // unanswered pings so a stalled host recovers instead of dropping.
+        inboundFrames.incrementAndGet()
+        failedPings.set(0)
         try {
             val element = try {
                 Json.parseToJsonElement(text)
@@ -467,8 +493,11 @@ class RpcSocket(
         /** Per-call response timeout. */
         const val DEFAULT_CALL_TIMEOUT_MS: Long = 30_000L
 
-        /** Ping call timeout. */
+        /** Ping call timeout: one keepalive ping's budget (iOS' `keepalivePingTimeout` is 10 s). */
         const val PING_CALL_TIMEOUT_MS: Long = 10_000L
+
+        /** Pings in a row with no answer and no other frame before the socket is dropped. */
+        const val PING_FAILURES_BEFORE_CLOSE = 3
 
         private const val JSONRPC_VERSION = "2.0"
         private const val CLIENT_HEADER_NAME = "X-Conduit-Client"

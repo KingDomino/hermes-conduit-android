@@ -37,7 +37,7 @@ import java.io.File
 import java.util.concurrent.TimeUnit
 
 /**
- * Application: owns one [OkHttpClient] (pingInterval 10s for WebSocket
+ * Application: owns one [OkHttpClient] (pingInterval 25s for WebSocket
  * protocol pings, readTimeout 0 for the socket), one [Connection] on an
  * application `CoroutineScope(SupervisorJob() + Dispatchers.Default)`, and
  * [EncryptedCredentialStore].
@@ -204,7 +204,7 @@ class ConduitApp : Application() {
         app.conduit.android.launch.LauncherWidget.refreshAll(this)
 
         httpClient = OkHttpClient.Builder()
-            .pingInterval(10, TimeUnit.SECONDS)   // websocket protocol pings
+            .pingInterval(25, TimeUnit.SECONDS)   // websocket protocol pings: one slow pong must not drop the socket
             .readTimeout(0, TimeUnit.MILLISECONDS)    // no read timeout for the socket
             .build()
 
