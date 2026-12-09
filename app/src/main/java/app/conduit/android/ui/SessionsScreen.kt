@@ -145,6 +145,7 @@ fun SessionsScreen(
     // Bots tab: New Bot / Edit Bot and Reorder Bots (their ViewModel is the Bots tab's).
     var botEditor by remember { mutableStateOf<BotEditorTarget?>(null) }
     var botReorderOpen by remember { mutableStateOf(false) }
+    var screenBot by remember { mutableStateOf<app.conduit.android.proto.BotProfile?>(null) }
     var holdsBot by remember { mutableStateOf<app.conduit.android.proto.BotProfile?>(null) }
     var botNotice by remember { mutableStateOf<String?>(null) }
     val botContext = LocalContext.current
@@ -349,7 +350,18 @@ fun SessionsScreen(
                                     onEditBot = { botEditor = BotEditorTarget.Edit(it.name) },
                                     onReorder = { botReorderOpen = true },
                                     onDirectory = { holdsBot = it },
+                                    onScreen = { screenBot = it },
                                 )
+                                screenBot?.let { bot ->
+                                    androidx.compose.ui.window.Dialog(
+                                        onDismissRequest = { screenBot = null },
+                                        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+                                    ) {
+                                        Box(Modifier.fillMaxSize().background(ConduitColors.Background)) {
+                                            BotScreenScreen(connection, bot, onBack = { screenBot = null })
+                                        }
+                                    }
+                                }
                                 holdsBot?.let { bot ->
                                     BotHoldsSheet(
                                         connection = connection,

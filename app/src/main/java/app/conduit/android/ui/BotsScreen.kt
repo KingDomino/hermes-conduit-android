@@ -93,6 +93,7 @@ fun BotsScreen(
     onReorder: (() -> Unit)? = null,
     /** Opens a bot's entries in the bot directory (its Holds). */
     onDirectory: ((BotProfile) -> Unit)? = null,
+    onScreen: ((BotProfile) -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     // The pills follow the plugin's workstreams while Bots Home is open (iOS reads them per tile on appear).
@@ -191,6 +192,7 @@ fun BotsScreen(
             onDuplicate = { menuFor = null; viewModel.duplicate(bot) },
             onReorder = { menuFor = null; onReorder?.invoke() },
             onDirectory = onDirectory?.let { open -> { menuFor = null; open(bot) } },
+            onScreen = onScreen?.let { open -> { menuFor = null; open(bot) } },
             onCategory = { menuFor = null; categoryFor = bot },
             onDelete = { menuFor = null; deleteFor = bot },
         )
@@ -268,6 +270,7 @@ private fun BotMenu(
     onDuplicate: () -> Unit,
     onReorder: () -> Unit,
     onDirectory: (() -> Unit)?,
+    onScreen: (() -> Unit)? = null,
     onCategory: () -> Unit,
     onDelete: () -> Unit,
 ) {
@@ -283,6 +286,7 @@ private fun BotMenu(
                 MenuLine(tr("Duplicate"), onDuplicate)
                 if (canReorder) MenuLine(tr("Reorder Bots"), onReorder)
                 MenuLine(tr("Category"), onCategory)
+                if (onScreen != null) MenuLine(tr("Bot Screen"), onScreen)
                 if (onDirectory != null) MenuLine(tr("Bot directory"), onDirectory)
                 if (canDelete) MenuLine(tr("Delete"), onDelete, destructive = true)
             }

@@ -1482,6 +1482,44 @@ class Connection(
      * `session.active_list` for [profile]'s registry: the chats running or waiting on the user,
      * read without resuming or switching anything (iOS `activeSessions(inProfile:)`).
      */
+    /** The `display.*` calls of a bot's screen, unscoped: each names its profile. */
+    fun botScreenApi(): BotScreenApi = BotScreenApi { method, params, timeoutMs ->
+        socket.call(method, params, timeoutMs = timeoutMs, scoped = false) as? JsonObject ?: JsonObject(emptyMap())
+    }
+
+    /**
+     * Dials a screen's RFB stream (`/api/display/ws`) with the single-use ticket `display.observe`
+     * minted, signed in like a REST call (iOS `displayStreamRequest`); null when it can't be reached.
+     */
+    fun botScreenOpener(): BotScreenStreamOpener = BotScreenStreamOpener { path, ticket, listener ->
+        val socket = try {
+            restClient().openSocket(
+                path.let { if (it.startsWith("/")) it else "/$it" },
+                listOf("display_ticket" to ticket),
+                object : okhttp3.WebSocketListener() {
+                    override fun onOpen(webSocket: okhttp3.WebSocket, response: okhttp3.Response) = listener.onOpen()
+                    override fun onMessage(webSocket: okhttp3.WebSocket, bytes: okio.ByteString) = listener.onBytes(bytes.toByteArray())
+                    override fun onMessage(webSocket: okhttp3.WebSocket, text: String) = listener.onBytes(text.toByteArray())
+                    override fun onClosing(webSocket: okhttp3.WebSocket, code: Int, reason: String) {
+                        webSocket.close(code, null)
+                    }
+                    override fun onClosed(webSocket: okhttp3.WebSocket, code: Int, reason: String) = listener.onClosed(code)
+                    override fun onFailure(webSocket: okhttp3.WebSocket, t: Throwable, response: okhttp3.Response?) = listener.onClosed(1006)
+                },
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Throwable) {
+            null
+        }
+        socket?.let { ws ->
+            object : BotScreenStreamSocket {
+                override fun send(bytes: ByteArray) { ws.send(okio.ByteString.of(*bytes)) }
+                override fun close() { ws.close(1000, null) }
+            }
+        }
+    }
+
     suspend fun activeSessions(profile: String): JsonElement =
         socket.call("session.active_list", buildJsonObject { put("profile", profile) }, timeoutMs = 8_000, scoped = false)
 

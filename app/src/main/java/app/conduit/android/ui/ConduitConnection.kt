@@ -241,6 +241,12 @@ interface ConduitConnection {
     /** Hosted Group Chat calls; null when there is no connection. */
     fun groupsApi(): app.conduit.android.data.GroupsApi? = null
 
+    /** The `display.*` calls of a bot's screen; null when there is no connection. */
+    fun botScreenApi(): app.conduit.android.data.BotScreenApi? = null
+
+    /** Dials a screen's RFB stream; null when there is no connection. */
+    fun botScreenOpener(): app.conduit.android.data.BotScreenStreamOpener? = null
+
     /** `session.active_list` for one profile (the chats it has running or waiting); null when unreadable. */
     suspend fun activeSessions(profile: String): kotlinx.serialization.json.JsonElement? = null
 
@@ -399,6 +405,10 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
         try { inner.cronApi() } catch (e: IllegalStateException) { null }
 
     override fun groupsApi(): app.conduit.android.data.GroupsApi? = inner.groupsApi()
+
+    override fun botScreenApi(): app.conduit.android.data.BotScreenApi = inner.botScreenApi()
+
+    override fun botScreenOpener(): app.conduit.android.data.BotScreenStreamOpener = inner.botScreenOpener()
 
     override suspend fun activeSessions(profile: String): kotlinx.serialization.json.JsonElement? = inner.activeSessions(profile)
 
