@@ -85,8 +85,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** iOS's composer foundation on dark (`ComposerBar.swift:1310`). */
-private val ComposerFoundation = Color(0xFF12141B)
+/** iOS `composerFoundation` (`ComposerBar.swift:561`): near black on dark, white on light. */
+private val ComposerFoundation: Color get() = if (app.conduit.android.ui.theme.AppearanceSettings.isDark) Color(0xFF12141B) else Color.White
 private val ComposerStroke: Color get() = ConduitColors.overlay(0.14f)
 
 /**

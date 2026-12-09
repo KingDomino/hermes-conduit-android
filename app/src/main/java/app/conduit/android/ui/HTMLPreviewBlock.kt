@@ -154,8 +154,8 @@ private fun PreviewPageCard(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.055f), RoundedCornerShape(13.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(13.dp))
+            .background(app.conduit.android.ui.theme.ConduitColors.overlay(0.055f), RoundedCornerShape(13.dp))
+            .border(1.dp, app.conduit.android.ui.theme.ConduitColors.overlay(0.16f), RoundedCornerShape(13.dp))
             .padding(12.dp),
     ) {
         PreviewHeader(name)
@@ -198,8 +198,8 @@ private fun PreviewLoadingCard(name: String, modifier: Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.055f), RoundedCornerShape(13.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(13.dp))
+            .background(app.conduit.android.ui.theme.ConduitColors.overlay(0.055f), RoundedCornerShape(13.dp))
+            .border(1.dp, app.conduit.android.ui.theme.ConduitColors.overlay(0.16f), RoundedCornerShape(13.dp))
             .padding(12.dp),
     ) {
         PreviewHeader(name)
@@ -261,8 +261,8 @@ private fun PreviewFileCard(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(13.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), RoundedCornerShape(13.dp))
+            .background(app.conduit.android.ui.theme.ConduitColors.overlay(0.05f), RoundedCornerShape(13.dp))
+            .border(1.dp, app.conduit.android.ui.theme.ConduitColors.overlay(0.14f), RoundedCornerShape(13.dp))
             .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -270,7 +270,7 @@ private fun PreviewFileCard(
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(10.dp)),
+                .background(app.conduit.android.ui.theme.ConduitColors.overlay(0.06f), RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
