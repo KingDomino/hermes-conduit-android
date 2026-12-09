@@ -87,6 +87,8 @@ dependencies {
     implementation(libs.biometric)
     // ChaCha20-Poly1305 on minSdk 26, where javax's cipher doesn't exist yet.
     implementation(libs.tink.android)
+    // Health data for Hermes (Settings > Health): what iOS reads from HealthKit.
+    implementation(libs.health.connect)
     implementation(libs.multiplatform.markdown.renderer.m3)
     implementation(libs.webkit)
     implementation(libs.coil.compose)

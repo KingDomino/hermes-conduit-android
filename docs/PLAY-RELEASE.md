@@ -213,6 +213,35 @@ Android Gradle Plugin new enough for API 36 (8.13.2 is).
 | Credentials | Stored on-device in Android Keystore-encrypted storage |
 | Permissions | microphone (dictation, voice), notifications |
 
+### 5.1 Location and health: Play's sensitive-permission rules (read before the first upload)
+
+Settings > Location and Settings > Health send data to the user's own Hermes server,
+sealed end to end, only after the user turns each on. Play treats both as sensitive:
+
+- **Location (foreground only).** The manifest declares `ACCESS_COARSE_LOCATION` and
+  `ACCESS_FINE_LOCATION` and **no** `ACCESS_BACKGROUND_LOCATION`, on purpose: background
+  location needs a separate Play declaration, a prominent in-app disclosure and a demo
+  video, and this build does not follow the user in the background (it sends a position
+  while talking to Hermes and when Conduit opens). If saved-place arrivals or visits are
+  added later, that adds the background permission and its review.
+  In Play Console > App content, answer the Data safety form "Approximate location" and
+  "Precise location": **collected: no** is wrong if the developer's own server received it;
+  here it goes only to the server the user entered, so declare it as **shared with the
+  user's own server, optional, user-initiated**, and say so in the privacy policy.
+- **Health Connect.** Play requires a **Health apps declaration** (App content) for any app
+  reading Health Connect, and a reviewer checks that the declared data types match the
+  manifest's `android.permission.health.READ_*` list: remove any permission the app does
+  not use before uploading. The privacy policy must say what health data is read and why
+  (see `PRIVACY.md`); Health Connect shows it from `ViewPermissionUsageActivity`, which
+  opens Conduit. Health data may not be used for ads or sold; this app does neither.
+  `READ_HEALTH_DATA_HISTORY` (reads older than 30 days) is the one most often questioned:
+  it backs Settings > Health > History, so name that in the declaration.
+- Both are **opt-in with a consent dialog** before anything is requested, which is what
+  Play's "prominent disclosure" wants. Keep the dialog wording
+  (`HealthSettingsText.consent`, `LocationSettingsText.consent`) when you change the screens.
+- Testers: Play's closed test (section 2) must be able to turn these on; a Hermes host with
+  the Conduit plugin is needed to see them work.
+
 - **Store listing text:** drafts in [`play/STORE-LISTING.md`](play/STORE-LISTING.md).
 - **Assets (YOU make these):** app icon 512x512 PNG (your own artwork), feature
   graphic 1024x500, 2-8 phone screenshots (no crew artwork unless permitted).

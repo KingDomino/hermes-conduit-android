@@ -161,6 +161,36 @@ class ConduitApp : Application() {
     lateinit var readAloud: app.conduit.android.voice.ReadAloudController
         private set
 
+    /** The dashboard and profile Conduit is signed in to now: where location and health may go. */
+    private fun sharingDestination(): app.conduit.android.location.LocationBinding? {
+        val entry = dashboardRegistry.active() ?: return null
+        return app.conduit.android.location.LocationBinding(
+            dashboardId = entry.id,
+            profile = connection.savedCredentials()?.profile ?: entry.profile,
+            host = app.conduit.android.data.SavedDashboardEntry.hostOf(entry.baseUrl),
+        )
+    }
+
+    private val sharingRequest = DashboardRequest { method, path, profile, query, body ->
+        connection.dashboardPluginRequest(method, path, profile, query, body)
+    }
+
+    /** Settings > Location: this phone's position for Hermes, sealed end to end. */
+    val locationController: app.conduit.android.location.LocationController by lazy {
+        app.conduit.android.location.LocationController(
+            context = this, scope = appScope, request = sharingRequest,
+            destination = { sharingDestination() }, deviceName = android.os.Build.MODEL.orEmpty(),
+        )
+    }
+
+    /** Settings > Health: what Health Connect holds, sealed end to end. */
+    val healthController: app.conduit.android.health.HealthController by lazy {
+        app.conduit.android.health.HealthController(
+            context = this, scope = appScope, request = sharingRequest,
+            destination = { sharingDestination() }, deviceName = android.os.Build.MODEL.orEmpty(),
+        )
+    }
+
     override fun onCreate() {
         super.onCreate()
         // The app language first: every string and date below follows it.
@@ -250,6 +280,23 @@ class ConduitApp : Application() {
             }
         }
         cm.registerDefaultNetworkCallback(callback)
+
+        // Location and health send what the user turned on when Conduit comes to the front, and
+        // a sent message takes a location fix (both do nothing until sharing is on).
+        app.conduit.android.location.LocationHooks.messageSent = { locationController.onMessageSent() }
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityStarted(activity: android.app.Activity) {
+                if (credentialStore.load() == null) return
+                locationController.onAppOpened()
+                healthController.onAppOpened()
+            }
+            override fun onActivityCreated(activity: android.app.Activity, savedInstanceState: android.os.Bundle?) {}
+            override fun onActivityResumed(activity: android.app.Activity) {}
+            override fun onActivityPaused(activity: android.app.Activity) {}
+            override fun onActivityStopped(activity: android.app.Activity) {}
+            override fun onActivitySaveInstanceState(activity: android.app.Activity, outState: android.os.Bundle) {}
+            override fun onActivityDestroyed(activity: android.app.Activity) {}
+        })
     }
 
     /**

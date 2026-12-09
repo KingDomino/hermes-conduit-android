@@ -43,8 +43,10 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Contrast
 import androidx.compose.material.icons.outlined.Dns
 import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.LocationOn
 import androidx.compose.material.icons.outlined.Memory
 import androidx.compose.material.icons.outlined.Mic
 import androidx.compose.material.icons.outlined.Notifications
@@ -244,6 +246,10 @@ fun SessionsScreen(
                 )
             } else if (openInfoPage == "calls") {
                 CallsSettingsScreen(connection = connection, onBack = { openInfoPage = null })
+            } else if (openInfoPage == "health") {
+                HealthSettingsScreen(onBack = { openInfoPage = null })
+            } else if (openInfoPage == "location") {
+                LocationSettingsScreen(onBack = { openInfoPage = null })
             } else if (openInfoPage == "skills") {
                 CapabilitiesScreen(connection = connection, onBack = { openInfoPage = null })
             } else if (openInfoPage == "directory") {
@@ -1096,6 +1102,15 @@ private fun SettingsTab(
                 SettingsRow(tr("Bot directory"), tr("Who can find what your bots hold"), Icons.Outlined.Person) { onOpenInfo("directory") },
                 SettingsRow(tr("Approvals & safety"), tr("Working directory, approvals, and privacy"), Icons.Outlined.VerifiedUser) { onOpenPage(ProfileSettingsPage.WORKSPACE) },
                 SettingsRow(tr("Advanced"), tr("Turn limits, terminal, and tool output"), Icons.Outlined.Build) { onOpenPage(ProfileSettingsPage.ADVANCED) },
+            ),
+        ),
+        SettingsGroup(
+            title = tr("What Hermes can see & do"),
+            icon = Icons.Outlined.VerifiedUser,
+            tint = ConduitColors.Aura,
+            rows = listOf(
+                SettingsRow(tr("Health"), tr("Share what Health Connect holds"), Icons.Outlined.FavoriteBorder) { onOpenInfo("health") },
+                SettingsRow(tr("Location"), tr("Share where you are, at the detail you choose"), Icons.Outlined.LocationOn) { onOpenInfo("location") },
             ),
         ),
         SettingsGroup(
