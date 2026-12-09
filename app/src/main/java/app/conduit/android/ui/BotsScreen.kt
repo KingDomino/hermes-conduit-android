@@ -67,6 +67,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.BotCategorySection
+import app.conduit.android.data.BotDrop
 import app.conduit.android.data.BotPortraitStatus
 import app.conduit.android.proto.BotProfile
 import app.conduit.android.proto.StarterFace
@@ -108,12 +109,15 @@ fun BotsScreen(
     var renamingCategory by remember { mutableStateOf<String?>(null) }
     var deletingCategory by remember { mutableStateOf<String?>(null) }
     var categoryFor by remember { mutableStateOf<BotProfile?>(null) }
+    val drag = remember { BotDragState() }
     val actions = BotMenuActions(
         onOpenMenu = { menuFor = it },
         onToggleFold = viewModel::toggleFold,
         onRenameCategory = { renamingCategory = it },
         onMoveCategory = viewModel::moveCategory,
         onDeleteCategory = { deletingCategory = it },
+        drag = drag,
+        onDrop = { moved, key -> dropPortrait(viewModel, state, moved, key) },
     )
 
     Column(Modifier.fillMaxSize()) {
@@ -245,6 +249,9 @@ class BotMenuActions(
     val onRenameCategory: (String) -> Unit = {},
     val onMoveCategory: (String, Int) -> Unit = { _, _ -> },
     val onDeleteCategory: (String) -> Unit = {},
+    /** The drag in progress, and what a drop does ([app.conduit.android.data.BotDrop] key of its target). */
+    val drag: BotDragState? = null,
+    val onDrop: (moved: String, targetKey: String?) -> Unit = { _, _ -> },
 )
 
 /** A bot's menu, as Desktop's row menu (iOS `BotRosterMenu`): Edit, Pin, Hide, Duplicate, Reorder, Delete. */
@@ -470,8 +477,12 @@ private fun CategoryHeading(section: BotCategorySection<BotProfile>, state: Bots
     var menuOpen by remember { mutableStateOf(false) }
     val names = remember(state.sections) { app.conduit.android.data.BotCategoryOps.names(state.sections) }
     val index = names.indexOfFirst { app.conduit.android.data.BotCategories.same(it, section.name) }
+    val hot = actions.drag?.targetKey == BotDrop.headingKey(section.id)
     Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 8.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(if (hot) ConduitColors.Accent.copy(alpha = 0.18f) else Color.Transparent)
+            .botDropTarget(BotDrop.headingKey(section.id), actions.drag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -588,8 +599,19 @@ private fun BotPortrait(bot: BotProfile, state: BotsUiState, onOpen: (BotProfile
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(ConduitColors.Surface.copy(alpha = 0.6f))
-            .combinedClickable(onClick = { onOpen(bot) }, onLongClick = { actions.onOpenMenu(bot) })
+            .background(
+                if (actions.drag?.targetKey == BotDrop.botKey(bot.name)) ConduitColors.Accent.copy(alpha = 0.25f)
+                else ConduitColors.Surface.copy(alpha = 0.6f),
+            )
+            .botDropTarget(BotDrop.botKey(bot.name), actions.drag)
+            .clickable { onOpen(bot) }
+            // A long press then a drag moves it (or files it on a heading); a long press alone opens its menu.
+            .botDragSource(
+                bot = bot.name,
+                drag = actions.drag,
+                onMenu = { actions.onOpenMenu(bot) },
+                onDrop = { key -> actions.onDrop(bot.name, key) },
+            )
             .padding(vertical = 16.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -870,4 +892,16 @@ private fun BotCategoryDialog(bot: BotProfile, names: List<String>, onDismiss: (
         confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
     )
+}
+
+/** What dropping [moved] on [key] does: before another portrait, or filed under a heading (Other takes it out). */
+private fun dropPortrait(viewModel: BotsViewModel, state: BotsUiState, moved: String, key: String?) {
+    when (val drop = BotDrop.of(key) ?: return) {
+        is BotDrop.Before -> viewModel.moveBot(moved, drop.bot, state.shown.map { it.name })
+        is BotDrop.File -> {
+            val bot = state.roster.firstOrNull { it.name == moved } ?: return
+            val (found, name) = BotDrop.categoryFor(drop.sectionId, state.sections)
+            if (found) viewModel.fileBot(bot, name)
+        }
+    }
 }
