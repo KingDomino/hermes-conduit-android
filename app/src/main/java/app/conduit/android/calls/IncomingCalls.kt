@@ -12,6 +12,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.Person
@@ -143,6 +144,20 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
                 context, id + 1, answerAction, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         }
+        // A full-screen intent must be an activity, and a CallStyle notification
+        // needs one: a test call's Answer is a broadcast, so its full-screen
+        // intent is the app itself.
+        val fullScreen = if (ring.isTest) {
+            PendingIntent.getActivity(
+                context, id + 6,
+                Intent(context, MainActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                },
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        } else {
+            answer
+        }
         val decline = PendingIntent.getBroadcast(
             context, id + 2,
             ring.toIntent(Intent(context, CallActionReceiver::class.java).setAction(CallActionReceiver.ACTION_DECLINE)),
@@ -161,13 +176,15 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
             .setContentIntent(answer)
             .setStyle(NotificationCompat.CallStyle.forIncomingCall(caller, decline, answer))
             .addPerson(caller)
-        // A full-screen intent must be an activity, so a test call doesn't set one.
-        if (!ring.isTest) builder.setFullScreenIntent(answer, true)
+            .setFullScreenIntent(fullScreen, true)
         val notification = builder.build().apply { flags = flags or Notification.FLAG_INSISTENT }
         try {
             NotificationManagerCompat.from(context).notify(id, notification)
         } catch (e: SecurityException) {
             return // POST_NOTIFICATIONS wasn't granted: nothing can ring.
+        } catch (e: IllegalArgumentException) {
+            Log.w("ConduitCalls", "the system refused a call's notification", e)
+            return // A notification the system won't post must not crash the push.
         }
         schedule(ring, CallActionReceiver.ACTION_TIMEOUT, CallPlan.UNANSWERED_AFTER_MILLIS, id + 3)
         prefs.autoAnswer(ring.profile).delayMillis?.let { schedule(ring, CallActionReceiver.ACTION_AUTO_ANSWER, it, id + 4) }
