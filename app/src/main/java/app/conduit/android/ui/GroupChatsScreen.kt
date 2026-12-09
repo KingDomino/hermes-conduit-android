@@ -335,10 +335,7 @@ private fun NewGroupSheet(
             }
             Spacer(Modifier.height(10.dp))
             Text(
-                trf(
-                    "Pick %s to %s bots",
-                    GroupRoomLimits.MIN_MEMBERS, GroupRoomLimits.MAX_MEMBERS,
-                ),
+                tr("Pick 2 to 6 bots for a group chat."),
                 color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelMedium,
             )
             Spacer(Modifier.height(4.dp))
@@ -601,7 +598,7 @@ private fun GroupRoomScreen(
                 Modifier.weight(1f).clip(RoundedCornerShape(20.dp)).background(ConduitColors.Surface)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
             ) {
-                if (draft.isEmpty()) Text(tr("Message the group"), color = ConduitColors.TextSecondary)
+                if (draft.isEmpty()) Text(tr("Message the room"), color = ConduitColors.TextSecondary)
                 BasicTextField(
                     value = draft, onValueChange = { draft = it }, maxLines = 6,
                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = ConduitColors.TextPrimary),

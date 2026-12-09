@@ -25,10 +25,17 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `data/Capabilities.kt`
 - Could not build a safe Hermes request (invalid toolset name).
 
+### `data/ChatDeviceSettings.kt`
+- Small
+- Large
+- Extra large
+- Monospace
+
 ### `data/Connection.kt`
 - The gateway named no session
 - session.context_breakdown returned no breakdown
 - message.react returned no row
+- session.branch returned no session
 - socket is not open
 
 ### `data/Connectors.kt`
@@ -134,6 +141,31 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `ui/CapabilitiesScreen.kt`
 - Search skills, tools
 
+### `ui/ChatDeviceSettingsCards.kt`
+- Text
+- The size and face of chat text on this phone. Every message and reply follows it.
+- Text size
+- Font style
+- Typing
+- What the keyboard does while you write in the composer.
+- Off, Return starts a new line in your message.
+- Autocorrect and capitalise sentences
+- Corrects misspellings and starts each sentence with a capital.
+- Replies
+- How a long reply is drawn in the transcript.
+- Collapse long replies
+- A long reply starts folded, with Show more under it.
+- Collapse replies longer than
+- The largest file this phone stages for an upload.
+- Attachment limit
+- How the agent's working is shown in the chat.
+- Show tool steps as
+- Show scheduled-job reports in chat
+- A scheduled job's report appears in its chat when it runs.
+- Feedback
+- The touches this phone acknowledges.
+- A short buzz when a message is sent or held.
+
 ### `ui/ChatScreen.kt`
 - No messages yet. Say hello.
 
@@ -150,12 +182,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 
 ### `ui/GroupChatsScreen.kt`
 - This Hermes has no Group Chat yet.
-- No group chats yet. Tap + to start one with two or more bots.
-- Pick %s to %s bots
 - Disband group chat
 - Say something. Use @ to address one bot, or @all.
 - Retry sending: %s
-- Message the group
 - It stops the room's work and can't be reopened.
 - %s needs approval
 - Allow once
@@ -235,6 +264,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 
 ### `voice/ReplySpeaker.kt`
 - Deprecated in Java
+
+### `voice/SpeechRecognizers.kt`
+- system default
 
 ### `voice/live/GeminiLiveInstructions.kt`
 - Send the user's request to Hermes as the next message in the chat this call is attached to. Use it for work that needs Hermes: questions about the chat, follow-ups, and real work. Not for quick facts from the web, or requests the user starts with "quick". Hermes' reply arrives later on this call; tell the user what it says at the answer length your instructions set, unless they ask to hear it in full. Skip what doesn't work by ear, like code, long tables or links. Don't guess the reply.
