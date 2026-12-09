@@ -9,11 +9,31 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `ui/ApprovalCard.kt`
 - This session
 
+### `ui/BotEditorScreen.kt`
+- Couldn't load Hermes' model catalog.
+
+### `ui/BotReorderScreen.kt`
+- Bots Home, New Group Chat and Mention a Bot follow this order. Pinned bots stay first.
+
 ### `ui/BotsScreen.kt`
 - This Hermes has no Bot Mode yet.
 - Couldn't load your bots.
 - No bots yet.
 - No bots match “%s”.
+- This permanently deletes the bot's Hermes profile, with its chats, memory and skills. This can't be undone.
+
+### `ui/CallsSettingsScreen.kt`
+- The host rings the phone calls go to at once, with no chat and no model, and says where it went.
+- When a job you asked about is done, Hermes calls you so you can talk it through. Your phone rings like a phone call; where it can't, a “Hermes wants to talk” notification comes instead: tap Talk to answer.
+- On this phone. Off, a “Hermes wants to talk” notification comes instead: tap Talk to answer.
+- Use the same ringtone as other bots
+- Each bot can ring with its own tone, any sound on this phone.
+- Calls from %s connect on their own after the wait. Decline while it rings to stop it. A call never answers while you're on another call. Android may keep the call ringing until you tap Answer when the app is closed.
+- A call you answer starts on the speaker instead of the earpiece, unless headphones or a car are connected. For every bot, on this phone. Takes effect once live voice is added.
+- Save note
+- Hermes didn't take that change. The settings are back as the host keeps them.
+- Ask in any chat or voice call: “Call me when the tests finish.” Your phone rings once the job is done, and answering opens that chat.
+- %s / %s. One line per thing worth a call; Hermes checks it before each call it decides to make.
 
 ### `ui/CapabilitiesScreen.kt`
 - Search skills, tools

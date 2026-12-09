@@ -241,6 +241,12 @@ interface ConduitConnection {
     /** Hosted Group Chat calls; null when there is no connection. */
     fun groupsApi(): app.conduit.android.data.GroupsApi? = null
 
+    /** Bot management (create, edit, pictures, order); null when there is no connection. */
+    fun botManager(): app.conduit.android.data.BotManager? = null
+
+    /** `profiles.get_asset` for a bot's picture; null when it has none or can't be read. */
+    suspend fun botAvatar(name: String): ByteArray? = null
+
     // --- Settings > Models & providers, Skills & tools ---
 
     /** The Model page's catalog and saved default model; null when it can't be read. */
@@ -384,6 +390,11 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
         try { inner.cronApi() } catch (e: IllegalStateException) { null }
 
     override fun groupsApi(): app.conduit.android.data.GroupsApi? = inner.groupsApi()
+
+    override fun botManager(): app.conduit.android.data.BotManager? =
+        try { inner.botManager() } catch (e: IllegalStateException) { null }
+
+    override suspend fun botAvatar(name: String): ByteArray? = inner.botAvatar(name)
 
     override suspend fun modelDefaults(): app.conduit.android.data.ProfileModelDefaults? = inner.modelDefaults()
 

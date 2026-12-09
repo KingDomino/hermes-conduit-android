@@ -153,7 +153,7 @@ fun ModelDefaultsSection(connection: ConduitConnection) {
 
 /** A label with its current value on the right; tapping opens a menu of [choices] (value to shown title). */
 @Composable
-private fun MenuRow(label: String, value: String, choices: List<Pair<String, String>>, onPick: (String) -> Unit) {
+internal fun MenuRow(label: String, value: String, choices: List<Pair<String, String>>, onPick: (String) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Row(

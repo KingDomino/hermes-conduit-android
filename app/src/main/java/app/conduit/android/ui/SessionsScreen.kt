@@ -30,6 +30,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Contrast
@@ -125,10 +126,21 @@ fun SessionsScreen(
     var openSettingsPage by rememberSaveable { mutableStateOf<ProfileSettingsPage?>(null) }
 
     var openNotifications by rememberSaveable { mutableStateOf(false) }
-    // Settings pages that are not config-driven: "help", "connection", "dashboards", "skills", "appearance", "setup".
+    // Settings pages that are not config-driven: "help", "connection", "dashboards", "skills", "appearance", "setup", "calls".
     var openInfoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var openVoice by rememberSaveable { mutableStateOf(false) }
     var openGroups by rememberSaveable { mutableStateOf(false) }
+    // Bots tab: New Bot / Edit Bot and Reorder Bots (their ViewModel is the Bots tab's).
+    var botEditor by remember { mutableStateOf<BotEditorTarget?>(null) }
+    var botReorderOpen by remember { mutableStateOf(false) }
+    var botNotice by remember { mutableStateOf<String?>(null) }
+    val botContext = LocalContext.current
+    val botsVm: BotsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+        key = "bots",
+        factory = viewModelFactory {
+            initializer { BotsViewModel(connection, DeviceBotOrderStore(botContext)) }
+        },
+    )
 
     fun perform(session: SessionSummary, action: SessionAction) {
         when (action) {
@@ -145,7 +157,21 @@ fun SessionsScreen(
     ConduitBackdrop {
         Box(modifier = Modifier.fillMaxSize()) {
             val openPage = openSettingsPage
-            if (openGroups) {
+            val editor = botEditor
+            if (editor != null) {
+                BotEditorScreen(
+                    viewModel = botsVm,
+                    connection = connection,
+                    target = editor,
+                    onClose = { notice ->
+                        botEditor = null
+                        botNotice = notice
+                    },
+                    onOpenChat = onOpenChat,
+                )
+            } else if (botReorderOpen) {
+                BotReorderScreen(viewModel = botsVm, onBack = { botReorderOpen = false })
+            } else if (openGroups) {
                 GroupChatsScreen(connection = connection, onBack = { openGroups = false })
             } else if (openVoice) {
                 DictationSettingsScreen(onBack = { openVoice = false })
@@ -169,6 +195,8 @@ fun SessionsScreen(
                     onSignOut = { openInfoPage = null; onSignOut() },
                     onBack = { openInfoPage = null },
                 )
+            } else if (openInfoPage == "calls") {
+                CallsSettingsScreen(connection = connection, onBack = { openInfoPage = null })
             } else if (openInfoPage == "skills") {
                 CapabilitiesScreen(connection = connection, onBack = { openInfoPage = null })
             } else if (openInfoPage == "appearance") {
@@ -234,13 +262,17 @@ fun SessionsScreen(
                             )
                             1 -> TasksScreen(connection)
                             2 -> {
-                                val botsVm: BotsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
-                                    key = "bots",
-                                    factory = viewModelFactory {
-                                        initializer { BotsViewModel(connection) }
-                                    },
+                                androidx.compose.runtime.LaunchedEffect(botNotice) {
+                                    botNotice?.let { botsVm.showNotice(it); botNotice = null }
+                                }
+                                BotsScreen(
+                                    viewModel = botsVm,
+                                    onOpenChat = onOpenChat,
+                                    onOpenGroups = { openGroups = true },
+                                    onNewBot = { botEditor = BotEditorTarget.New },
+                                    onEditBot = { botEditor = BotEditorTarget.Edit(it.name) },
+                                    onReorder = { botReorderOpen = true },
                                 )
-                                BotsScreen(viewModel = botsVm, onOpenChat = onOpenChat, onOpenGroups = { openGroups = true })
                             }
                             else -> SettingsTab(
                                 state = state,
@@ -950,6 +982,7 @@ private fun SettingsTab(
             rows = listOf(
                 SettingsRow(tr("Chat"), tr("Response behavior, visibility, and timezone"), Icons.Outlined.Chat) { onOpenPage(ProfileSettingsPage.CHAT) },
                 SettingsRow(tr("Voice"), tr("Voice mode, who listens and speaks, Read Aloud, calls"), Icons.Outlined.Mic, onClick = onOpenVoice),
+                SettingsRow(tr("Calls from Hermes"), tr("Hermes rings you, ringtones, answer automatically"), Icons.Outlined.Call) { onOpenInfo("calls") },
             ),
         ),
         SettingsGroup(

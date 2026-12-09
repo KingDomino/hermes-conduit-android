@@ -79,6 +79,11 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         if (intent == null) return
         intent.data?.toString()?.let { uri -> ConnectLink.parse(uri)?.let { ConnectLinkBus.set(it) } }
+        // Answering a ringing call takes its notification down once the app opens.
+        if (intent.hasExtra(app.conduit.android.calls.IncomingCalls.EXTRA_ANSWERED_CALL_NOTIFICATION)) {
+            androidx.core.app.NotificationManagerCompat.from(this)
+                .cancel(intent.getIntExtra(app.conduit.android.calls.IncomingCalls.EXTRA_ANSWERED_CALL_NOTIFICATION, 0))
+        }
         // A notification's tap names the chat it opens (iOS routes it to the
         // same conversation); AppNav opens it once signed in.
         val session = intent.getStringExtra(PushNotifier.EXTRA_SESSION_ID)

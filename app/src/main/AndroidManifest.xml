@@ -5,6 +5,8 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Asked for before notifications are turned on (Settings > Notifications). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- A call from Hermes may take over the screen while it is off (Settings > Calls from Hermes). The app itself never shows over the lock screen. -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
 
     <!-- The composer's dictate mic (SpeechRecognizer). -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
@@ -63,6 +65,11 @@
              background on the push's dashboard. -->
         <receiver
             android:name=".push.ApprovalActionReceiver"
+            android:exported="false" />
+
+        <!-- Decline, the unanswered timeout and Answer automatically on a ringing call from Hermes. -->
+        <receiver
+            android:name=".calls.CallActionReceiver"
             android:exported="false" />
 
         <!-- A reply's Reply: no UI, only reads the typed words and opens the
