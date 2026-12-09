@@ -97,6 +97,7 @@
     <string name="l_1612e7f23da4" formatted="false">"This dashboard's saved sign-in and cookies will be deleted from this device, and location, health and phone sharing with it stops. Its notifications stop coming to this device. Other dashboards are not affected."</string>
     <string name="l_1627510b242f" formatted="false">"Branch"</string>
     <string name="l_16477ebada73" formatted="false">"These questions were answered elsewhere."</string>
+    <string name="l_16999f25a5e7" formatted="false">"Avatar shape"</string>
     <string name="l_16e1587fcf0f" formatted="false">"Enter a valid number for %s."</string>
     <string name="l_16eaeb159d05" formatted="false">"How Hermes supplies images to a model."</string>
     <string name="l_173b2eaf25c7" formatted="false">"This removes %s from Hermes, so it won't run again. Chats from its past runs are kept."</string>
@@ -116,6 +117,7 @@
     <string name="l_192daf174210" formatted="false">"You know the Hermes machine’s local IP address."</string>
     <string name="l_19adc47be34b" formatted="false">"Folders"</string>
     <string name="l_19b941598861" formatted="false">"Every hour at :%s"</string>
+    <string name="l_19c9afeb4907" formatted="false">"Using Conduit at home, on the same network as the Hermes machine? Choose “I’m on the same network as Hermes”."</string>
     <string name="l_19f436626e80" formatted="false">"Speaking voice"</string>
     <string name="l_1a52aaeb67d8" formatted="false">"Check pairing status"</string>
     <string name="l_1a839ed31991" formatted="false">"Mark as Done"</string>
@@ -125,6 +127,7 @@
     <string name="l_1b6d8c99db2b" formatted="false">"Loading preview…"</string>
     <string name="l_1bacbeaae242" formatted="false">"Choose which of your agents join, or decline."</string>
     <string name="l_1bdc3a27f8ae" formatted="false">"Try a different search."</string>
+    <string name="l_1cc7820a08e2" formatted="false">"Circle"</string>
     <string name="l_1cd1bdad468f" formatted="false">"Scheduled"</string>
     <string name="l_1cf6d898360d" formatted="false">"Learned"</string>
     <string name="l_1d5008ba9006" formatted="false">"Search %s"</string>
@@ -132,11 +135,13 @@
     <string name="l_1d7a619116a3" formatted="false">"%s wants to talk"</string>
     <string name="l_1dcef4e1e9b4" formatted="false">"Devices notified"</string>
     <string name="l_1dd6a17cb403" formatted="false">"How it works"</string>
+    <string name="l_1e5c10ab599c" formatted="false">"Please get Hermes' web app ready for Conduit. If Hermes' gateway already serves its web app (webapp.enabled in config.yaml), use that. If a standalone `hermes dashboard` already runs, keep using it. Otherwise turn the web app on in the gateway rather than starting a separate `hermes dashboard`. Make sure it requires authentication, and tell me which port it is using when it is ready. Do not disable authentication."</string>
     <string name="l_1ebb58147e38" formatted="false">"Task finished"</string>
     <string name="l_1efd10416af7_one" formatted="false">"%s unchanged line"</string>
     <string name="l_1efd10416af7_other" formatted="false">"%s unchanged lines"</string>
     <string name="l_1f1ce8bd27ba" formatted="false">"The conversation continued."</string>
     <string name="l_1f6bc9bd4f17" formatted="false">"File page limit"</string>
+    <string name="l_1f9c9c4e9b69" formatted="false">"Highlights"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes is waiting on another command now. Tap to review it."</string>
     <string name="l_1fd266c217d7" formatted="false">"All Categories"</string>
     <string name="l_200ea2b23dd6_one" formatted="false">"%s token"</string>
@@ -159,12 +164,15 @@
     <string name="l_230f2c76d893" formatted="false">"Shown until the bot has a picture. Its color is the bot's color in Conduit."</string>
     <string name="l_236a2cabd072" formatted="false">"Saved Dashboards"</string>
     <string name="l_24345a14377f" formatted="false">"Today"</string>
+    <string name="l_24e60d9e7c31" formatted="false">"Ask Hermes to configure Tailscale Serve"</string>
     <string name="l_252c2cefded7" formatted="false">"Reorder pinned chats"</string>
     <string name="l_25911d48e023" formatted="false">"Show more"</string>
     <string name="l_25a43eee85ba" formatted="false">"Create a debug report"</string>
     <string name="l_25c7f93ebfc5" formatted="false">"Rename, reorder, or change profile photos"</string>
+    <string name="l_25f0116d437d" formatted="false">"Ask Hermes to set up the dashboard"</string>
     <string name="l_260ff8ae7182" formatted="false">"Move down"</string>
     <string name="l_2621c6fd51a5" formatted="false">"Archive"</string>
+    <string name="l_2634b80bea8c" formatted="false">"Your messages"</string>
     <string name="l_266171450699" formatted="false">"Keep Photo"</string>
     <string name="l_26def20da97c" formatted="false">"Photo Library"</string>
     <string name="l_27a01d477203" formatted="false">"Amber"</string>
@@ -181,6 +189,7 @@
     <string name="l_2981a383917f" formatted="false">"Personality"</string>
     <string name="l_29894c7a3a69" formatted="false">"Nothing rang: %s turned off this kind of notification."</string>
     <string name="l_29a10ae9cad4" formatted="false">"Hermes ran into a problem on the server. Check the Hermes logs, then try again."</string>
+    <string name="l_29fbf39c8c62" formatted="false">"Hermes Conduit connects to a Hermes dashboard you (or your assistant) run yourself. The dashboard has to be up before Conduit can reach it."</string>
     <string name="l_2a20c7503389" formatted="false">"Conversation"</string>
     <string name="l_2a343badeac3" formatted="false">"Continuous Conversation"</string>
     <string name="l_2a3b928d0bf3" formatted="false">"Calls per day: %s"</string>
@@ -191,6 +200,7 @@
     <string name="l_2b03b59293b6" formatted="false">"Reject"</string>
     <string name="l_2b2ce1648eec" formatted="false">"A delegate given fewer tools still keeps your connectors' tools."</string>
     <string name="l_2b61858ac9ec" formatted="false">"Delete %s?"</string>
+    <string name="l_2b884e0d61b4" formatted="false">"I’m on the same network as Hermes"</string>
     <string name="l_2bcd86ebcdb0" formatted="false">"Question timeout"</string>
     <string name="l_2bd382248ebe" formatted="false">"Made %s, a full copy of %s, but its look was not copied."</string>
     <string name="l_2bd9d932d7b4" formatted="false">"Fill in what you know, and leave the rest blank."</string>
@@ -229,6 +239,7 @@
     <string name="l_309ba7cc4a6c" formatted="false">"Saved Chats Deleted"</string>
     <string name="l_30baa24967e0" formatted="false">"Folder"</string>
     <string name="l_30c3c3680ee4" formatted="false">"Search projects"</string>
+    <string name="l_31572fe3784c" formatted="false">"Already operating an HTTPS domain or reverse proxy for Hermes? Choose “I already have a domain or reverse proxy”."</string>
     <string name="l_316e63d8e808" formatted="false">"Compression is already in progress."</string>
     <string name="l_320440f86e7e" formatted="false">"New job"</string>
     <string name="l_323a8d5fd7f7" formatted="false">"Delegate turn limit"</string>
@@ -236,6 +247,7 @@
     <string name="l_325993dbc89e" formatted="false">"Helping %s"</string>
     <string name="l_3293ee238a0e" formatted="false">"Enter a valid dashboard URL."</string>
     <string name="l_32c83a5cf104" formatted="false">"Use at least two words, such as \"%s\". Add a second spelling if Conduit mishears a name."</string>
+    <string name="l_32f9f2d1b7cb" formatted="false">"I have the connection details"</string>
     <string name="l_3313a2dbc6ff" formatted="false">"NEEDS YOUR INPUT"</string>
     <string name="l_333c63a50210" formatted="false">"Last run"</string>
     <string name="l_33af23349835" formatted="false">"Speaks with"</string>
@@ -243,6 +255,7 @@
     <string name="l_340561f09ede" formatted="false">"Hermes didn't send back what you said. Try again."</string>
     <string name="l_345b1d686683" formatted="false">"Speed &amp; limits"</string>
     <string name="l_347288ec380d" formatted="false">"Most characters of one delegate's result; the rest is saved to a file. 0 means no limit."</string>
+    <string name="l_34cfc6448b9d" formatted="false">"Custom color"</string>
     <string name="l_34d8b60fe253" formatted="false">"Hide"</string>
     <string name="l_353a23d95e3c" formatted="false">"To Do"</string>
     <string name="l_355bcc577d71" formatted="false">"Finished"</string>
@@ -285,6 +298,7 @@
     <string name="l_3eaff69c9844" formatted="false">"Dictate"</string>
     <string name="l_3ef142b8603a" formatted="false">"What's worth a call"</string>
     <string name="l_3fec8f491f88" formatted="false">"Hermes sent a Kanban reply Conduit didn't understand. Updating Hermes and Conduit usually fixes this."</string>
+    <string name="l_402a93d1164b" formatted="false">"Squircle"</string>
     <string name="l_40343dab3a33" formatted="false">"Keep them"</string>
     <string name="l_408620e7bf04" formatted="false">"Hermes needs your response before it can continue."</string>
     <string name="l_40ab5f0b0879" formatted="false">"Nothing rang: the relay no longer knows this profile's devices. Pair this profile again in Settings &gt; Notifications."</string>
@@ -382,6 +396,7 @@
     <string name="l_5339f9195e95" formatted="false">"No Conversations"</string>
     <string name="l_53577bb5df0e" formatted="false">"Deny"</string>
     <string name="l_538e35d4dfcb" formatted="false">"Tailscale gives you secure access from anywhere, including the recommended Tailscale Serve path:"</string>
+    <string name="l_5397e0583f14" formatted="false">"Yes"</string>
     <string name="l_53c9544eb946" formatted="false">"Conduit couldn't answer it from the notification. Tap to answer it in the chat."</string>
     <string name="l_53e890d5f0ff" formatted="false">"Projects"</string>
     <string name="l_54076359fdc7" formatted="false">"Pink"</string>
@@ -402,6 +417,7 @@
     <string name="l_580f6ab716ab" formatted="false">"Test Connection"</string>
     <string name="l_5837eea18d69" formatted="false">"The microphone is not available right now."</string>
     <string name="l_58bd096fdfee" formatted="false">"No longer active"</string>
+    <string name="l_58d7f4e6160c" formatted="false">"Tailscale is installed on the Hermes machine."</string>
     <string name="l_58f6fd2d0f70" formatted="false">"Hermes is thinking"</string>
     <string name="l_58f9d2025c9c" formatted="false">"Seconds to wait for the compression model on each call. Raise it for slow local models."</string>
     <string name="l_59953fcbbe8d" formatted="false">"API calls"</string>
@@ -436,6 +452,7 @@
     <string name="l_61d58b1e4892" formatted="false">"Changes apply to new sessions."</string>
     <string name="l_61e97a395dc0" formatted="false">"Your Hermes server doesn't support this yet. Update Hermes, then try again."</string>
     <string name="l_62256a20aecf" formatted="false">"Maximum child agents that can work at once."</string>
+    <string name="l_628eea4682a0" formatted="false">"Please make sure the Hermes dashboard is reachable from other devices on my local network, then tell me the machine's local IP address and the dashboard port I should use with Hermes Conduit. Keep dashboard authentication enabled."</string>
     <string name="l_62cba9758fe1" formatted="false">"The notifier receives a revocable credential for this phone. Your gateway never needs the phone’s push token, and you can turn notifications off here at any time."</string>
     <string name="l_6313c5a7a5ba" formatted="false">"Use this if you already access Hermes through an HTTPS hostname you manage."</string>
     <string name="l_633018f5a717" formatted="false">"Rename project"</string>
@@ -469,6 +486,7 @@
     <string name="l_6ac28c223408" formatted="false">"Full previews"</string>
     <string name="l_6adf3cacb964" formatted="false">"Calls ring here"</string>
     <string name="l_6aea490895c1" formatted="false">"Mark as Not Done"</string>
+    <string name="l_6b068961c86c" formatted="false">"Ask Hermes to check the dashboard"</string>
     <string name="l_6b9fcaae957b" formatted="false">"Hermes wants to talk"</string>
     <string name="l_6ba232214285" formatted="false">"Could not load scheduled jobs: %s"</string>
     <string name="l_6bcc9abd8d54" formatted="false">"Scheduled job"</string>
@@ -505,6 +523,7 @@
     <string name="l_7165203eda3e" formatted="false">"Seconds a question from Hermes waits for your answer before Hermes goes on without one. 0 means no limit."</string>
     <string name="l_719ea396ad92" formatted="false">"Clear"</string>
     <string name="l_722233dbba0c" formatted="false">"File checkpoints"</string>
+    <string name="l_72af4a1bc705" formatted="false">"Hermes configures Tailscale Serve for the dashboard."</string>
     <string name="l_72c0bb5a2c01" formatted="false">"EXPIRED"</string>
     <string name="l_73798216544f" formatted="false">"Wrap Lines"</string>
     <string name="l_73989d9c5926" formatted="false">"Running"</string>
@@ -559,6 +578,7 @@
     <string name="l_80d7dc789e70" formatted="false">"Turn failed"</string>
     <string name="l_80ff2ee99a22" formatted="false">"Grok Live refused the connection: %s"</string>
     <string name="l_8109e6b03ffd" formatted="false">"When this is on, Hermes waits longer before calling, up to 10 minutes, while you're talking to it in Hermes Desktop, the dashboard or a terminal, or have the chat open in Conduit, and a failed request there only sends a notification."</string>
+    <string name="l_816c52fd2bdd" formatted="false">"No"</string>
     <string name="l_817165feea39" formatted="false">"Sending your speech to Hermes."</string>
     <string name="l_81744b31e55f" formatted="false">"Show available slash commands"</string>
     <string name="l_81a4948353d3" formatted="false">"A Hermes turn could not be completed."</string>
@@ -607,6 +627,7 @@
     <string name="l_8d6b34815ba4" formatted="false">"Display Name"</string>
     <string name="l_8dbe80503c12" formatted="false">"Installed context-management engine."</string>
     <string name="l_8dcfd206afe1" formatted="false">"Could not read %s."</string>
+    <string name="l_8e3df45a49db" formatted="false">"Copied"</string>
     <string name="l_8e7caff69917" formatted="false">"Notifications denied"</string>
     <string name="l_8e86ab1dddc1" formatted="false">"Delete the chats saved on this device?"</string>
     <string name="l_8e8d11635777" formatted="false">"Session token"</string>
@@ -646,6 +667,7 @@
     <string name="l_965069197d66" formatted="false">"Could not update %s."</string>
     <string name="l_966144309e30" formatted="false">"Group Settings"</string>
     <string name="l_96675163bff7" formatted="false">"Compression target"</string>
+    <string name="l_96aa3c949efc" formatted="false">"Choose the shape of bot and profile pictures and group chat icons. People’s own pictures stay round."</string>
     <string name="l_96ad53f13938" formatted="false">"Stop dictation"</string>
     <string name="l_96e57917745f" formatted="false">"You wrote a message instead, so Hermes stopped waiting for these questions."</string>
     <string name="l_972d57379db3" formatted="false">"Duplicate"</string>
@@ -673,6 +695,7 @@
     <string name="l_9b0338e259cf" formatted="false">"Default execution boundary."</string>
     <string name="l_9b5b5a975a4b" formatted="false">"These questions are no longer active."</string>
     <string name="l_9ba752d20175" formatted="false">"Default response style for new conversations."</string>
+    <string name="l_9bbaa51af891" formatted="false">"Both are signed in to the same tailnet."</string>
     <string name="l_9bc2575c3930" formatted="false">"Send"</string>
     <string name="l_9bef81456832" formatted="false">"There’s already a project named %s."</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"In %s"</string>
@@ -690,6 +713,7 @@
     <string name="l_9e253470c876" formatted="false">"Stop"</string>
     <string name="l_9e25a34e635a" formatted="false">"Hours"</string>
     <string name="l_9e47d8624d2c" formatted="false">"Shared notes"</string>
+    <string name="l_9e7dc4117128" formatted="false">"Recommended for remote access"</string>
     <string name="l_9ed67beadf30" formatted="false">"%s of %s tokens"</string>
     <string name="l_9ef4f4419822" formatted="false">"What this bot is for"</string>
     <string name="l_9ef937556efe" formatted="false">"Recommended"</string>
@@ -727,10 +751,12 @@
     <string name="l_a5b79f5961a2" formatted="false">"Artifacts"</string>
     <string name="l_a5b95d20f173" formatted="false">"You will need:"</string>
     <string name="l_a615f3415335" formatted="false">"Included in your plan"</string>
+    <string name="l_a68ba60896fb" formatted="false">"Need access away from home without existing remote access? Choose Tailscale — the simplest secure option."</string>
     <string name="l_a69fcdcb8891" formatted="false">"Memory &amp; delegation"</string>
     <string name="l_a6af5376d76d" formatted="false">"Memory provider"</string>
     <string name="l_a6d5ef8021f7" formatted="false">"This room was disbanded."</string>
     <string name="l_a70f2efcefa6" formatted="false">"Shown"</string>
+    <string name="l_a70f57b89079" formatted="false">"I’m not sure"</string>
     <string name="l_a711cca9a4a9" formatted="false">"Minimal"</string>
     <string name="l_a717fec6e9b1" formatted="false">"Server's local time"</string>
     <string name="l_a733b809d2f1" formatted="false">"Active"</string>
@@ -829,6 +855,7 @@
     <string name="l_b8f7bb7e4988" formatted="false">"Loading projects…"</string>
     <string name="l_b90e486d6ac2" formatted="false">"Show this chat's agents and background processes"</string>
     <string name="l_b94d7e06d98e" formatted="false">"Could not continue this conversation: %s"</string>
+    <string name="l_b95ef36d323e" formatted="false">"Dashboard is ready"</string>
     <string name="l_b9aad2c3cb9a" formatted="false">"Connect to Hermes to check."</string>
     <string name="l_b9cc36a3c9f6" formatted="false">"Working directory, approvals, and privacy"</string>
     <string name="l_b9ef9a7dbdca" formatted="false">"Animate the call orb"</string>
@@ -843,6 +870,7 @@
     <string name="l_bc056007dabe" formatted="false">"Time between calls"</string>
     <string name="l_bc0792d8dc81" formatted="false">"System"</string>
     <string name="l_bc17c1f0179a" formatted="false">"Video"</string>
+    <string name="l_bc857db07872" formatted="false">"Hermes tells you the address to enter into Conduit."</string>
     <string name="l_bce06414177f" formatted="false">"Search"</string>
     <string name="l_bde601cd333f" formatted="false">"Tap to talk to Hermes."</string>
     <string name="l_be5cca5a0e65" formatted="false">"0 9 * * 1 or every monday 9am"</string>
@@ -856,6 +884,7 @@
     <string name="l_c131e8726b86" formatted="false">"Same network as Hermes"</string>
     <string name="l_c15c7825d205" formatted="false">"This approval is no longer active — Hermes timed it out and continued."</string>
     <string name="l_c1c37b9a0df1" formatted="false">"No configured choices are available."</string>
+    <string name="l_c1d585ed0b11" formatted="false">"I don’t know"</string>
     <string name="l_c1f4f9f0471b" formatted="false">"Run a prompt in the background"</string>
     <string name="l_c1f65ddb75ed" formatted="false">"Engine"</string>
     <string name="l_c2164f26fba9" formatted="false">"%s got a notification instead of a ring."</string>
@@ -875,12 +904,14 @@
     <string name="l_c4adf51afcf0" formatted="false">"Each run is saved as its own conversation. Chats lists them under the Scheduled filter. Ask Hermes to add or change a schedule."</string>
     <string name="l_c4eec92ed178" formatted="false">"Hermes returned an invalid Gemini Live token."</string>
     <string name="l_c518fb067439" formatted="false">"Listen"</string>
+    <string name="l_c570dadef53d" formatted="false">"Ask Hermes for your connection details"</string>
     <string name="l_c5a6e005088e" formatted="false">"Two of these bots would claim the same @handle. Rename one bot's title, then try again."</string>
     <string name="l_c614ba7c453c" formatted="false">"Auto"</string>
     <string name="l_c660895c8e21" formatted="false">"Recent messages left intact by compression."</string>
     <string name="l_c6947fa5e04a" formatted="false">"· waiting"</string>
     <string name="l_c6a1a680f671" formatted="false">"Pairing…"</string>
     <string name="l_c6b084f600ab" formatted="false">"No tools yet"</string>
+    <string name="l_c6ce5de260bc" formatted="false">"Copy Prompt"</string>
     <string name="l_c6f71d85aeaa" formatted="false">"Lead"</string>
     <string name="l_c7223629677f" formatted="false">"Hermes ran into a problem: %s. Check the Hermes logs, then try again."</string>
     <string name="l_c72770b89257" formatted="false">"The description or personality was not saved."</string>
@@ -921,6 +952,7 @@
     <string name="l_cce83f0d9a93" formatted="false">"Copy %s command"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"Tell the chat when a delegate's background command finishes or matches what it watches for."</string>
     <string name="l_ceacaaf529a3" formatted="false">"From Hermes"</string>
+    <string name="l_cedb394bea65" formatted="false">"Your color is adjusted where needed so text stays readable in light and dark mode."</string>
     <string name="l_cef2fe093b68" formatted="false">"Try Again"</string>
     <string name="l_cf4ec3d29c92" formatted="false">"Call when I ask"</string>
     <string name="l_cf5398d7cec6" formatted="false">"Tap Listen when you are ready."</string>
@@ -1056,6 +1088,7 @@
     <string name="l_e740ad6263f3" formatted="false">"Gateway connection is unavailable."</string>
     <string name="l_e7b0965614f7" formatted="false">"Choose Photo"</string>
     <string name="l_e7d230489808" formatted="false">"Save relay"</string>
+    <string name="l_e7f55c9bbc25" formatted="false">"Please confirm the HTTPS URL I should use to access the Hermes dashboard through my existing reverse proxy, including any custom port or path prefix. Also confirm that dashboard authentication remains enabled."</string>
     <string name="l_e879b0be0190" formatted="false">"Board"</string>
     <string name="l_e94f0d1113d9" formatted="false">"Could not update skill: %s"</string>
     <string name="l_e9a16f4855b7" formatted="false">"Its other changes aren't shown."</string>
@@ -1080,9 +1113,11 @@
     <string name="l_edd0631c500b" formatted="false">"The skills, tools or MCP choices were not saved."</string>
     <string name="l_eddc813f35b1" formatted="false">"Archived"</string>
     <string name="l_ede40d6d8adc" formatted="false">"Delete job"</string>
+    <string name="l_edf95fb10ed1" formatted="false">"Please check whether Hermes' web app is currently running: the gateway's web app (webapp.enabled in config.yaml) or a standalone `hermes dashboard`. If one is, keep using it and tell me which port it uses. If neither is, turn the web app on in the gateway rather than starting a separate `hermes dashboard`. Make sure dashboard authentication remains enabled."</string>
     <string name="l_edfb4c56600a" formatted="false">"Open the model and run settings"</string>
     <string name="l_ee87a4049b65" formatted="false">"Hermes did not accept that answer."</string>
     <string name="l_eed30e15a0d0" formatted="false">"Custom words"</string>
+    <string name="l_ef0b8488af1f" formatted="false">"Is your Hermes dashboard running?"</string>
     <string name="l_efc007a393f6" formatted="false">"Save"</string>
     <string name="l_effb60da89b3" formatted="false">"Show the Hermes Agent version"</string>
     <string name="l_f030d7efdbe3" formatted="false">"Approved earlier"</string>
@@ -1108,6 +1143,7 @@
     <string name="l_f4e2c47048f1" formatted="false">"Test, troubleshoot, or change your connection"</string>
     <string name="l_f50ef880a65e" formatted="false">"Image used when the terminal backend is Singularity."</string>
     <string name="l_f53cfc74c3e1" formatted="false">"Any path prefix your proxy uses."</string>
+    <string name="l_f5add37aec7d" formatted="false">"I already have a domain or reverse proxy"</string>
     <string name="l_f5c8d04f7345" formatted="false">"Let a delegate agent start and coordinate its own delegates, up to the depth above."</string>
     <string name="l_f5d332a557db" formatted="false">"Show puts Hermes' thinking in every chat. On request hides it, with Show thinking in a run's menu and a reply's ⋯. Off hides it everywhere."</string>
     <string name="l_f5d8e220d146" formatted="false">"Conduit will not ask you to expose a raw public port, create firewall rules, or bypass certificate checks."</string>
@@ -1129,6 +1165,7 @@
     <string name="l_f9312169efb2" formatted="false">"Pinned"</string>
     <string name="l_f9442961fd8c" formatted="false">"Archive chats nobody has touched for a while. Pinned chats stay, and nothing is deleted."</string>
     <string name="l_f9504a1a3370" formatted="false">"New Bot"</string>
+    <string name="l_f9cf0fb32204" formatted="false">"Ask Hermes to confirm your HTTPS address"</string>
     <string name="l_f9dca6b23bc4" formatted="false">"Theme and interface preferences"</string>
     <string name="l_fa0504d13bb6" formatted="false">"Copy Changes"</string>
     <string name="l_fa47054bd4fa" formatted="false">"Show in notifications"</string>

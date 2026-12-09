@@ -551,7 +551,7 @@ private fun RoomMessage(
             ) {
                 if (row.scheduled) Text(tr("Scheduled job"), color = ConduitColors.Scheduled, style = MaterialTheme.typography.labelSmall)
                 Text(
-                    mentioned(row.text, members, tagColor = androidx.compose.ui.graphics.Color.White),
+                    mentioned(row.text, members, tagColor = if (row.scheduled) ConduitColors.TextPrimary else androidx.compose.ui.graphics.Color.White),
                     color = if (row.scheduled) ConduitColors.TextPrimary else androidx.compose.ui.graphics.Color.White,
                 )
             }
