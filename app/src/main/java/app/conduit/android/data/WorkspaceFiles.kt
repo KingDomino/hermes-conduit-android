@@ -17,8 +17,8 @@ import java.io.IOException
 /**
  * The Folder tab's reads (iOS `WorkspaceFilesClient`, `WorkspaceFiles.swift:1-489`):
  * one root at a time, read through the host's notifier plugin
- * (`/api/plugins/conduit_push/workspace/*`, plugin 0.109+), with the file's
- * own contents read through Hermes' `/api/fs/*` routes. A listing the plugin
+ * (`/api/plugins/conduit_push/workspace/...`, plugin 0.109+), with the file's
+ * own contents read through Hermes' `/api/fs/...` routes. A listing the plugin
  * doesn't serve (an older host, or the plugin off for the profile) falls back
  * to Hermes' own `/api/fs/list`, which has names only.
  *
