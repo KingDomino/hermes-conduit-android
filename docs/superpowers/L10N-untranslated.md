@@ -43,6 +43,17 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `data/ProfileConfigApi.kt`
 - The dashboard returned no config.
 
+### `location/LocationCrypto.kt`
+- malformed host key
+- key id mismatch
+- HmacSha256
+
+### `location/LocationFixProvider.kt`
+- MissingPermission
+
+### `location/SealedHostClient.kt`
+- The host has no sync route for this.
+
 ### `net/DashboardAuth.kt`
 - Bad credentials
 - Not a Hermes dashboard
@@ -282,10 +293,3 @@ reach them. Wrap them where they are drawn (`Text(tr(item.title))`) or turn the 
 - Teal
 - Purple
 - Pink
-
-### `ui/SignInScreen.kt`, `ui/LockScreen.kt`, `ui/SettingsInfoScreens.kt` (app lock, saved dashboards)
-- Use biometrics
-- Your fingerprint, face or screen lock unlocks the saved sign-in when Conduit opens.
-- Sign-in
-- Open
-- Add Dashboard

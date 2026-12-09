@@ -25,6 +25,9 @@ or crash-reporting service.
 - **Speech.** Dictation uses your phone's own speech recognition service (which
   may be provided by Google or another vendor under their policy) or, if you pick it, your Hermes server. Read Aloud uses your phone's text-to-speech or your Hermes server.
 
+- **Location (only if you turn it on in Settings > Location).** While you talk to Hermes, or when you open the app, Conduit can send your phone's position, at the detail you choose (saved places only, your area, or precise), to the Hermes profile you picked. It is encrypted on your phone before it is sent, goes only to your Hermes server (never to the developer or the notification relay), and the app does not follow you in the background. You can pause it, choose how long the server keeps it, and delete it from the server in the same screen. Saved places' coordinates stay on your phone.
+- **Health data (only if you turn it on in Settings > Health).** Conduit reads the groups you choose (such as steps, heart rate, sleep, workouts, weight) from Health Connect, with your permission in Health Connect, and sends them, encrypted on your phone, to your Hermes server only. It is never sent to the developer, never used for advertising and never sold. Turn it off in the same screen, optionally deleting what the server holds.
+
 ## Stored on your device
 
 Your sign-in credentials (in Android Keystore-protected storage), saved chat
@@ -46,6 +49,8 @@ the app to remove everything.
 - **Internet / network state:** to reach your server.
 - **Microphone:** only when you use dictation or voice conversation.
 - **Notifications:** to show alerts if you enable them.
+- **Location (approximate and precise):** only after you turn on Settings > Location, and only while the app is open.
+- **Health Connect (read only, per group):** only after you turn on Settings > Health and allow each in Health Connect.
 - **Camera:** the app opens your phone's camera app to take a picture; it does not access the camera itself.
 
 ## Children

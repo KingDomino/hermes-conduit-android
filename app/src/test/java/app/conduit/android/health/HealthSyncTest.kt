@@ -1,0 +1,298 @@
+package app.conduit.android.health
+
+import app.conduit.android.location.HealthCrypto
+import app.conduit.android.location.HostCall
+import app.conduit.android.location.LocationBinding
+import app.conduit.android.location.SealedKeyStore
+import app.conduit.android.location.SealingScheme
+import app.conduit.android.location.SyncPause
+import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.push.NotificationE2E
+import com.google.crypto.tink.subtle.Hkdf
+import com.google.crypto.tink.subtle.X25519
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.ZoneId
+import java.time.ZonedDateTime
+
+private const val H = 3_600_000L
+
+private class HealthHost(val metrics: List<String>? = null) {
+    val hostPrivate = X25519.generatePrivateKey()
+    val hostPublic = X25519.publicFromPrivate(hostPrivate)
+    var key: SealingScheme.SessionKey? = null
+    var generation = "g1"
+    val batches = ArrayList<JsonObject>()
+    val paths = ArrayList<String>()
+    var ingestError: DashboardHttpException? = null
+
+    val call = HostCall { method, path, query, body ->
+        paths.add("$method ${path.substringAfterLast("/health")}")
+        when {
+            path.endsWith("/status") -> JsonObject(
+                buildMap {
+                    put("generation", JsonPrimitive(generation))
+                    key?.let { put("device", JsonObject(mapOf("kid" to JsonPrimitive(it.kid)))) }
+                    metrics?.let { m -> put("metrics", JsonArray(m.map { JsonPrimitive(it) })) }
+                },
+            )
+            path.endsWith("/key") -> {
+                val devicePublic = NotificationE2E.base64UrlDecoded(body!!["public_key"]!!.jsonPrimitive.content)!!
+                val deviceId = body["device_id"]!!.jsonPrimitive.content
+                val kid = HealthCrypto.scheme.keyId(devicePublic, hostPublic)
+                val shared = X25519.computeSharedSecret(hostPrivate, devicePublic)
+                val info = "conduit-health-v1 ingest device-to-host".toByteArray() + "\n$deviceId\n".toByteArray() + devicePublic + hostPublic
+                key = SealingScheme.SessionKey(kid, Hkdf.computeHkdf("HmacSha256", shared, "conduit-health-v1".toByteArray(), info, 32), deviceId)
+                JsonObject(mapOf("host_public_key" to JsonPrimitive(NotificationE2E.base64Url(hostPublic)), "kid" to JsonPrimitive(kid), "generation" to JsonPrimitive(generation)))
+            }
+            path.endsWith("/ingest") -> {
+                ingestError?.let { throw it }
+                val plain = HealthCrypto.scheme.open(body!!, key!!) ?: throw DashboardHttpException(409, "bad_seal")
+                batches.add(Json.parseToJsonElement(plain.toString(Charsets.UTF_8)).jsonObject)
+                JsonObject(mapOf("ok" to JsonPrimitive(true)))
+            }
+            path.endsWith("/wipe") -> JsonObject(emptyMap())
+            else -> JsonObject(emptyMap())
+        }
+    }
+}
+
+private class Keys : SealedKeyStore {
+    var key: SealingScheme.SessionKey? = null
+    override fun load() = key
+    override fun save(key: SealingScheme.SessionKey): Boolean { this.key = key; return true }
+    override fun clear() { key = null }
+}
+
+private class FakeSource : HealthDataSource {
+    var oldest: Long? = null
+    val bucketCalls = ArrayList<Triple<String, String, Pair<Long, Long>>>()
+    var segments = emptyList<HealthSleepSegment>()
+    var workouts = emptyList<HealthEvent>()
+    override suspend fun buckets(metric: HealthMetric, grain: HealthGrain, fromMillis: Long, toMillis: Long, zone: ZoneId): List<HealthBucket> {
+        bucketCalls.add(Triple(metric.wire, grain.wire, fromMillis to toMillis))
+        return listOf(HealthBucket(fromMillis, fromMillis + H, sum = if (metric.aggregation == HealthAggregation.SUM) 10.0 else null, avg = if (metric.aggregation == HealthAggregation.STATS) 60.0 else null))
+    }
+    override suspend fun sleepSegments(fromMillis: Long, toMillis: Long) = segments
+    override suspend fun workouts(fromMillis: Long, toMillis: Long) = workouts
+    override suspend fun oldestReading(categories: Set<HealthCategory>) = oldest
+}
+
+class HealthSyncTest {
+    private val utc = ZoneId.of("UTC")
+    private val noon = ZonedDateTime.of(2026, 12, 9, 12, 0, 0, 0, utc).toInstant().toEpochMilli()
+    private val dest = LocationBinding("d1", "default", "hermes.local")
+
+    private fun seg(id: String, stage: HealthSleepStage, startH: Double, endH: Double, source: String = "app", watch: Boolean = false): HealthSleepSegment {
+        val base = ZonedDateTime.of(2026, 12, 8, 22, 0, 0, 0, utc).toInstant().toEpochMilli()
+        return HealthSleepSegment(id, stage, base + (startH * H).toLong(), base + (endH * H).toLong(), source, watch)
+    }
+
+    @Test fun `a night is named by the morning it ends and summed in minutes`() {
+        val segs = listOf(
+            seg("1", HealthSleepStage.CORE, 1.0, 4.0), seg("2", HealthSleepStage.DEEP, 4.0, 5.0),
+            seg("3", HealthSleepStage.REM, 5.0, 6.0), seg("4", HealthSleepStage.AWAKE, 6.0, 6.5),
+        )
+        val night = HealthSleepNights.summaries(segs, utc).single()
+        assertEquals("2026-12-09", night.date)
+        assertEquals(HealthValue.Number(300.0), night.data["asleep"])
+        assertEquals(HealthValue.Number(30.0), night.data["awake"])
+        assertEquals(HealthValue.Number(180.0), night.data["core"])
+        assertEquals(HealthValue.Number(1.0), night.data["wake_count"])
+        assertEquals(HealthValue.Text("2026-12-08T23:00:00Z"), night.data["bedtime"])
+        assertNull(night.data["unspecified"])
+        // No explicit in-bed: first start to last end.
+        assertEquals(HealthValue.Number(330.0), night.data["in_bed"])
+    }
+
+    @Test fun `a watch beats a longer phone recording on the same night`() {
+        val phone = listOf(seg("p", HealthSleepStage.ASLEEP, 0.0, 9.0, "Phone app"))
+        val watch = listOf(seg("w", HealthSleepStage.ASLEEP, 1.0, 5.0, "Watch", watch = true))
+        val night = HealthSleepNights.summaries(phone + watch, utc).single()
+        assertEquals("Watch", night.source)
+        assertEquals(HealthValue.Number(240.0), night.data["asleep"])
+        assertEquals(HealthValue.Number(240.0), night.data["unspecified"])
+    }
+
+    @Test fun `the night window runs noon to noon`() {
+        val morning = ZonedDateTime.of(2026, 12, 9, 0, 0, 0, 0, utc).toInstant().toEpochMilli()
+        val (from, to) = HealthSleepNights.window(morning, morning + 24 * H, utc)
+        assertEquals(morning - 12 * H, from)
+        assertEquals(morning + 12 * H, to)
+        assertEquals(morning, HealthSleepNights.nightEnding(morning - H, utc))
+        assertEquals(morning + 24 * H, HealthSleepNights.nightEnding(morning + 13 * H, utc))
+    }
+
+    @Test fun `a batch writes the host's shape`() {
+        val bucket = HealthBucket(0, H, sum = 5.0, source = "s".repeat(200))
+        val batch = HealthBatch(
+            computedAtMillis = 0, deviceName = "Pixel", zone = utc, categories = listOf(HealthCategory.SLEEP, HealthCategory.ACTIVITY),
+            windows = listOf(HealthWindow("steps", HealthGrain.HOUR, "count", 0, H, listOf(bucket))),
+            events = listOf(HealthEvent("e1", HealthEventKind.WORKOUT, "workout", 0, H, data = mapOf("activity" to HealthValue.Text("running")))),
+            deleted = listOf("gone"),
+        ).toJson()
+        assertEquals(listOf("activity", "sleep"), batch["categories"]!!.jsonArray.map { it.jsonPrimitive.content })
+        assertEquals("Pixel", batch["device"]!!.jsonObject["name"]!!.jsonPrimitive.content)
+        val b = batch["windows"]!!.jsonArray[0].jsonObject["buckets"]!!.jsonArray[0].jsonObject
+        assertEquals(120, b["source"]!!.jsonPrimitive.content.length)
+        assertEquals("1970-01-01T00:00:00Z", b["start"]!!.jsonPrimitive.content)
+        assertEquals("running", batch["events"]!!.jsonArray[0].jsonObject["data"]!!.jsonObject["activity"]!!.jsonPrimitive.content)
+        assertEquals("gone", batch["deleted"]!!.jsonArray[0].jsonPrimitive.content)
+        assertEquals(JsonArray(emptyList()), batch["voice_readers"])
+    }
+
+    @Test fun `split keeps windows whole and halves cut a big part`() {
+        fun window(m: String, n: Int) = HealthWindow(m, HealthGrain.DAY, "u", 0, H, List(n) { HealthBucket(it * H, (it + 1) * H, sum = 1.0) })
+        val batch = HealthBatch(computedAtMillis = 0, deviceName = "d", zone = utc, categories = emptyList(), windows = listOf(window("a", 3), window("b", 3), window("c", 10)))
+        val parts = batch.split(limit = 5)
+        assertEquals(listOf(listOf("a"), listOf("b"), listOf("c")), parts.map { p -> p.windows.map { it.metric } })
+        assertEquals(setOf(batch.batchId), setOf(batch.batchId))
+        assertEquals(2, batch.halves().size)
+        assertEquals(1, batch.copy(windows = listOf(window("c", 10))).halves().size)
+        val ids = parts.map { it.batchId }.toSet()
+        assertEquals(3, ids.size)
+    }
+
+    @Test fun `events the host won't keep stay on the phone`() {
+        assertTrue(HealthEvent("a", HealthEventKind.SLEEP, "sleep", 0, H).fitsHost)
+        assertFalse(HealthEvent("a", HealthEventKind.SLEEP, "sleep", H, 0).fitsHost)
+        assertFalse(HealthEvent("a", HealthEventKind.SLEEP, "sleep", 0, 8 * 24 * H).fitsHost)
+    }
+
+    @Test fun `window prints change with what the window says`() {
+        val w = HealthWindow("steps", HealthGrain.DAY, "count", 0, H, listOf(HealthBucket(0, H, sum = 1.0)))
+        val a = HealthBatch(computedAtMillis = 0, deviceName = "d", zone = utc, categories = listOf(HealthCategory.ACTIVITY), windows = listOf(w))
+        val b = a.copy(windows = listOf(w.copy(buckets = listOf(HealthBucket(0, H, sum = 2.0)))), batchId = "other", computedAtMillis = 5)
+        assertEquals(a.windowPrints()[0].first, b.windowPrints()[0].first)
+        assertTrue(a.windowPrints()[0].second != b.windowPrints()[0].second)
+        assertEquals(a.windowPrints(), a.copy(batchId = "x", computedAtMillis = 9, otherProfiles = true).windowPrints())
+    }
+
+    @Test fun `catalog sanity`() {
+        assertEquals(HealthMetric.entries.size, HealthMetric.entries.map { it.wire }.toSet().size)
+        assertTrue(HealthMetric.keptByEveryHost.all { it in HealthMetric.entries })
+        assertEquals(HealthAggregation.SUM, HealthMetric.STEPS.aggregation)
+        assertEquals(listOf(HealthMetric.HEART_RATE, HealthMetric.RESTING_HEART_RATE, HealthMetric.HEART_RATE_VARIABILITY_RMSSD), HealthCategory.HEART.metrics)
+        assertFalse(HealthCategory.SLEEP.hasDetailedReadings)
+        assertEquals(HealthCategory.NUTRITION, HealthCategory.fromWire("nutrition"))
+    }
+
+    private fun prefs(vararg c: HealthCategory) = HealthSyncPreferences(destination = dest, categories = c.toSet(), history = HealthHistoryDepth.DAYS_30)
+
+    @Test fun `a first pass agrees a key and sends recent days, events and history`() = runBlocking {
+        val host = HealthHost()
+        val source = FakeSource().apply {
+            oldest = noon - 100 * 24 * H
+            segments = listOf(seg("s1", HealthSleepStage.CORE, 1.0, 5.0))
+            workouts = listOf(HealthEvent("w1", HealthEventKind.WORKOUT, "workout", noon - 5 * H, noon - 4 * H))
+        }
+        val keys = Keys()
+        val engine = HealthSyncEngine(keys, host.call, source, "Pixel", now = { noon }, zone = { utc })
+        val p = prefs(HealthCategory.ACTIVITY, HealthCategory.SLEEP, HealthCategory.WORKOUTS)
+        assertEquals(HealthPassOutcome.Synced, engine.sync(p))
+        assertNotNull(keys.key)
+        // Metrics the host's status didn't list: only what every plugin keeps.
+        val metricsSent = host.batches.flatMap { it["windows"]!!.jsonArray }.map { it.jsonObject["metric"]!!.jsonPrimitive.content }.toSet()
+        assertEquals(setOf("steps", "distance_walking_running", "active_energy", "flights_climbed", "sleep"), metricsSent)
+        val events = host.batches.flatMap { it["events"]!!.jsonArray }.map { it.jsonObject["id"]!!.jsonPrimitive.content }
+        assertTrue(events.containsAll(listOf("w1", "s1")))
+        // History walked back to the 30-day start in 30-day steps, hourly buckets only inside the hourly floor.
+        assertNotNull(engine.state.backfillCursorMillis)
+        assertEquals(engine.state.historyStartMillis, engine.state.backfillCursorMillis)
+        assertTrue(engine.state.lastSyncMillis == noon)
+        assertTrue(source.bucketCalls.none { it.second == "hour" && it.third.first < noon - 31 * 24 * H })
+    }
+
+    @Test fun `a host that lists metrics gets those the phone can read`() = runBlocking {
+        val host = HealthHost(metrics = listOf("steps", "body_mass", "blood_glucose", "not_a_metric"))
+        val engine = HealthSyncEngine(Keys(), host.call, FakeSource(), "Pixel", now = { noon }, zone = { utc })
+        engine.sync(prefs(HealthCategory.ACTIVITY, HealthCategory.BODY, HealthCategory.OTHER))
+        val sent = host.batches.flatMap { it["windows"]!!.jsonArray }.map { it.jsonObject["metric"]!!.jsonPrimitive.content }.toSet()
+        assertEquals(setOf("steps", "body_mass", "blood_glucose"), sent)
+    }
+
+    @Test fun `an unchanged second pass skips the recent windows the host already has`() = runBlocking {
+        val host = HealthHost()
+        val engine = HealthSyncEngine(Keys(), host.call, FakeSource(), "Pixel", now = { noon }, zone = { utc })
+        val p = prefs(HealthCategory.ACTIVITY)
+        engine.sync(p)
+        val before = host.batches.size
+        engine.sync(p)
+        val after = host.batches.drop(before).flatMap { it["windows"]!!.jsonArray }
+        assertTrue(after.isEmpty())
+    }
+
+    @Test fun `a changed voice reader list is sent at once as a keepalive`() = runBlocking {
+        val host = HealthHost()
+        val engine = HealthSyncEngine(Keys(), host.call, FakeSource(), "Pixel", now = { noon }, zone = { utc })
+        engine.sync(prefs(HealthCategory.ACTIVITY))
+        val before = host.batches.size
+        engine.sync(prefs(HealthCategory.ACTIVITY).copy(voiceReaders = listOf("gemini")))
+        val keepalive = host.batches[before]
+        assertEquals(JsonArray(listOf(JsonPrimitive("gemini"))), keepalive["voice_readers"])
+        assertTrue(keepalive["windows"]!!.jsonArray.isEmpty())
+    }
+
+    @Test fun `a new store on the host sends everything again with a new key`() = runBlocking {
+        val host = HealthHost()
+        val keys = Keys()
+        val engine = HealthSyncEngine(keys, host.call, FakeSource(), "Pixel", now = { noon }, zone = { utc })
+        val p = prefs(HealthCategory.ACTIVITY)
+        engine.sync(p)
+        val firstKid = keys.key!!.kid
+        host.generation = "g2"; host.key = null
+        assertEquals(HealthPassOutcome.Synced, engine.sync(p))
+        assertTrue(keys.key!!.kid != firstKid)
+        assertEquals("g2", engine.state.generation)
+    }
+
+    @Test fun `host errors pause or fail the pass`() = runBlocking {
+        fun run(status: Int, detail: String): HealthPassOutcome {
+            val host = HealthHost().apply { ingestError = DashboardHttpException(status, detail) }
+            val engine = HealthSyncEngine(Keys(), host.call, FakeSource(), "Pixel", now = { noon }, zone = { utc })
+            return runBlocking { engine.sync(prefs(HealthCategory.ACTIVITY)) }
+        }
+        assertEquals(HealthPassOutcome.Paused(SyncPause.SignInRequired), run(401, "x"))
+        assertEquals(HealthPassOutcome.Paused(SyncPause.PluginMissing), run(404, "Not Found"))
+        assertEquals(HealthPassOutcome.Paused(SyncPause.Refused("too many devices")), run(409, "too many devices"))
+        assertTrue(run(500, "boom") is HealthPassOutcome.Failed)
+        assertEquals(HealthPassOutcome.Off, HealthSyncEngine(Keys(), HealthHost().call, FakeSource(), "d").sync(HealthSyncPreferences()))
+    }
+
+    @Test fun `turning off wipes the host and forgets the key but keeps the id`() = runBlocking {
+        val host = HealthHost()
+        val keys = Keys()
+        val engine = HealthSyncEngine(keys, host.call, FakeSource(), "Pixel", now = { noon }, zone = { utc })
+        engine.sync(prefs(HealthCategory.ACTIVITY))
+        val id = engine.state.deviceId
+        assertTrue(engine.turnOff(deleteFromHost = true))
+        assertNull(keys.key)
+        assertEquals(id, engine.state.deviceId)
+        assertNull(engine.state.generation)
+        assertTrue(host.paths.last().startsWith("POST /wipe"))
+    }
+
+    @Test fun `preferences and state round trip`() {
+        val p = HealthSyncPreferences(dest, setOf(HealthCategory.HEART, HealthCategory.SLEEP), HealthHistoryDepth.YEAR, true, listOf("gemini"))
+        assertEquals(p, HealthSyncPreferences.fromJson(Json.parseToJsonElement(p.toJson().toString())))
+        val s = HealthSyncState(generation = "g", hostMetrics = setOf("steps"), recentWindows = mapOf("k" to "v"), backfillCursorMillis = 5, destination = dest)
+        assertEquals(s, HealthSyncState.fromJson(Json.parseToJsonElement(s.toJson().toString())))
+    }
+
+    @Test fun `history depth days`() {
+        assertEquals(30, HealthHistoryDepth.DEFAULT.days)
+        assertNull(HealthHistoryDepth.ALL.days)
+    }
+}

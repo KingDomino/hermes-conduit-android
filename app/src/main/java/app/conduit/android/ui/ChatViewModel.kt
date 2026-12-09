@@ -558,6 +558,8 @@ class ChatViewModel(
     fun send(text: String) {
         val attachments = _attachments.value
         if (text.isBlank() && attachments.isEmpty()) return
+        // Location while talking to Hermes (Settings > Location): a fix goes along when it is on.
+        app.conduit.android.location.LocationHooks.messageSent?.invoke()
         val slash = Parse.parseSlashCommand(text)
         if (slash != null) {
             // A slash command runs as typed: the reply stays attached. As iOS,
