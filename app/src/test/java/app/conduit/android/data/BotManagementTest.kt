@@ -14,6 +14,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -286,6 +287,26 @@ class BotManagementTest {
         assertEquals("pricey", BotModelConfirmation.message(json("""{"confirm_required":true,"confirm_message":"pricey"}""")))
         assertEquals("old", BotModelConfirmation.message(json("""{"confirm_required":true,"warning":"old"}""")))
         assertNull(BotModelConfirmation.message(json("""{"confirm_required":false}""")))
+    }
+
+    @Test
+    fun `two drafts with the same fields and picture are equal`() {
+        val a = BotEditorDraft(name = "Ada", face = 2, newAvatarPng = byteArrayOf(1, 2), category = "Work")
+        val b = BotEditorDraft(name = "Ada", face = 2, newAvatarPng = byteArrayOf(1, 2), category = "Work")
+        // A recursion in equals would swallow the assertion with a StackOverflowError.
+        assertEquals(a, b)
+        assertEquals(a.hashCode(), b.hashCode())
+        assertEquals(a, a.copy())
+    }
+
+    @Test
+    fun `a different picture or field makes drafts unequal`() {
+        val draft = BotEditorDraft(name = "Ada", newAvatarPng = byteArrayOf(1))
+        assertNotEquals(draft, draft.copy(newAvatarPng = byteArrayOf(2)))
+        assertNotEquals(draft, draft.copy(newAvatarPng = null))
+        assertNotEquals(draft, draft.copy(name = "Grace"))
+        assertNotEquals(draft, draft.copy(capabilities = BotCapabilities(toolsetsPinned = true)))
+        assertFalse(draft == null)
     }
 
     // --- the roster's revision ---
