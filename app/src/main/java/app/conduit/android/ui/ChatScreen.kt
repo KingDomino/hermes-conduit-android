@@ -95,6 +95,7 @@ fun ChatScreen(
     val socketState by viewModel.socketState.collectAsStateWithLifecycle()
     val connectionStatus by viewModel.connectionStatus.collectAsStateWithLifecycle()
     val slashSuggestions by viewModel.slashSuggestions.collectAsStateWithLifecycle()
+    val mentionSuggestions by viewModel.mentionSuggestions.collectAsStateWithLifecycle()
     val chatTitle by viewModel.title.collectAsStateWithLifecycle()
     val pinned by viewModel.pinned.collectAsStateWithLifecycle()
     val done by viewModel.done.collectAsStateWithLifecycle()
@@ -355,6 +356,14 @@ fun ChatScreen(
                     SlashSuggestions(
                         commands = slashSuggestions,
                         onPick = viewModel::pickSuggestion,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+
+                if (slashSuggestions.isEmpty() && mentionSuggestions.isNotEmpty()) {
+                    MentionSuggestions(
+                        candidates = mentionSuggestions,
+                        onPick = viewModel::pickMention,
                         modifier = Modifier.padding(bottom = 4.dp),
                     )
                 }
