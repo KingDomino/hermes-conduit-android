@@ -143,6 +143,7 @@
     <string name="l_215ce5dfea5c" formatted="false">"Im Vollbild öffnen"</string>
     <string name="l_21850300fb85" formatted="false">"Automatisch annehmen"</string>
     <string name="l_218b76b78ede" formatted="false">"Skills &amp; Erweiterungen"</string>
+    <string name="l_21923cbe6568" formatted="false">"Hier ist nichts, was Conduit einem Chat hinzufügen kann."</string>
     <string name="l_219f3bcc3900" formatted="false">"Nach %s verschieben"</string>
     <string name="l_2210cbe5913b" formatted="false">"Täglich um %s"</string>
     <string name="l_227e5ccc0528" formatted="false">"Delegierte genehmigen Befehle"</string>
@@ -292,6 +293,8 @@
     <string name="l_44bded3bad87" formatted="false">"Gemini Live verbindet sich mit diesem Schlüssel auf deinem Hermes-Server mit Google."</string>
     <string name="l_45047f7f45b3_one" formatted="false">"%s ausgewählte Option bestätigen"</string>
     <string name="l_45047f7f45b3_other" formatted="false">"%s ausgewählte Optionen bestätigen"</string>
+    <string name="l_45ddf4aabf44_one" formatted="false">"%s weitere Datei wurde weggelassen."</string>
+    <string name="l_45ddf4aabf44_other" formatted="false">"%s weitere Dateien wurden weggelassen."</string>
     <string name="l_45e36dd93e0f" formatted="false">"Hilfsbereit"</string>
     <string name="l_46a6668888b8" formatted="false">"Längere Zeilen werden auf so viele Zeichen gekürzt."</string>
     <string name="l_46b885d1d712" formatted="false">"Smart"</string>
@@ -335,6 +338,8 @@
     <string name="l_4ffc67b62aae" formatted="false">"Werktags"</string>
     <string name="l_50050d5b621c" formatted="false">"Ultra"</string>
     <string name="l_5005f7557ce2" formatted="false">"Jede Minute"</string>
+    <string name="l_5014c9f9f9f1_one" formatted="false">"Eine Freigabe kann %s Datei enthalten."</string>
+    <string name="l_5014c9f9f9f1_other" formatted="false">"Eine Freigabe kann %s Dateien enthalten."</string>
     <string name="l_5064ab725bb6" formatted="false">"Wort oder Namen hinzufügen"</string>
     <string name="l_50a279de829f" formatted="false">"Alle anzeigen"</string>
     <string name="l_50ab7825aae3" formatted="false">"Lokale Änderungen beim Update"</string>
@@ -724,6 +729,8 @@
     <string name="l_ad7afb07f2d7" formatted="false">"Installiere oder aktualisiere das Hermes-Notifier-Plug-in auf deinem Hermes-Server."</string>
     <string name="l_ad803b2051f8" formatted="false">"Bot bearbeiten"</string>
     <string name="l_ada2e9e96fa9" formatted="false">"Anmelden"</string>
+    <string name="l_adc32affacf9_one" formatted="false">"Der Text wurde auf sein erstes %s Zeichen gekürzt."</string>
+    <string name="l_adc32affacf9_other" formatted="false">"Der Text wurde auf seine ersten %s Zeichen gekürzt."</string>
     <string name="l_adfd86d26444" formatted="false">"Höchstzahl an Datei-Snapshots, die zum Zurücksetzen aufbewahrt werden."</string>
     <string name="l_ae1ef0143294" formatted="false">"Dunkel"</string>
     <string name="l_ae2264f82aa8" formatted="false">"Der Bot wurde erstellt, aber sein Bild oder Erscheinungsbild wurde nicht gespeichert. Bearbeite den Bot, um es erneut zu versuchen."</string>
@@ -810,6 +817,7 @@
     <string name="l_c229c05af729" formatted="false">"Senden an"</string>
     <string name="l_c233a73aa85f" formatted="false">"Gib deine Antwort ein …"</string>
     <string name="l_c242e28b953c" formatted="false">"Freigaben &amp; Schutz"</string>
+    <string name="l_c2a0e7219f5e" formatted="false">"Conduit öffnen"</string>
     <string name="l_c2c6abc1f6b0" formatted="false">"Das Bild wurde gespeichert, das Erscheinungsbild aber nicht."</string>
     <string name="l_c2da9ec2ab45" formatted="false">"Damit werden die gespeicherten Chat-Listen, Kopien von Unterhaltungen, Bilder, Befehlsnotizen und das, was jeder Bildschirm zuletzt gezeigt hat, aller Dashboards gelöscht. Auf Hermes ändert sich nichts, und Conduit speichert sie bei der Nutzung erneut, außer den Befehlsnotizen, die Hermes nicht aufbewahrt."</string>
     <string name="l_c2f9b7b4897f" formatted="false">"Verbunden"</string>

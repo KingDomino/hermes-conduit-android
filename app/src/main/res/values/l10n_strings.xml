@@ -143,6 +143,7 @@
     <string name="l_215ce5dfea5c" formatted="false">"Open full screen"</string>
     <string name="l_21850300fb85" formatted="false">"Answer automatically"</string>
     <string name="l_218b76b78ede" formatted="false">"Skills &amp; extensions"</string>
+    <string name="l_21923cbe6568" formatted="false">"There's nothing here Conduit can add to a chat."</string>
     <string name="l_219f3bcc3900" formatted="false">"Move to %s"</string>
     <string name="l_2210cbe5913b" formatted="false">"Daily at %s"</string>
     <string name="l_227e5ccc0528" formatted="false">"Delegates approve commands"</string>
@@ -292,6 +293,8 @@
     <string name="l_44bded3bad87" formatted="false">"Gemini Live connects to Google with this key on your Hermes server."</string>
     <string name="l_45047f7f45b3_one" formatted="false">"Confirm %s selected"</string>
     <string name="l_45047f7f45b3_other" formatted="false">"Confirm %s selected"</string>
+    <string name="l_45ddf4aabf44_one" formatted="false">"%s more file was left out."</string>
+    <string name="l_45ddf4aabf44_other" formatted="false">"%s more files were left out."</string>
     <string name="l_45e36dd93e0f" formatted="false">"Helpful"</string>
     <string name="l_46a6668888b8" formatted="false">"Longer lines are cut to this many characters."</string>
     <string name="l_46b885d1d712" formatted="false">"Smart"</string>
@@ -335,6 +338,8 @@
     <string name="l_4ffc67b62aae" formatted="false">"Weekdays"</string>
     <string name="l_50050d5b621c" formatted="false">"Ultra"</string>
     <string name="l_5005f7557ce2" formatted="false">"Every minute"</string>
+    <string name="l_5014c9f9f9f1_one" formatted="false">"One share can carry %s file."</string>
+    <string name="l_5014c9f9f9f1_other" formatted="false">"One share can carry %s files."</string>
     <string name="l_5064ab725bb6" formatted="false">"Add a word or name"</string>
     <string name="l_50a279de829f" formatted="false">"Show all"</string>
     <string name="l_50ab7825aae3" formatted="false">"Local changes on update"</string>
@@ -724,6 +729,8 @@
     <string name="l_ad7afb07f2d7" formatted="false">"Install or update the Hermes notifier plugin on your Hermes server."</string>
     <string name="l_ad803b2051f8" formatted="false">"Edit Bot"</string>
     <string name="l_ada2e9e96fa9" formatted="false">"Sign in"</string>
+    <string name="l_adc32affacf9_one" formatted="false">"The text was cut to its first %s character."</string>
+    <string name="l_adc32affacf9_other" formatted="false">"The text was cut to its first %s characters."</string>
     <string name="l_adfd86d26444" formatted="false">"Most file snapshots kept for rolling back."</string>
     <string name="l_ae1ef0143294" formatted="false">"Dark"</string>
     <string name="l_ae2264f82aa8" formatted="false">"The bot was created, but its picture or look was not saved. Edit the bot to try again."</string>
@@ -810,6 +817,7 @@
     <string name="l_c229c05af729" formatted="false">"Deliver to"</string>
     <string name="l_c233a73aa85f" formatted="false">"Type your answer…"</string>
     <string name="l_c242e28b953c" formatted="false">"Approvals &amp; safety"</string>
+    <string name="l_c2a0e7219f5e" formatted="false">"Open Conduit"</string>
     <string name="l_c2c6abc1f6b0" formatted="false">"The picture was saved, but its look was not."</string>
     <string name="l_c2da9ec2ab45" formatted="false">"This deletes the saved Chats lists, conversation copies, pictures, command notes and what each screen last showed, for every dashboard. Nothing changes on Hermes, and Conduit saves them again as you use it, except the command notes, which Hermes doesn't keep."</string>
     <string name="l_c2f9b7b4897f" formatted="false">"Connected"</string>

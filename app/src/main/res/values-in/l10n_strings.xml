@@ -140,6 +140,7 @@
     <string name="l_215ce5dfea5c" formatted="false">"Buka layar penuh"</string>
     <string name="l_21850300fb85" formatted="false">"Jawab otomatis"</string>
     <string name="l_218b76b78ede" formatted="false">"Skill &amp; ekstensi"</string>
+    <string name="l_21923cbe6568" formatted="false">"Tidak ada yang bisa ditambahkan Conduit ke chat di sini."</string>
     <string name="l_219f3bcc3900" formatted="false">"Pindahkan ke %s"</string>
     <string name="l_2210cbe5913b" formatted="false">"Setiap hari pukul %s"</string>
     <string name="l_227e5ccc0528" formatted="false">"Delegasi menyetujui perintah"</string>
@@ -286,6 +287,7 @@
     <string name="l_44961bce9ce8" formatted="false">"Berawan"</string>
     <string name="l_44bded3bad87" formatted="false">"Gemini Live terhubung ke Google dengan kunci ini di server Hermes Anda."</string>
     <string name="l_45047f7f45b3_other" formatted="false">"Konfirmasi %s yang dipilih"</string>
+    <string name="l_45ddf4aabf44_other" formatted="false">"%s file lainnya tidak disertakan."</string>
     <string name="l_45e36dd93e0f" formatted="false">"Membantu"</string>
     <string name="l_46a6668888b8" formatted="false">"Baris yang lebih panjang dipotong sampai jumlah karakter ini."</string>
     <string name="l_46b885d1d712" formatted="false">"Cerdas"</string>
@@ -329,6 +331,7 @@
     <string name="l_4ffc67b62aae" formatted="false">"Hari kerja"</string>
     <string name="l_50050d5b621c" formatted="false">"Ultra"</string>
     <string name="l_5005f7557ce2" formatted="false">"Setiap menit"</string>
+    <string name="l_5014c9f9f9f1_other" formatted="false">"Satu kali berbagi dapat memuat %s file."</string>
     <string name="l_5064ab725bb6" formatted="false">"Tambahkan kata atau nama"</string>
     <string name="l_50a279de829f" formatted="false">"Tampilkan semua"</string>
     <string name="l_50ab7825aae3" formatted="false">"Perubahan lokal saat pembaruan"</string>
@@ -710,6 +713,7 @@
     <string name="l_ad7afb07f2d7" formatted="false">"Instal atau perbarui plugin notifier Hermes di server Hermes Anda."</string>
     <string name="l_ad803b2051f8" formatted="false">"Edit Bot"</string>
     <string name="l_ada2e9e96fa9" formatted="false">"Masuk"</string>
+    <string name="l_adc32affacf9_other" formatted="false">"Teks dipotong menjadi %s karakter pertamanya."</string>
     <string name="l_adfd86d26444" formatted="false">"Jumlah snapshot file terbanyak yang disimpan untuk rollback."</string>
     <string name="l_ae1ef0143294" formatted="false">"Gelap"</string>
     <string name="l_ae2264f82aa8" formatted="false">"Bot telah dibuat, tetapi gambar atau tampilannya tidak disimpan. Edit bot untuk mencoba lagi."</string>
@@ -795,6 +799,7 @@
     <string name="l_c229c05af729" formatted="false">"Kirim ke"</string>
     <string name="l_c233a73aa85f" formatted="false">"Ketik jawaban Anda…"</string>
     <string name="l_c242e28b953c" formatted="false">"Persetujuan &amp; keamanan"</string>
+    <string name="l_c2a0e7219f5e" formatted="false">"Buka Conduit"</string>
     <string name="l_c2c6abc1f6b0" formatted="false">"Gambar sudah disimpan, tetapi tampilannya tidak."</string>
     <string name="l_c2da9ec2ab45" formatted="false">"Ini menghapus daftar obrolan, salinan percakapan, gambar yang tersimpan, catatan perintah, dan apa yang terakhir ditampilkan setiap layar untuk semua dasbor. Tidak ada yang berubah di Hermes, dan Conduit akan menyimpannya lagi saat Anda menggunakannya, kecuali catatan perintah, yang tidak disimpan Hermes."</string>
     <string name="l_c2f9b7b4897f" formatted="false">"Terhubung"</string>

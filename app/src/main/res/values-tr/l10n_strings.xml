@@ -143,6 +143,7 @@
     <string name="l_215ce5dfea5c" formatted="false">"Tam ekran aç"</string>
     <string name="l_21850300fb85" formatted="false">"Otomatik yanıtla"</string>
     <string name="l_218b76b78ede" formatted="false">"Beceriler ve uzantılar"</string>
+    <string name="l_21923cbe6568" formatted="false">"Burada Conduit'in bir sohbete ekleyebileceği bir şey yok."</string>
     <string name="l_219f3bcc3900" formatted="false">"%s sütununa taşı"</string>
     <string name="l_2210cbe5913b" formatted="false">"Her gün saat %s"</string>
     <string name="l_227e5ccc0528" formatted="false">"Devredilen ajanlar komutları onaylar"</string>
@@ -292,6 +293,8 @@
     <string name="l_44bded3bad87" formatted="false">"Gemini Live, Hermes sunucunuzdaki bu anahtarla Google'a bağlanır."</string>
     <string name="l_45047f7f45b3_one" formatted="false">"Seçilen %s öğeyi onayla"</string>
     <string name="l_45047f7f45b3_other" formatted="false">"Seçilen %s öğeyi onayla"</string>
+    <string name="l_45ddf4aabf44_one" formatted="false">"%s dosya daha dışarıda bırakıldı."</string>
+    <string name="l_45ddf4aabf44_other" formatted="false">"%s dosya daha dışarıda bırakıldı."</string>
     <string name="l_45e36dd93e0f" formatted="false">"Yardımsever"</string>
     <string name="l_46a6668888b8" formatted="false">"Daha uzun satırlar bu karakter sayısına kısaltılır."</string>
     <string name="l_46b885d1d712" formatted="false">"Akıllı"</string>
@@ -335,6 +338,8 @@
     <string name="l_4ffc67b62aae" formatted="false">"Hafta içi"</string>
     <string name="l_50050d5b621c" formatted="false">"Ultra"</string>
     <string name="l_5005f7557ce2" formatted="false">"Her dakika"</string>
+    <string name="l_5014c9f9f9f1_one" formatted="false">"Bir paylaşım %s dosya taşıyabilir."</string>
+    <string name="l_5014c9f9f9f1_other" formatted="false">"Bir paylaşım %s dosya taşıyabilir."</string>
     <string name="l_5064ab725bb6" formatted="false">"Kelime veya ad ekle"</string>
     <string name="l_50a279de829f" formatted="false">"Tümünü göster"</string>
     <string name="l_50ab7825aae3" formatted="false">"Güncellemede yerel değişiklikler"</string>
@@ -724,6 +729,8 @@
     <string name="l_ad7afb07f2d7" formatted="false">"Hermes sunucunuza Hermes bildirim eklentisini yükleyin veya güncelleyin."</string>
     <string name="l_ad803b2051f8" formatted="false">"Botu Düzenle"</string>
     <string name="l_ada2e9e96fa9" formatted="false">"Giriş yap"</string>
+    <string name="l_adc32affacf9_one" formatted="false">"Metin ilk %s karakterine kısaltıldı."</string>
+    <string name="l_adc32affacf9_other" formatted="false">"Metin ilk %s karakterine kısaltıldı."</string>
     <string name="l_adfd86d26444" formatted="false">"Geri almak için tutulan en fazla dosya anlık görüntüsü."</string>
     <string name="l_ae1ef0143294" formatted="false">"Koyu"</string>
     <string name="l_ae2264f82aa8" formatted="false">"Bot oluşturuldu ancak resmi veya görünümü kaydedilmedi. Yeniden denemek için botu düzenleyin."</string>
@@ -810,6 +817,7 @@
     <string name="l_c229c05af729" formatted="false">"Gönderilecek yer"</string>
     <string name="l_c233a73aa85f" formatted="false">"Yanıtınızı yazın…"</string>
     <string name="l_c242e28b953c" formatted="false">"Onaylar ve güvenlik"</string>
+    <string name="l_c2a0e7219f5e" formatted="false">"Conduit’i aç"</string>
     <string name="l_c2c6abc1f6b0" formatted="false">"Resim kaydedildi ancak görünümü kaydedilmedi."</string>
     <string name="l_c2da9ec2ab45" formatted="false">"Bu işlem tüm panellerin kayıtlı sohbet listelerini, konuşma kopyalarını, resimlerini, komut notlarını ve her ekranın en son gösterdiklerini siler. Hermes'te hiçbir şey değişmez ve Conduit bunları kullandıkça yeniden kaydeder; Hermes'in saklamadığı komut notları hariç."</string>
     <string name="l_c2f9b7b4897f" formatted="false">"Bağlandı"</string>
