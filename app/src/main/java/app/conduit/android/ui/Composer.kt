@@ -2,6 +2,8 @@ package app.conduit.android.ui
 
 import app.conduit.android.data.tr
 import app.conduit.android.data.trf
+import app.conduit.android.proto.BotMode
+import app.conduit.android.proto.BotProfile
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -97,6 +99,25 @@ import kotlinx.coroutines.withContext
 /** iOS `composerFoundation` (`ComposerBar.swift:561`): near black on dark, white on light. */
 private val ComposerFoundation: Color get() = if (app.conduit.android.ui.theme.AppearanceSettings.isDark) Color(0xFF12141B) else Color.White
 private val ComposerStroke: Color get() = ConduitColors.overlay(0.14f)
+
+/**
+ * The agent the composer's placeholder names: the bot whose chat is open, as
+ * iOS `AppState+BotMode.swift composerPlaceholder` does with the chat's own
+ * profile.
+ */
+internal object ComposerPlaceholder {
+    /**
+     * The chat's profile in the roster names it, else its profile name
+     * capitalized. The default profile stays "Hermes", the name this app's
+     * transcript header shows.
+     */
+    fun agentName(profile: String?, roster: List<BotProfile>): String {
+        val shown = profile?.trim().orEmpty()
+        if (shown.isEmpty() || BotMode.isDefaultProfile(shown)) return ChatViewModel.AGENT_NAME
+        roster.firstOrNull { it.name.equals(shown, ignoreCase = true) }?.let { return it.displayLabel }
+        return shown.replaceFirstChar { it.uppercase() }
+    }
+}
 
 /**
  * How the composer lays itself out, copied from iOS V2
