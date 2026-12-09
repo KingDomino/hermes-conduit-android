@@ -183,6 +183,11 @@ fun ChatScreen(
     val chatBot = remember(botRoster, profileName) {
         botRoster.firstOrNull { it.name.equals(profileName, ignoreCase = true) }
     }
+    // The composer and the voice sheet name the agent whose chat is open
+    // (iOS `composerPlaceholder`).
+    val agentName = remember(botRoster, profileName) {
+        ComposerPlaceholder.agentName(profileName, botRoster)
+    }
     val botPictures = rememberBotPictures { name -> viewModel.botPicture(name) }
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val action = composerAction(
@@ -460,7 +465,7 @@ fun ChatScreen(
 
                 Composer(
                     text = composerText,
-                    placeholder = trf("Message %s…", ChatViewModel.AGENT_NAME),
+                    placeholder = trf("Message %s…", agentName),
                     replyReference = replyReference,
                     action = action,
                     isSlashCommand = app.conduit.android.proto.Parse.parseSlashCommand(composerText) != null,
@@ -556,7 +561,7 @@ fun ChatScreen(
         }
         VoiceConversationSheet(
             viewModel = viewModel,
-            profileName = ChatViewModel.AGENT_NAME,
+            profileName = agentName,
             onClose = { voiceOpen = false },
         )
     }
