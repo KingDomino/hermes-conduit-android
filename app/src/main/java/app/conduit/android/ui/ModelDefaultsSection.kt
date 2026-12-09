@@ -41,8 +41,8 @@ import kotlinx.coroutines.launch
  * `ProfileModelSettingsDetail` (AuxiliaryViews.swift:2540-2700): the saved
  * provider, model and reasoning for new sessions in this profile, picked from
  * Hermes' catalog and saved together by "Save model defaults". iOS opens a
- * chooser page; here each pick is a menu. Fallback models, helper models and
- * image generation are not built.
+ * chooser page; here each pick is a menu. Fallback and helper models are in
+ * ModelExtrasSections.kt; image generation is not built.
  */
 @Composable
 fun ModelDefaultsSection(connection: ConduitConnection) {

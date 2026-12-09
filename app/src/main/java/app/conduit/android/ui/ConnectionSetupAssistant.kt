@@ -1,0 +1,211 @@
+package app.conduit.android.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.conduit.android.data.AccessMethod
+import app.conduit.android.data.SetupAnswer
+import app.conduit.android.data.SetupFlow
+import app.conduit.android.data.SetupPrompt
+import app.conduit.android.data.SetupStep
+import app.conduit.android.data.tr
+import app.conduit.android.ui.theme.ConduitColors
+
+/**
+ * The step-by-step Connection Setup assistant, after iOS `ConnectionSetupView`
+ * (Views/ConnectionSetupView.swift, first-run flow; routing in
+ * [SetupFlow]). Two questions (is the dashboard running, how will this phone
+ * reach it), the checklist for the chosen way with a copyable "Ask Hermes"
+ * prompt, then the hand-off to the sign-in screen where the address is typed.
+ * Strictly opt-in and stores nothing. Not built: iOS's address form, staged
+ * connection test, review, repair mode, Cloudflare Access and TLS pages.
+ */
+@Composable
+fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit) {
+    var flow by remember { mutableStateOf(SetupFlow()) }
+    var notSure by remember { mutableStateOf(false) }
+    val onBack = { if (flow.canGoBack) flow = flow.back() else onClose() }
+    InfoPage(tr("Connection Setup"), onBack) {
+        flow.progressStep?.let { Footnote(tr("Step $it of 2")) }
+        when (flow.step) {
+            SetupStep.DASHBOARD -> {
+                InfoSection(tr("Is your Hermes dashboard running?")) {
+                    Footnote(tr("Hermes Conduit connects to a Hermes dashboard you (or your assistant) run yourself. The dashboard has to be up before Conduit can reach it."))
+                    AnswerRow(tr("Yes"), flow.dashboardAnswer == SetupAnswer.YES) { flow = flow.answerDashboard(SetupAnswer.YES) }
+                    AnswerRow(tr("No"), flow.dashboardAnswer == SetupAnswer.NO) { flow = flow.answerDashboard(SetupAnswer.NO) }
+                    AnswerRow(tr("I don’t know"), flow.dashboardAnswer == SetupAnswer.UNKNOWN) { flow = flow.answerDashboard(SetupAnswer.UNKNOWN) }
+                }
+                flow.prompt?.let { prompt ->
+                    AskHermesPrompt(prompt)
+                    ActionButton(tr("Dashboard is ready"), ConduitColors.Accent) { flow = flow.confirmDashboardReady() }
+                }
+            }
+            SetupStep.ACCESS_METHOD -> {
+                InfoSection(tr("How will this phone reach Hermes?")) {
+                    Footnote(tr("Pick how Conduit should reach your self-hosted Hermes dashboard. You can change this later."))
+                    MethodRow(tr("I’m on the same network as Hermes"), tr("Use this when Conduit and the Hermes machine are on the same home or local network.")) {
+                        flow = flow.selectMethod(AccessMethod.LAN)
+                    }
+                    MethodRow("Tailscale", tr("Use Tailscale when you want to reach Hermes securely while away from home."), tr("Recommended for remote access")) {
+                        flow = flow.selectMethod(AccessMethod.TAILSCALE)
+                    }
+                    MethodRow(tr("I already have a domain or reverse proxy"), tr("Use this if you already access Hermes through an HTTPS hostname you manage.")) {
+                        flow = flow.selectMethod(AccessMethod.REVERSE_PROXY)
+                    }
+                    AnswerRow(tr("I’m not sure"), notSure, mark = if (notSure) "⌃" else "⌄") { notSure = !notSure }
+                    if (notSure) {
+                        Bullet(tr("Using Conduit at home, on the same network as the Hermes machine? Choose “I’m on the same network as Hermes”."))
+                        Bullet(tr("Need access away from home without existing remote access? Choose Tailscale — the simplest secure option."))
+                        Bullet(tr("Already operating an HTTPS domain or reverse proxy for Hermes? Choose “I already have a domain or reverse proxy”."))
+                    }
+                }
+            }
+            SetupStep.LAN -> Branch(
+                tr("Same network as Hermes"),
+                tr("Here is what you will need to connect Conduit over your local network:"),
+                flow,
+                checks = listOf(
+                    tr("The Hermes dashboard is running."),
+                    tr("You can sign in to the Hermes dashboard."),
+                    tr("You know the Hermes machine’s local IP address."),
+                    tr("You know the dashboard port."),
+                    tr("This device is on the same reachable network."),
+                ),
+                onReady = { flow = flow.confirmDetailsReady() },
+            )
+            SetupStep.TAILSCALE -> Branch(
+                tr("Reach Hermes with Tailscale"),
+                tr("Tailscale gives you secure access from anywhere, including the recommended Tailscale Serve path:"),
+                flow,
+                numbered = listOf(
+                    "Tailscale is installed on the Hermes machine.",
+                    "Tailscale is installed on this phone.",
+                    tr("Both are signed in to the same tailnet."),
+                    tr("The Hermes dashboard is running."),
+                    tr("Hermes configures Tailscale Serve for the dashboard."),
+                    tr("Hermes tells you the address to enter into Conduit."),
+                ),
+                note = tr("Conduit never installs or configures Tailscale, and it doesn’t assume an address or port — Hermes tells you what to use."),
+                onReady = { flow = flow.confirmDetailsReady() },
+            )
+            SetupStep.REVERSE_PROXY -> Branch(
+                tr("Use your existing HTTPS domain"),
+                tr("This branch is only for HTTPS infrastructure you already operate — Conduit does not guide you through creating one."),
+                flow,
+                bullets = listOf(
+                    tr("Your existing HTTPS Hermes dashboard URL — for example https://hermes.example.com, https://hermes.example.com:9443, or https://example.com/hermes."),
+                    tr("Any custom port."),
+                    tr("Any path prefix your proxy uses."),
+                    tr("A way to sign in to the dashboard."),
+                ),
+                bulletsHeader = tr("You will need:"),
+                note = tr("Conduit will not ask you to expose a raw public port, create firewall rules, or bypass certificate checks."),
+                onReady = { flow = flow.confirmDetailsReady() },
+            )
+            SetupStep.DONE -> InfoSection(tr("You have what you need")) {
+                Footnote("Next, enter the address Hermes gave you on the sign-in screen. Change Connection signs out of this dashboard so you can enter it.")
+                ActionButton(tr("Change Connection"), ConduitColors.Accent, onClick = onChangeConnection)
+                ActionButton(tr("Done"), ConduitColors.Aura, onClick = onClose)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Branch(
+    title: String,
+    intro: String,
+    flow: SetupFlow,
+    checks: List<String> = emptyList(),
+    numbered: List<String> = emptyList(),
+    bullets: List<String> = emptyList(),
+    bulletsHeader: String? = null,
+    note: String? = null,
+    onReady: () -> Unit,
+) {
+    InfoSection(title) {
+        Footnote(intro)
+        bulletsHeader?.let { Text(it, color = ConduitColors.TextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold) }
+        checks.forEach { Marked("✓", ConduitColors.Success, it) }
+        numbered.forEachIndexed { i, line -> Marked("${i + 1}.", ConduitColors.TextSecondary, line) }
+        bullets.forEach { Bullet(it) }
+        note?.let { Footnote(it) }
+    }
+    flow.prompt?.let { AskHermesPrompt(it) }
+    ActionButton(tr("I have the connection details"), ConduitColors.Accent, onClick = onReady)
+}
+
+@Composable
+private fun Marked(marker: String, color: androidx.compose.ui.graphics.Color, text: String) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(marker, color = color, fontSize = 13.sp)
+        Text(text, color = ConduitColors.TextPrimary, fontSize = 14.sp, lineHeight = 18.sp)
+    }
+}
+
+@Composable
+private fun Bullet(text: String) = Marked("•", ConduitColors.TextSecondary, text)
+
+@Composable
+private fun AnswerRow(title: String, selected: Boolean, mark: String = if (selected) "✓" else "", onClick: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(title, color = ConduitColors.TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(mark, color = ConduitColors.Accent, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun MethodRow(title: String, detail: String, badge: String? = null, onClick: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = ConduitColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text("›", color = ConduitColors.TextSecondary, fontSize = 18.sp)
+        }
+        badge?.let { Text(it, color = ConduitColors.Accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+        Text(detail, color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp)
+    }
+}
+
+/** The copyable prompt for Hermes (iOS `AskHermesPromptView`): the text in a quiet well and a Copy button. */
+@Composable
+private fun AskHermesPrompt(prompt: SetupPrompt) {
+    val clipboard = LocalClipboardManager.current
+    var copied by remember(prompt) { mutableStateOf(false) }
+    InfoSection(tr(prompt.title)) {
+        Text(
+            tr(prompt.text),
+            color = ConduitColors.TextPrimary,
+            fontSize = 14.sp,
+            lineHeight = 19.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(ConduitColors.overlay(0.05f), RoundedCornerShape(14.dp))
+                .padding(12.dp),
+        )
+        ActionButton(if (copied) tr("Copied") else tr("Copy Prompt"), ConduitColors.Accent) {
+            clipboard.setText(AnnotatedString(tr(prompt.text)))
+            copied = true
+        }
+    }
+}

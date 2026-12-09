@@ -279,6 +279,45 @@ interface ConduitConnection {
     suspend fun setSkillEnabled(name: String, enabled: Boolean) {}
     suspend fun setSkillLocked(name: String, locked: Boolean) {}
     suspend fun setToolsetEnabled(name: String, enabled: Boolean) {}
+
+    // Skill Hub, Connectors, Plugins (Settings > Skills & tools).
+    suspend fun skillHub(): app.conduit.android.data.SkillHubSnapshot = app.conduit.android.data.SkillHubSnapshot()
+    suspend fun searchSkillHub(query: String, source: String?): app.conduit.android.data.SkillHubResults =
+        app.conduit.android.data.SkillHubResults()
+    suspend fun scanHubSkill(identifier: String): app.conduit.android.data.SkillHubScan? = null
+    suspend fun hubSkillPreview(identifier: String): String = ""
+    suspend fun installHubSkill(identifier: String) {}
+    suspend fun removeHubSkill(name: String) {}
+    suspend fun updateHubSkills() {}
+    suspend fun checkHubSkillUpdates(): List<app.conduit.android.data.HubSkillUpdate> = emptyList()
+
+    suspend fun connectorServers(): List<app.conduit.android.data.ConnectorServer> = emptyList()
+    suspend fun connectorCatalog(): List<app.conduit.android.data.ConnectorCatalogEntry> = emptyList()
+    suspend fun testConnector(name: String): app.conduit.android.data.ConnectorProbe =
+        app.conduit.android.data.ConnectorProbe(false, null, emptyList())
+    suspend fun setConnectorEnabled(name: String, enabled: Boolean) {}
+    suspend fun removeConnector(name: String) {}
+    suspend fun installConnector(entry: app.conduit.android.data.ConnectorCatalogEntry, env: Map<String, String>) {}
+
+    fun canManagePlugins(): Boolean = false
+    suspend fun agentPlugins(): List<app.conduit.android.data.AgentPluginRow> = emptyList()
+    suspend fun pluginCatalog(): List<app.conduit.android.data.PluginCatalogEntry> = emptyList()
+    suspend fun setPluginEnabled(plugin: app.conduit.android.data.AgentPluginRow, enabled: Boolean): app.conduit.android.data.PluginChange =
+        app.conduit.android.data.PluginChange(false)
+    suspend fun updatePlugin(plugin: app.conduit.android.data.AgentPluginRow, acceptCapabilities: Boolean): app.conduit.android.data.PluginUpdate =
+        app.conduit.android.data.PluginUpdate.UpToDate
+    suspend fun removePlugin(plugin: app.conduit.android.data.AgentPluginRow) {}
+    suspend fun installPlugin(entry: app.conduit.android.data.PluginCatalogEntry): app.conduit.android.data.PluginChange =
+        app.conduit.android.data.PluginChange(false)
+
+    // Models & providers: fallback and helper models.
+    suspend fun fallbackModels(): List<app.conduit.android.data.ProfileFallbackModel> = emptyList()
+    suspend fun setFallbackModels(entries: List<app.conduit.android.data.ProfileFallbackModel>) {}
+    suspend fun delegateFallbackModels(): app.conduit.android.data.ProfileFallbackChain = app.conduit.android.data.ProfileFallbackChain()
+    suspend fun setDelegateFallbackModels(chain: app.conduit.android.data.ProfileFallbackChain) {}
+    suspend fun helperModels(): List<app.conduit.android.data.HelperModelSlot> = emptyList()
+    suspend fun setHelperModel(setting: app.conduit.android.data.HelperModelSetting, confirmed: Boolean): app.conduit.android.data.HelperModelSaveResult =
+        app.conduit.android.data.HelperModelSaveResult.Saved
 }
 
 /** Adapts the real [Connection] to [ConduitConnection]. */
@@ -437,4 +476,36 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
     override suspend fun setSkillEnabled(name: String, enabled: Boolean) = inner.setSkillEnabled(name, enabled)
     override suspend fun setSkillLocked(name: String, locked: Boolean) = inner.setSkillLocked(name, locked)
     override suspend fun setToolsetEnabled(name: String, enabled: Boolean) = inner.setToolsetEnabled(name, enabled)
+
+    override suspend fun skillHub() = inner.skillHub()
+    override suspend fun searchSkillHub(query: String, source: String?) = inner.searchSkillHub(query, source)
+    override suspend fun scanHubSkill(identifier: String) = inner.scanHubSkill(identifier)
+    override suspend fun hubSkillPreview(identifier: String) = inner.hubSkillPreview(identifier)
+    override suspend fun installHubSkill(identifier: String) = inner.installHubSkill(identifier)
+    override suspend fun removeHubSkill(name: String) = inner.removeHubSkill(name)
+    override suspend fun updateHubSkills() = inner.updateHubSkills()
+    override suspend fun checkHubSkillUpdates() = inner.checkHubSkillUpdates()
+
+    override suspend fun connectorServers() = inner.connectorServers()
+    override suspend fun connectorCatalog() = inner.connectorCatalog()
+    override suspend fun testConnector(name: String) = inner.testConnector(name)
+    override suspend fun setConnectorEnabled(name: String, enabled: Boolean) = inner.setConnectorEnabled(name, enabled)
+    override suspend fun removeConnector(name: String) = inner.removeConnector(name)
+    override suspend fun installConnector(entry: app.conduit.android.data.ConnectorCatalogEntry, env: Map<String, String>) =
+        inner.installConnector(entry, env)
+
+    override fun canManagePlugins() = inner.canManagePlugins()
+    override suspend fun agentPlugins() = inner.agentPlugins()
+    override suspend fun pluginCatalog() = inner.pluginCatalog()
+    override suspend fun setPluginEnabled(plugin: app.conduit.android.data.AgentPluginRow, enabled: Boolean) = inner.setPluginEnabled(plugin, enabled)
+    override suspend fun updatePlugin(plugin: app.conduit.android.data.AgentPluginRow, acceptCapabilities: Boolean) = inner.updatePlugin(plugin, acceptCapabilities)
+    override suspend fun removePlugin(plugin: app.conduit.android.data.AgentPluginRow) = inner.removePlugin(plugin)
+    override suspend fun installPlugin(entry: app.conduit.android.data.PluginCatalogEntry) = inner.installPlugin(entry)
+
+    override suspend fun fallbackModels() = inner.fallbackModels()
+    override suspend fun setFallbackModels(entries: List<app.conduit.android.data.ProfileFallbackModel>) = inner.setFallbackModels(entries)
+    override suspend fun delegateFallbackModels() = inner.delegateFallbackModels()
+    override suspend fun setDelegateFallbackModels(chain: app.conduit.android.data.ProfileFallbackChain) = inner.setDelegateFallbackModels(chain)
+    override suspend fun helperModels() = inner.helperModels()
+    override suspend fun setHelperModel(setting: app.conduit.android.data.HelperModelSetting, confirmed: Boolean) = inner.setHelperModel(setting, confirmed)
 }

@@ -1469,6 +1469,47 @@ class Connection(
     suspend fun setToolsetEnabled(name: String, enabled: Boolean) =
         CapabilitiesApi(restClient()).setToolsetEnabled(profileName(), name, enabled)
 
+    // Skills & tools: Skill Hub, Connectors, Plugins.
+    private fun skillHubApi(): SkillHubApi = SkillHubApi(restClient())
+    suspend fun skillHub(): SkillHubSnapshot = skillHubApi().sources(profileName())
+    suspend fun searchSkillHub(query: String, source: String?): SkillHubResults = skillHubApi().search(profileName(), query, source)
+    suspend fun scanHubSkill(identifier: String): SkillHubScan = skillHubApi().scan(profileName(), identifier)
+    suspend fun hubSkillPreview(identifier: String): String = skillHubApi().preview(profileName(), identifier)
+    suspend fun installHubSkill(identifier: String) = skillHubApi().install(profileName(), identifier)
+    suspend fun removeHubSkill(name: String) = skillHubApi().uninstall(profileName(), name)
+    suspend fun updateHubSkills() = skillHubApi().updateAll(profileName())
+    suspend fun checkHubSkillUpdates(): List<HubSkillUpdate> = skillHubApi().checkUpdates(profileName())
+
+    private fun connectorsApi(): ConnectorsApi = ConnectorsApi(restClient(), skillHubApi())
+    suspend fun connectorServers(): List<ConnectorServer> = connectorsApi().servers(profileName())
+    suspend fun connectorCatalog(): List<ConnectorCatalogEntry> = connectorsApi().catalog(profileName())
+    suspend fun testConnector(name: String): ConnectorProbe = connectorsApi().test(profileName(), name)
+    suspend fun setConnectorEnabled(name: String, enabled: Boolean) = connectorsApi().setEnabled(profileName(), name, enabled)
+    suspend fun removeConnector(name: String) = connectorsApi().remove(profileName(), name)
+    suspend fun installConnector(entry: ConnectorCatalogEntry, env: Map<String, String>) =
+        connectorsApi().install(profileName(), entry, env)
+
+    private fun pluginsApi(): PluginsApi = PluginsApi(restClient())
+    fun canManagePlugins(): Boolean = pluginsApi().canManage(profileName())
+    suspend fun agentPlugins(): List<AgentPluginRow> = pluginsApi().installed(profileName())
+    suspend fun pluginCatalog(): List<PluginCatalogEntry> = pluginsApi().catalog()
+    suspend fun setPluginEnabled(plugin: AgentPluginRow, enabled: Boolean): PluginChange =
+        pluginsApi().setEnabled(profileName(), plugin, enabled)
+    suspend fun updatePlugin(plugin: AgentPluginRow, acceptCapabilities: Boolean): PluginUpdate =
+        pluginsApi().update(profileName(), plugin, acceptCapabilities)
+    suspend fun removePlugin(plugin: AgentPluginRow) = pluginsApi().remove(profileName(), plugin)
+    suspend fun installPlugin(entry: PluginCatalogEntry): PluginChange = pluginsApi().install(profileName(), entry)
+
+    // Models & providers: fallback and helper models.
+    private fun modelExtrasApi(): ModelExtrasApi = ModelExtrasApi(restClient(), profileConfigApi())
+    suspend fun fallbackModels(): List<ProfileFallbackModel> = modelExtrasApi().fallbacks(profileName())
+    suspend fun setFallbackModels(entries: List<ProfileFallbackModel>) = modelExtrasApi().setFallbacks(profileName(), entries)
+    suspend fun delegateFallbackModels(): ProfileFallbackChain = modelExtrasApi().delegateFallbacks(profileName())
+    suspend fun setDelegateFallbackModels(chain: ProfileFallbackChain) = modelExtrasApi().setDelegateFallbacks(profileName(), chain)
+    suspend fun helperModels(): List<HelperModelSlot> = modelExtrasApi().helperModels(profileName())
+    suspend fun setHelperModel(setting: HelperModelSetting, confirmed: Boolean): HelperModelSaveResult =
+        modelExtrasApi().setHelperModel(profileName(), setting, confirmed)
+
     /** The Kanban plugin over the current dashboard (the Tasks tab). */
     fun kanbanApi(): KanbanApi = KanbanApi(restClient())
 

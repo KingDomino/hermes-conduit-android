@@ -106,12 +106,14 @@ fun VoiceConversationSheet(
     val context = LocalContext.current
     val app = context.applicationContext as ConduitApp
     val controller: VoiceCall = remember(viewModel) {
-        if (app.voicePrefs.voiceMode == VoiceMode.GeminiLive) {
+        val liveProvider = app.voicePrefs.voiceMode.liveProvider
+        if (liveProvider != null) {
             GeminiLiveConversationController(
                 prefs = app.voicePrefs,
-                tokens = app.geminiLiveTokens,
+                tokens = app.liveTokens(liveProvider),
                 chat = ChatVoicePort(viewModel),
                 languageTag = { java.util.Locale.getDefault().toLanguageTag() },
+                openRelay = { listener -> app.openGrokRelay(listener) },
             )
         } else {
             VoiceConversationController(

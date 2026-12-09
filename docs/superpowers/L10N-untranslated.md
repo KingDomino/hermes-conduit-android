@@ -31,6 +31,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - message.react returned no row
 - socket is not open
 
+### `data/Connectors.kt`
+- 401|unauthori[sz]ed|forbidden|invalid token|authentication|oauth
+
 ### `data/Cron.kt`
 - EEE, MMM d, y
 
@@ -94,6 +97,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `ui/BotReorderScreen.kt`
 - Bots Home, New Group Chat and Mention a Bot follow this order. Pinned bots stay first.
 
+### `ui/BotScreenView.kt`
+- ConduitBotScreen
+
 ### `ui/BotsScreen.kt`
 - This Hermes has no Bot Mode yet.
 - Couldn't load your bots.
@@ -119,6 +125,10 @@ Shown in English in every language until iOS has a translation to copy (port, do
 
 ### `ui/ChatScreen.kt`
 - No messages yet. Say hello.
+
+### `ui/ConnectionSetupAssistant.kt`
+- Tailscale
+- Next, enter the address Hermes gave you on the sign-in screen. Change Connection signs out of this dashboard so you can enter it.
 
 ### `ui/ConnectionSetupScreen.kt`
 - Your connection
@@ -223,6 +233,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - session not found
 - For more information on this error
 
+### `voice/live/GrokLiveProtocol.kt`
+- EEEE, MMMM d, yyyy, h:mm a
+
 ### `voice/live/LiveAudio.kt`
 - MissingPermission
 
@@ -238,6 +251,8 @@ reach them. Wrap them where they are drawn (`Text(tr(item.title))`) or turn the 
 ### `ui/CapabilitiesScreen.kt`
 - Skills
 - Tools
+- Connectors
+- Plugins
 
 ### `ui/ConduitIcons.kt`
 - Add
@@ -282,10 +297,5 @@ reach them. Wrap them where they are drawn (`Text(tr(item.title))`) or turn the 
 - Teal
 - Purple
 - Pink
-
-### `ui/SignInScreen.kt`, `ui/LockScreen.kt`, `ui/SettingsInfoScreens.kt` (app lock, saved dashboards)
-- Use biometrics
-- Your fingerprint, face or screen lock unlocks the saved sign-in when Conduit opens.
-- Sign-in
-- Open
-- Add Dashboard
+- Squircle
+- Circle
