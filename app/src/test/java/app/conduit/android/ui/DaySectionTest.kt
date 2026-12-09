@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.AppStrings
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import java.util.Calendar
@@ -30,5 +31,25 @@ class DaySectionTest {
         assertEquals("Yesterday", daySectionLabel(yesterdayEpoch, now))
         assertEquals("Last 7 days", daySectionLabel(weekEpoch, now))
         assertEquals("Older", daySectionLabel(olderEpoch, now))
+    }
+
+    @Test
+    fun keysStayStableWhenLabelsAreTranslated() {
+        val cal = Calendar.getInstance().apply {
+            set(2026, Calendar.DECEMBER, 1, 12, 0, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val now = cal.timeInMillis
+        val todayEpoch = cal.apply { set(Calendar.HOUR_OF_DAY, 9) }.timeInMillis / 1000.0
+
+        // A Chinese build shows "今天", but the section is still "today", open by default.
+        val previous = AppStrings.resolver
+        AppStrings.resolver = { english -> if (english == "Today") "今天" else null }
+        try {
+            assertEquals("today", daySectionKey(todayEpoch, now))
+            assertEquals("今天", daySectionLabel(todayEpoch, now))
+        } finally {
+            AppStrings.resolver = previous
+        }
     }
 }

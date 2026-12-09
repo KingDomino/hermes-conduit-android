@@ -809,13 +809,13 @@ private fun ChatsTab(
                         grouped.forEach { (section, sessions) ->
                             item {
                                 SectionHeader(
-                                    title = section,
-                                    collapsed = collapsedSections.contains(sectionKey(section)),
+                                    title = section.title,
+                                    collapsed = collapsedSections.contains(section.key),
                                     count = sessions.size,
-                                    onClick = { onToggleSection(sectionKey(section)) },
+                                    onClick = { onToggleSection(section.key) },
                                 )
                             }
-                            if (!collapsedSections.contains(sectionKey(section))) {
+                            if (!collapsedSections.contains(section.key)) {
                                 items(items = sessions, key = { it.id }) { session ->
                                     SessionRowWithMenu(
                                         session = session,
@@ -1332,7 +1332,22 @@ private fun SettingsRowLabel(row: SettingsRow, first: Boolean) {
     }
 }
 
-fun daySectionLabel(epochSeconds: Double, nowMillis: Long): String {
+/**
+ * A day bucket of the Chats list: [key] is the stable value that picks its
+ * collapse state (a day key from [ChatListSections.KEYS]), [title] is what
+ * the header shows, in the app language.
+ */
+internal data class DaySection(val key: String, val title: String)
+
+fun daySectionLabel(epochSeconds: Double, nowMillis: Long): String =
+    daySectionTitle(daySectionKey(epochSeconds, nowMillis))
+
+/**
+ * The stable key of the bucket [epochSeconds] falls in, for the collapse
+ * state. It is kept apart from the translated label so a Chinese "今天" is
+ * still the "today" section, open on a first launch.
+ */
+fun daySectionKey(epochSeconds: Double, nowMillis: Long): String {
     val cal = Calendar.getInstance()
     cal.timeInMillis = nowMillis
     val todayStart = cal.clone() as Calendar
@@ -1341,31 +1356,34 @@ fun daySectionLabel(epochSeconds: Double, nowMillis: Long): String {
     val startOfWeek = (todayStart.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -6) }
     val dateMs = (if (epochSeconds > 1e12) epochSeconds / 1000.0 else epochSeconds) * 1000.0
     return when {
-        dateMs >= todayStart.timeInMillis -> tr("Today")
-        dateMs >= startOfYesterday.timeInMillis -> tr("Yesterday")
-        dateMs >= startOfWeek.timeInMillis -> tr("Last 7 days")
-        else -> tr("Older")
+        dateMs >= todayStart.timeInMillis -> "today"
+        dateMs >= startOfYesterday.timeInMillis -> "yesterday"
+        dateMs >= startOfWeek.timeInMillis -> "lastSevenDays"
+        else -> "older"
     }
 }
 
-private fun groupByDay(sessions: List<SessionSummary>): List<Pair<String, List<SessionSummary>>> {
+/** A day bucket's header text, in the app language. */
+private fun daySectionTitle(key: String): String = when (key) {
+    "today" -> tr("Today")
+    "yesterday" -> tr("Yesterday")
+    "lastSevenDays" -> tr("Last 7 days")
+    else -> tr("Older")
+}
+
+private fun groupByDay(sessions: List<SessionSummary>): List<Pair<DaySection, List<SessionSummary>>> {
     val now = Calendar.getInstance()
-    val order = listOf(tr("Today"), tr("Yesterday"), tr("Last 7 days"), tr("Older"))
+    val order = listOf("today", "yesterday", "lastSevenDays", "older")
     val buckets = linkedMapOf<String, MutableList<SessionSummary>>()
     order.forEach { buckets[it] = mutableListOf() }
     sessions.forEach { s ->
         val epoch = s.updatedAt ?: 0.0
-        val label = daySectionLabel(epoch, now.timeInMillis)
-        buckets.getOrPut(label) { mutableListOf() }.add(s)
+        val key = daySectionKey(epoch, now.timeInMillis)
+        buckets.getOrPut(key) { mutableListOf() }.add(s)
     }
-    return order.mapNotNull { k -> buckets[k]?.takeIf { it.isNotEmpty() }?.let { k to it } }
-}
-
-private fun sectionKey(label: String): String = when (label) {
-    "Today" -> "today"
-    "Yesterday" -> "yesterday"
-    "Last 7 days" -> "lastSevenDays"
-    else -> "older"
+    return order.mapNotNull { k ->
+        buckets[k]?.takeIf { it.isNotEmpty() }?.let { DaySection(k, daySectionTitle(k)) to it }
+    }
 }
 
 /**
