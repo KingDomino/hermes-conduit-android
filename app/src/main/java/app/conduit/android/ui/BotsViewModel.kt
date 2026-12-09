@@ -10,6 +10,9 @@ import app.conduit.android.data.BotChatOpener
 import app.conduit.android.data.BotEditorDraft
 import app.conduit.android.data.BotManager
 import app.conduit.android.data.BotOrder
+import app.conduit.android.data.BotWorkFeed
+import app.conduit.android.data.BotOrderSync
+import app.conduit.android.data.BotOrderSyncLedger
 import app.conduit.android.data.BotPortraitStatus
 import app.conduit.android.data.BotProfileDetails
 import app.conduit.android.data.BotSaveResult
@@ -78,7 +81,68 @@ interface BotOrderStore {
 class BotsViewModel(
     private val connection: ConduitConnection,
     private val orderStore: BotOrderStore? = null,
+    /** Shares the bots' order with the host (`bots.order`); null keeps it on this device. */
+    private val orderSync: BotOrderSync? = null,
+    private val orderLedger: BotOrderSyncLedger? = null,
+    /** Reads one bot's workstreams from the plugin (`BotWorkFeed.PATH`); null leaves every pill idle. */
+    private val workFeed: (suspend (profile: String) -> kotlinx.serialization.json.JsonObject?)? = null,
 ) : ViewModel() {
+
+    private var statusJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Reads every shown bot's work and sets its status pill (iOS
+     * `refreshBotWork` + `BotPortraitStatus.of`). A bot whose read fails
+     * (a host without the plugin's workstreams) keeps no pill.
+     */
+    fun refreshStatuses() {
+        val feed = workFeed ?: return
+        if (statusJob?.isActive == true) return
+        val bots = _state.value.visible.map { it.name }
+        if (bots.isEmpty()) return
+        statusJob = viewModelScope.launch {
+            val results = bots.map { name ->
+                kotlinx.coroutines.async {
+                    val status = try {
+                        feed(name)?.let { BotWorkFeed.snapshot(it) }?.let { BotPortraitStatus.of(it) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        null
+                    }
+                    name to status
+                }
+            }.map { it.await() }
+            _state.update { st ->
+                st.copy(statuses = results.mapNotNull { (n, s) -> if (s == null || s == BotPortraitStatus.Idle) null else n to s }.toMap())
+            }
+        }
+    }
+
+    private var orderSyncJob: kotlinx.coroutines.Job? = null
+
+    /** One sync of the order, a moment after the last change here; a failed one is tried again next time. */
+    private fun scheduleOrderSync(delayMillis: Long = ORDER_SYNC_DELAY_MS) {
+        val sync = orderSync ?: return
+        orderSyncJob?.cancel()
+        orderSyncJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(delayMillis)
+            try {
+                val result = sync.sync(_state.value.order.names, orderLedger?.load())
+                // A move made while the request was out is not overwritten: it syncs on its own.
+                result.adopt?.let { names ->
+                    _state.update { it.copy(order = BotOrder(names)) }
+                    orderStore?.save(names)
+                }
+                orderLedger?.save(result.synced)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A host without the plugin's prefs route keeps the order on this device.
+            }
+        }
+    }
+
 
     private val _state = MutableStateFlow(BotsUiState())
     val state: StateFlow<BotsUiState> = _state.asStateFlow()
@@ -121,6 +185,7 @@ class BotsViewModel(
                 if (snapshot != null) {
                     serverInjectsProtocol = snapshot.supportsBotProtocol
                     loadPictures(snapshot.bots)
+                    scheduleOrderSync(delayMillis = 0)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -210,6 +275,7 @@ class BotsViewModel(
     private fun setOrder(order: BotOrder) {
         _state.update { it.copy(order = order) }
         orderStore?.save(order.names)
+        scheduleOrderSync()
     }
 
     // --- management (iOS `AppState+BotMode`) ---
@@ -328,6 +394,21 @@ class BotsViewModel(
         val result = manager.saveModel(bot.name, provider, model, confirmed = true)
         afterWrite()
         return result
+    }
+}
+
+private const val ORDER_SYNC_DELAY_MS = 2_000L
+
+/** Remembers the order as of the last sync with the host. */
+class DeviceBotOrderLedger(context: android.content.Context) : BotOrderSyncLedger {
+    private val prefs = context.applicationContext.getSharedPreferences("conduit_device", android.content.Context.MODE_PRIVATE)
+    override fun load(): String? = prefs.getString(KEY, null)
+    override fun save(value: String?) {
+        prefs.edit().apply { if (value == null) remove(KEY) else putString(KEY, value) }.apply()
+    }
+
+    private companion object {
+        const val KEY = "conduit.bots.order.synced"
     }
 }
 

@@ -114,6 +114,12 @@ sealed interface GroupRow {
         override val key get() = event.id
     }
 
+    /** A room event as a small centred caption (iOS `GroupSystemEventCaption`); Continue sits under a turn-limit one. */
+    data class Caption(val event: GroupEvent, val text: String, val turnLimit: Boolean) : GroupRow {
+        override val seq get() = event.seq
+        override val key get() = event.id
+    }
+
     /** A neutral line: a turn that failed or was stopped. */
     data class Notice(val event: GroupEvent, val text: String) : GroupRow {
         override val seq get() = event.seq
@@ -145,6 +151,10 @@ object GroupTranscript {
                     ?.let { GroupRow.Member(e, it, e.actor.displayLabel(members).ifEmpty { "Bot" }) }
                 e.kind == "turn.failed" -> GroupRow.Notice(e, "${who(e, members)} couldn't answer.")
                 e.kind == "turn.cancelled" -> GroupRow.Notice(e, "${who(e, members)} was stopped.")
+                GroupRoomSettings.isCaptionKind(e) -> GroupRow.Caption(
+                    e, GroupRoomSettings.caption(e, members),
+                    turnLimit = e.kind == "room.activity" && GroupRoomSettings.outcome(e) == GroupRoomSettings.Outcome.Bounded,
+                )
                 else -> null
             }
         }
