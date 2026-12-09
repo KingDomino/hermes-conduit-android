@@ -14,6 +14,7 @@ import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.core.content.ContextCompat
+import java.util.Locale
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -93,11 +94,9 @@ class WakeController(
     private fun begin() {
         end()
         val gen = ++generation
-        val r = if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(app)) {
-            SpeechRecognizer.createOnDeviceSpeechRecognizer(app)
-        } else {
-            SpeechRecognizer.createSpeechRecognizer(app)
-        }
+        // The same chain dictation uses, best first: the first one this phone can make.
+        val r = SpeechRecognizers.makers(app).firstNotNullOfOrNull { maker -> runCatching { maker.make() }.getOrNull() }
+            ?: return
         recognizer = r
         r.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) { failures = 0 }
@@ -126,7 +125,9 @@ class WakeController(
             Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                // The phone's language: a recognizer can only answer in languages it has.
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, Locale.getDefault().toLanguageTag())
                 putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, app.packageName)
                 // The phrases are hints, as iOS' contextual strings.
                 if (Build.VERSION.SDK_INT >= 33) putStringArrayListExtra(RecognizerIntent.EXTRA_BIASING_STRINGS, ArrayList(phrases()))

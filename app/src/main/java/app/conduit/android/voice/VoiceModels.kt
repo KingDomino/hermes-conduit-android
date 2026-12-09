@@ -54,6 +54,17 @@ enum class DictationEngine(val key: String, val title: String) {
 }
 
 /**
+ * Which engine a dictation or a voice turn runs with when this phone's own
+ * recognizer cannot hear the phone's language (every one of them failed
+ * before a word): Hermes takes it, but only when Hermes is connected. With no
+ * Hermes either, the person is told as before.
+ */
+object DictationFallback {
+    fun engine(preferred: DictationEngine, hermesAvailable: Boolean, androidUnusable: Boolean): DictationEngine =
+        if (preferred == DictationEngine.Android && androidUnusable && hermesAvailable) DictationEngine.Hermes else preferred
+}
+
+/**
  * Drops what a persona writes but nobody should hear (iOS `SpokenTextFilter`,
  * `SpokenTextFilter.swift`): emoji, and narrated actions in single asterisks
  * or underscores ("*sets down the gavel*"), plus Hermes' `MEDIA:` file tags.
