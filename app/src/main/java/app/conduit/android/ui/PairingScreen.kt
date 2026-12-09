@@ -62,6 +62,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import app.conduit.android.push.NotificationDetail
 import app.conduit.android.push.PairedDevice
 import app.conduit.android.push.ProfilePairing
 import app.conduit.android.push.PushPairingClient
@@ -171,6 +172,14 @@ fun PairingScreen(
 
             if (state.isRegistered) {
                 PairingSection(
+                    title = "Show in notifications",
+                    icon = Icons.Outlined.Notifications,
+                    tint = ConduitColors.Aura,
+                ) {
+                    DetailPicker(selected = state.detail, onSelect = vm::setDetail)
+                }
+
+                PairingSection(
                     title = "Connect a Hermes profile",
                     icon = Icons.Outlined.Link,
                     tint = ConduitColors.Aura,
@@ -262,6 +271,37 @@ private fun PairingSection(
             content()
         }
     }
+}
+
+/** iOS `notificationDetailPicker`: the three levels and what the chosen one shows. */
+@Composable
+private fun DetailPicker(selected: NotificationDetail, onSelect: (NotificationDetail) -> Unit) {
+    NotificationDetail.entries.forEach { detail ->
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable { onSelect(detail) },
+        ) {
+            Text(
+                text = detail.title,
+                color = ConduitColors.TextPrimary,
+                fontSize = 15.sp,
+                modifier = Modifier.weight(1f),
+            )
+            if (detail == selected) {
+                Icon(
+                    ConduitIcons.Checkmark,
+                    contentDescription = "Selected",
+                    tint = ConduitColors.Accent,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+    }
+    Text(text = selected.caption, color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp)
 }
 
 /** iOS `oneTapPairing`: the Pair button, what it did, and the devices notified. */

@@ -207,7 +207,12 @@ class PairingViewModelTest {
         val statusCalls = mutableListOf<String>()
         val relaySaves = mutableListOf<String>()
 
-        override fun setRelayUrl(url: String) {
+        override val detail = kotlinx.coroutines.flow.MutableStateFlow(app.conduit.android.push.NotificationDetail.ChatNames)
+    override suspend fun setDetail(detail: app.conduit.android.push.NotificationDetail) {
+        this.detail.value = detail
+    }
+
+    override fun setRelayUrl(url: String) {
             relaySaves += url
             relay.value = url
         }
