@@ -241,6 +241,9 @@ interface ConduitConnection {
     /** Hosted Group Chat calls; null when there is no connection. */
     fun groupsApi(): app.conduit.android.data.GroupsApi? = null
 
+    /** The notifier plugin's profile-less room routes (files, invites); null when there is no dashboard. */
+    fun roomPluginRequest(): app.conduit.android.data.RoomPluginRequest? = null
+
     /** Bot management (create, edit, pictures, order); null when there is no connection. */
     fun botManager(): app.conduit.android.data.BotManager? = null
 
@@ -390,6 +393,11 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
         try { inner.cronApi() } catch (e: IllegalStateException) { null }
 
     override fun groupsApi(): app.conduit.android.data.GroupsApi? = inner.groupsApi()
+
+    override fun roomPluginRequest(): app.conduit.android.data.RoomPluginRequest =
+        app.conduit.android.data.RoomPluginRequest { method, path, body ->
+            inner.dashboardPluginRequest(method, path, "default", emptyList(), body)
+        }
 
     override fun botManager(): app.conduit.android.data.BotManager? =
         try { inner.botManager() } catch (e: IllegalStateException) { null }
