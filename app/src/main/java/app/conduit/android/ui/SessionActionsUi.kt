@@ -153,13 +153,16 @@ fun SessionsFilterButton(
 
 /** The empty list's words for the chosen filter (iOS `V2SessionFilter.emptyTitle/Description`). */
 fun filterEmptyState(filter: SessionsFilter, searching: Boolean): String {
-    if (searching) return "No Sessions\nSessions will appear here once created."
+    // The title and its note are two iOS keys, so each is translated on its
+    // own (`V2ChatsView.swift:154`, `SidebarView.swift:451`).
+    val noSessions = tr("No Sessions") + "\n" + tr("Sessions will appear here once created.")
+    if (searching) return noSessions
     return when (filter) {
-        SessionsFilter.All -> "No Sessions\nSessions will appear here once created."
+        SessionsFilter.All -> noSessions
         SessionsFilter.InProgress -> "No chats in progress\nEvery chat here is marked done."
         SessionsFilter.Done -> "No done chats\nSwipe a chat or touch and hold it to mark it done."
         // iOS `.scheduled` falls through to the default wording (`V2ChatsView.swift:157-178`).
-        SessionsFilter.Scheduled -> "No Sessions\nSessions will appear here once created."
+        SessionsFilter.Scheduled -> noSessions
     }
 }
 
