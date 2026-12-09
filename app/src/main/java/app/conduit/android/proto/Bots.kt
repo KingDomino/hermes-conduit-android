@@ -66,6 +66,8 @@ data class BotProfile(
     /** The starter face it wears while it has no picture (see [StarterFaces.assign]). */
     val starterFace: Int? = null,
     val category: BotCategoryTag? = null,
+    /** `ui_meta_revisions['hermes-bots']`: the compare-and-swap revision a ui_meta write is built from (null on a gateway without revisions). */
+    val botMetaRevision: Int? = null,
 ) {
     val id: String get() = name
 
@@ -154,6 +156,9 @@ object BotRosterParse {
             isDefault = bool(obj["is_default"]) ?: false,
             botMeta = meta ?: JsonObject(emptyMap()),
             category = BotCategories.tag(meta),
+            botMetaRevision = (obj["ui_meta_revisions"] as? JsonObject)?.let { revisions ->
+                if (revisions[BotMode.UI_META_KEY] == null) 0 else int(revisions[BotMode.UI_META_KEY])
+            },
         )
     }
 

@@ -1464,6 +1464,33 @@ class Connection(
     /** Hosted Group Chat calls, unscoped: rooms are gateway-wide, so no profile is added. */
     fun groupsApi(): GroupsApi = GroupsApi { method, params -> socket.call(method, params, scoped = false) }
 
+    /**
+     * Bot management over the gateway (`profiles.*`, unscoped) and the dashboard's
+     * `DELETE /api/profiles/{name}` (iOS `HermesClient` "Bot management").
+     */
+    fun botProfilesApi(): BotProfilesApi = BotProfilesApi(
+        rpc = { method, params, timeoutMs -> socket.call(method, params, timeoutMs = timeoutMs, scoped = false) },
+        deleteProfile = { name ->
+            val encoded = java.net.URLEncoder.encode(name, "UTF-8").replace("+", "%20")
+            restClient().json("DELETE", "/api/profiles/$encoded")
+        },
+    )
+
+    /** `profiles.get_asset` for a bot's picture; null when it has none. */
+    suspend fun botAvatar(name: String): ByteArray? = botProfilesApi().avatar(name)
+
+    /** Create, edit, duplicate, pin, hide and delete bots; reasoning is written to the bot's own config. */
+    fun botManager(): BotManager = BotManager(botProfilesApi()).also { manager ->
+        manager.reasoningWriter = { name, level ->
+            profileConfigApi().update(name) { cfg ->
+                val agent = (cfg["agent"] as? JsonObject) ?: JsonObject(emptyMap())
+                val newAgent = JsonObject(agent + ("reasoning_effort" to kotlinx.serialization.json.JsonPrimitive(level)))
+                JsonObject(cfg + ("agent" to newAgent))
+            }
+            true
+        }
+    }
+
     private fun sessionPath(sessionId: String): String = "/api/sessions/$sessionId"
 
     private fun profileQuery(profile: String): List<Pair<String, String>> =

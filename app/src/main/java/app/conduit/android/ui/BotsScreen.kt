@@ -3,7 +3,10 @@ package app.conduit.android.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -26,7 +29,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -34,15 +39,18 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -55,6 +63,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.data.BotPortraitStatus
 import app.conduit.android.proto.BotProfile
 import app.conduit.android.proto.StarterFace
 import app.conduit.android.ui.theme.ConduitColors
@@ -71,10 +80,21 @@ fun BotsScreen(
     onOpenChat: (String) -> Unit,
     /** Opens Group Chats (iOS Bots Home's "Group Chats" heading). */
     onOpenGroups: (() -> Unit)? = null,
+    /** Opens New Bot (iOS Bots Home's "+"). */
+    onNewBot: (() -> Unit)? = null,
+    /** Opens Edit Bot for a bot (its menu's Edit). */
+    onEditBot: ((BotProfile) -> Unit)? = null,
+    /** Opens Reorder Bots. */
+    onReorder: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var layout by rememberSaveable { mutableStateOf(BotsLayout.Grid) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var menuFor by remember { mutableStateOf<BotProfile?>(null) }
+    var deleteFor by remember { mutableStateOf<BotProfile?>(null) }
+    val actions = BotMenuActions(
+        onOpenMenu = { menuFor = it },
+    )
 
     Column(Modifier.fillMaxSize()) {
         BotsBar(
@@ -84,12 +104,24 @@ fun BotsScreen(
             onSearch = { searchOpen = true },
             hasBots = state.visible.isNotEmpty(),
             onOpenGroups = onOpenGroups,
+            onNewBot = onNewBot,
         )
         if (searchOpen || state.query.isNotEmpty()) {
             BotSearchField(
                 query = state.query,
                 onQuery = viewModel::setQuery,
                 onCancel = { viewModel.setQuery(""); searchOpen = false },
+            )
+        }
+        state.notice?.let { message ->
+            Text(
+                text = message,
+                color = ConduitColors.TextSecondary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { viewModel.clearNotice() }
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
             )
         }
         state.error?.let { message ->
@@ -113,14 +145,92 @@ fun BotsScreen(
                 else -> {
                     val open: (BotProfile) -> Unit = { bot -> viewModel.openChat(bot, onOpenChat) }
                     if (layout == BotsLayout.Grid) {
-                        BotsGrid(state, open)
+                        BotsGrid(state, open, actions)
                     } else {
-                        BotsList(state, open)
+                        BotsList(state, open, actions)
                     }
                 }
             }
         }
     }
+
+    menuFor?.let { bot ->
+        BotMenu(
+            bot = bot,
+            canDelete = viewModel.canDelete(bot),
+            canEdit = onEditBot != null,
+            canReorder = onReorder != null && state.visible.size > 1,
+            onDismiss = { menuFor = null },
+            onEdit = { menuFor = null; onEditBot?.invoke(bot) },
+            onPin = { menuFor = null; viewModel.setPinned(bot, !bot.isPinned) },
+            onHide = { menuFor = null; viewModel.setHidden(bot, true) },
+            onDuplicate = { menuFor = null; viewModel.duplicate(bot) },
+            onReorder = { menuFor = null; onReorder?.invoke() },
+            onDelete = { menuFor = null; deleteFor = bot },
+        )
+    }
+    deleteFor?.let { bot ->
+        AlertDialog(
+            onDismissRequest = { deleteFor = null },
+            title = { Text("Delete ${bot.displayLabel}?") },
+            text = {
+                Text("This permanently deletes the bot's Hermes profile, with its chats, memory and skills. This can't be undone.")
+            },
+            confirmButton = {
+                TextButton(onClick = { deleteFor = null; viewModel.delete(bot) }) {
+                    Text("Delete", color = ConduitColors.Attention)
+                }
+            },
+            dismissButton = { TextButton(onClick = { deleteFor = null }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** What opens a bot's menu (a long press on its portrait or row). */
+class BotMenuActions(val onOpenMenu: (BotProfile) -> Unit)
+
+/** A bot's menu, as Desktop's row menu (iOS `BotRosterMenu`): Edit, Pin, Hide, Duplicate, Reorder, Delete. */
+@Composable
+private fun BotMenu(
+    bot: BotProfile,
+    canDelete: Boolean,
+    canEdit: Boolean,
+    canReorder: Boolean,
+    onDismiss: () -> Unit,
+    onEdit: () -> Unit,
+    onPin: () -> Unit,
+    onHide: () -> Unit,
+    onDuplicate: () -> Unit,
+    onReorder: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    // A dialog-style menu, so it needs no anchor of its own.
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(bot.displayLabel) },
+        text = {
+            Column {
+                if (canEdit) MenuLine("Edit Bot", onEdit)
+                MenuLine(if (bot.isPinned) "Unpin" else "Pin", onPin)
+                MenuLine("Hide", onHide)
+                MenuLine("Duplicate", onDuplicate)
+                if (canReorder) MenuLine("Reorder Bots", onReorder)
+                if (canDelete) MenuLine("Delete", onDelete, destructive = true)
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+    )
+}
+
+@Composable
+private fun MenuLine(title: String, onClick: () -> Unit, destructive: Boolean = false) {
+    Text(
+        title,
+        color = if (destructive) ConduitColors.Attention else ConduitColors.TextPrimary,
+        style = MaterialTheme.typography.bodyLarge,
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 12.dp),
+    )
 }
 
 /** How Bots Home draws its bots: portraits on a grid, or rows (iOS `BotsHomeLayoutChoice`). */
@@ -134,6 +244,7 @@ private fun BotsBar(
     onSearch: () -> Unit,
     hasBots: Boolean,
     onOpenGroups: (() -> Unit)? = null,
+    onNewBot: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(48.dp),
@@ -183,6 +294,20 @@ private fun BotsBar(
                         }
                     }
                 }
+            }
+        }
+        if (onNewBot != null) {
+            Spacer(Modifier.width(10.dp))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(ConduitColors.Surface.copy(alpha = 0.78f))
+                    .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                    .clickable(onClick = onNewBot),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(ConduitIcons.Add, "New Bot", tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
             }
         }
         if (showSearchButton) {
@@ -282,7 +407,7 @@ private fun CategoryHeading(name: String?) {
 }
 
 @Composable
-private fun BotsGrid(state: BotsUiState, onOpen: (BotProfile) -> Unit) {
+private fun BotsGrid(state: BotsUiState, onOpen: (BotProfile) -> Unit, actions: BotMenuActions) {
     val sections = state.sections
     LazyVerticalGrid(
         columns = GridCells.Fixed(2),
@@ -292,12 +417,12 @@ private fun BotsGrid(state: BotsUiState, onOpen: (BotProfile) -> Unit) {
         modifier = Modifier.fillMaxSize(),
     ) {
         if (sections == null) {
-            items(state.shown, key = { it.name }) { bot -> BotPortrait(bot, state.opening == bot.name, onOpen) }
+            items(state.shown, key = { it.name }) { bot -> BotPortrait(bot, state, onOpen, actions) }
         } else {
             sections.forEach { section ->
                 item(key = "h:${section.id}", span = { GridItemSpan(maxLineSpan) }) { CategoryHeading(section.name) }
                 items(section.items, key = { "${section.id}/${it.name}" }) { bot ->
-                    BotPortrait(bot, state.opening == bot.name, onOpen)
+                    BotPortrait(bot, state, onOpen, actions)
                 }
             }
         }
@@ -305,19 +430,19 @@ private fun BotsGrid(state: BotsUiState, onOpen: (BotProfile) -> Unit) {
 }
 
 @Composable
-private fun BotsList(state: BotsUiState, onOpen: (BotProfile) -> Unit) {
+private fun BotsList(state: BotsUiState, onOpen: (BotProfile) -> Unit, actions: BotMenuActions) {
     val sections = state.sections
     LazyColumn(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
         if (sections == null) {
-            items(state.shown, key = { it.name }) { bot -> BotRow(bot, state.opening == bot.name, onOpen) }
+            items(state.shown, key = { it.name }) { bot -> BotRow(bot, state, onOpen, actions) }
         } else {
             sections.forEach { section ->
                 item(key = "h:${section.id}") { CategoryHeading(section.name) }
                 items(section.items, key = { "${section.id}/${it.name}" }) { bot ->
-                    BotRow(bot, state.opening == bot.name, onOpen)
+                    BotRow(bot, state, onOpen, actions)
                 }
             }
         }
@@ -325,19 +450,21 @@ private fun BotsList(state: BotsUiState, onOpen: (BotProfile) -> Unit) {
 }
 
 /** One portrait on the grid: its face and whole name (iOS `BotPortrait`). */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BotPortrait(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) -> Unit) {
+private fun BotPortrait(bot: BotProfile, state: BotsUiState, onOpen: (BotProfile) -> Unit, actions: BotMenuActions) {
+    val opening = state.opening == bot.name
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(ConduitColors.Surface.copy(alpha = 0.6f))
-            .clickable { onOpen(bot) }
+            .combinedClickable(onClick = { onOpen(bot) }, onLongClick = { actions.onOpenMenu(bot) })
             .padding(vertical = 16.dp, horizontal = 8.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            BotFace(bot, size = 72.dp)
+            BotFace(bot, size = 72.dp, picture = state.pictures[bot.name])
             if (opening) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
             if (bot.isPinned) {
                 Icon(
@@ -357,20 +484,23 @@ private fun BotPortrait(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) 
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Center,
         )
+        state.statuses[bot.name]?.let { BotStatusPill(it, Modifier.padding(top = 6.dp)) }
     }
 }
 
 /** One bot as a row: face, whole name, when it last talked, its last message (iOS `BotsHomeListRow`). */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun BotRow(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) -> Unit) {
+private fun BotRow(bot: BotProfile, state: BotsUiState, onOpen: (BotProfile) -> Unit, actions: BotMenuActions) {
+    val opening = state.opening == bot.name
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onOpen(bot) }
+            .combinedClickable(onClick = { onOpen(bot) }, onLongClick = { actions.onOpenMenu(bot) })
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        BotFace(bot, size = 44.dp)
+        BotFace(bot, size = 44.dp, picture = state.pictures[bot.name])
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -398,6 +528,7 @@ private fun BotRow(bot: BotProfile, opening: Boolean, onOpen: (BotProfile) -> Un
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
+            state.statuses[bot.name]?.let { BotStatusPill(it, Modifier.padding(top = 4.dp)) }
         }
         if (opening) CircularProgressIndicator(Modifier.padding(start = 8.dp).size(20.dp), strokeWidth = 2.dp)
     }
@@ -432,16 +563,23 @@ object BotsListTime {
     }
 }
 
-/** A bot's face: its starter face on its color (iOS `BotMonogramView` without a picture). */
+/** A bot's face: its picture when it has one, else its starter face on its color (iOS `BotMonogramView`). */
 @Composable
-private fun BotFace(bot: BotProfile, size: Dp) {
+internal fun BotFace(bot: BotProfile, size: Dp, picture: ImageBitmap? = null) {
     val face = bot.faceLook
-    val background = parseHexColor(bot.appearanceColor) ?: face?.let { toColor(it.rgb) } ?: ConduitColors.SurfaceVariant
+    val background = botColorOf(bot.shownColor) ?: face?.let { toColor(it.rgb) } ?: ConduitColors.SurfaceVariant
     Box(
         modifier = Modifier.size(size).clip(CircleShape).background(background),
         contentAlignment = Alignment.Center,
     ) {
-        if (face != null) {
+        if (picture != null) {
+            Image(
+                bitmap = picture,
+                contentDescription = bot.displayLabel,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(size),
+            )
+        } else if (face != null) {
             Canvas(Modifier.size(size)) { drawStarterFace(face) }
         } else {
             Text(
@@ -455,7 +593,7 @@ private fun BotFace(bot: BotProfile, size: Dp) {
 }
 
 /** iOS `StarterFaceView`: a robot head drawn on a 100-unit square (Services/StarterFaces.swift). */
-private fun DrawScope.drawStarterFace(face: StarterFace) {
+internal fun DrawScope.drawStarterFace(face: StarterFace) {
     val unit = minOf(this.size.width, this.size.height) / 100f
     val head = toColor(face.headRgb)
     val ink = toColor(face.inkRgb)
@@ -510,8 +648,15 @@ private fun DrawScope.drawStarterFace(face: StarterFace) {
     }
 }
 
-private fun toColor(rgb: Triple<Double, Double, Double>): Color =
+internal fun toColor(rgb: Triple<Double, Double, Double>): Color =
     Color(rgb.first.toFloat(), rgb.second.toFloat(), rgb.third.toFloat())
+
+/** A bot's color from ui_meta: a hex or an `hsl(...)` string as Desktop writes it; null when it is neither. */
+internal fun botColorOf(raw: String?): Color? {
+    val css = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    val rgb = app.conduit.android.data.BotAvatarColor.rgb(css) ?: return null
+    return Color(rgb.red.toFloat(), rgb.green.toFloat(), rgb.blue.toFloat())
+}
 
 /** A bot's color from ui_meta: `#rrggbb` or `rrggbb`; null when it isn't one. */
 internal fun parseHexColor(raw: String?): Color? {
