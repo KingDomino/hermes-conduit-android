@@ -29,6 +29,9 @@ class ProfileConfigApi(private val http: DashboardHttp) {
         }.toMap()
     }
 
+    /** The profile's whole config, as `GET /api/config` answers. */
+    suspend fun readConfig(profile: String): JsonObject = http.json("GET", CONFIG_PATH, profileQuery(profile))
+
     /** `GET /api/config/schema`; empty when it can't be parsed, meaning "show every setting". */
     suspend fun schema(profile: String): ProfileConfigSchema =
         ProfileConfigSchema.fromJson(http.json("GET", SCHEMA_PATH, profileQuery(profile)))

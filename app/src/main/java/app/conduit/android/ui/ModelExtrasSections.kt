@@ -1,0 +1,394 @@
+package app.conduit.android.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import app.conduit.android.data.HelperModelSaveResult
+import app.conduit.android.data.HelperModelSetting
+import app.conduit.android.data.HelperModelSlot
+import app.conduit.android.data.ProfileFallbackChain
+import app.conduit.android.data.ProfileFallbackModel
+import app.conduit.android.data.ProviderInfo
+import app.conduit.android.data.ReasoningLevel
+import app.conduit.android.data.tr
+import app.conduit.android.ui.theme.ConduitColors
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+
+/** The provider catalog the pickers below draw on (the same read the Default model section makes). */
+@Composable
+private fun rememberProviders(connection: ConduitConnection): List<ProviderInfo>? {
+    var providers by remember { mutableStateOf<List<ProviderInfo>?>(null) }
+    LaunchedEffect(Unit) {
+        providers = try {
+            connection.modelDefaults()?.providers
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+    return providers
+}
+
+private fun modelChoices(providers: List<ProviderInfo>, provider: String, model: String): List<Pair<String, String>> {
+    val row = providers.firstOrNull { it.matches(provider) }
+    val listed = row?.models.orEmpty().map { it.id to (it.label ?: it.id) }
+    // A saved model the catalog no longer lists stays a choice.
+    return if (model.isNotEmpty() && listed.none { it.first == model }) listOf(model to model) + listed else listed
+}
+
+/**
+ * Settings > Models & providers > Fallback models, after iOS
+ * `ProfileFallbackModelsSection`: the models Hermes tries, in order, when the
+ * default fails (`fallback_providers`), plus the subagents' own list
+ * (`delegation.fallback_providers`, which follows the chat's while unset).
+ * Hand-written routing on an entry (`base_url`, `key_env`) is kept on save.
+ */
+@Composable
+fun FallbackModelsSection(connection: ConduitConnection) {
+    val scope = rememberCoroutineScope()
+    val providers = rememberProviders(connection)
+    var chat by remember { mutableStateOf<List<ProfileFallbackModel>?>(null) }
+    var delegate by remember { mutableStateOf<ProfileFallbackChain?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var reload by remember { mutableStateOf(0) }
+
+    LaunchedEffect(reload) {
+        failed = false
+        try {
+            chat = connection.fallbackModels()
+            delegate = connection.delegateFallbackModels()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed = true
+        }
+    }
+
+    fun saveChat(entries: List<ProfileFallbackModel>) {
+        val before = chat
+        chat = entries
+        status = null
+        busy = true
+        scope.launch {
+            try {
+                connection.setFallbackModels(entries)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                chat = before
+                status = app.conduit.android.data.trf("Could not save fallback models: %s", e.message.orEmpty())
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    fun saveDelegate(chain: ProfileFallbackChain) {
+        val before = delegate
+        delegate = chain
+        status = null
+        busy = true
+        scope.launch {
+            try {
+                connection.setDelegateFallbackModels(chain)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                delegate = before
+                status = app.conduit.android.data.trf("Could not save fallback models: %s", e.message.orEmpty())
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    InfoSection(tr("Fallback models")) {
+        Footnote(tr("If the default model fails, Hermes tries these in order."))
+        val list = chat
+        when {
+            list == null && failed -> {
+                Footnote(tr("Couldn't load Hermes' model catalog."))
+                ActionButton(tr("Try Again"), ConduitColors.Accent) { reload += 1 }
+            }
+            list == null || providers == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp)
+            }
+            else -> {
+                FallbackList(list, providers, busy, ::saveChat)
+                delegate?.let { chain ->
+                    Footnote(tr("Subagents"))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(tr("Same as chats"), color = ConduitColors.TextPrimary, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                        Switch(
+                            checked = chain.inherits,
+                            enabled = !busy,
+                            onCheckedChange = { saveDelegate(chain.copy(inherits = it)) },
+                            colors = accentSwitchColors(),
+                        )
+                    }
+                    if (!chain.inherits) {
+                        FallbackList(chain.entries, providers, busy) { saveDelegate(chain.copy(entries = it)) }
+                        if (chain.entries.isEmpty()) Footnote(tr("Subagents have no fallback."))
+                    }
+                }
+                status?.let { Text(it, color = ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FallbackList(
+    entries: List<ProfileFallbackModel>,
+    providers: List<ProviderInfo>,
+    busy: Boolean,
+    onChange: (List<ProfileFallbackModel>) -> Unit,
+) {
+    // Edits stay on the page until Save, so a half-picked row is never sent.
+    var draft by remember(entries) { mutableStateOf(entries) }
+    val dirty = draft != entries
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        draft.forEachIndexed { index, entry ->
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(ConduitColors.overlay(0.04f), RoundedCornerShape(14.dp))
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                MenuRow(
+                    label = tr("Provider"),
+                    value = providers.firstOrNull { it.matches(entry.provider) }?.title ?: entry.provider.ifEmpty { tr("Not set") },
+                    choices = providers.map { it.name to it.title },
+                    onPick = { picked ->
+                        if (picked != entry.provider) {
+                            val first = providers.firstOrNull { it.name == picked }?.models?.firstOrNull()?.id.orEmpty()
+                            draft = draft.toMutableList().also { it[index] = entry.copy(provider = picked, model = first) }
+                        }
+                    },
+                )
+                val choices = modelChoices(providers, entry.provider, entry.model)
+                MenuRow(
+                    label = tr("Model"),
+                    value = choices.firstOrNull { it.first == entry.model }?.second ?: entry.model.ifEmpty { tr("Not set") },
+                    choices = choices,
+                    onPick = { picked -> draft = draft.toMutableList().also { it[index] = entry.copy(model = picked) } },
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SmallAction(tr("Move Earlier"), enabled = index > 0 && !busy) {
+                        draft = draft.toMutableList().also { it.add(index - 1, it.removeAt(index)) }
+                    }
+                    SmallAction(tr("Move Later"), enabled = index < draft.lastIndex && !busy) {
+                        draft = draft.toMutableList().also { it.add(index + 1, it.removeAt(index)) }
+                    }
+                    SmallAction(tr("Remove"), enabled = !busy, destructive = true) {
+                        draft = draft.toMutableList().also { it.removeAt(index) }
+                    }
+                }
+            }
+        }
+        if (draft.isEmpty()) Footnote(tr("No fallback models."))
+        ActionButton(tr("Add Fallback Model"), ConduitColors.Accent, enabled = !busy && providers.isNotEmpty()) {
+            val provider = providers.first()
+            draft = draft + ProfileFallbackModel(provider.name, provider.models.firstOrNull()?.id.orEmpty())
+        }
+        if (dirty) {
+            ActionButton(
+                if (busy) tr("Saving…") else tr("Save Fallback Models"),
+                ConduitColors.Accent,
+                enabled = !busy,
+            ) { onChange(draft) }
+        }
+    }
+}
+
+@Composable
+private fun SmallAction(label: String, enabled: Boolean, destructive: Boolean = false, onClick: () -> Unit) {
+    Text(
+        label,
+        color = when {
+            !enabled -> ConduitColors.TextSecondary.copy(alpha = 0.5f)
+            destructive -> ConduitColors.Attention
+            else -> ConduitColors.Accent
+        },
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium,
+        modifier = Modifier
+            .background(ConduitColors.overlay(0.06f), RoundedCornerShape(50))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
+}
+
+private const val SAME_AS_CHATS = ""
+private const val INHERIT_REASONING = "inherit"
+
+/**
+ * Settings > Models & providers > Helper models, after iOS `HelperModelViews`:
+ * the side jobs Hermes runs on a model of their own (image reading, compaction,
+ * titles, review, voice replies, plugin slots), each defaulting to the chat's
+ * model. A pick saves the whole slot (`POST /api/model/set`, scope auxiliary).
+ * Not built: Background review's on/off switch and intervals, the slot's own
+ * endpoint field.
+ */
+@Composable
+fun HelperModelsSection(connection: ConduitConnection) {
+    val providers = rememberProviders(connection)
+    var slots by remember { mutableStateOf<List<HelperModelSlot>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var reload by remember { mutableStateOf(0) }
+
+    LaunchedEffect(reload) {
+        failed = false
+        try {
+            slots = connection.helperModels()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed = true
+        }
+    }
+
+    InfoSection(tr("Helper models")) {
+        Footnote(tr("Smaller jobs Hermes does beside the chat. Each follows the chat's model unless you pick another."))
+        val list = slots
+        when {
+            list == null && failed -> {
+                Footnote(tr("Couldn't load Hermes' model catalog."))
+                ActionButton(tr("Try Again"), ConduitColors.Accent) { reload += 1 }
+            }
+            list == null || providers == null -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp)
+            }
+            list.isEmpty() -> Footnote(tr("This Hermes has no helper model slots."))
+            else -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                list.forEach { slot ->
+                    HelperSlotCard(slot, providers, connection) { saved ->
+                        slots = slots?.map { if (it.id == saved.id) saved else it }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HelperSlotCard(
+    slot: HelperModelSlot,
+    providers: List<ProviderInfo>,
+    connection: ConduitConnection,
+    onSaved: (HelperModelSlot) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val setting = slot.setting
+    var expanded by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var needsConfirmation by remember { mutableStateOf<Pair<HelperModelSetting, String>?>(null) }
+
+    fun save(next: HelperModelSetting, confirmed: Boolean = false) {
+        busy = true
+        message = null
+        scope.launch {
+            try {
+                when (val result = connection.setHelperModel(next, confirmed)) {
+                    HelperModelSaveResult.Saved -> {
+                        needsConfirmation = null
+                        onSaved(slot.copy(setting = next))
+                    }
+                    is HelperModelSaveResult.NeedsConfirmation -> needsConfirmation = next to result.message
+                    is HelperModelSaveResult.Refused -> message = result.message
+                }
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(ConduitColors.overlay(0.04f), RoundedCornerShape(14.dp))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().clickable { expanded = !expanded },
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(slot.title, color = ConduitColors.TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+                Text(slot.value, color = ConduitColors.TextSecondary, fontSize = 13.sp)
+            }
+            Text(if (expanded) "⌃" else "⌄", color = ConduitColors.TextSecondary, fontSize = 15.sp)
+        }
+        if (expanded) {
+            if (slot.caption.isNotEmpty()) Footnote(slot.caption)
+            val followTitle = slot.followsTitle?.let { app.conduit.android.data.trf("Same as %s", it) } ?: tr("Same as chats")
+            val selection = if (setting.followsChats) SAME_AS_CHATS else setting.provider
+            MenuRow(
+                label = tr("Provider"),
+                value = if (setting.followsChats) followTitle
+                else providers.firstOrNull { it.matches(setting.provider) }?.title ?: setting.provider,
+                choices = listOf(SAME_AS_CHATS to followTitle) + providers.map { it.name to it.title },
+                onPick = { picked ->
+                    if (picked == selection) return@MenuRow
+                    if (picked == SAME_AS_CHATS) {
+                        save(setting.copy(provider = "auto", model = ""))
+                    } else {
+                        val first = providers.firstOrNull { it.name == picked }?.models?.firstOrNull()?.id.orEmpty()
+                        save(setting.copy(provider = picked, model = first))
+                    }
+                },
+            )
+            if (!setting.followsChats) {
+                val choices = modelChoices(providers, setting.provider, setting.model)
+                MenuRow(
+                    label = tr("Model"),
+                    value = choices.firstOrNull { it.first == setting.model }?.second ?: setting.model.ifEmpty { tr("Not set") },
+                    choices = choices,
+                    onPick = { picked -> if (picked != setting.model) save(setting.copy(model = picked)) },
+                )
+                MenuRow(
+                    label = tr("Reasoning"),
+                    value = setting.reasoningEffort?.let { ReasoningLevel.displayTitle(it) } ?: tr("Same as chats"),
+                    choices = listOf(INHERIT_REASONING to tr("Same as chats")) + ReasoningLevel.entries.map { it.word to it.title },
+                    onPick = { picked ->
+                        save(setting.copy(reasoningEffort = if (picked == INHERIT_REASONING) null else picked))
+                    },
+                )
+            }
+            if (busy) CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp, modifier = Modifier.padding(4.dp))
+            needsConfirmation?.let { (pending, text) ->
+                Text(text, color = ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp)
+                ActionButton(tr("Use It Anyway"), ConduitColors.Accent, enabled = !busy) { save(pending, confirmed = true) }
+            }
+            message?.let { Text(it, color = ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp) }
+        }
+    }
+}
