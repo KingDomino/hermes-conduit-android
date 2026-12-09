@@ -83,7 +83,8 @@ import java.util.Calendar
 @Composable
 fun BotsScreen(
     viewModel: BotsViewModel,
-    onOpenChat: (String) -> Unit,
+    /** A bot's chat opens: its stored id, in the bot's own profile. */
+    onOpenChat: (String, String?) -> Unit,
     /** Opens Group Chats (iOS Bots Home's "Group Chats" heading). */
     onOpenGroups: (() -> Unit)? = null,
     /** Opens New Bot (iOS Bots Home's "+"). */

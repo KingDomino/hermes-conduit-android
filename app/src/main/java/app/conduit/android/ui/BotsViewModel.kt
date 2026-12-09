@@ -236,15 +236,15 @@ class BotsViewModel(
 
     fun clearError() = _state.update { it.copy(error = null) }
 
-    /** Opens [bot]'s Bot Chat; [onOpen] gets the stored id to resume. */
-    fun openChat(bot: BotProfile, onOpen: (String) -> Unit) {
+    /** Opens [bot]'s Bot Chat; [onOpen] gets the stored id and the bot's profile (its chat's state.db). */
+    fun openChat(bot: BotProfile, onOpen: (String, String?) -> Unit) {
         if (_state.value.opening != null) return
         _state.update { it.copy(opening = bot.name, error = null) }
         viewModelScope.launch {
             val result = opener.open(bot)
             _state.update { it.copy(opening = null) }
             result.fold(
-                onSuccess = onOpen,
+                onSuccess = { stored -> onOpen(stored, bot.name) },
                 onFailure = { e -> _state.update { it.copy(error = e.message ?: "Couldn't open the chat.") } },
             )
         }

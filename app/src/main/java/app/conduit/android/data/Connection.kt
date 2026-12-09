@@ -785,15 +785,22 @@ class Connection(
     }
 
     /**
-     * `session.resume {"session_id": stored, "cols": 96, "source": "desktop"}`.
-     * Result `session_id` = LIVE id, `resumed` = stored id, `running` = whether
-     * a turn is in progress.
+     * `session.resume {"session_id": stored, "cols": 96, "source": "desktop",
+     * "profile"?}`. Result `session_id` = LIVE id, `resumed` = stored id,
+     * `running` = whether a turn is in progress.
+     *
+     * [profile] is the chat's own profile when it isn't the dashboard's (a
+     * bot's chat lives in the bot profile's state.db): the gateway opens that
+     * profile's store, where without it the resume lands on the dashboard's
+     * and cannot see the session (iOS
+     * `resumeSessionObject(_:omitMessages:profile:)`).
      */
-    suspend fun resume(stored: String): Resumed {
+    suspend fun resume(stored: String, profile: String? = null): Resumed {
         val params = buildJsonObject {
             put("session_id", stored)
             put("cols", 96)
             put("source", "desktop")
+            if (!profile.isNullOrBlank()) put("profile", profile)
         }
         val result = socket.call(METHOD_SESSION_RESUME, params)
         val obj = result as? JsonObject ?: JsonObject(emptyMap())

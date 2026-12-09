@@ -75,6 +75,8 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
 
     // resume
     val resumeCalls = mutableListOf<String>()
+    /** The profile each resume named, in order (null when none). */
+    val resumeProfiles = mutableListOf<String?>()
     var resumeResult: Resumed? = null
     var resumeMessages: List<ChatMessage> = emptyList()
     var resumeRunning: Boolean = false
@@ -143,8 +145,9 @@ class FakeConnection(val signInError: Throwable? = null) : ConduitConnection {
     override suspend fun profiles(): List<String> = profilesResult
     override suspend fun createSession(): ChatIds = ChatIds(live = "live-new", stored = "stored-new")
 
-    override suspend fun resume(stored: String): Resumed {
+    override suspend fun resume(stored: String, profile: String?): Resumed {
         resumeCalls += stored
+        resumeProfiles += profile
         // A turn that ends while the answer is on its way: the phone's event
         // collector is already listening (it subscribed when the chat
         // opened), and the gateway writes these before its resume answer

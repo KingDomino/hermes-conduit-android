@@ -63,7 +63,7 @@ fun AppNav(
         // A call answered on the phone: its chat opens its voice conversation
         // once, and its close ends the call (iOS' answer opens voice).
         if (tap.startVoice) CallVoiceStart.put(tap.sessionId, tap.callId)
-        nav.navigate(chatStoredRoute(tap.sessionId)) { launchSingleTop = true }
+        nav.navigate(ChatStoredRoute.build(tap.sessionId, tap.profile)) { launchSingleTop = true }
         PushTapBus.consume()
     }
     val profile = app.credentialStore.load()?.profile
@@ -79,7 +79,7 @@ fun AppNav(
         when (link.action) {
             WidgetLaunchAction.Open -> Unit
             WidgetLaunchAction.Resume -> link.reference?.let {
-                nav.navigate(chatStoredRoute(it.sessionId)) { launchSingleTop = true }
+                nav.navigate(ChatStoredRoute.build(it.sessionId, it.scopeProfile)) { launchSingleTop = true }
             }
             WidgetLaunchAction.NewChat -> nav.navigate(ROUTE_CHAT_NEW) { launchSingleTop = true }
             WidgetLaunchAction.Talk ->
@@ -173,7 +173,9 @@ fun AppNav(
                 pushClient = app.pushClient,
                 dashboardUrl = connection.savedCredentials()?.baseUrl ?: app.credentialStore.load()?.baseUrl ?: "",
                 // chat route carries data as nav args; open existing chat by STORED id
-                onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
+                onOpenChat = { stored, chatProfile ->
+                    nav.navigate(ChatStoredRoute.build(stored, chatProfile))
+                },
                 // "chat/new": VM factory calls createSession()
                 onNewChat = { nav.navigate(ROUTE_CHAT_NEW) },
                 onSignOut = {
@@ -198,7 +200,9 @@ fun AppNav(
             ProjectsScreen(
                 viewModel = vm,
                 onBack = { nav.popBackStack() },
-                onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
+                onOpenChat = { stored, chatProfile ->
+                    nav.navigate(ChatStoredRoute.build(stored, chatProfile))
+                },
                 // New conversation on a project's page: a chat that starts in its folder.
                 onNewChatIn = { cwd, chatProfile -> nav.navigate(projectChatRoute(cwd, chatProfile)) },
                 onNewChat = { nav.navigate(ROUTE_CHAT_NEW) },
@@ -235,16 +239,22 @@ fun AppNav(
             ChatRoute(viewModel = vm, nav = nav, profile = profile, takesShare = true)
         }
 
-        // --- Chat: existing chat "chat/{stored}" ---
+        // --- Chat: existing chat "chat/{stored}?profile={profile}" ---
         composable(
             route = ROUTE_CHAT_STORED,
-            arguments = listOf(navArgument(ARG_STORED) { type = NavType.StringType }),
+            arguments = listOf(
+                navArgument(ARG_STORED) { type = NavType.StringType },
+                navArgument(ARG_PROFILE) { type = NavType.StringType; defaultValue = "" },
+            ),
         ) { entry ->
             val stored = entry.arguments?.getString(ARG_STORED).orEmpty()
+            // The chat's own profile (a bot's chat lives in the bot profile's
+            // state.db); null opens it on the dashboard's.
+            val chatProfile = ChatStoredRoute.profile(entry.arguments?.getString(ARG_PROFILE))
             val vm: ChatViewModel = viewModel(
                 key = "chat-$stored",
                 factory = viewModelFactory {
-                    initializer { ChatViewModel.forStored(connection, stored, app.chatCache) }
+                    initializer { ChatViewModel.forStored(connection, stored, app.chatCache, profile = chatProfile) }
                 },
             )
             ChatRoute(viewModel = vm, nav = nav, profile = profile, stored = stored)
@@ -304,13 +314,13 @@ private fun ChatRoute(
         ChatScreen(
             viewModel = viewModel,
             onBack = { nav.popBackStack() },
-            onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
+            onOpenChat = { stored, chatProfile ->
+                nav.navigate(ChatStoredRoute.build(stored, chatProfile))
+            },
             answeredCall = answeredCall,
         )
     }
 }
-
-private fun chatStoredRoute(stored: String): String = "chat/$stored"
 
 private fun projectChatRoute(cwd: String, profile: String?): String =
     "project-chat?$ARG_CWD=${Uri.encode(cwd)}&$ARG_PROFILE=${Uri.encode(profile.orEmpty())}"
@@ -318,9 +328,9 @@ private fun projectChatRoute(cwd: String, profile: String?): String =
 private const val ROUTE_SIGNIN = "signin"
 private const val ROUTE_SESSIONS = "sessions"
 private const val ROUTE_PROJECTS = "projects"
-private const val ROUTE_CHAT_STORED = "chat/{stored}"
+private const val ROUTE_CHAT_STORED = ChatStoredRoute.PATTERN
 private const val ROUTE_CHAT_NEW = "chat/new"
-private const val ARG_STORED = "stored"
+private const val ARG_STORED = ChatStoredRoute.ARG_STORED
 private const val ARG_CWD = "cwd"
-private const val ARG_PROFILE = "profile"
+private const val ARG_PROFILE = ChatStoredRoute.ARG_PROFILE
 private const val ROUTE_CHAT_IN_FOLDER = "project-chat?$ARG_CWD={$ARG_CWD}&$ARG_PROFILE={$ARG_PROFILE}"

@@ -99,8 +99,8 @@ fun ChatScreen(
     viewModel: ChatViewModel,
     title: String = tr("Chat"),
     onBack: () -> Unit,
-    /** Open another chat (a Branch): its STORED session id. */
-    onOpenChat: (String) -> Unit = {},
+    /** Open another chat (a Branch): its STORED session id and the profile it lives in. */
+    onOpenChat: (String, String?) -> Unit = { _, _ -> },
     /**
      * A call from Hermes this phone answered, about this chat: its voice
      * conversation opens once, and closing it hangs the call up (iOS keeps the
@@ -136,9 +136,9 @@ fun ChatScreen(
     val pinnedRepliesBySession by PinnedReplies.bySession.collectAsStateWithLifecycle()
     var pinnedSheetOpen by remember { mutableStateOf(false) }
 
-    // A Branch opens its new chat through here.
+    // A Branch opens its new chat through here: the branch lives in this chat's profile.
     LaunchedEffect(viewModel) {
-        viewModel.openChat.collect { stored -> onOpenChat(stored) }
+        viewModel.openChat.collect { stored -> onOpenChat(stored, viewModel.activeProfile) }
     }
 
     // A live card draws only where it was last brought up to date (iOS

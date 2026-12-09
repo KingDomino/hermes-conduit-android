@@ -84,7 +84,7 @@ import kotlinx.coroutines.launch
 fun ProjectsScreen(
     viewModel: ProjectsViewModel,
     onBack: () -> Unit,
-    onOpenChat: (storedId: String) -> Unit,
+    onOpenChat: (storedId: String, profile: String?) -> Unit,
     /** New conversation in a project's folder, in a profile (iOS `createNewSession(cwd:inProfile:)`). */
     onNewChatIn: (cwd: String, profile: String?) -> Unit = { _, _ -> },
     /** New conversation on Home's page, which has no folder (iOS `startNewChat(inProfile:)`). */
@@ -619,7 +619,7 @@ private fun ProjectPageScreen(
     loading: Boolean,
     onBack: () -> Unit,
     onRetry: () -> Unit,
-    onOpenChat: (String) -> Unit,
+    onOpenChat: (String, String?) -> Unit,
     ownerProfile: String,
     onNewConversation: (profile: String?) -> Unit,
     onRenameSession: (SessionSummary) -> Unit,
@@ -849,7 +849,7 @@ private fun ProjectPageScreen(
                                         SessionRow(
                                             session = session,
                                             done = false,
-                                            onClick = { onOpenChat(session.id) },
+                                            onClick = { onOpenChat(session.id, session.profile) },
                                             onLongClick = { rowMenu = true },
                                         )
                                         // A chat's touch-and-hold Rename… and Delete on the page
