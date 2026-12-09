@@ -11,6 +11,8 @@ import app.conduit.android.data.ProfileSettingValue
 import app.conduit.android.data.Resumed
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
+import app.conduit.android.proto.BotChatLookupRow
+import app.conduit.android.proto.BotRosterSnapshot
 import app.conduit.android.proto.ReplySpeeds
 import app.conduit.android.proto.ClarifyOutcome
 import app.conduit.android.proto.ContextBreakdown
@@ -67,6 +69,15 @@ interface ConduitConnection {
 
     suspend fun sessions(): List<SessionSummary>
     suspend fun profiles(): List<String>
+
+    /** `profiles.list` as the bot roster; null when this connection has none. */
+    suspend fun botRoster(): BotRosterSnapshot? = null
+
+    /** The profile's "Bot Chat" rows; null reads as a failed lookup. */
+    suspend fun findBotChatSession(profile: String): List<BotChatLookupRow>? = null
+
+    /** Creates the profile's forever chat; its stored id, if the gateway named one. */
+    suspend fun createBotChat(profile: String): String? = null
 
     /** `session.create {}` -> ChatIds(live, stored). */
     suspend fun createSession(): ChatIds
@@ -262,6 +273,10 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override suspend fun sessions(): List<SessionSummary> = inner.sessions()
     override suspend fun profiles(): List<String> = inner.profiles()
+    override suspend fun botRoster(): BotRosterSnapshot? = inner.botRoster()
+    override suspend fun findBotChatSession(profile: String): List<BotChatLookupRow>? =
+        inner.findBotChatSession(profile)
+    override suspend fun createBotChat(profile: String): String? = inner.createBotChat(profile)
     override suspend fun createSession(): ChatIds = inner.createSession()
 
     override suspend fun createSessionIn(cwd: String, profile: String?): ChatIds =

@@ -226,7 +226,15 @@ fun SessionsScreen(
                                 onClearError = viewModel::clearError,
                             )
                             1 -> TasksScreen(connection)
-                            2 -> EmptyState(ComingSoon.MESSAGE)
+                            2 -> {
+                                val botsVm: BotsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
+                                    key = "bots",
+                                    factory = androidx.lifecycle.viewmodel.viewModelFactory {
+                                        androidx.lifecycle.viewmodel.initializer { BotsViewModel(connection) }
+                                    },
+                                )
+                                BotsScreen(viewModel = botsVm, onOpenChat = onOpenChat)
+                            }
                             else -> SettingsTab(
                                 state = state,
                                 dashboardUrl = dashboardUrl,
