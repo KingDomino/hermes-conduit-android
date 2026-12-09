@@ -1461,6 +1461,9 @@ class Connection(
     /** The scheduled-job routes over the current dashboard (the Tasks tab's Scheduled page). */
     fun cronApi(): CronApi = CronApi(restClient())
 
+    /** Hosted Group Chat calls, unscoped: rooms are gateway-wide, so no profile is added. */
+    fun groupsApi(): GroupsApi = GroupsApi { method, params -> socket.call(method, params, scoped = false) }
+
     private fun sessionPath(sessionId: String): String = "/api/sessions/$sessionId"
 
     private fun profileQuery(profile: String): List<Pair<String, String>> =
