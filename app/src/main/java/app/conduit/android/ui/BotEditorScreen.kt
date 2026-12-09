@@ -97,8 +97,8 @@ fun BotEditorScreen(
     connection: ConduitConnection,
     target: BotEditorTarget,
     onClose: (notice: String?) -> Unit,
-    /** Opens the new bot's Bot Chat after a create. */
-    onOpenChat: (String) -> Unit = {},
+    /** Opens the new bot's Bot Chat after a create: its stored id, in the bot's profile. */
+    onOpenChat: (String, String?) -> Unit = { _, _ -> },
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val bot: BotProfile? = (target as? BotEditorTarget.Edit)?.let { edit -> state.roster.firstOrNull { it.name == edit.name } }

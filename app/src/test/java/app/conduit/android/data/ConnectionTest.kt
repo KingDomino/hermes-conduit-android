@@ -369,6 +369,26 @@ class ConnectionTest {
         assertEquals("20261201_102828_12a6b6", params["session_id"]?.jsonPrimitive?.contentOrNull)
         assertEquals(96, params["cols"]?.jsonPrimitive?.int)
         assertEquals("desktop", params["source"]?.jsonPrimitive?.contentOrNull)
+        // The dashboard's own profile sends none, as before.
+        assertNull(params["profile"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `resume sends the chat's own profile when it is not the dashboard's`() = runBlocking {
+        val resumeResult = """{"session_id":"e7d5f071","resumed":"20261201_102828_12a6b6","running":false,"messages":[]}"""
+        val listener = FakeServer(respond = autoRespond(resumeResult))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        // A bot's chat lives in the bot profile's state.db: the resume names it
+        // so the gateway opens that store instead of the dashboard's.
+        conn.resume("20261201_102828_12a6b6", "mira")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "session.resume" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("20261201_102828_12a6b6", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("mira", params["profile"]?.jsonPrimitive?.contentOrNull)
     }
 
     @Test

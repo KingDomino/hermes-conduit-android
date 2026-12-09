@@ -88,8 +88,12 @@ interface ConduitConnection {
      */
     suspend fun createSessionIn(cwd: String, profile: String?): ChatIds = createSession()
 
-    /** `session.resume {session_id, cols:96, source:"desktop"}`. */
-    suspend fun resume(stored: String): Resumed
+    /**
+     * `session.resume {session_id, cols:96, source:"desktop", profile?}`.
+     * [profile] is the chat's own profile when it isn't the dashboard's (a
+     * bot's chat lives in the bot profile's state.db).
+     */
+    suspend fun resume(stored: String, profile: String? = null): Resumed
 
     /** `prompt.submit {session_id (live), text}`. */
     suspend fun send(id: String, text: String)
@@ -353,7 +357,8 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override suspend fun createSessionIn(cwd: String, profile: String?): ChatIds =
         inner.createSessionIn(cwd, profile)
-    override suspend fun resume(stored: String): Resumed = inner.resume(stored)
+    override suspend fun resume(stored: String, profile: String?): Resumed =
+        inner.resume(stored, profile)
     override suspend fun send(id: String, text: String) = inner.send(id, text)
     override suspend fun sendQueued(id: String, text: String) = inner.sendQueued(id, text)
     override suspend fun redirect(id: String, text: String): RedirectOutcome = inner.redirect(id, text)

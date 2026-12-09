@@ -290,8 +290,25 @@ class ChatViewModel(
     private val mustHold: Boolean
         get() = opening || connection.state.value != SocketState.Open
 
-    /** The profile the dashboard runs as, for the REST mutations. */
+    /** The profile the dashboard runs as; [activeProfile] is the chat's own when it has one. */
     val profile: String get() = connection.savedCredentials()?.profile ?: "default"
+
+    /**
+     * The profile the chat lives in: its own when the route or the bot that
+     * opened it names one (a bot's chat lives in the bot profile's state.db),
+     * else the dashboard's. Every per-session read and write carries it, as
+     * iOS passes the chat's profile to `session.resume` and the mutation
+     * routes.
+     */
+    val activeProfile: String
+        get() {
+            val own = when (val src = source) {
+                is ChatSource.Stored -> src.profile
+                is ChatSource.New -> src.profile
+                null -> null
+            }
+            return own?.takeIf { it.isNotBlank() } ?: profile
+        }
 
     private val _botRoster = MutableStateFlow<List<app.conduit.android.proto.BotProfile>>(emptyList())
 
@@ -367,7 +384,7 @@ class ChatViewModel(
             }
             val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return@collectLatest
             val read = try {
-                connection.replySpeeds(target, profile)
+                connection.replySpeeds(target, activeProfile)
             } catch (t: CancellationException) {
                 throw t
             } catch (_: Throwable) {
@@ -384,7 +401,7 @@ class ChatViewModel(
             withResumeGap {
                 when (src) {
                     is ChatSource.Stored -> {
-                        val resumed = connection.resume(src.stored)   // session.resume
+                        val resumed = connection.resume(src.stored, src.profile)   // session.resume
                         ids = resumed.ids
                         seedContext(resumed)
                         applyImmediate {
@@ -442,7 +459,7 @@ class ChatViewModel(
     /** `PATCH /api/sessions/{id} {unread:false}`, ignored when the host refuses it. */
     private fun markOpenedRead() {
         val stored = ids.stored.takeIf { it.isNotBlank() } ?: return
-        val profile = connection.savedCredentials()?.profile ?: return
+        val profile = activeProfile
         viewModelScope.launch {
             runCatching { connection.setUnread(stored, unread = false, profile = profile) }
         }
@@ -1401,7 +1418,7 @@ class ChatViewModel(
     suspend fun loadSessionUsage(): SessionUsageReadout {
         val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return SessionUsageReadout.Failed
         return try {
-            connection.sessionUsage(target, profile)
+            connection.sessionUsage(target, activeProfile)
         } catch (t: CancellationException) {
             throw t
         } catch (_: Throwable) {
@@ -1575,7 +1592,7 @@ class ChatViewModel(
             // The menu keeps its defaults; the chat still opens.
         }
         try {
-            val marks = connection.doneIds(profile)
+            val marks = connection.doneIds(activeProfile)
             _done.value = markIds().any { it in marks }
         } catch (_: Throwable) {
             // A host without the plugin: the mark stays as this screen has it.
@@ -1616,7 +1633,7 @@ class ChatViewModel(
         _pinned.value = pinned
         viewModelScope.launch {
             try {
-                connection.setPinned(target, pinned, profile)
+                connection.setPinned(target, pinned, activeProfile)
             } catch (t: Throwable) {
                 val where = if (pinned) "Pinned on this phone only." else "Unpinned on this phone only."
                 applyImmediate { it.copy(error = "$where ${reason(t)}") }
@@ -1631,7 +1648,7 @@ class ChatViewModel(
         _done.value = done
         viewModelScope.launch {
             try {
-                val marks = connection.setDone(listOf(target), done, profile)
+                val marks = connection.setDone(listOf(target), done, activeProfile)
                 if (marks != null) _done.value = markIds().any { it in marks }
             } catch (_: Throwable) {
                 // As iOS: a refused mark is put back by the next read, silently.
@@ -1646,9 +1663,9 @@ class ChatViewModel(
         val wasPinned = _pinned.value
         viewModelScope.launch {
             try {
-                connection.setArchived(target, archived = true, profile = profile)
+                connection.setArchived(target, archived = true, profile = activeProfile)
                 if (wasPinned) {
-                    runCatching { connection.setPinned(target, pinned = false, profile = profile) }
+                    runCatching { connection.setPinned(target, pinned = false, profile = activeProfile) }
                 }
                 _closed.value = true
             } catch (t: Throwable) {
@@ -1662,7 +1679,7 @@ class ChatViewModel(
         val target = ids.stored.takeIf { it.isNotBlank() } ?: ids.live ?: return
         viewModelScope.launch {
             try {
-                connection.deleteSession(target, profile)
+                connection.deleteSession(target, activeProfile)
                 _closed.value = true
             } catch (t: Throwable) {
                 applyImmediate { it.copy(error = trf("Could not delete this conversation: %s", reason(t))) }
@@ -1676,7 +1693,7 @@ class ChatViewModel(
         viewModelScope.launch {
             try {
                 withResumeGap {
-                    val resumed = connection.resume(ids.stored)
+                    val resumed = connection.resume(ids.stored, activeProfile)
                     ids = resumed.ids
                     applyImmediate {
                         val seeded = it.copy(
@@ -1766,7 +1783,7 @@ class ChatViewModel(
             try {
                 var stillHeld: List<HeldSends.Held> = emptyList()
                 withResumeGap {
-                    val resumed = connection.resume(ids.stored)   // resume again for its session
+                    val resumed = connection.resume(ids.stored, activeProfile)   // resume again for its session
                     ids = resumed.ids
                     seedContext(resumed)
                     val key = heldKey
@@ -1952,9 +1969,9 @@ class ChatViewModel(
         /** Approval buttons → choices. */
         val APPROVAL_CHOICES = ChatReducer.APPROVAL_CHOICES
 
-        /** Open an existing chat: `connection.resume(stored)`. */
-        suspend fun open(connection: ConduitConnection, stored: String): ChatViewModel {
-            val resumed = connection.resume(stored)
+        /** Open an existing chat: `connection.resume(stored, profile)`. */
+        suspend fun open(connection: ConduitConnection, stored: String, profile: String? = null): ChatViewModel {
+            val resumed = connection.resume(stored, profile)
             return fromResumed(connection, resumed)
         }
 
@@ -1975,19 +1992,21 @@ class ChatViewModel(
          * nav "chat/{stored}": the saved transcript draws at once (plan 2,
          * task 2.8), then `connection.resume(stored)` refreshes it. The live
          * answer replaces the copy by id, so the screen still opens at the
-         * newest row.
+         * newest row. [profile] is the chat's own when it isn't the
+         * dashboard's (a bot's chat lives in the bot profile's state.db).
          */
         fun forStored(
             connection: ConduitConnection,
             stored: String,
             cache: ChatCache? = null,
             ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+            profile: String? = null,
         ): ChatViewModel {
             val credentials = connection.savedCredentials()
             val dashboard = credentials?.baseUrl
-            val profile = credentials?.profile
-            val cached = if (cache != null && dashboard != null && profile != null) {
-                cache.loadTranscript(dashboard, profile, stored)
+            val dashboardProfile = credentials?.profile
+            val cached = if (cache != null && dashboard != null && dashboardProfile != null) {
+                cache.loadTranscript(dashboard, dashboardProfile, stored)
             } else {
                 null
             }
@@ -1996,11 +2015,11 @@ class ChatViewModel(
                 ids = ChatIds(live = null, stored = stored),
                 initialMessages = cached?.messages.orEmpty(),
                 initialBusy = false,
-                source = ChatSource.Stored(stored),
+                source = ChatSource.Stored(stored, profile),
                 ioDispatcher = ioDispatcher,
                 cache = cache,
                 cacheDashboard = dashboard,
-                cacheProfile = profile,
+                cacheProfile = dashboardProfile,
             )
         }
 
@@ -2090,8 +2109,12 @@ internal fun certainlyNotSent(t: Throwable): Boolean =
 
 /** Where the open chat comes from. */
 sealed interface ChatSource {
-    /** Existing chat by STORED id; `session.resume`. */
-    data class Stored(val stored: String) : ChatSource
+    /**
+     * Existing chat by STORED id; `session.resume`. [profile] is the chat's
+     * own profile when it isn't the dashboard's (a bot's chat lives in the
+     * bot profile's state.db); null resumes on the dashboard's, as before.
+     */
+    data class Stored(val stored: String, val profile: String? = null) : ChatSource
 
     /** New chat; `session.create`, in [cwd] (a project's folder) and [profile] when given. */
     data class New(val cwd: String? = null, val profile: String? = null) : ChatSource

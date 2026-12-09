@@ -2,6 +2,8 @@ package app.conduit.android.ui
 
 import app.conduit.android.data.ChatIds
 import app.conduit.android.data.ChatState
+import app.conduit.android.data.Credentials
+import app.conduit.android.net.AuthMode
 import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.SocketState
 import app.conduit.android.proto.Approval
@@ -67,6 +69,39 @@ class ChatViewModelTest {
         assertEquals("pong", vm.state.value.messages.single().text)
         assertTrue(vm.state.value.busy)        // busy = running
         assertFalse(vm.state.value.streaming)  // streaming = false
+    }
+
+    @Test
+    fun `a chat in a bot's profile resumes and marks read in that profile`() = runTest {
+        val conn = FakeConnection().apply {
+            saved = Credentials(baseUrl = "https://dash.example", mode = AuthMode.Token("t"), profile = "default")
+        }
+        val vm = ChatViewModel.forStored(conn, stored, profile = "mira")
+        advanceUntilIdle()
+        // The route's profile, not the dashboard's: the bot's chat lives there.
+        assertEquals("mira", vm.activeProfile)
+        assertEquals(listOf(stored), conn.resumeCalls)
+        assertEquals(listOf("mira"), conn.resumeProfiles)
+        assertEquals(
+            FakeConnection.UnreadCall(stored, unread = false, profile = "mira"),
+            conn.unreadCalls.single(),
+        )
+    }
+
+    @Test
+    fun `a chat with no profile of its own opens on the dashboard's`() = runTest {
+        val conn = FakeConnection().apply {
+            saved = Credentials(baseUrl = "https://dash.example", mode = AuthMode.Token("t"), profile = "default")
+        }
+        val vm = ChatViewModel.forStored(conn, stored)
+        advanceUntilIdle()
+        // As before: the resume names no profile, and the dashboard's own is used.
+        assertEquals("default", vm.activeProfile)
+        assertEquals(listOf<String?>(null), conn.resumeProfiles)
+        assertEquals(
+            FakeConnection.UnreadCall(stored, unread = false, profile = "default"),
+            conn.unreadCalls.single(),
+        )
     }
 
     // --- apply reducer to connection.events ---

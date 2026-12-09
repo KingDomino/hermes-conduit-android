@@ -113,7 +113,7 @@ import java.util.Locale
 fun SessionsScreen(
     viewModel: SessionsViewModel,
     connection: ConduitConnection,
-    onOpenChat: (storedId: String) -> Unit,
+    onOpenChat: (storedId: String, profile: String?) -> Unit,
     onNewChat: () -> Unit,
     onSignOut: () -> Unit,
     onProjects: () -> Unit = {},
@@ -682,7 +682,7 @@ private fun ChatsTab(
     onSearch: (String) -> Unit,
     collapsedSections: Set<String>,
     onToggleSection: (String) -> Unit,
-    onOpenChat: (String) -> Unit,
+    onOpenChat: (String, String?) -> Unit,
     onAction: (SessionSummary, SessionAction) -> Unit,
     onRefresh: () -> Unit,
     onClearError: () -> Unit,
@@ -788,7 +788,7 @@ private fun ChatsTab(
                                     session = session,
                                     pinned = true,
                                     done = session.id in state.doneIds,
-                                    onOpen = { onOpenChat(session.id) },
+                                    onOpen = { onOpenChat(session.id, session.profile) },
                                     onAction = { onAction(session, it) },
                                 )
                             }
@@ -800,7 +800,7 @@ private fun ChatsTab(
                                 session = session,
                                 pinned = false,
                                 done = session.id in state.doneIds,
-                                onOpen = { onOpenChat(session.id) },
+                                onOpen = { onOpenChat(session.id, session.profile) },
                                 onAction = { onAction(session, it) },
                             )
                         }
@@ -821,7 +821,7 @@ private fun ChatsTab(
                                         session = session,
                                         pinned = false,
                                         done = session.id in state.doneIds,
-                                        onOpen = { onOpenChat(session.id) },
+                                        onOpen = { onOpenChat(session.id, session.profile) },
                                         onAction = { onAction(session, it) },
                                     )
                                 }
