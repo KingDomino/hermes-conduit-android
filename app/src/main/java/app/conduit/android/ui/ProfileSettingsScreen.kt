@@ -142,7 +142,11 @@ fun ProfileSettingsScreen(
         }
 
         // The default model comes first, then the page's own fields (iOS `leadingSection`).
-        if (page == ProfileSettingsPage.MODEL) ModelDefaultsSection(connection)
+        if (page == ProfileSettingsPage.MODEL) {
+            ModelDefaultsSection(connection)
+            FallbackModelsSection(connection)
+            HelperModelsSection(connection)
+        }
 
         if (state.loading) {
             Column(
