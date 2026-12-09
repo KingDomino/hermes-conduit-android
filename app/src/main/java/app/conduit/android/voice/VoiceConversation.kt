@@ -32,7 +32,7 @@ interface VoiceChatPort {
  * listen again. The chat is the same one on screen, so the whole exchange also
  * stays in the transcript, as in iOS.
  *
- * Not ported from iOS' controller: push to talk, speech over Hermes' voice
+ * Not ported from iOS' controller: steering a running turn with push to talk, speech over Hermes' voice
  * with echo cancellation (barge-in is a tap on Interrupt), Keep Listening
  * When Locked, steering a running turn by speaking, background jobs, voice
  * photos, spoken commands ("that's all"), and the live provider modes.
@@ -44,71 +44,109 @@ class VoiceConversationController(
     private val backend: () -> VoiceBackend?,
     private val chat: VoiceChatPort,
     private val words: () -> List<String> = { emptyList() },
-) {
+) : VoiceCall {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val listener = VoiceListener(context, backend)
     private val speaker = ReplySpeaker(context, backend)
 
-    var state: VoiceState by mutableStateOf(VoiceState.Idle)
+    override var state: VoiceState by mutableStateOf(VoiceState.Idle)
         private set
-    var isMicrophonePaused by mutableStateOf(false)
+    override var isMicrophonePaused by mutableStateOf(false)
         private set
-    var isOutputMuted by mutableStateOf(false)
+    override var isOutputMuted by mutableStateOf(false)
         private set
-    var isActive by mutableStateOf(false)
+    override var isActive by mutableStateOf(false)
         private set
 
     /** 0…1, the microphone's level while it is live. */
-    var level by mutableFloatStateOf(0f)
+    override var level by mutableFloatStateOf(0f)
         private set
 
     /** What was said and what Hermes answered, newest last, for the call screen. */
-    var lastHeard by mutableStateOf("")
+    override var lastHeard by mutableStateOf("")
         private set
-    var lastReply by mutableStateOf("")
+    override var lastReply by mutableStateOf("")
         private set
 
     private var watcherJob: Job? = null
     private var silences = 0
 
-    val interruptAvailable: Boolean get() = state == VoiceState.Speaking && !isOutputMuted
+    override val interruptAvailable: Boolean get() = state == VoiceState.Speaking && !isOutputMuted
 
     init {
         listener.onLevel = { level = it }
         listener.onTranscribing = { state = VoiceState.Transcribing }
+        // Words heard live while Hermes transcribes (shown as what was heard so far).
+        listener.onPartial = { partial -> lastHeard = partial }
     }
 
     /** Opens the conversation and starts listening. */
-    fun start() {
+    override fun start() {
         if (isActive) return
         isActive = true
         isMicrophonePaused = false
         silences = 0
-        listen()
+        // With push to talk every turn starts on a press.
+        if (prefs.pushToTalk) state = VoiceState.Idle else listen()
+    }
+
+    override val isPushToTalk: Boolean get() = prefs.pushToTalk
+    override var isPushToTalkHeld by mutableStateOf(false)
+        private set
+    private var pressedAt = 0L
+
+    /** The hold button went down: speaking stops, and the microphone is open until it is let go. */
+    override fun beginPushToTalk() {
+        if (!isActive || !prefs.pushToTalk || isPushToTalkHeld) return
+        // A press while Hermes works waits for the reply (the iOS steer path is not ported).
+        if (state == VoiceState.Thinking || state == VoiceState.Transcribing) return
+        isPushToTalkHeld = true
+        pressedAt = System.currentTimeMillis()
+        isMicrophonePaused = false
+        speaker.stop()
+        level = 0f
+        state = VoiceState.Listening
+        listener.listen(prefs.voiceMessageEngine(), words(), manual = true) { result -> handle(result, manual = true) }
+    }
+
+    /** The hold button came up: send what was said, or drop it when [send] is false or the press was a tap. */
+    override fun endPushToTalk(send: Boolean) {
+        if (!isPushToTalkHeld) return
+        isPushToTalkHeld = false
+        if (send && System.currentTimeMillis() - pressedAt >= MINIMUM_HOLD_MS) {
+            listener.finishManual()
+        } else {
+            listener.cancel()
+            level = 0f
+            state = VoiceState.Idle
+        }
     }
 
     /** Listen (from Idle or a paused microphone). */
-    fun listen() {
+    override fun listen() {
         if (!isActive) return
         isMicrophonePaused = false
         speaker.stop()
         level = 0f
         state = VoiceState.Listening
-        listener.listen(prefs.voiceMessageEngine(), words()) { result ->
-            level = 0f
-            when (result) {
-                is VoiceListener.Result.Words -> {
-                    silences = 0
-                    submit(result.text)
-                }
-                VoiceListener.Result.Silence -> {
-                    // Continuous Conversation keeps listening through silence;
-                    // without it the conversation waits for a tap on Listen.
-                    silences++
-                    if (prefs.continuousConversation && silences < MAXIMUM_SILENCES) listen() else state = VoiceState.Idle
-                }
-                is VoiceListener.Result.Failed -> state = VoiceState.Failed(result.message)
+        listener.listen(prefs.voiceMessageEngine(), words()) { result -> handle(result, manual = false) }
+    }
+
+    private fun handle(result: VoiceListener.Result, manual: Boolean) {
+        level = 0f
+        isPushToTalkHeld = false
+        when (result) {
+            is VoiceListener.Result.Words -> {
+                silences = 0
+                submit(result.text)
             }
+            VoiceListener.Result.Silence -> {
+                // Continuous Conversation keeps listening through silence;
+                // without it (or with push to talk) the conversation waits for a tap.
+                silences++
+                if (!manual && prefs.continuousConversation && !prefs.pushToTalk && silences < MAXIMUM_SILENCES) listen() else state = VoiceState.Idle
+            }
+            is VoiceListener.Result.Failed -> state = VoiceState.Failed(result.message)
         }
     }
 
@@ -159,31 +197,31 @@ class VoiceConversationController(
 
     private fun afterSpeech() {
         if (!isActive || isMicrophonePaused) { state = VoiceState.Idle; return }
-        if (prefs.continuousConversation) listen() else state = VoiceState.Idle
+        if (prefs.continuousConversation && !prefs.pushToTalk) listen() else state = VoiceState.Idle
     }
 
     /** Stops Hermes' speech and starts listening right away. */
-    fun interrupt() {
+    override fun interrupt() {
         if (state == VoiceState.Thinking) chat.stop()
         watcherJob?.cancel()
         listen()
     }
 
     /** Pauses microphone capture while keeping the voice session open. */
-    fun pauseMicrophone() {
+    override fun pauseMicrophone() {
         listener.cancel()
         level = 0f
         isMicrophonePaused = true
         if (state == VoiceState.Listening || state == VoiceState.Transcribing) state = VoiceState.Idle
     }
 
-    fun muteOutput(muted: Boolean) {
+    override fun muteOutput(muted: Boolean) {
         isOutputMuted = muted
         if (muted) speaker.stop()
     }
 
     /** Ends the conversation (the sheet's Close). The chat keeps what was said. */
-    fun close() {
+    override fun close() {
         isActive = false
         watcherJob?.cancel()
         listener.cancel()
@@ -192,7 +230,7 @@ class VoiceConversationController(
         state = VoiceState.Idle
     }
 
-    fun release() {
+    override fun release() {
         close()
         speaker.shutdown()
         scope.cancel()
@@ -201,5 +239,7 @@ class VoiceConversationController(
     private companion object {
         /** Silent listens in a row before a hands-free conversation waits for a tap. */
         const val MAXIMUM_SILENCES = 4
+        /** iOS `pushToTalkMinimumHold`: a shorter press is a tap, not speech. */
+        const val MINIMUM_HOLD_MS = 300L
     }
 }

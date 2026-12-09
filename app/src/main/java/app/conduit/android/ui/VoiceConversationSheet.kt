@@ -6,6 +6,9 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,6 +44,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -54,7 +58,10 @@ import app.conduit.android.data.trf
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
 import app.conduit.android.voice.DictationCustomWords
+import app.conduit.android.voice.VoiceCall
 import app.conduit.android.voice.VoiceChatPort
+import app.conduit.android.voice.VoiceMode
+import app.conduit.android.voice.live.GeminiLiveConversationController
 import app.conduit.android.voice.VoiceConversationController
 import app.conduit.android.voice.VoiceState
 import app.conduit.android.voice.VoiceStatusCopy
@@ -98,14 +105,23 @@ fun VoiceConversationSheet(
 ) {
     val context = LocalContext.current
     val app = context.applicationContext as ConduitApp
-    val controller = remember(viewModel) {
-        VoiceConversationController(
-            context = context,
-            prefs = app.voicePrefs,
-            backend = { app.voiceBackend },
-            chat = ChatVoicePort(viewModel),
-            words = { DictationCustomWords.load(context) },
-        )
+    val controller: VoiceCall = remember(viewModel) {
+        if (app.voicePrefs.voiceMode == VoiceMode.GeminiLive) {
+            GeminiLiveConversationController(
+                prefs = app.voicePrefs,
+                tokens = app.geminiLiveTokens,
+                chat = ChatVoicePort(viewModel),
+                languageTag = { java.util.Locale.getDefault().toLanguageTag() },
+            )
+        } else {
+            VoiceConversationController(
+                context = context,
+                prefs = app.voicePrefs,
+                backend = { app.voiceBackend },
+                chat = ChatVoicePort(viewModel),
+                words = { DictationCustomWords.load(context) },
+            )
+        }
     }
     val latestClose = rememberUpdatedState(onClose)
     val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
@@ -136,8 +152,9 @@ fun VoiceConversationSheet(
     val state = controller.state
     val paused = controller.isMicrophonePaused
     val interrupt = controller.interruptAvailable
-    val title = VoiceStatusCopy.title(state, paused, interrupt)
-    val detail = VoiceStatusCopy.detail(state, paused, interrupt)
+    val connecting = controller.isConnecting
+    val title = if (connecting) "Connecting to Gemini Live…" else VoiceStatusCopy.title(state, paused, interrupt)
+    val detail = if (connecting) "" else VoiceStatusCopy.detail(state, paused, interrupt)
     val tint = when {
         paused -> ConduitColors.Attention
         state is VoiceState.Failed -> Color(0xFFFF453A)
@@ -218,7 +235,15 @@ fun VoiceConversationSheet(
                             state == VoiceState.Idle || paused || state is VoiceState.Failed -> Icons.Outlined.Mic
                             else -> Icons.Outlined.MicOff
                         }
-                        ControlButton(micLabel, micIcon, Modifier.weight(1f), enabled = state != VoiceState.Transcribing) {
+                        if (controller.isPushToTalk) {
+                            HoldToTalkButton(
+                                held = controller.isPushToTalkHeld,
+                                enabled = state != VoiceState.Transcribing && state != VoiceState.Thinking,
+                                modifier = Modifier.weight(1f),
+                                onPress = { controller.beginPushToTalk() },
+                                onRelease = { send -> controller.endPushToTalk(send) },
+                            )
+                        } else ControlButton(micLabel, micIcon, Modifier.weight(1f), enabled = state != VoiceState.Transcribing) {
                             when {
                                 interrupt -> controller.interrupt()
                                 state == VoiceState.Idle || paused || state is VoiceState.Failed -> controller.listen()
@@ -231,7 +256,10 @@ fun VoiceConversationSheet(
                             Modifier.weight(1f),
                         ) { controller.muteOutput(!controller.isOutputMuted) }
                     }
-                    Footnote(tr("Pause only affects the microphone. Close ends the voice session."))
+                    Footnote(
+                        if (controller.isPushToTalk) tr("Hold to talk, let go to send. Close ends the voice session.")
+                        else tr("Pause only affects the microphone. Close ends the voice session."),
+                    )
                 }
                 Text(
                     tr("Your conversation also continues in chat. Close ends this voice session."),
@@ -271,6 +299,44 @@ private fun ControlButton(label: String, icon: ImageVector, modifier: Modifier, 
         Icon(icon, contentDescription = null, tint = ConduitColors.Accent, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(label, color = ConduitColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/**
+ * Push to talk (iOS Classic voice, #886): hold to speak, let go to send;
+ * sliding off the button before letting go cancels.
+ */
+@Composable
+private fun HoldToTalkButton(
+    held: Boolean,
+    enabled: Boolean,
+    modifier: Modifier,
+    onPress: () -> Unit,
+    onRelease: (send: Boolean) -> Unit,
+) {
+    val press = rememberUpdatedState(onPress)
+    val release = rememberUpdatedState(onRelease)
+    Row(
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .background(ConduitColors.Accent.copy(alpha = if (held) 0.4f else if (enabled) 0.16f else 0.06f), RoundedCornerShape(17.dp))
+            .pointerInput(enabled) {
+                if (!enabled) return@pointerInput
+                awaitEachGesture {
+                    awaitFirstDown()
+                    press.value()
+                    // Null when the finger slides off the button or the gesture is taken away.
+                    val up = waitForUpOrCancellation()
+                    release.value(up != null)
+                }
+            }
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
+    ) {
+        Icon(Icons.Outlined.Mic, contentDescription = null, tint = ConduitColors.Accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(tr("Hold to talk"), color = ConduitColors.TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
     }
 }
 

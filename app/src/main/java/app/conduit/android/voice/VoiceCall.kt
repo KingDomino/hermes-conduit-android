@@ -1,0 +1,40 @@
+package app.conduit.android.voice
+
+/**
+ * What the voice conversation screen drives, whichever voice mode runs it:
+ * the Classic conversation ([VoiceConversationController]) or a live
+ * provider ([app.conduit.android.voice.live.GeminiLiveConversationController]).
+ * Every property is Compose state in its implementation.
+ */
+interface VoiceCall {
+    val state: VoiceState
+    val isMicrophonePaused: Boolean
+    val isOutputMuted: Boolean
+    val isActive: Boolean
+    /** 0…1, the microphone's level while it is live. */
+    val level: Float
+    /** What was said and what Hermes answered, newest last. */
+    val lastHeard: String
+    val lastReply: String
+    val interruptAvailable: Boolean
+
+    /** A live call is still opening (or reopening) its connection. */
+    val isConnecting: Boolean get() = false
+
+    /** Push to talk applies to this call (Settings > Voice > Push to talk): the screen shows a hold button. */
+    val isPushToTalk: Boolean get() = false
+    val isPushToTalkHeld: Boolean get() = false
+
+    fun start()
+    fun listen()
+    fun interrupt()
+    fun pauseMicrophone()
+    fun muteOutput(muted: Boolean)
+    fun close()
+    fun release()
+
+    /** The hold button went down. */
+    fun beginPushToTalk() {}
+    /** The hold button came up; [send] false is sliding away to cancel. */
+    fun endPushToTalk(send: Boolean) {}
+}

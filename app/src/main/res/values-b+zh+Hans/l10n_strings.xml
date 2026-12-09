@@ -21,6 +21,7 @@
     <string name="l_02fe4330fb42" formatted="false">"已创建 %s，即 %s 的完整副本。"</string>
     <string name="l_02ff612b43f6" formatted="false">"仅第一轮"</string>
     <string name="l_03eb1a44337c" formatted="false">"添加文件夹"</string>
+    <string name="l_04177461f5df" formatted="false">"正在连接 Gemini Live…"</string>
     <string name="l_042c862e4467" formatted="false">"重试"</string>
     <string name="l_04ab6eeeb865" formatted="false">"没有匹配的技能"</string>
     <string name="l_04cb0c292504" formatted="false">"机器人屏幕"</string>
@@ -57,6 +58,7 @@
     <string name="l_0c14b1dc90c8" formatted="false">"在 Hermes 重新加载 MCP 连接器前先询问。"</string>
     <string name="l_0c22eab2908b" formatted="false">"%s 分钟"</string>
     <string name="l_0c2a93009914" formatted="false">"配置"</string>
+    <string name="l_0c2b8a08d205" formatted="false">"请在 Hermes 服务器上添加 Gemini API 密钥。"</string>
     <string name="l_0d54b8391cd9" formatted="false">"压缩超时"</string>
     <string name="l_0dd1383a0b6d" formatted="false">"这会从 Hermes 中移除“%s”。其文件夹、文件和对话都会保留。"</string>
     <string name="l_0ddc476fd94b" formatted="false">"无法读取 Hermes 的来电设置。"</string>
@@ -143,6 +145,7 @@
     <string name="l_215ce5dfea5c" formatted="false">"全屏打开"</string>
     <string name="l_21850300fb85" formatted="false">"自动接听"</string>
     <string name="l_218b76b78ede" formatted="false">"技能与扩展"</string>
+    <string name="l_21923cbe6568" formatted="false">"这里没有 Conduit 可以添加到聊天中的内容。"</string>
     <string name="l_219f3bcc3900" formatted="false">"移至 %s"</string>
     <string name="l_2210cbe5913b" formatted="false">"每天 %s"</string>
     <string name="l_227e5ccc0528" formatted="false">"委派代理批准命令"</string>
@@ -256,6 +259,7 @@
     <string name="l_3a7224fab757" formatted="false">"展开工具卡片"</string>
     <string name="l_3ab0d73100de" formatted="false">"更新中…"</string>
     <string name="l_3ab70534d0b7" formatted="false">"Hermes 正在讲话"</string>
+    <string name="l_3ad8694d1032" formatted="false">"与 Gemini 实时对话，并把任务交给 Hermes 完成。需要 Hermes 通知插件，以及 Hermes 服务器上的 Gemini 密钥。"</string>
     <string name="l_3b2eb5131055" formatted="false">"每天"</string>
     <string name="l_3c40fd0c93d4" formatted="false">"新项目会归入当前使用的档案。要在其他档案中创建，请先切换到该档案。"</string>
     <string name="l_3c62773a83e4" formatted="false">"照片将被移除"</string>
@@ -291,7 +295,9 @@
     <string name="l_441bda6cd856" formatted="false">"已删除"</string>
     <string name="l_44236eafd6b4" formatted="false">"这个问题已在别处回答。"</string>
     <string name="l_44961bce9ce8" formatted="false">"多云"</string>
+    <string name="l_44bded3bad87" formatted="false">"Gemini Live 使用你 Hermes 服务器上的这个密钥连接 Google。"</string>
     <string name="l_45047f7f45b3_other" formatted="false">"确认已选 %s 项"</string>
+    <string name="l_45ddf4aabf44_other" formatted="false">"另有 %s 个文件未包含。"</string>
     <string name="l_45e36dd93e0f" formatted="false">"乐于助人"</string>
     <string name="l_4692078ca087" formatted="false">"机器人主页会把它显示在这个标题下。"</string>
     <string name="l_46a6668888b8" formatted="false">"更长的行会被截断到这个字符数。"</string>
@@ -336,6 +342,7 @@
     <string name="l_4ffc67b62aae" formatted="false">"工作日"</string>
     <string name="l_50050d5b621c" formatted="false">"超高"</string>
     <string name="l_5005f7557ce2" formatted="false">"每分钟"</string>
+    <string name="l_5014c9f9f9f1_other" formatted="false">"一次共享最多可包含 %s 个文件。"</string>
     <string name="l_5064ab725bb6" formatted="false">"添加词语或名称"</string>
     <string name="l_50a279de829f" formatted="false">"显示全部"</string>
     <string name="l_50ab7825aae3" formatted="false">"更新时的本地改动"</string>
@@ -406,6 +413,7 @@
     <string name="l_614171f9c3dd" formatted="false">"每次希望 Hermes 做什么"</string>
     <string name="l_614be2968a5b" formatted="false">"无法保存机器人：%s"</string>
     <string name="l_61852524b8f8" formatted="false">"图片"</string>
+    <string name="l_61b85e533cbe" formatted="false">"按住说话开启时不使用：每次发言在你按住按钮时开始。"</string>
     <string name="l_61cc55aa0453" formatted="false">"添加"</string>
     <string name="l_61d58b1e4892" formatted="false">"更改将应用于新会话。"</string>
     <string name="l_61e97a395dc0" formatted="false">"你的 Hermes 服务器尚不支持此功能。请更新 Hermes 后重试。"</string>
@@ -511,6 +519,7 @@
     <string name="l_7b2c7f146aba" formatted="false">"批准"</string>
     <string name="l_7b38cd40bd0e" formatted="false">"“%s”已完成。"</string>
     <string name="l_7b92a40cd1c0" formatted="false">"没有更改任何行。"</string>
+    <string name="l_7bed9c48efa7" formatted="false">"Hermes 使用上方设置的语音转文字和助手语音来收听和回复。适用于任何 Hermes 服务器。"</string>
     <string name="l_7ceacdcaab4c" formatted="false">"隐私政策"</string>
     <string name="l_7ceee3f3615a" formatted="false">"提供方"</string>
     <string name="l_7cf38e1377e8" formatted="false">"工具卡片"</string>
@@ -658,6 +667,7 @@
     <string name="l_9f0d69d17887" formatted="false">"已达速率限制"</string>
     <string name="l_9f5cd8a2e880" formatted="false">"重试"</string>
     <string name="l_9f8703c9c859" formatted="false">"Hermes 来电"</string>
+    <string name="l_9f95be10e354" formatted="false">"语音模式"</string>
     <string name="l_9fbffbe87246" formatted="false">"%1$s 邀请你加入 %2$s"</string>
     <string name="l_a0cd77418402" formatted="false">"终端输出上限"</string>
     <string name="l_a0fb821bdaf9" formatted="false">"目的"</string>
@@ -675,6 +685,7 @@
     <string name="l_a23a66018240" formatted="false">"%1$s 已是 %2$s 的文件夹。"</string>
     <string name="l_a2bf9b614b31" formatted="false">"已创建 %s，即 %s 的完整副本，但未复制其图片。"</string>
     <string name="l_a36ef8aba229" formatted="false">"明亮"</string>
+    <string name="l_a3730f192a1f" formatted="false">"Gemini Live"</string>
     <string name="l_a38df5fc50fb" formatted="false">"Hub"</string>
     <string name="l_a3bf77878934" formatted="false">"提示缓存已失效"</string>
     <string name="l_a3c686e711e4" formatted="false">"类别"</string>
@@ -697,6 +708,7 @@
     <string name="l_a797e30923ac" formatted="false">"主题"</string>
     <string name="l_a798882f1c31" formatted="false">"已锁定"</string>
     <string name="l_a7adf565f5d7" formatted="false">"听写需要麦克风权限。你可以在“设置”中允许。"</string>
+    <string name="l_a7b93d2128e8" formatted="false">"模式"</string>
     <string name="l_a817d7eb8e0f" formatted="false">"提示词"</string>
     <string name="l_a86a38b80743_other" formatted="false">"另外 %s 个文件"</string>
     <string name="l_a8df7b568030" formatted="false">"默认工作目录"</string>
@@ -722,12 +734,15 @@
     <string name="l_ad388d2df132" formatted="false">"快速模式"</string>
     <string name="l_ad38fd0a55b1" formatted="false">"标题为必填项。"</string>
     <string name="l_ad6fc50b6dec" formatted="false">"保存模型默认值"</string>
+    <string name="l_ad7afb07f2d7" formatted="false">"请在 Hermes 服务器上安装或更新 Hermes 通知插件。"</string>
     <string name="l_ad803b2051f8" formatted="false">"编辑机器人"</string>
     <string name="l_ada2e9e96fa9" formatted="false">"登录"</string>
+    <string name="l_adc32affacf9_other" formatted="false">"文本已截断为前 %s 个字符。"</string>
     <string name="l_adfd86d26444" formatted="false">"为回滚保留的文件快照最大数量。"</string>
     <string name="l_ae1ef0143294" formatted="false">"暗色"</string>
     <string name="l_ae2264f82aa8" formatted="false">"机器人已创建，但其头像或外观未保存。请编辑机器人后重试。"</string>
     <string name="l_ae3b1e33ef2a" formatted="false">"用于日期、提醒和定时任务。"</string>
+    <string name="l_ae440774e98b" formatted="false">"按住说话"</string>
     <string name="l_ae556d83cfdd" formatted="false">"总结较早的消息，让聊天重新腾出空间。聊天及其记忆都会保留。"</string>
     <string name="l_aeb2b4e1a55f" formatted="false">"搜索机器人"</string>
     <string name="l_af49b272a1a3" formatted="false">"更改你的回应"</string>
@@ -768,6 +783,7 @@
     <string name="l_b74c7f2dabb6" formatted="false">"删除定时任务？"</string>
     <string name="l_b76a48ec9804" formatted="false">"连接 Hermes 档案"</string>
     <string name="l_b77a751c451b" formatted="false">"更新此主机上的 Conduit 插件，即可查看此聊天的 token 和费用。"</string>
+    <string name="l_b77e3eeab7be" formatted="false">"此 Hermes 服务器不支持 Gemini Live：%s"</string>
     <string name="l_b791ea672338" formatted="false">"Hermes 正在等待你的批准。"</string>
     <string name="l_b7ba994b98a0" formatted="false">"丢弃"</string>
     <string name="l_b7caebb3a0d2" formatted="false">"无照片"</string>
@@ -811,6 +827,7 @@
     <string name="l_c229c05af729" formatted="false">"发送到"</string>
     <string name="l_c233a73aa85f" formatted="false">"输入你的答案…"</string>
     <string name="l_c242e28b953c" formatted="false">"审批与安全"</string>
+    <string name="l_c2a0e7219f5e" formatted="false">"打开 Conduit"</string>
     <string name="l_c2a6e3eaf7b9" formatted="false">"已请求停止。"</string>
     <string name="l_c2c6abc1f6b0" formatted="false">"照片已保存，但外观设置未保存。"</string>
     <string name="l_c2da9ec2ab45" formatted="false">"这会删除所有仪表板已保存的聊天列表、对话副本、图片、命令备注以及每个界面上次显示的内容。Hermes 上不会有任何变化，Conduit 会在你使用时重新保存，但 Hermes 不保留的命令备注不会恢复。"</string>
@@ -821,6 +838,7 @@
     <string name="l_c454869975a3" formatted="false">"没有项目"</string>
     <string name="l_c4740e4ca28c" formatted="false">"运行"</string>
     <string name="l_c4adf51afcf0" formatted="false">"每次运行都会保存为单独的对话，显示在聊天的“已排期”筛选中。可以让 Hermes 添加或更改计划。"</string>
+    <string name="l_c4eec92ed178" formatted="false">"Hermes 返回了无效的 Gemini Live 令牌。"</string>
     <string name="l_c518fb067439" formatted="false">"聆听"</string>
     <string name="l_c5a6e005088e" formatted="false">"其中两个 Bot 会占用同一个 @handle。请先重命名其中一个 Bot 的标题，再试一次。"</string>
     <string name="l_c614ba7c453c" formatted="false">"自动"</string>
@@ -843,6 +861,7 @@
     <string name="l_c7f73bb54d92" formatted="false">"设置"</string>
     <string name="l_c836979b73e0" formatted="false">"10 秒后"</string>
     <string name="l_c8e804c29164" formatted="false">"· 正在回复…"</string>
+    <string name="l_c8e9b52b217c" formatted="false">"按住说话，松开发送。“关闭”会结束语音会话。"</string>
     <string name="l_c90074bdc851" formatted="false">"这不是时区名称。请使用 America/Toronto 或 Europe/Paris 这样的名称，或留空以使用服务器本地时间。"</string>
     <string name="l_c9414f7e6bae" formatted="false">"添加备注（可选）"</string>
     <string name="l_c94dbc0a3446" formatted="false">"默认模型、推理和提供方"</string>
@@ -850,6 +869,7 @@
     <string name="l_c974717e8c1c" formatted="false">"拷贝行"</string>
     <string name="l_c9984b3f32c9" formatted="false">"使用服务器本地时间"</string>
     <string name="l_c9991691da11" formatted="false">"cron 表达式，或 Hermes 能识别的短语，如 every 2h 或 weekdays at 9am。"</string>
+    <string name="l_c9d88a87a5bb" formatted="false">"详细"</string>
     <string name="l_ca2414298ccb" formatted="false">"可以再启动委派代理的层数。1 表示委派代理不能再启动。"</string>
     <string name="l_ca4a7357765b" formatted="false">"语音需要关注"</string>
     <string name="l_ca8618d65111" formatted="false">"当 Conduit 与 Hermes 所在机器处于同一家庭或本地网络时使用。"</string>
@@ -887,6 +907,7 @@
     <string name="l_d219c68101f5" formatted="false">"位置"</string>
     <string name="l_d2624bad9a5f" formatted="false">"无法加载此聊天的用量。"</string>
     <string name="l_d2b94c63703e" formatted="false">"添加到通讯录"</string>
+    <string name="l_d2ed5250da0f" formatted="false">"按住说话"</string>
     <string name="l_d323c9b6ca37" formatted="false">"像普通来电一样响铃"</string>
     <string name="l_d325fcd91938" formatted="false">"排队"</string>
     <string name="l_d32f82b5edf7" formatted="false">"选择 Conduit 跟随 Hermes、始终显示还是从不显示维护动态。"</string>
@@ -955,6 +976,7 @@
     <string name="l_dd396f235460" formatted="false">"上下文窗口拥挤时压缩较早的内容。"</string>
     <string name="l_dd6551b1b900" formatted="false">"更改文件夹…"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"与听写相同"</string>
+    <string name="l_de1ac042ae63" formatted="false">"正在向 Hermes 确认…"</string>
     <string name="l_de69d54d09d5_other" formatted="false">"更改了 %s 个文件"</string>
     <string name="l_de6b911b8e27" formatted="false">"委派代理超时"</string>
     <string name="l_de89cc9d5b8c" formatted="false">"委派代理被停止前的秒数。0 表示不限制。"</string>
@@ -965,6 +987,7 @@
     <string name="l_df233c52861e" formatted="false">"单个委派代理可用的最大轮次。"</string>
     <string name="l_df833fe88d38" formatted="false">"过去 7 天"</string>
     <string name="l_dfb67c55bd6c" formatted="false">"原生图片"</string>
+    <string name="l_e017b13f7cf4" formatted="false">"关闭代码 %s"</string>
     <string name="l_e04b3b7089b5" formatted="false">"无法加载定时任务运行记录：%s"</string>
     <string name="l_e09212c7d3ea" formatted="false">"技能"</string>
     <string name="l_e0c17e0bd907" formatted="false">"委派代理保留连接器"</string>
@@ -1076,9 +1099,11 @@
     <string name="l_fb7442b30dcf" formatted="false">"服务器与帮助"</string>
     <string name="l_fb9bb960fff9" formatted="false">"新工作区的服务器端路径。"</string>
     <string name="l_fbce89d2cd26" formatted="false">"无法删除定时任务：%s"</string>
+    <string name="l_fc1526abf2f0" formatted="false">"此 Hermes 服务器不支持 Gemini Live。"</string>
     <string name="l_fc356cd01600" formatted="false">"对话也会在聊天中继续。关闭将结束此语音会话。"</string>
     <string name="l_fce06e20e5f7" formatted="false">"评论"</string>
     <string name="l_fd1fae3d3619" formatted="false">"与“起始于”相同"</string>
+    <string name="l_fd346d89a760" formatted="false">"回答长度"</string>
     <string name="l_fd3e79699426" formatted="false">"连接中…"</string>
     <string name="l_fd57e65b2e31" formatted="false">"新建项目"</string>
     <string name="l_fe071b621e82" formatted="false">"委派的任务已完成。"</string>

@@ -102,6 +102,17 @@ class ConduitApp : Application() {
                 connection.dashboardPluginRequest(method, path, profile, query, body)
             },
             profile = { connection.savedCredentials()?.profile ?: "default" },
+            openSocket = { path, profile, listener -> connection.openAudioSocket(path, profile, listener) },
+        )
+    }
+
+    /** Gemini Live's credentials, minted by the Hermes host (never held on this phone). */
+    val geminiLiveTokens: app.conduit.android.voice.live.GeminiLiveTokenClient by lazy {
+        app.conduit.android.voice.live.GeminiLiveTokenClient(
+            request = DashboardRequest { method, path, profile, query, body ->
+                connection.dashboardPluginRequest(method, path, profile, query, body)
+            },
+            profile = { connection.savedCredentials()?.profile ?: "default" },
         )
     }
 
