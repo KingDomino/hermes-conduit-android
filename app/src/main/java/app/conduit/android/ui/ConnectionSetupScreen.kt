@@ -24,7 +24,8 @@ import kotlinx.coroutines.launch
  * Hermes dashboard needs (iOS's "Same network as Hermes", "Reach Hermes with
  * Tailscale" and "Use your existing HTTPS domain" pages, strings copied),
  * with a test of the current connection and a way to change it. iOS's
- * step-by-step assistant, its repair plans and Cloudflare Access are not built;
+ * step-by-step assistant opens from "Start guided setup" ([ConnectionSetupAssistant]);
+ * its address form, staged test, repair mode and Cloudflare Access are not built.
  * Change Connection signs out so the sign-in screen can take a new address.
  */
 @Composable
@@ -35,6 +36,11 @@ fun ConnectionSetupScreen(
     onChangeConnection: () -> Unit,
     onBack: () -> Unit,
 ) {
+    var guided by remember { mutableStateOf(false) }
+    if (guided) {
+        ConnectionSetupAssistant(onChangeConnection = onChangeConnection, onClose = { guided = false })
+        return
+    }
     val scope = rememberCoroutineScope()
     var testing by remember { mutableStateOf(false) }
     var result by remember { mutableStateOf<Pair<Boolean, String>?>(null) }
@@ -75,6 +81,7 @@ fun ConnectionSetupScreen(
 
         InfoSection("How will this phone reach Hermes?") {
             Footnote(tr("Pick how Conduit should reach your self-hosted Hermes dashboard. You can change this later."))
+            ActionButton(tr("Start guided setup"), ConduitColors.Accent) { guided = true }
         }
         InfoSection(tr("Same network as Hermes")) {
             Footnote(tr("Use this when Conduit and the Hermes machine are on the same home or local network."))

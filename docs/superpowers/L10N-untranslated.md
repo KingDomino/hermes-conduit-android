@@ -120,6 +120,10 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `ui/ChatScreen.kt`
 - No messages yet. Say hello.
 
+### `ui/ConnectionSetupAssistant.kt`
+- Tailscale
+- Next, enter the address Hermes gave you on the sign-in screen. Change Connection signs out of this dashboard so you can enter it.
+
 ### `ui/ConnectionSetupScreen.kt`
 - Your connection
 - How will this phone reach Hermes?
@@ -282,10 +286,5 @@ reach them. Wrap them where they are drawn (`Text(tr(item.title))`) or turn the 
 - Teal
 - Purple
 - Pink
-
-### `ui/SignInScreen.kt`, `ui/LockScreen.kt`, `ui/SettingsInfoScreens.kt` (app lock, saved dashboards)
-- Use biometrics
-- Your fingerprint, face or screen lock unlocks the saved sign-in when Conduit opens.
-- Sign-in
-- Open
-- Add Dashboard
+- Squircle
+- Circle

@@ -70,6 +70,7 @@ import app.conduit.android.data.BotPortraitStatus
 import app.conduit.android.proto.BotProfile
 import app.conduit.android.proto.StarterFace
 import app.conduit.android.ui.theme.ConduitColors
+import app.conduit.android.ui.theme.botFaceShape
 import java.util.Calendar
 
 /**
@@ -268,7 +269,7 @@ private fun BotsBar(
                 modifier = Modifier
                     .clip(RoundedCornerShape(22.dp))
                     .background(ConduitColors.Surface.copy(alpha = 0.78f))
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(22.dp))
+                    .border(1.dp, ConduitColors.overlay(0.16f), RoundedCornerShape(22.dp))
                     .clickable(onClick = onOpenGroups)
                     .padding(horizontal = 14.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -283,7 +284,7 @@ private fun BotsBar(
             Surface(
                 shape = RoundedCornerShape(22.dp),
                 color = ConduitColors.Surface.copy(alpha = 0.78f),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.16f)),
+                border = BorderStroke(1.dp, ConduitColors.overlay(0.16f)),
             ) {
                 Row(Modifier.padding(horizontal = 3.dp)) {
                     BotsLayout.entries.forEach { option ->
@@ -315,7 +316,7 @@ private fun BotsBar(
                     .size(44.dp)
                     .clip(CircleShape)
                     .background(ConduitColors.Surface.copy(alpha = 0.78f))
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                    .border(1.dp, ConduitColors.overlay(0.16f), CircleShape)
                     .clickable(onClick = onNewBot),
                 contentAlignment = Alignment.Center,
             ) {
@@ -329,7 +330,7 @@ private fun BotsBar(
                     .size(44.dp)
                     .clip(CircleShape)
                     .background(ConduitColors.Surface.copy(alpha = 0.78f))
-                    .border(1.dp, Color.White.copy(alpha = 0.16f), CircleShape)
+                    .border(1.dp, ConduitColors.overlay(0.16f), CircleShape)
                     .clickable(onClick = onSearch),
                 contentAlignment = Alignment.Center,
             ) {
@@ -581,7 +582,7 @@ internal fun BotFace(bot: BotProfile, size: Dp, picture: ImageBitmap? = null) {
     val face = bot.faceLook
     val background = botColorOf(bot.shownColor) ?: face?.let { toColor(it.rgb) } ?: ConduitColors.SurfaceVariant
     Box(
-        modifier = Modifier.size(size).clip(CircleShape).background(background),
+        modifier = Modifier.size(size).clip(botFaceShape()).background(background),
         contentAlignment = Alignment.Center,
     ) {
         if (picture != null) {

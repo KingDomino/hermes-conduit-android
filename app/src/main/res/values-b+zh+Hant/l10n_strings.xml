@@ -80,6 +80,7 @@
     <string name="l_117df3eb57c3" formatted="false">"傳送訊息給 %s…"</string>
     <string name="l_119524ae47dc" formatted="false">"從設定重新載入 MCP 伺服器"</string>
     <string name="l_12359235cc85" formatted="false">"「一律」讓步驟和工具詳細資料保持展開。「執行時」展開 Hermes 正在處理的步驟，回覆結束後收合。「僅在我展開時」讓步驟保持收合，直到你展開。"</string>
+    <string name="l_124e0b083b27" formatted="false">"加入儀表板"</string>
     <string name="l_127b36cf76a3" formatted="false">"包括此聊天的壓縮及其啟動的代理程式。"</string>
     <string name="l_127f2e2feaa0" formatted="false">"需要核准"</string>
     <string name="l_12adc2372fbc" formatted="false">"檢查點上限"</string>
@@ -95,6 +96,7 @@
     <string name="l_1612e7f23da4" formatted="false">"此儀表板已儲存的登入資訊和 Cookie 將從此裝置刪除，與它分享的位置、健康資料和電話資訊也會停止。它的通知也不會再傳送到此裝置。其他儀表板不受影響。"</string>
     <string name="l_1627510b242f" formatted="false">"分支"</string>
     <string name="l_16477ebada73" formatted="false">"這些問題已在別處回答。"</string>
+    <string name="l_16999f25a5e7" formatted="false">"頭像形狀"</string>
     <string name="l_16e1587fcf0f" formatted="false">"請為 %s 輸入有效的數字。"</string>
     <string name="l_16eaeb159d05" formatted="false">"Hermes 向模型提供影像的方式。"</string>
     <string name="l_173b2eaf25c7" formatted="false">"這會從 Hermes 移除 %s，它將不再執行。以往執行的聊天會保留。"</string>
@@ -114,6 +116,7 @@
     <string name="l_192daf174210" formatted="false">"你知道 Hermes 電腦的區域網路 IP 位址。"</string>
     <string name="l_19adc47be34b" formatted="false">"資料夾"</string>
     <string name="l_19b941598861" formatted="false">"每小時第 %s 分鐘"</string>
+    <string name="l_19c9afeb4907" formatted="false">"在家中使用 Conduit，且與 Hermes 電腦位於同一個網路？請選擇「我和 Hermes 在同一個網路上」。"</string>
     <string name="l_19f436626e80" formatted="false">"朗讀聲音"</string>
     <string name="l_1a52aaeb67d8" formatted="false">"檢查配對狀態"</string>
     <string name="l_1a839ed31991" formatted="false">"標示為已完成"</string>
@@ -123,6 +126,7 @@
     <string name="l_1b6d8c99db2b" formatted="false">"正在載入預覽…"</string>
     <string name="l_1bacbeaae242" formatted="false">"選擇讓你的哪些代理程式加入，或者拒絕。"</string>
     <string name="l_1bdc3a27f8ae" formatted="false">"試試其他搜尋字詞。"</string>
+    <string name="l_1cc7820a08e2" formatted="false">"圓形"</string>
     <string name="l_1cd1bdad468f" formatted="false">"已排程"</string>
     <string name="l_1cf6d898360d" formatted="false">"已習得"</string>
     <string name="l_1d5008ba9006" formatted="false">"搜尋 %s"</string>
@@ -130,10 +134,12 @@
     <string name="l_1d7a619116a3" formatted="false">"%s 想跟你通話"</string>
     <string name="l_1dcef4e1e9b4" formatted="false">"接收通知的裝置"</string>
     <string name="l_1dd6a17cb403" formatted="false">"運作方式"</string>
+    <string name="l_1e5c10ab599c" formatted="false">"請為 Conduit 準備好 Hermes 的網頁應用程式。如果 Hermes 的閘道已經在提供它的網頁應用程式（config.yaml 中的 webapp.enabled），就用它。如果已經有獨立執行的 `hermes dashboard`，就繼續用它。否則請在閘道上開啟網頁應用程式，而不要另外啟動一個 `hermes dashboard`。確保它需要身分驗證，並在準備好後告訴我它使用哪個連接埠。不要停用身分驗證。"</string>
     <string name="l_1ebb58147e38" formatted="false">"任務已完成"</string>
     <string name="l_1efd10416af7_other" formatted="false">"%s 行未變更"</string>
     <string name="l_1f1ce8bd27ba" formatted="false">"對話已繼續。"</string>
     <string name="l_1f6bc9bd4f17" formatted="false">"檔案分頁上限"</string>
+    <string name="l_1f9c9c4e9b69" formatted="false">"重點標示"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes 現在在等待另一個指令。點一下以檢視。"</string>
     <string name="l_1fd266c217d7" formatted="false">"所有類別"</string>
     <string name="l_200ea2b23dd6_other" formatted="false">"%s 個 token"</string>
@@ -153,12 +159,15 @@
     <string name="l_230f2c76d893" formatted="false">"在機器人有圖片之前顯示。它的顏色就是機器人在 Conduit 中的顏色。"</string>
     <string name="l_236a2cabd072" formatted="false">"已儲存的儀表板"</string>
     <string name="l_24345a14377f" formatted="false">"今天"</string>
+    <string name="l_24e60d9e7c31" formatted="false">"請 Hermes 設定 Tailscale Serve"</string>
     <string name="l_252c2cefded7" formatted="false">"重新排序釘選的聊天"</string>
     <string name="l_25911d48e023" formatted="false">"顯示更多"</string>
     <string name="l_25a43eee85ba" formatted="false">"建立除錯報告"</string>
     <string name="l_25c7f93ebfc5" formatted="false">"重新命名、排序或更改設定檔照片"</string>
+    <string name="l_25f0116d437d" formatted="false">"請 Hermes 設定儀表板"</string>
     <string name="l_260ff8ae7182" formatted="false">"下移"</string>
     <string name="l_2621c6fd51a5" formatted="false">"封存"</string>
+    <string name="l_2634b80bea8c" formatted="false">"你的訊息"</string>
     <string name="l_266171450699" formatted="false">"保留照片"</string>
     <string name="l_26def20da97c" formatted="false">"照片圖庫"</string>
     <string name="l_27a01d477203" formatted="false">"琥珀色"</string>
@@ -174,6 +183,7 @@
     <string name="l_2981a383917f" formatted="false">"個性"</string>
     <string name="l_29894c7a3a69" formatted="false">"沒有響鈴：%s 關閉了這類通知。"</string>
     <string name="l_29a10ae9cad4" formatted="false">"Hermes 在伺服器上發生問題。請查看 Hermes 記錄，然後再試一次。"</string>
+    <string name="l_29fbf39c8c62" formatted="false">"Hermes Conduit 會連線到由你（或你的助理）自行執行的 Hermes 儀表板。儀表板必須先啟動，Conduit 才能連上。"</string>
     <string name="l_2a20c7503389" formatted="false">"對話"</string>
     <string name="l_2a343badeac3" formatted="false">"連續對話"</string>
     <string name="l_2a3b928d0bf3" formatted="false">"每天來電次數：%s"</string>
@@ -184,6 +194,7 @@
     <string name="l_2b03b59293b6" formatted="false">"拒絕"</string>
     <string name="l_2b2ce1648eec" formatted="false">"即使工具集被縮小，委派代理程式仍會保留你連接器中的工具。"</string>
     <string name="l_2b61858ac9ec" formatted="false">"要刪除「%s」嗎？"</string>
+    <string name="l_2b884e0d61b4" formatted="false">"我和 Hermes 在同一個網路上"</string>
     <string name="l_2bcd86ebcdb0" formatted="false">"問題逾時"</string>
     <string name="l_2bd382248ebe" formatted="false">"已建立 %s，即 %s 的完整副本，但未複製其外觀。"</string>
     <string name="l_2bd9d932d7b4" formatted="false">"填寫你知道的，其餘留空即可。"</string>
@@ -222,6 +233,7 @@
     <string name="l_309ba7cc4a6c" formatted="false">"已刪除儲存的聊天"</string>
     <string name="l_30baa24967e0" formatted="false">"檔案夾"</string>
     <string name="l_30c3c3680ee4" formatted="false">"搜尋專案"</string>
+    <string name="l_31572fe3784c" formatted="false">"已經為 Hermes 架設 HTTPS 網域或反向代理伺服器？請選擇「我已有網域或反向代理伺服器」。"</string>
     <string name="l_316e63d8e808" formatted="false">"壓縮已在進行中。"</string>
     <string name="l_320440f86e7e" formatted="false">"新增任務"</string>
     <string name="l_323a8d5fd7f7" formatted="false">"委派代理程式回合上限"</string>
@@ -229,6 +241,7 @@
     <string name="l_325993dbc89e" formatted="false">"正在幫助%s"</string>
     <string name="l_3293ee238a0e" formatted="false">"請輸入有效的儀表板 URL。"</string>
     <string name="l_32c83a5cf104" formatted="false">"請至少使用兩個字詞，例如「%s」。如果 Conduit 聽錯名稱，可以再加入一種拼法。"</string>
+    <string name="l_32f9f2d1b7cb" formatted="false">"我已有連線詳細資料"</string>
     <string name="l_3313a2dbc6ff" formatted="false">"需要你的輸入"</string>
     <string name="l_333c63a50210" formatted="false">"上次執行"</string>
     <string name="l_33af23349835" formatted="false">"使用的聲音"</string>
@@ -236,6 +249,7 @@
     <string name="l_340561f09ede" formatted="false">"Hermes 未傳回你說的內容。請再試一次。"</string>
     <string name="l_345b1d686683" formatted="false">"速度與限制"</string>
     <string name="l_347288ec380d" formatted="false">"單一委派代理程式結果的最大字元數；其餘內容儲存到檔案。0 表示不限制。"</string>
+    <string name="l_34cfc6448b9d" formatted="false">"自訂顏色"</string>
     <string name="l_34d8b60fe253" formatted="false">"隱藏"</string>
     <string name="l_353a23d95e3c" formatted="false">"待辦"</string>
     <string name="l_355bcc577d71" formatted="false">"已完成"</string>
@@ -267,6 +281,7 @@
     <string name="l_3d5e96b8ef50" formatted="false">"主頻道"</string>
     <string name="l_3d5fc1827381_other" formatted="false">"Hermes 提出了 %s 個問題，回答後才能繼續"</string>
     <string name="l_3d77a20eb6d6" formatted="false">"尚無技能"</string>
+    <string name="l_3d7c9cb8ee06" formatted="false">"需要登入"</string>
     <string name="l_3d9d195cd396" formatted="false">"以下檔案超過 %s MB 的附件大小上限：%s。你可以在「設定」&gt;「聊天」中提高上限。"</string>
     <string name="l_3da474537ac3" formatted="false">"略過"</string>
     <string name="l_3db64d73bf4e" formatted="false">"Hermes 無法轉寫這段內容：%s"</string>
@@ -276,6 +291,7 @@
     <string name="l_3eaff69c9844" formatted="false">"聽寫"</string>
     <string name="l_3ef142b8603a" formatted="false">"什麼事值得來電"</string>
     <string name="l_3fec8f491f88" formatted="false">"Hermes 傳送了 Conduit 無法理解的 Kanban 回應。更新 Hermes 和 Conduit 通常可以解決此問題。"</string>
+    <string name="l_402a93d1164b" formatted="false">"圓角方形"</string>
     <string name="l_40343dab3a33" formatted="false">"保留"</string>
     <string name="l_408620e7bf04" formatted="false">"Hermes 需要你的回覆才能繼續。"</string>
     <string name="l_40ab5f0b0879" formatted="false">"沒有響鈴：中繼已不再認得此設定檔的裝置。請在「設定」&gt;「通知」中重新配對此設定檔。"</string>
@@ -327,10 +343,12 @@
     <string name="l_4ca78dd874d7" formatted="false">"執行時間"</string>
     <string name="l_4ca88ea465a9" formatted="false">"機器人"</string>
     <string name="l_4ca981da138c" formatted="false">"環境變數傳遞"</string>
+    <string name="l_4cd5be38c664" formatted="false">"登入"</string>
     <string name="l_4d064726954a" formatted="false">"進階"</string>
     <string name="l_4d2148b4405b" formatted="false">"這會永久刪除對話，且無法還原。"</string>
     <string name="l_4da9c9af9631" formatted="false">"相機"</string>
     <string name="l_4e04d804c274" formatted="false">"停止計時"</string>
+    <string name="l_4e149bb6c820" formatted="false">"已儲存登入資訊"</string>
     <string name="l_4e65a478ff7a" formatted="false">"已配對的裝置"</string>
     <string name="l_4e6a710d7f85" formatted="false">"通話"</string>
     <string name="l_4e836fdc2572" formatted="false">"手動"</string>
@@ -365,6 +383,7 @@
     <string name="l_5339f9195e95" formatted="false">"沒有對話"</string>
     <string name="l_53577bb5df0e" formatted="false">"拒絕"</string>
     <string name="l_538e35d4dfcb" formatted="false">"Tailscale 讓你從任何地方都能安全存取，包括建議的 Tailscale Serve 方式："</string>
+    <string name="l_5397e0583f14" formatted="false">"是"</string>
     <string name="l_53c9544eb946" formatted="false">"Conduit 無法從通知中回答。點一下以在聊天中回答。"</string>
     <string name="l_53e890d5f0ff" formatted="false">"專案"</string>
     <string name="l_54076359fdc7" formatted="false">"粉紅色"</string>
@@ -384,6 +403,7 @@
     <string name="l_580f6ab716ab" formatted="false">"測試連線"</string>
     <string name="l_5837eea18d69" formatted="false">"麥克風目前無法使用。"</string>
     <string name="l_58bd096fdfee" formatted="false">"已失效"</string>
+    <string name="l_58d7f4e6160c" formatted="false">"Hermes 電腦上已安裝 Tailscale。"</string>
     <string name="l_58f6fd2d0f70" formatted="false">"Hermes 正在思考"</string>
     <string name="l_58f9d2025c9c" formatted="false">"每次呼叫等待壓縮模型的秒數。本機模型較慢時請調高。"</string>
     <string name="l_59953fcbbe8d" formatted="false">"API 呼叫"</string>
@@ -418,6 +438,7 @@
     <string name="l_61d58b1e4892" formatted="false">"變更將套用於新工作階段。"</string>
     <string name="l_61e97a395dc0" formatted="false">"你的 Hermes 伺服器尚不支援此功能。請更新 Hermes，然後再試一次。"</string>
     <string name="l_62256a20aecf" formatted="false">"可同時運作的子代理程式數量上限。"</string>
+    <string name="l_628eea4682a0" formatted="false">"請確保我區域網路中的其他裝置可以連上 Hermes 儀表板，然後告訴我這台電腦的區域網路 IP 位址，以及在 Hermes Conduit 中應該使用的儀表板連接埠。請保持儀表板的身分驗證為啟用狀態。"</string>
     <string name="l_62cba9758fe1" formatted="false">"通知外掛程式會收到這部手機專用、可撤銷的認證資訊。你的閘道永遠不需要手機的推播權杖，你也可以隨時在這裡關閉通知。"</string>
     <string name="l_6313c5a7a5ba" formatted="false">"如果你已透過自行管理的 HTTPS 主機名稱存取 Hermes，請使用此選項。"</string>
     <string name="l_633018f5a717" formatted="false">"重新命名專案"</string>
@@ -451,6 +472,7 @@
     <string name="l_6ac28c223408" formatted="false">"完整預覽"</string>
     <string name="l_6adf3cacb964" formatted="false">"來電在此響鈴"</string>
     <string name="l_6aea490895c1" formatted="false">"標示為未完成"</string>
+    <string name="l_6b068961c86c" formatted="false">"請 Hermes 檢查儀表板"</string>
     <string name="l_6b9fcaae957b" formatted="false">"Hermes 想跟你通話"</string>
     <string name="l_6ba232214285" formatted="false">"無法載入排程工作：%s"</string>
     <string name="l_6bcc9abd8d54" formatted="false">"排程工作"</string>
@@ -474,6 +496,7 @@
     <string name="l_6f5b9f2aa57d" formatted="false">"允許瀏覽器開啟私人網路位址。"</string>
     <string name="l_6f6a022384bf" formatted="false">"上層資料夾"</string>
     <string name="l_6fad7f3181b9" formatted="false">"沒有符合的專案"</string>
+    <string name="l_6fb8fd7d3003" formatted="false">"解鎖 Conduit"</string>
     <string name="l_6fcad72ef0e2" formatted="false">"正在載入來電設定…"</string>
     <string name="l_701c483f813c" formatted="false">"格狀"</string>
     <string name="l_7044c3104095" formatted="false">"取消靜音"</string>
@@ -485,6 +508,7 @@
     <string name="l_7165203eda3e" formatted="false">"Hermes 的問題等待你回答的秒數，逾時後 Hermes 會不等回答繼續。0 表示不限時。"</string>
     <string name="l_719ea396ad92" formatted="false">"清晰"</string>
     <string name="l_722233dbba0c" formatted="false">"檔案檢查點"</string>
+    <string name="l_72af4a1bc705" formatted="false">"Hermes 會為儀表板設定 Tailscale Serve。"</string>
     <string name="l_72c0bb5a2c01" formatted="false">"已過期"</string>
     <string name="l_73798216544f" formatted="false">"自動換行"</string>
     <string name="l_73989d9c5926" formatted="false">"執行中"</string>
@@ -536,6 +560,7 @@
     <string name="l_80c557e536b8" formatted="false">"所有人回答"</string>
     <string name="l_80d7dc789e70" formatted="false">"回合失敗"</string>
     <string name="l_8109e6b03ffd" formatted="false">"開啟後，當你在 Hermes Desktop、儀表板或終端機中與 Hermes 交談，或在 Conduit 中開著該聊天時，它會等更久（最多 10 分鐘）再打電話，此時請求失敗只會傳送通知。"</string>
+    <string name="l_816c52fd2bdd" formatted="false">"否"</string>
     <string name="l_817165feea39" formatted="false">"正在將你的語音傳送給 Hermes。"</string>
     <string name="l_81744b31e55f" formatted="false">"顯示可用的斜線指令"</string>
     <string name="l_81a4948353d3" formatted="false">"Hermes 這一回合未能完成。"</string>
@@ -581,6 +606,7 @@
     <string name="l_8d6b34815ba4" formatted="false">"顯示名稱"</string>
     <string name="l_8dbe80503c12" formatted="false">"已安裝的上下文管理引擎。"</string>
     <string name="l_8dcfd206afe1" formatted="false">"無法讀取 %s。"</string>
+    <string name="l_8e3df45a49db" formatted="false">"已拷貝"</string>
     <string name="l_8e7caff69917" formatted="false">"通知已被拒絕"</string>
     <string name="l_8e86ab1dddc1" formatted="false">"要刪除此裝置上儲存的聊天嗎？"</string>
     <string name="l_8e8d11635777" formatted="false">"工作階段權杖"</string>
@@ -617,6 +643,7 @@
     <string name="l_965069197d66" formatted="false">"無法更新 %s。"</string>
     <string name="l_966144309e30" formatted="false">"群組設定"</string>
     <string name="l_96675163bff7" formatted="false">"壓縮目標"</string>
+    <string name="l_96aa3c949efc" formatted="false">"選擇機器人和個人資料圖片以及群組聊天圖示的形狀。真人的照片保持圓形。"</string>
     <string name="l_96ad53f13938" formatted="false">"停止聽寫"</string>
     <string name="l_96e57917745f" formatted="false">"你改為傳送了訊息，Hermes 不再等待這些問題的回答。"</string>
     <string name="l_972d57379db3" formatted="false">"複製"</string>
@@ -644,6 +671,7 @@
     <string name="l_9b0338e259cf" formatted="false">"預設的執行範圍。"</string>
     <string name="l_9b5b5a975a4b" formatted="false">"這些問題已失效。"</string>
     <string name="l_9ba752d20175" formatted="false">"新對話的預設回覆風格。"</string>
+    <string name="l_9bbaa51af891" formatted="false">"兩者都已登入同一個 tailnet。"</string>
     <string name="l_9bc2575c3930" formatted="false">"傳送"</string>
     <string name="l_9bef81456832" formatted="false">"已有名為 %s 的專案。"</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"位於「%s」"</string>
@@ -661,6 +689,7 @@
     <string name="l_9e253470c876" formatted="false">"停止"</string>
     <string name="l_9e25a34e635a" formatted="false">"小時"</string>
     <string name="l_9e47d8624d2c" formatted="false">"共享備註"</string>
+    <string name="l_9e7dc4117128" formatted="false">"建議用於遠端存取"</string>
     <string name="l_9ed67beadf30" formatted="false">"%s / %s 個 token"</string>
     <string name="l_9ef4f4419822" formatted="false">"這個機器人的用途"</string>
     <string name="l_9ef937556efe" formatted="false">"推薦"</string>
@@ -698,10 +727,12 @@
     <string name="l_a5b79f5961a2" formatted="false">"產物"</string>
     <string name="l_a5b95d20f173" formatted="false">"你需要："</string>
     <string name="l_a615f3415335" formatted="false">"包含在你的方案中"</string>
+    <string name="l_a68ba60896fb" formatted="false">"不在家時需要存取，又沒有現成的遠端存取方式嗎？請選擇 Tailscale：最簡單的安全選項。"</string>
     <string name="l_a69fcdcb8891" formatted="false">"記憶與委派"</string>
     <string name="l_a6af5376d76d" formatted="false">"記憶供應商"</string>
     <string name="l_a6d5ef8021f7" formatted="false">"此群組已解散。"</string>
     <string name="l_a70f2efcefa6" formatted="false">"已顯示"</string>
+    <string name="l_a70f57b89079" formatted="false">"我不確定"</string>
     <string name="l_a711cca9a4a9" formatted="false">"極低"</string>
     <string name="l_a717fec6e9b1" formatted="false">"伺服器本地時間"</string>
     <string name="l_a733b809d2f1" formatted="false">"啟用中"</string>
@@ -796,6 +827,7 @@
     <string name="l_b8f7bb7e4988" formatted="false">"正在載入專案…"</string>
     <string name="l_b90e486d6ac2" formatted="false">"顯示此聊天的代理和背景程序"</string>
     <string name="l_b94d7e06d98e" formatted="false">"無法繼續此對話：%s"</string>
+    <string name="l_b95ef36d323e" formatted="false">"儀表板已就緒"</string>
     <string name="l_b9aad2c3cb9a" formatted="false">"請連線到 Hermes 以進行檢查。"</string>
     <string name="l_b9cc36a3c9f6" formatted="false">"工作目錄、核准與隱私權"</string>
     <string name="l_b9ef9a7dbdca" formatted="false">"通話光球動畫"</string>
@@ -809,6 +841,7 @@
     <string name="l_bc056007dabe" formatted="false">"來電間隔"</string>
     <string name="l_bc0792d8dc81" formatted="false">"系統"</string>
     <string name="l_bc17c1f0179a" formatted="false">"影片"</string>
+    <string name="l_bc857db07872" formatted="false">"Hermes 會告訴你要在 Conduit 中輸入的位址。"</string>
     <string name="l_bce06414177f" formatted="false">"搜尋"</string>
     <string name="l_bde601cd333f" formatted="false">"點一下即可與 Hermes 通話。"</string>
     <string name="l_be5cca5a0e65" formatted="false">"0 9 * * 1 或 every monday 9am"</string>
@@ -821,6 +854,7 @@
     <string name="l_c131e8726b86" formatted="false">"與 Hermes 在同一網路"</string>
     <string name="l_c15c7825d205" formatted="false">"此核准請求已失效：Hermes 已逾時並繼續進行。"</string>
     <string name="l_c1c37b9a0df1" formatted="false">"沒有可用的已設定選項。"</string>
+    <string name="l_c1d585ed0b11" formatted="false">"我不知道"</string>
     <string name="l_c1f4f9f0471b" formatted="false">"在背景執行提示詞"</string>
     <string name="l_c1f65ddb75ed" formatted="false">"引擎"</string>
     <string name="l_c2164f26fba9" formatted="false">"%s 收到的是通知，而不是來電。"</string>
@@ -840,12 +874,14 @@
     <string name="l_c4adf51afcf0" formatted="false">"每次執行都會儲存為獨立對話，顯示在聊天的「已排程」篩選中。可以請 Hermes 新增或更改排程。"</string>
     <string name="l_c4eec92ed178" formatted="false">"Hermes 傳回了無效的 Gemini Live 權杖。"</string>
     <string name="l_c518fb067439" formatted="false">"聆聽"</string>
+    <string name="l_c570dadef53d" formatted="false">"向 Hermes 詢問你的連線詳細資料"</string>
     <string name="l_c5a6e005088e" formatted="false">"其中兩個機器人會使用相同的 @ 代稱。請重新命名其中一個機器人的標題，然後再試一次。"</string>
     <string name="l_c614ba7c453c" formatted="false">"自動"</string>
     <string name="l_c660895c8e21" formatted="false">"壓縮時保持原樣的近期訊息。"</string>
     <string name="l_c6947fa5e04a" formatted="false">"· 等待中"</string>
     <string name="l_c6a1a680f671" formatted="false">"正在配對…"</string>
     <string name="l_c6b084f600ab" formatted="false">"尚無工具"</string>
+    <string name="l_c6ce5de260bc" formatted="false">"拷貝提示詞"</string>
     <string name="l_c6f71d85aeaa" formatted="false">"負責人"</string>
     <string name="l_c7223629677f" formatted="false">"Hermes 發生問題：%s。請查看 Hermes 記錄，然後再試一次。"</string>
     <string name="l_c72770b89257" formatted="false">"描述或個性未儲存。"</string>
@@ -886,9 +922,11 @@
     <string name="l_cce83f0d9a93" formatted="false">"拷貝 %s 指令"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"當委派代理程式的背景命令完成或符合監看內容時通知聊天。"</string>
     <string name="l_ceacaaf529a3" formatted="false">"來自 Hermes"</string>
+    <string name="l_cedb394bea65" formatted="false">"必要時會調整你的顏色，確保文字在淺色和深色模式下都清楚易讀。"</string>
     <string name="l_cef2fe093b68" formatted="false">"再試一次"</string>
     <string name="l_cf4ec3d29c92" formatted="false">"我要求時來電"</string>
     <string name="l_cf5398d7cec6" formatted="false">"準備好時，點一下「聆聽」。"</string>
+    <string name="l_cf9b77061f7b" formatted="false">"打開"</string>
     <string name="l_cfc853bf81c3" formatted="false">"與你連結的人邀請你加入一個群組。"</string>
     <string name="l_d0065f31c822" formatted="false">"這些問題已失效：Hermes 已逾時並繼續進行。"</string>
     <string name="l_d02c840ffc0d" formatted="false">"用於長期記憶的供應商。"</string>
@@ -1017,6 +1055,7 @@
     <string name="l_e740ad6263f3" formatted="false">"無法使用閘道連線。"</string>
     <string name="l_e7b0965614f7" formatted="false">"選擇照片"</string>
     <string name="l_e7d230489808" formatted="false">"儲存中繼"</string>
+    <string name="l_e7f55c9bbc25" formatted="false">"請確認我透過現有反向代理伺服器存取 Hermes 儀表板時應該使用的 HTTPS URL，包括任何自訂連接埠或路徑前綴。同時請確認儀表板的身分驗證保持啟用。"</string>
     <string name="l_e879b0be0190" formatted="false">"看板"</string>
     <string name="l_e94f0d1113d9" formatted="false">"無法更新技能：%s"</string>
     <string name="l_e9a16f4855b7" formatted="false">"其餘變更未顯示。"</string>
@@ -1040,9 +1079,11 @@
     <string name="l_edd0631c500b" formatted="false">"技能、工具或 MCP 選擇未儲存。"</string>
     <string name="l_eddc813f35b1" formatted="false">"已封存"</string>
     <string name="l_ede40d6d8adc" formatted="false">"刪除工作"</string>
+    <string name="l_edf95fb10ed1" formatted="false">"請檢查 Hermes 的網頁應用程式目前是否正在執行：閘道的網頁應用程式（config.yaml 中的 webapp.enabled）或獨立執行的 `hermes dashboard`。如果其中一個正在執行，就繼續用它，並告訴我它使用哪個連接埠。如果都沒有在執行，請在閘道上開啟網頁應用程式，而不要另外啟動一個 `hermes dashboard`。請確保儀表板的身分驗證保持啟用。"</string>
     <string name="l_edfb4c56600a" formatted="false">"打開模型與執行設定"</string>
     <string name="l_ee87a4049b65" formatted="false">"Hermes 不接受該回答。"</string>
     <string name="l_eed30e15a0d0" formatted="false">"自訂字詞"</string>
+    <string name="l_ef0b8488af1f" formatted="false">"你的 Hermes 儀表板正在執行嗎？"</string>
     <string name="l_efc007a393f6" formatted="false">"儲存"</string>
     <string name="l_effb60da89b3" formatted="false">"顯示 Hermes Agent 版本"</string>
     <string name="l_f030d7efdbe3" formatted="false">"先前已核准"</string>
@@ -1068,6 +1109,7 @@
     <string name="l_f4e2c47048f1" formatted="false">"測試、排解或更改你的連線"</string>
     <string name="l_f50ef880a65e" formatted="false">"終端機後端為 Singularity 時使用的映像檔。"</string>
     <string name="l_f53cfc74c3e1" formatted="false">"你的代理伺服器使用的任何路徑前綴。"</string>
+    <string name="l_f5add37aec7d" formatted="false">"我已有網域或反向代理伺服器"</string>
     <string name="l_f5c8d04f7345" formatted="false">"允許委派代理程式啟動並協調自己的委派代理程式，最多到上方的深度。"</string>
     <string name="l_f5d332a557db" formatted="false">"「在每個聊天中顯示」會在所有聊天中顯示 Hermes 的思考過程。「需要時顯示」會隱藏它，並在步驟組的選單和回覆的⋯中提供「顯示思考過程」。「關閉」則在任何地方都隱藏。"</string>
     <string name="l_f5d8e220d146" formatted="false">"Conduit 不會要求你開放原始的公用連接埠、建立防火牆規則或略過憑證檢查。"</string>
@@ -1087,6 +1129,7 @@
     <string name="l_f9312169efb2" formatted="false">"已釘選"</string>
     <string name="l_f9442961fd8c" formatted="false">"封存一段時間無人處理的聊天。釘選的聊天會保留，且不會刪除任何內容。"</string>
     <string name="l_f9504a1a3370" formatted="false">"新增機器人"</string>
+    <string name="l_f9cf0fb32204" formatted="false">"請 Hermes 確認你的 HTTPS 位址"</string>
     <string name="l_f9dca6b23bc4" formatted="false">"主題與介面偏好設定"</string>
     <string name="l_fa0504d13bb6" formatted="false">"拷貝變更"</string>
     <string name="l_fa47054bd4fa" formatted="false">"通知中顯示"</string>
