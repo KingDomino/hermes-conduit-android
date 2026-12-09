@@ -2,6 +2,7 @@ package app.conduit.android.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.conduit.android.push.NotificationDetail
 import app.conduit.android.push.PairedDevice
 import app.conduit.android.push.ProfilePairing
 import app.conduit.android.push.PushException
@@ -26,6 +27,7 @@ data class PairingUiState(
     /** Turning notifications on or off is in flight. */
     val working: Boolean = false,
     val notificationsError: String? = null,
+    val detail: NotificationDetail = NotificationDetail.ChatNames,
     /** The relay the client holds. */
     val relayUrl: String = "",
     /** What the field holds: a draft until saved. */
@@ -80,6 +82,9 @@ class PairingViewModel(
 
     init {
         viewModelScope.launch {
+            client.detail.collect { detail -> _state.update { it.copy(detail = detail) } }
+        }
+        viewModelScope.launch {
             client.isRegistered.collect { registered ->
                 _state.update { it.copy(isRegistered = registered) }
                 if (registered) {
@@ -106,6 +111,18 @@ class PairingViewModel(
     fun enable() = switchNotifications { client.enable() }
 
     fun disable() = switchNotifications { client.disable() }
+
+    fun setDetail(detail: NotificationDetail) {
+        if (detail == _state.value.detail) return
+        _state.update { it.copy(notificationsError = null) }
+        viewModelScope.launch {
+            try {
+                client.setDetail(detail)
+            } catch (e: PushException) {
+                _state.update { it.copy(notificationsError = e.message) }
+            }
+        }
+    }
 
     /** The user refused POST_NOTIFICATIONS. */
     fun onPermissionDenied() {

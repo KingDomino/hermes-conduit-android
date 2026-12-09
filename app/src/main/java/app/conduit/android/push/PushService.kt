@@ -63,6 +63,30 @@ class PushService(
     private val _isRegistered = MutableStateFlow(store.registration != null)
     override val isRegistered: StateFlow<Boolean> = _isRegistered.asStateFlow()
 
+    private val _detail = MutableStateFlow(detailOf(store.registration?.preferences ?: NotificationPreferences()))
+    override val detail: StateFlow<NotificationDetail> = _detail.asStateFlow()
+
+    override suspend fun setDetail(detail: NotificationDetail) {
+        val registration = store.registration ?: return
+        val updated = registration.copy(
+            preferences = registration.preferences.copy(
+                showPreviews = detail == NotificationDetail.Previews,
+                showChatNames = detail != NotificationDetail.Generic,
+            ),
+        )
+        // This phone draws the push, so the choice holds even if the relay can't be told now:
+        // the next enable() sends it again.
+        store.registration = updated
+        _detail.value = detail
+        updated.deviceToken?.let { update(updated, it) }
+    }
+
+    private fun detailOf(preferences: NotificationPreferences) = when {
+        preferences.showPreviews -> NotificationDetail.Previews
+        preferences.showChatNames -> NotificationDetail.ChatNames
+        else -> NotificationDetail.Generic
+    }
+
     override fun setRelayUrl(url: String) {
         val trimmed = url.trim().trimEnd('/')
         store.relayUrl = trimmed

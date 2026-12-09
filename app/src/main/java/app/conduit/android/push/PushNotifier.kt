@@ -298,6 +298,8 @@ class PushNotifier(
         )
         val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(app.conduit.android.R.drawable.ic_stat_conduit)
+            // The app's own picture, as every iOS notification carries it (iOS `AppIcon`).
+            .setLargeIcon(largeIcon)
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
@@ -431,6 +433,8 @@ class PushNotifier(
         )
         val builder = NotificationCompat.Builder(context, CHANNEL_APPROVALS)
             .setSmallIcon(app.conduit.android.R.drawable.ic_stat_conduit)
+            // The app's own picture, as every iOS notification carries it (iOS `AppIcon`).
+            .setLargeIcon(largeIcon)
             .setContentTitle(copy.title)
             .setContentText(copy.body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(copy.body))
@@ -442,6 +446,10 @@ class PushNotifier(
         } catch (e: SecurityException) {
             // Same as a push without POST_NOTIFICATIONS.
         }
+    }
+
+    private val largeIcon by lazy {
+        android.graphics.BitmapFactory.decodeResource(context.resources, app.conduit.android.R.drawable.ic_notification_large)
     }
 
     /** The channel a push belongs on: what waits on the user interrupts, a reply doesn't. */

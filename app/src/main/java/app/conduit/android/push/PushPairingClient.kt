@@ -13,6 +13,23 @@ data class PairedDevice(
     val relayRejected: Boolean,
 )
 
+/**
+ * How much a notification says: Settings > Notifications' "Show in
+ * notifications" (iOS `NotificationDetail`, #1415). Stored as the relay's two
+ * flags. Only [Previews] shows an approval's command, so only it offers Approve.
+ */
+enum class NotificationDetail(val title: String, val caption: String) {
+    Generic("Generic", "Notifications say only what happened, like “Response ready”."),
+    ChatNames(
+        "Chat names",
+        "Notifications name the chat, project, scheduled job or workstream they come from, and the bot, without what Hermes said.",
+    ),
+    Previews(
+        "Full previews",
+        "Notifications name the chat, project, scheduled job or workstream they come from, and the bot, and show what Hermes said. An approval shows its command, so you can approve it from the notification.",
+    ),
+}
+
 data class PairingStatus(val pairing: ProfilePairing, val devices: List<PairedDevice> = emptyList())
 
 /** A failure whose message can be shown to the user as is. */
@@ -30,6 +47,12 @@ interface PushPairingClient {
     val isRegistered: StateFlow<Boolean>
 
     fun setRelayUrl(url: String)
+
+    /** What this phone's notifications show; [NotificationDetail.ChatNames] until registered. */
+    val detail: StateFlow<NotificationDetail>
+
+    /** Changes what notifications show, here at once and then on the relay. */
+    suspend fun setDetail(detail: NotificationDetail)
 
     /** Turns notifications on: gets the push token and registers with the relay.
      *  The caller asks for POST_NOTIFICATIONS first. */
