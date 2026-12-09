@@ -503,8 +503,8 @@ private fun CollapsibleRow(label: String, body: String, monospace: Boolean) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(22.dp))
-                .border(0.5.dp, Color.White.copy(alpha = 0.07f), RoundedCornerShape(22.dp))
+                .background(app.conduit.android.ui.theme.ConduitColors.overlay(0.05f), RoundedCornerShape(22.dp))
+                .border(0.5.dp, app.conduit.android.ui.theme.ConduitColors.overlay(0.07f), RoundedCornerShape(22.dp))
                 .clickable { expanded = !expanded }
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,

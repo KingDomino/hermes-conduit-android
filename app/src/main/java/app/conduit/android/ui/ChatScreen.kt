@@ -46,6 +46,8 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -614,7 +616,10 @@ fun GlassCircleButton(
 }
 
 /** Content fades out over [height] at the top, as it scrolls under V2's bar. */
-private fun Modifier.fadeTopEdge(height: Dp): Modifier = drawWithContent {
+private fun Modifier.fadeTopEdge(height: Dp): Modifier = graphicsLayer {
+    // Its own layer, or the fade cuts through to the window and reads dark in light mode.
+    compositingStrategy = CompositingStrategy.Offscreen
+}.drawWithContent {
     drawContent()
     val h = height.toPx()
     if (h > 0f && size.height > 0f) {
