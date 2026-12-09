@@ -39,6 +39,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -90,6 +91,13 @@ fun BotsScreen(
     onReorder: (() -> Unit)? = null,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    // The pills follow the plugin's workstreams while Bots Home is open (iOS reads them per tile on appear).
+    LaunchedEffect(state.roster) {
+        while (true) {
+            viewModel.refreshStatuses()
+            kotlinx.coroutines.delay(20_000)
+        }
+    }
     var layout by rememberSaveable { mutableStateOf(BotsLayout.Grid) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
     var menuFor by remember { mutableStateOf<BotProfile?>(null) }

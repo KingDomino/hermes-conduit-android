@@ -7,6 +7,7 @@ import app.conduit.android.proto.GroupCapabilities
 import app.conduit.android.proto.GroupDriverStatus
 import app.conduit.android.proto.GroupPendingApproval
 import app.conduit.android.proto.GroupRoom
+import app.conduit.android.proto.GroupRoomContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -21,6 +22,9 @@ data class GroupRoomUiState(
     val rows: List<GroupRow> = emptyList(),
     val statuses: Map<String, GroupMemberStatus> = emptyMap(),
     val driver: GroupDriverStatus? = null,
+    /** Turn-limit pauses Continue can reopen, by the cap event's id. */
+    val pauses: Map<String, GroupPause> = emptyMap(),
+    val continuing: Set<String> = emptySet(),
     val loading: Boolean = true,
     val sending: Boolean = false,
     /** A message whose send's outcome is unknown: Retry sends it again under the same id. */
@@ -53,6 +57,12 @@ class GroupRoomSession(
     val canStop: Boolean get() = capabilities?.supports("groups.stop") != false
     val canApprove: Boolean get() = capabilities?.supports("groups.approve") != false
     val canRename: Boolean get() = capabilities?.supports("groups.rename") == true
+    val canContinue: Boolean get() = capabilities?.supports("groups.continue") == true
+
+    /** Whether the room's settings can be changed: the host has `groups.context` and told us the current ones. */
+    val canEditSettings: Boolean
+        get() = capabilities?.supports("groups.context") == true &&
+            _state.value.driver?.roomContext != null && !_state.value.room.isDisbanded
 
     /** Reads the room's tail and status; the room opens with whatever loaded. */
     suspend fun open() {
@@ -136,6 +146,49 @@ class GroupRoomSession(
         poll()
     }
 
+    /** Continues a discussion paused at its cap (`groups.continue`). */
+    suspend fun continueDiscussion(discussionEventId: String): Boolean {
+        val now = _state.value
+        if (!canContinue || discussionEventId in now.continuing ||
+            now.pauses.values.none { it.discussionEventId == discussionEventId }
+        ) return false
+        _state.update { it.copy(continuing = it.continuing + discussionEventId) }
+        return try {
+            api.continueDiscussion(replay.roomId, discussionEventId)
+            poll()
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            _state.update { it.copy(error = trf("Could not continue this conversation: %s", describe(e))) }
+            false
+        } finally {
+            _state.update { it.copy(continuing = it.continuing - discussionEventId) }
+        }
+    }
+
+    /**
+     * Saves the room's settings. [eventId] is the save's retry key (the same
+     * settings sent again keep it). Returns the error to show, or null once
+     * the host took it.
+     */
+    suspend fun saveSettings(context: GroupRoomContext, eventId: String, original: GroupRoomContext?): String? {
+        if (!canEditSettings) return tr("Connect to Hermes to change this group chat's settings.")
+        val driver = _state.value.driver
+        val offers = !driver?.routingModes.isNullOrEmpty() || original?.newerRouting?.isNotEmpty() == true
+        val includeRouting = GroupRoomSettings.includesRouting(context, original ?: driver?.roomContext, offers)
+        return try {
+            val saved = api.context(replay.roomId, eventId, context, includeRouting)
+            _state.update { s -> s.copy(driver = s.driver?.copy(roomContext = saved)) }
+            poll()
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            describe(e)
+        }
+    }
+
     suspend fun approve(approval: GroupPendingApproval, choice: String): Boolean {
         if (!approval.allows(choice)) return false
         return act("answer") {
@@ -162,6 +215,7 @@ class GroupRoomSession(
                 room = room,
                 rows = GroupTranscript.rows(replay.events, room.members),
                 statuses = GroupTranscript.memberStatuses(replay.events, room.members, driver),
+                pauses = GroupRoomSettings.continuable(replay.events, driver?.maxContinues),
                 driver = driver,
                 loading = loading,
                 error = error,

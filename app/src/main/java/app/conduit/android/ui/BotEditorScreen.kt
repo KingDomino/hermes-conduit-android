@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.BotAvatarImage
 import app.conduit.android.data.BotCapabilities
+import app.conduit.android.data.BotCategories
 import app.conduit.android.data.BotCreateRequest
 import app.conduit.android.data.BotEditorDraft
 import app.conduit.android.data.BotManagement
@@ -114,6 +115,7 @@ fun BotEditorScreen(
                     description = bot.profileDescription,
                     color = bot.appearanceColor,
                     face = StarterFaces.storedFace(bot.botMeta) ?: bot.starterFace,
+                    category = bot.category?.name,
                 )
             },
         )
@@ -127,6 +129,9 @@ fun BotEditorScreen(
     var error by remember { mutableStateOf<String?>(null) }
     var confirmModel by remember { mutableStateOf<String?>(null) }
     var pickedPreview by remember { mutableStateOf<Bitmap?>(null) }
+    // New Category…'s name prompt (BotCategories).
+    var namingCategory by remember { mutableStateOf(false) }
+    var categoryName by remember { mutableStateOf("") }
 
     // Edit Bot: the bot's own details (description, SOUL, model pin, skills, tools, MCP).
     LaunchedEffect(bot?.name, reloadDetails) {
@@ -311,6 +316,30 @@ fun BotEditorScreen(
             )
         }
 
+        // --- Category: the heading Bots Home files the bot under (iOS `categorySection`) ---
+        InfoSection(tr("Category")) {
+            val newChoice = "\u0001new"
+            val names = BotCategories.names(state.roster).let { shown ->
+                val current = draft.category
+                if (current != null && shown.none { BotCategories.same(it, current) }) shown + current else shown
+            }
+            val value = names.firstOrNull { BotCategories.same(it, draft.category) } ?: ""
+            MenuRow(
+                label = tr("Category"),
+                value = value.ifEmpty { tr("None") },
+                choices = listOf("" to tr("None")) + names.map { it to it } + listOf(newChoice to tr("New Category…")),
+                onPick = { picked ->
+                    if (picked == newChoice) {
+                        categoryName = ""
+                        namingCategory = true
+                    } else {
+                        draft = draft.copy(category = picked.ifEmpty { null })
+                    }
+                },
+            )
+            Footnote(tr("Bots Home shows the bot under this heading."))
+        }
+
         // --- Personality (SOUL) ---
         InfoSection(tr("Personality")) {
             when {
@@ -439,6 +468,33 @@ fun BotEditorScreen(
             enabled = canSave,
         ) { save() }
         ActionButton(tr("Cancel"), ConduitColors.TextSecondary, enabled = !saving) { onClose(null) }
+    }
+
+    if (namingCategory) {
+        AlertDialog(
+            onDismissRequest = { namingCategory = false },
+            title = { Text(tr("New Category")) },
+            text = {
+                OutlinedTextField(
+                    value = categoryName,
+                    onValueChange = { categoryName = it },
+                    placeholder = { Text(tr("Category name")) },
+                    singleLine = true,
+                    colors = sheetFieldColors(),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = BotCategories.clean(categoryName) != null,
+                    onClick = {
+                        BotCategories.clean(categoryName)?.let { draft = draft.copy(category = it) }
+                        namingCategory = false
+                    },
+                ) { Text(tr("Create")) }
+            },
+            dismissButton = { TextButton(onClick = { namingCategory = false }) { Text(tr("Cancel")) } },
+        )
     }
 
     confirmModel?.let { message ->

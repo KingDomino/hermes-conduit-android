@@ -167,6 +167,16 @@ class ChatViewModel(
     /** Rows the composer's slash list offers for its current text (empty when none). */
     val slashSuggestions: StateFlow<List<SlashCommand>> = _slashSuggestions.asStateFlow()
 
+    private val _mentionSuggestions = MutableStateFlow<List<app.conduit.android.data.MentionAutocomplete.Candidate>>(emptyList())
+
+    /** The bots an `@` at the end of the composer's text could complete to (iOS `MentionAutocomplete`). */
+    val mentionSuggestions: StateFlow<List<app.conduit.android.data.MentionAutocomplete.Candidate>> = _mentionSuggestions.asStateFlow()
+
+    /** Completes the trailing `@query` to the picked bot's tag. */
+    fun pickMention(candidate: app.conduit.android.data.MentionAutocomplete.Candidate) {
+        setComposer(app.conduit.android.data.MentionAutocomplete.completing(_composer.value, candidate))
+    }
+
     /** Connection lifecycle, for the ⋯ menu's Refresh (an open socket). */
     val socketState: StateFlow<SocketState> get() = connection.state
 
@@ -479,6 +489,7 @@ class ChatViewModel(
 
     private fun refreshSuggestions(text: String) {
         _slashSuggestions.value = SlashSuggest.suggestions(text, _slashCommands.value, slashSubcommands)
+        _mentionSuggestions.value = app.conduit.android.data.MentionAutocomplete.suggestions(text, mentionRoster, cacheProfile)
     }
 
     // --- quote ---
@@ -571,6 +582,8 @@ class ChatViewModel(
         viewModelScope.launch {
             try {
                 mentionRoster = connection.botRoster()?.bots.orEmpty()
+                // The roster arrives after the first keystrokes: offer again.
+                refreshSuggestions(_composer.value)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {

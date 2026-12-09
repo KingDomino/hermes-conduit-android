@@ -3,6 +3,7 @@ package app.conduit.android.data
 import app.conduit.android.data.tr
 import app.conduit.android.data.trf
 import app.conduit.android.proto.BotProfile
+import app.conduit.android.data.BotCategories
 import app.conduit.android.proto.BotRosterParse
 import app.conduit.android.proto.BotRosterSnapshot
 import app.conduit.android.proto.StarterFaces
@@ -189,6 +190,11 @@ class BotManager(
         // Its starter face, so every phone shows the same one, and the face's
         // color for Desktop's initial when no color was picked.
         meta[StarterFaces.META_KEY] = JsonPrimitive(face)
+        // The Category, its id settled on a fresh read so it reuses one another client just made.
+        if (draft.category != null) {
+            val among = try { api.roster()?.bots } catch (e: CancellationException) { throw e } catch (e: Exception) { null } ?: roster
+            BotCategories.editPatch(null, draft.category, among)?.forEach { (k, v) -> if (v != null) meta[k] = v }
+        }
         if (draft.color == null) meta["color"] = JsonPrimitive(StarterFaces.face(face).hex)
         if (draft.newAvatarPng != null && photoSaved) {
             meta["imageKind"] = JsonPrimitive("photo")
@@ -257,6 +263,11 @@ class BotManager(
         val face = draft.face
         if (face != null && face != StarterFaces.storedFace(bot.botMeta)) patch[StarterFaces.META_KEY] = JsonPrimitive(face)
         val changesNameOrColor = patch.isNotEmpty()
+        // The Category the person left: its id settled on a fresh read, as Bots Home files a bot.
+        if (BotCategories.clean(draft.category) != bot.category?.name) {
+            val among = try { api.roster()?.bots } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+            BotCategories.editPatch(bot.category, draft.category, among.orEmpty())?.let { patch.putAll(it) }
+        }
         if (uploaded) {
             patch["imageKind"] = JsonPrimitive("photo")
             patch["custom"] = JsonPrimitive(true)

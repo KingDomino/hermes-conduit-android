@@ -1,6 +1,8 @@
 package app.conduit.android.data
 
 import app.conduit.android.proto.BotCategoryTag
+import app.conduit.android.proto.BotProfile
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -43,6 +45,47 @@ object BotCategories {
         val id = (meta[ID_FIELD] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() } ?: return null
         val name = clean((meta[NAME_FIELD] as? JsonPrimitive)?.contentOrNull) ?: return null
         return BotCategoryTag(id, name)
+    }
+
+    /** The two `hermes-bots` fields for [tag]; null values delete them (iOS `BotCategories.patch`). */
+    fun patch(tag: BotCategoryTag?): Map<String, JsonElement?> =
+        mapOf(ID_FIELD to tag?.id?.let(::JsonPrimitive), NAME_FIELD to tag?.name?.let(::JsonPrimitive))
+
+    /**
+     * The patch Edit Bot and New Bot write for the Category the person left:
+     * null when it is the bot's own already; the bot's id kept for a name it
+     * already has in another case, else the host's id for it.
+     */
+    fun editPatch(current: BotCategoryTag?, to: String?, among: List<BotProfile>): Map<String, JsonElement?>? {
+        val name = clean(to)
+        if (current?.name == name) return null
+        if (name == null) return patch(null)
+        if (current != null && same(current.name, name)) return patch(BotCategoryTag(current.id, name))
+        return patch(tag(name, among))
+    }
+
+    /**
+     * The tag a bot on one host takes for [name]: the id another of that
+     * host's bots already files that name under, else a new one in Hermes
+     * Desktop's shape.
+     */
+    fun tag(name: String, among: List<BotProfile>, nowMillis: Long = System.currentTimeMillis()): BotCategoryTag {
+        among.mapNotNull { it.category }.firstOrNull { same(it.name, name) }?.let { return BotCategoryTag(it.id, name) }
+        return BotCategoryTag(newId(nowMillis), name)
+    }
+
+    /** `sec-<millis in base 36>-<5 random lowercase letters or digits>`. */
+    fun newId(nowMillis: Long = System.currentTimeMillis(), random: kotlin.random.Random = kotlin.random.Random.Default): String {
+        val alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
+        val suffix = (0 until 5).map { alphabet[random.nextInt(alphabet.length)] }.joinToString("")
+        return "sec-${nowMillis.toString(36)}-$suffix"
+    }
+
+    /** The category names Bots Home shows, first-seen order, for the editor's picker. */
+    fun names(bots: List<BotProfile>): List<String> {
+        val seen = LinkedHashMap<String, String>()
+        for (b in bots) b.category?.name?.let { seen.putIfAbsent(key(it), it) }
+        return seen.values.toList()
     }
 
     /**

@@ -1,5 +1,9 @@
 package app.conduit.android.ui
 
+import app.conduit.android.ConduitApp
+import app.conduit.android.data.BotOrderSync
+import app.conduit.android.data.BotWorkFeed
+import app.conduit.android.data.InstallationId
 import app.conduit.android.data.tr
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -145,7 +149,27 @@ fun SessionsScreen(
     val botsVm: BotsViewModel = androidx.lifecycle.viewmodel.compose.viewModel(
         key = "bots",
         factory = viewModelFactory {
-            initializer { BotsViewModel(connection, DeviceBotOrderStore(botContext)) }
+            initializer {
+                val app = botContext.applicationContext as ConduitApp
+                BotsViewModel(
+                    connection,
+                    DeviceBotOrderStore(botContext),
+                    // The bots' order is shared with the host as `bots.order` (iOS synced preferences).
+                    orderSync = BotOrderSync(
+                        request = { method, path, body ->
+                            val profile = connection.savedCredentials()?.profile ?: "default"
+                            app.connection.dashboardPluginRequest(method, path, profile, emptyList(), body)
+                        },
+                        installationId = { InstallationId.of(botContext) },
+                        deviceName = android.os.Build.MODEL.orEmpty(),
+                    ),
+                    orderLedger = DeviceBotOrderLedger(botContext),
+                    // Each bot's workstreams feed its status pill.
+                    workFeed = { bot ->
+                        app.connection.dashboardPluginRequest("GET", BotWorkFeed.PATH, bot, emptyList(), null)
+                    },
+                )
+            }
         },
     )
 
