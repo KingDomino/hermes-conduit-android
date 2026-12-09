@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -87,7 +88,7 @@ fun rememberComposerDictation(
         try {
             service.start(token, DictationCustomWords.load(context))
         } catch (e: DictationException) {
-            latestError.value(e.message ?: "Dictation isn't available right now.")
+            latestError.value(e.message ?: tr("Dictation isn't available right now."))
         }
     }
 
@@ -141,16 +142,16 @@ internal fun DictationStopButton(service: ComposerDictationService) {
     val face = service.slotFace
     val waits = face == ComposerDictation.SlotFace.Transcribing
     val label = when (face) {
-        ComposerDictation.SlotFace.Stop -> "Stop"
-        ComposerDictation.SlotFace.CancelStart -> "Cancel"
-        ComposerDictation.SlotFace.Finishing -> "Done"
-        ComposerDictation.SlotFace.Transcribing -> "Transcribing"
+        ComposerDictation.SlotFace.Stop -> tr("Stop")
+        ComposerDictation.SlotFace.CancelStart -> tr("Cancel")
+        ComposerDictation.SlotFace.Finishing -> tr("Done")
+        ComposerDictation.SlotFace.Transcribing -> tr("Transcribing")
     }
     val description = when (face) {
-        ComposerDictation.SlotFace.Stop -> "Stop dictation"
-        ComposerDictation.SlotFace.CancelStart -> "Cancel dictation"
-        ComposerDictation.SlotFace.Finishing -> "Done"
-        ComposerDictation.SlotFace.Transcribing -> "Transcribing"
+        ComposerDictation.SlotFace.Stop -> tr("Stop dictation")
+        ComposerDictation.SlotFace.CancelStart -> tr("Cancel dictation")
+        ComposerDictation.SlotFace.Finishing -> tr("Done")
+        ComposerDictation.SlotFace.Transcribing -> tr("Transcribing")
     }
     val content = if (waits) ConduitColors.TextSecondary else Color.White
     Row(

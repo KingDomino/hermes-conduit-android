@@ -81,6 +81,8 @@ class ConduitApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        // The app language first: every string and date below follows it.
+        app.conduit.android.ui.AppLanguageController.init(this)
         // Theme and accent first: the first frame already draws in them.
         app.conduit.android.ui.theme.AppearanceSettings.load(this)
 

@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -101,7 +103,7 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
                 throw e
             } catch (e: Exception) {
                 skills = skills?.map { if (it.name == name) it.copy(enabled = !enabled) else it }
-                actionError = "Could not update skill: ${e.message.orEmpty()}"
+                actionError = trf("Could not update skill: %s", e.message.orEmpty())
             }
         }
     }
@@ -131,10 +133,10 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
-                Icon(ConduitIcons.ChevronBack, "Back", tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
+                Icon(ConduitIcons.ChevronBack, tr("Back"), tint = ConduitColors.TextPrimary, modifier = Modifier.size(20.dp))
             }
             Spacer(Modifier.width(4.dp))
-            Text("Skills & tools", color = ConduitColors.TextPrimary, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold)
+            Text(tr("Skills & tools"), color = ConduitColors.TextPrimary, fontSize = 24.sp, lineHeight = 29.sp, fontWeight = FontWeight.Bold)
         }
         SearchBar(query) { query = it }
         Segmented(
@@ -147,7 +149,7 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
         when {
             loadError != null -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(loadError.orEmpty(), color = ConduitColors.Attention, fontSize = 13.sp)
-                ActionButton("Try Again", ConduitColors.Accent) { reload += 1 }
+                ActionButton(tr("Try Again"), ConduitColors.Accent) { reload += 1 }
             }
             skills == null || toolsets == null -> Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp)
@@ -221,14 +223,14 @@ private fun SkillsList(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 val categories = CapabilitiesParse.categories(skills)
                 Chip(
-                    title = category?.let { CapabilitiesParse.prettyCategory(it) } ?: "All Categories",
-                    choices = listOf<Pair<String?, String>>(null to "All Categories") +
+                    title = category?.let { CapabilitiesParse.prettyCategory(it) } ?: tr("All Categories"),
+                    choices = listOf<Pair<String?, String>>(null to tr("All Categories")) +
                         categories.map { it to CapabilitiesParse.prettyCategory(it) },
                     onPick = onCategory,
                 )
                 Chip(
-                    title = if (mostUsedFirst) "Most used first" else "Least used first",
-                    choices = listOf(true to "Most used first", false to "Least used first"),
+                    title = if (mostUsedFirst) tr("Most used first") else tr("Least used first"),
+                    choices = listOf(true to tr("Most used first"), false to tr("Least used first")),
                     onPick = onSort,
                 )
             }
@@ -236,7 +238,7 @@ private fun SkillsList(
         if (shown.isEmpty()) {
             item {
                 Text(
-                    if (query.isEmpty()) "No skills yet" else "No matching skills",
+                    if (query.isEmpty()) tr("No skills yet") else tr("No matching skills"),
                     color = ConduitColors.TextSecondary,
                     fontSize = 15.sp,
                     modifier = Modifier.padding(vertical = 24.dp),
@@ -249,17 +251,17 @@ private fun SkillsList(
                     detail = skill.description,
                     pills = listOfNotNull(
                         when (skill.provenance) {
-                            "agent" -> "Learned"
-                            "hub" -> "Hub"
+                            "agent" -> tr("Learned")
+                            "hub" -> tr("Hub")
                             else -> null
                         },
-                        if (skill.locked == true) "Locked" else null,
+                        if (skill.locked == true) tr("Locked") else null,
                     ),
                     enabled = skill.enabled,
                     onToggle = { onToggle(skill.name, it) },
                 )
             }
-            item { Footnote("Changes apply to new sessions.") }
+            item { Footnote(tr("Changes apply to new sessions.")) }
         }
     }
 }
@@ -274,7 +276,7 @@ private fun ToolsList(toolsets: List<CapabilityToolset>, query: String, onToggle
         if (shown.isEmpty()) {
             item {
                 Text(
-                    if (query.isEmpty()) "No tools yet" else "No matching tools",
+                    if (query.isEmpty()) tr("No tools yet") else tr("No matching tools"),
                     color = ConduitColors.TextSecondary,
                     fontSize = 15.sp,
                     modifier = Modifier.padding(vertical = 24.dp),
@@ -285,12 +287,12 @@ private fun ToolsList(toolsets: List<CapabilityToolset>, query: String, onToggle
                 CapabilityRow(
                     title = CapabilitiesParse.label(toolset),
                     detail = toolset.description,
-                    pills = listOfNotNull(if (toolset.configured == false) "Needs setup" else null),
+                    pills = listOfNotNull(if (toolset.configured == false) tr("Needs setup") else null),
                     enabled = toolset.enabled,
                     onToggle = { onToggle(toolset.name, it) },
                 )
             }
-            item { Footnote("Changes apply to new sessions.") }
+            item { Footnote(tr("Changes apply to new sessions.")) }
         }
     }
 }
@@ -307,7 +309,7 @@ private fun CapabilityRow(title: String, detail: String?, pills: List<String>, e
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
-                    title,
+                    tr(title),
                     color = ConduitColors.TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Medium,
@@ -327,7 +329,7 @@ private fun CapabilityRow(title: String, detail: String?, pills: List<String>, e
                 }
             }
             if (!detail.isNullOrBlank()) {
-                Text(detail, color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                Text(tr(detail), color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             }
         }
         Spacer(Modifier.width(12.dp))
@@ -350,7 +352,7 @@ private fun <T> Chip(title: String, choices: List<Pair<T, String>>, onPick: (T) 
         )
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             choices.forEach { (value, label) ->
-                DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onPick(value) })
+                DropdownMenuItem(text = { Text(tr(label)) }, onClick = { open = false; onPick(value) })
             }
         }
     }

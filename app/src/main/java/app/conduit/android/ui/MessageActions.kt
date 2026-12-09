@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -213,12 +214,12 @@ fun MessageLongPressMenu(
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         if (!picking) {
             DropdownMenuItem(
-                text = { Text("Copy") },
+                text = { Text(tr("Copy")) },
                 leadingIcon = { Icon(ConduitIcons.Copy, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 onClick = { onCopy(); onDismiss() },
             )
             DropdownMenuItem(
-                text = { Text("Quote") },
+                text = { Text(tr("Quote")) },
                 leadingIcon = { Icon(MessageActionIcons.Quote, contentDescription = null, modifier = Modifier.size(18.dp)) },
                 onClick = { onQuote(); onDismiss() },
             )
@@ -280,7 +281,7 @@ fun MessageActionsRow(
                 lineHeight = 13.sp,
                 fontWeight = FontWeight.Medium,
             )
-            SmallActionButton("Copy", ConduitIcons.Copy, onCopy, box = 32.dp, glyph = 13.dp)
+            SmallActionButton(tr("Copy"), ConduitIcons.Copy, onCopy, box = 32.dp, glyph = 13.dp)
             MessageMoreMenu(
                 role = role,
                 box = 32.dp,
@@ -297,16 +298,16 @@ fun MessageActionsRow(
         // reading column's trailing edge after a Spacer, as the HStack draws it.
         Spacer(Modifier.weight(1f))
         SmallActionButton(
-            contentDescription = if (mine == null) "React to this response" else "Change your reaction",
+            contentDescription = if (mine == null) tr("React to this response") else tr("Change your reaction"),
             icon = MessageActionIcons.React,
             onClick = onReact,
             enabled = canReact,
             tint = if (mine != null) ConduitColors.Accent else ConduitColors.TextSecondary.copy(alpha = 0.75f),
         )
-        SmallActionButton("Copy response", ConduitIcons.Copy, onCopy)
-        SmallActionButton("Quote", MessageActionIcons.Quote, onQuote)
-        SmallActionButton("Branch", ConduitIcons.Branch, onBranch)
-        SmallActionButton("Read response aloud", ConduitIcons.SpeakerWave, onReadAloud)
+        SmallActionButton(tr("Copy response"), ConduitIcons.Copy, onCopy)
+        SmallActionButton(tr("Quote"), MessageActionIcons.Quote, onQuote)
+        SmallActionButton(tr("Branch"), ConduitIcons.Branch, onBranch)
+        SmallActionButton(tr("Read response aloud"), ConduitIcons.SpeakerWave, onReadAloud)
         MessageMoreMenu(
             role = role,
             onQuote = onQuote,
@@ -367,37 +368,37 @@ private fun MessageMoreMenu(
 ) {
     var moreOpen by remember { mutableStateOf(false) }
     Box {
-        SmallActionButton("More", MessageActionIcons.More, onClick = { moreOpen = true }, box = box, glyph = glyph)
+        SmallActionButton(tr("More"), MessageActionIcons.More, onClick = { moreOpen = true }, box = box, glyph = glyph)
         DropdownMenu(expanded = moreOpen, onDismissRequest = { moreOpen = false }) {
             if (role == Role.Assistant) {
                 DropdownMenuItem(
-                    text = { Text("Quote") },
+                    text = { Text(tr("Quote")) },
                     leadingIcon = { Icon(ConduitIcons.QuoteBubble, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; onQuote() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Branch") },
+                    text = { Text(tr("Branch")) },
                     leadingIcon = { Icon(ConduitIcons.Branch, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; onBranch() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Retry") },
+                    text = { Text(tr("Retry")) },
                     leadingIcon = { Icon(ConduitIcons.Refresh, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; onRetry() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Pin reply") },
+                    text = { Text(tr("Pin reply")) },
                     leadingIcon = { Icon(ConduitIcons.Pin, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; onPinReply() },
                 )
             } else {
                 DropdownMenuItem(
-                    text = { Text("Quote") },
+                    text = { Text(tr("Quote")) },
                     leadingIcon = { Icon(ConduitIcons.TextQuote, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; onQuote() },
                 )
                 DropdownMenuItem(
-                    text = { Text("Edit and resend") },
+                    text = { Text(tr("Edit and resend")) },
                     leadingIcon = { Icon(ConduitIcons.Pencil, contentDescription = null, modifier = Modifier.size(18.dp)) },
                     onClick = { moreOpen = false; comingSoon() },
                 )

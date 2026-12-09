@@ -1,5 +1,6 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -117,7 +118,7 @@ private fun StatTile(stat: CardStat) {
     }
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
         Text(
-            text = stat.label,
+            text = tr(stat.label),
             color = ConduitColors.TextSecondary,
             fontSize = 12.sp,
         )
@@ -152,7 +153,7 @@ private fun StatTile(stat: CardStat) {
             }
         }
         stat.detail?.let { detail ->
-            Text(text = detail, color = ConduitColors.TextSecondary, fontSize = 12.sp)
+            Text(text = tr(detail), color = ConduitColors.TextSecondary, fontSize = 12.sp)
         }
         if (stat.spark.isNotEmpty()) {
             Sparkline(
@@ -812,17 +813,17 @@ private fun DrawScope.drawThermometer() {
 private fun degrees(value: Double): String = "${value.roundToInt()}\u00B0"
 
 private fun conditionName(condition: CardWeatherCondition): String = when (condition) {
-    CardWeatherCondition.Clear -> "Clear skies"
-    CardWeatherCondition.PartlyCloudy -> "Partly cloudy"
-    CardWeatherCondition.Cloudy -> "Cloudy"
-    CardWeatherCondition.Fog -> "Fog"
-    CardWeatherCondition.Drizzle -> "Drizzle"
-    CardWeatherCondition.Rain -> "Rain"
-    CardWeatherCondition.HeavyRain -> "Heavy rain"
-    CardWeatherCondition.Thunderstorm -> "Thunderstorms"
-    CardWeatherCondition.Snow -> "Snow"
-    CardWeatherCondition.Sleet -> "Sleet"
-    CardWeatherCondition.Wind -> "Windy"
+    CardWeatherCondition.Clear -> tr("Clear skies")
+    CardWeatherCondition.PartlyCloudy -> tr("Partly cloudy")
+    CardWeatherCondition.Cloudy -> tr("Cloudy")
+    CardWeatherCondition.Fog -> tr("Fog")
+    CardWeatherCondition.Drizzle -> tr("Drizzle")
+    CardWeatherCondition.Rain -> tr("Rain")
+    CardWeatherCondition.HeavyRain -> tr("Heavy rain")
+    CardWeatherCondition.Thunderstorm -> tr("Thunderstorms")
+    CardWeatherCondition.Snow -> tr("Snow")
+    CardWeatherCondition.Sleet -> tr("Sleet")
+    CardWeatherCondition.Wind -> tr("Windy")
 }
 
 private val WeatherCyan = Color(0xFF40C8E0)
@@ -870,7 +871,7 @@ private fun OptionColumn(option: CardOption, modifier: Modifier = Modifier) {
                     tint = Color.White,
                 )
                 Text(
-                    text = "Recommended",
+                    text = tr("Recommended"),
                     color = Color.White,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
@@ -890,7 +891,7 @@ private fun OptionColumn(option: CardOption, modifier: Modifier = Modifier) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 option.facts.forEach { fact ->
                     Row {
-                        Text(fact.label, color = ConduitColors.TextSecondary, fontSize = 12.sp)
+                        Text(tr(fact.label), color = ConduitColors.TextSecondary, fontSize = 12.sp)
                         Spacer(Modifier.weight(1f))
                         Text(
                             text = fact.value,
@@ -962,7 +963,7 @@ private fun StepRow(number: Int, step: CardStep, key: String) {
         ) {
             Icon(
                 imageVector = if (done) ConduitIcons.CheckCircle else ConduitIcons.CircleOutline,
-                contentDescription = if (done) "Done" else null,
+                contentDescription = if (done) tr("Done") else null,
                 modifier = Modifier.size(20.dp),
                 tint = if (done) ConduitColors.Accent else ConduitColors.TextSecondary,
             )
@@ -1018,12 +1019,12 @@ private fun StepTimer(seconds: Int, key: String, number: Int) {
     ) {
         when {
             running -> {
-                Icon(ConduitIcons.Stop, contentDescription = "Stop timer", Modifier.size(9.dp), Color.White)
+                Icon(ConduitIcons.Stop, contentDescription = tr("Stop timer"), Modifier.size(9.dp), Color.White)
                 Text(clock(left), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
             done -> {
-                Icon(ConduitIcons.CheckCircle, contentDescription = "Done", Modifier.size(9.dp), Color.White)
-                Text("Done", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Icon(ConduitIcons.CheckCircle, contentDescription = tr("Done"), Modifier.size(9.dp), Color.White)
+                Text(tr("Done"), color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             }
             else -> {
                 Icon(ConduitIcons.Timer, contentDescription = "Start timer", Modifier.size(9.dp), ConduitColors.Accent)

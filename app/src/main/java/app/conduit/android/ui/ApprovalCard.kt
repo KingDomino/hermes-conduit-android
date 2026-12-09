@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -56,7 +57,7 @@ fun ApprovalCard(
         colors = CardDefaults.cardColors(containerColor = ConduitColors.Surface),
     ) {
         Column(modifier = Modifier.fillMaxWidth().padding(12.dp)) {
-            Text(text = "Approval required", style = MaterialTheme.typography.titleSmall)
+            Text(text = tr("Approval required"), style = MaterialTheme.typography.titleSmall)
             approval.description?.takeIf { it.isNotBlank() }?.let {
                 Text(text = it, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 4.dp))
             }
@@ -84,10 +85,10 @@ fun ApprovalCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    FilledTonalButton(onClick = { onChoice("once") }, enabled = enabled) { Text("Once") }
+                    FilledTonalButton(onClick = { onChoice("once") }, enabled = enabled) { Text(tr("Once")) }
                     FilledTonalButton(onClick = { onChoice("session") }, enabled = enabled) { Text("This session") }
-                    FilledTonalButton(onClick = { onChoice("always") }, enabled = enabled) { Text("Always") }
-                    Button(onClick = { onChoice("deny") }, enabled = enabled) { Text("Deny") }
+                    FilledTonalButton(onClick = { onChoice("always") }, enabled = enabled) { Text(tr("Always")) }
+                    Button(onClick = { onChoice("deny") }, enabled = enabled) { Text(tr("Deny")) }
                 }
             }
         }

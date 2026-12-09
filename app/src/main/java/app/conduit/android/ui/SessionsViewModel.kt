@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.trf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.conduit.android.data.ChatCache
@@ -238,7 +239,7 @@ class SessionsViewModel(
                 val kept = connection.renameSession(session.id, normalized)
                 replaceRow(session.id) { it.copy(title = kept) }
             } catch (t: Throwable) {
-                fail("Could not rename this conversation: ${reason(t)}")
+                fail(trf("Could not rename this conversation: %s", reason(t)))
             }
         }
     }
@@ -291,7 +292,7 @@ class SessionsViewModel(
                 dropRow(session.id)
                 reloadInternal(clearError = false)
             } catch (t: Throwable) {
-                fail("Could not archive this conversation: ${reason(t)}")
+                fail(trf("Could not archive this conversation: %s", reason(t)))
             }
         }
     }
@@ -306,7 +307,7 @@ class SessionsViewModel(
                 dropRow(session.id)
                 reloadInternal(clearError = false)
             } catch (t: Throwable) {
-                fail("Could not delete this conversation: ${reason(t)}")
+                fail(trf("Could not delete this conversation: %s", reason(t)))
             }
         }
     }

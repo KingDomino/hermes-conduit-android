@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -115,14 +117,14 @@ fun ProfileSettingsScreen(
             IconButton(onClick = onBack, modifier = Modifier.size(40.dp)) {
                 Icon(
                     ConduitIcons.ChevronBack,
-                    contentDescription = "Back",
+                    contentDescription = tr("Back"),
                     tint = ConduitColors.TextPrimary,
                     modifier = Modifier.size(20.dp),
                 )
             }
             Spacer(Modifier.width(4.dp))
             Text(
-                text = page.title,
+                text = tr(page.title),
                 color = ConduitColors.TextPrimary,
                 fontSize = 24.sp,
                 lineHeight = 29.sp,
@@ -132,7 +134,7 @@ fun ProfileSettingsScreen(
 
         if (page.subtitle.isNotEmpty()) {
             Text(
-                text = page.subtitle,
+                text = tr(page.subtitle),
                 color = ConduitColors.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 17.sp,
@@ -149,11 +151,11 @@ fun ProfileSettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
             ) {
                 CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp)
-                Text("Loading profile settings…", color = ConduitColors.TextSecondary, fontSize = 14.sp)
+                Text(tr("Loading profile settings…"), color = ConduitColors.TextSecondary, fontSize = 14.sp)
             }
         } else {
             state.loadError?.let { message ->
-                Text(message, color = ConduitColors.Attention, fontSize = 13.sp)
+                Text(tr(message), color = ConduitColors.Attention, fontSize = 13.sp)
             }
             cards.forEach { (title, fields) -> SettingsFieldCard(title, fields, state) }
         }
@@ -179,7 +181,7 @@ private fun ReplySpeedCard() {
             Box(Modifier.size(6.dp).background(ConduitColors.Aura, CircleShape))
             Spacer(Modifier.width(7.dp))
             Text(
-                text = "Reply speed",
+                text = tr("Reply speed"),
                 color = ConduitColors.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
@@ -205,7 +207,7 @@ private fun ReplySpeedCard() {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Show reply speed",
+                    text = tr("Show reply speed"),
                     color = ConduitColors.TextPrimary,
                     fontSize = 16.sp,
                     modifier = Modifier.weight(1f),
@@ -291,7 +293,7 @@ private class SettingsPageState(
             is ProfileSettingControl.Number -> {
                 val number = ProfileSettingValue.parseNumber(raw)
                 if (number == null) {
-                    fieldErrors = fieldErrors + (field.key to "Enter a valid number for ${field.label}.")
+                    fieldErrors = fieldErrors + (field.key to trf("Enter a valid number for %s.", field.label))
                     return
                 }
                 commit(field, ProfileSettingValue.Number(number))
@@ -300,7 +302,7 @@ private class SettingsPageState(
                 val zone = resolveTimeZone(raw)
                 if (zone == null) {
                     fieldErrors = fieldErrors + (
-                        field.key to "That isn't a time zone name. Use one like America/Toronto or Europe/Paris, or leave it blank for the server's local time."
+                        field.key to tr("That isn't a time zone name. Use one like America/Toronto or Europe/Paris, or leave it blank for the server's local time.")
                         )
                     return
                 }
@@ -345,7 +347,7 @@ private class SettingsPageState(
                 savedKey = field.key
             } else {
                 values = if (previous == null) values - field.key else values + (field.key to previous)
-                fieldErrors = fieldErrors + (field.key to "Could not save ${field.label}.")
+                fieldErrors = fieldErrors + (field.key to trf("Could not save %s.", field.label))
                 if (savingKey == field.key) savingKey = null
             }
         }
@@ -375,7 +377,7 @@ private fun SettingsFieldCard(
                 Box(Modifier.size(6.dp).background(ConduitColors.Aura, CircleShape))
                 Spacer(Modifier.width(7.dp))
                 Text(
-                    text = title,
+                    text = tr(title),
                     color = ConduitColors.TextSecondary,
                     fontSize = 13.sp,
                     lineHeight = 16.sp,
@@ -468,7 +470,7 @@ private fun ProfileFieldRow(field: ProfileSettingField, state: SettingsPageState
             ProfileSettingControl.TimeZone -> {
                 FieldLabel(field)
                 Spacer(Modifier.height(10.dp))
-                TextFieldControl(field, state, enabled, KeyboardType.Text, placeholder = "Server's local time")
+                TextFieldControl(field, state, enabled, KeyboardType.Text, placeholder = tr("Server's local time"))
                 TimeZoneShortcuts(field, state, enabled)
             }
         }
@@ -479,14 +481,14 @@ private fun ProfileFieldRow(field: ProfileSettingField, state: SettingsPageState
 @Composable
 private fun FieldLabel(field: ProfileSettingField) {
     Text(
-        text = field.label,
+        text = tr(field.label),
         color = ConduitColors.TextPrimary,
         fontSize = 15.sp,
         lineHeight = 19.sp,
         fontWeight = FontWeight.SemiBold,
     )
     Text(
-        text = field.help,
+        text = tr(field.help),
         color = ConduitColors.TextSecondary,
         fontSize = 13.sp,
         lineHeight = 17.sp,
@@ -543,7 +545,7 @@ private fun ChoiceMenu(field: ProfileSettingField, state: SettingsPageState, ena
             DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 choices.forEach { (value, label) ->
                     DropdownMenuItem(
-                        text = { Text(label, color = ConduitColors.TextPrimary) },
+                        text = { Text(tr(label), color = ConduitColors.TextPrimary) },
                         onClick = {
                             expanded = false
                             state.commit(field, ProfileSettingValue.Text(value))
@@ -554,7 +556,7 @@ private fun ChoiceMenu(field: ProfileSettingField, state: SettingsPageState, ena
         }
         if (choices.isEmpty()) {
             Spacer(Modifier.height(6.dp))
-            Text("No configured choices are available.", color = ConduitColors.TextSecondary, fontSize = 12.sp)
+            Text(tr("No configured choices are available."), color = ConduitColors.TextSecondary, fontSize = 12.sp)
         }
     }
 }
@@ -584,7 +586,7 @@ private fun TextFieldControl(
         ),
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(enabled = enabled, onClick = { state.commitDraft(field) }) { Text("Save") }
+        TextButton(enabled = enabled, onClick = { state.commitDraft(field) }) { Text(tr("Save")) }
     }
 }
 
@@ -597,11 +599,11 @@ private fun ListFieldControl(field: ProfileSettingField, state: SettingsPageStat
         modifier = Modifier.fillMaxWidth(),
         minLines = 3,
         maxLines = 8,
-        placeholder = { Text(field.label, color = ConduitColors.TextSecondary) },
+        placeholder = { Text(tr(field.label), color = ConduitColors.TextSecondary) },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Default),
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-        TextButton(enabled = enabled, onClick = { state.commitDraft(field) }) { Text("Save") }
+        TextButton(enabled = enabled, onClick = { state.commitDraft(field) }) { Text(tr("Save")) }
     }
 }
 
@@ -628,7 +630,7 @@ private fun TimeZoneShortcuts(field: ProfileSettingField, state: SettingsPageSta
                 state.commit(field, ProfileSettingValue.Text(""))
             },
         ) {
-            Text("Use the server's local time", fontSize = 13.sp)
+            Text(tr("Use the server's local time"), fontSize = 13.sp)
         }
     }
 }
@@ -640,7 +642,7 @@ private fun SaveStatus(field: ProfileSettingField, state: SettingsPageState) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 6.dp)) {
                 CircularProgressIndicator(color = ConduitColors.TextSecondary, strokeWidth = 1.5.dp, modifier = Modifier.size(12.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Saving…", color = ConduitColors.TextSecondary, fontSize = 12.sp)
+                Text(tr("Saving…"), color = ConduitColors.TextSecondary, fontSize = 12.sp)
             }
         }
         state.fieldErrors[field.key] != null -> {
@@ -654,7 +656,7 @@ private fun SaveStatus(field: ProfileSettingField, state: SettingsPageState) {
         }
         state.savedKey == field.key -> {
             Text(
-                text = "Saved",
+                text = tr("Saved"),
                 color = ConduitColors.Success,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold,

@@ -1,5 +1,6 @@
 package app.conduit.android.ui.cards
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -77,7 +78,7 @@ private fun toneColor(tone: CardCalloutTone): Color = when (tone) {
 }
 
 private fun toneName(tone: CardCalloutTone): String = when (tone) {
-    CardCalloutTone.Tip -> "Tip"
-    CardCalloutTone.Note -> "Note"
-    CardCalloutTone.Warning -> "Warning"
+    CardCalloutTone.Tip -> tr("Tip")
+    CardCalloutTone.Note -> tr("Note")
+    CardCalloutTone.Warning -> tr("Warning")
 }

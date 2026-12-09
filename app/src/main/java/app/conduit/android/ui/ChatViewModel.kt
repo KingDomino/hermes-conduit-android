@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.conduit.android.data.Attachment
@@ -1067,7 +1069,7 @@ class ChatViewModel(
     private fun slashFailure(name: String, t: Throwable): String {
         val message = t.message.orEmpty()
         if (message == "unsupported_command") {
-            return "Hermes doesn't run /$name for Conduit chats."
+            return trf("Hermes doesn't run /%s for Conduit chats.", name)
         }
         return "⚠️ Command failed: " + (t.message ?: "unknown error")
     }
@@ -1158,9 +1160,9 @@ class ChatViewModel(
     /** iOS' words for an answer that did not land (`AppState+Clarify.swift:1688, 1840`). */
     private fun approvalFailure(t: Throwable): String =
         if (t is RpcSocketClosedException) {
-            "Gateway connection is unavailable."
+            tr("Gateway connection is unavailable.")
         } else {
-            "Hermes did not accept that decision."
+            tr("Hermes did not accept that decision.")
         }
 
     // --- preview pages (`::preview`) ---
@@ -1430,9 +1432,9 @@ class ChatViewModel(
     /** The row's words for a failed answer (iOS `AppState+Clarify.swift:290`). */
     private fun clarifyFailure(t: Throwable): String =
         if (t is RpcSocketClosedException) {
-            "Gateway connection is unavailable."
+            tr("Gateway connection is unavailable.")
         } else {
-            "Hermes did not accept that answer."
+            tr("Hermes did not accept that answer.")
         }
 
     // --- chat management (plan 2, task 2.2) ---
@@ -1479,7 +1481,7 @@ class ChatViewModel(
             try {
                 _title.value = connection.renameSession(target, normalized)
             } catch (t: Throwable) {
-                applyImmediate { it.copy(error = "Could not rename this conversation: ${reason(t)}") }
+                applyImmediate { it.copy(error = trf("Could not rename this conversation: %s", reason(t))) }
             }
         }
     }
@@ -1531,7 +1533,7 @@ class ChatViewModel(
                 }
                 _closed.value = true
             } catch (t: Throwable) {
-                applyImmediate { it.copy(error = "Could not archive this conversation: ${reason(t)}") }
+                applyImmediate { it.copy(error = trf("Could not archive this conversation: %s", reason(t))) }
             }
         }
     }
@@ -1544,7 +1546,7 @@ class ChatViewModel(
                 connection.deleteSession(target, profile)
                 _closed.value = true
             } catch (t: Throwable) {
-                applyImmediate { it.copy(error = "Could not delete this conversation: ${reason(t)}") }
+                applyImmediate { it.copy(error = trf("Could not delete this conversation: %s", reason(t))) }
             }
         }
     }

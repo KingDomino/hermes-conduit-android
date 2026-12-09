@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -305,7 +307,7 @@ fun SessionsScreen(
         if (profileSheetOpen) {
             ModalBottomSheet(onDismissRequest = { profileSheetOpen = false }, sheetState = profileSheetState) {
                 Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Profiles", color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
+                    Text(tr("Profiles"), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(8.dp))
                     state.profiles.forEach { profile ->
                         Surface(
@@ -372,9 +374,9 @@ fun SessionsScreen(
 }
 
 private fun tabTitle(tab: Int): String = when (tab) {
-    1 -> "Tasks"
-    2 -> "Bots"
-    else -> "Settings"
+    1 -> tr("Tasks")
+    2 -> tr("Bots")
+    else -> tr("Settings")
 }
 
 /** A header title for the tabs iOS keeps when no profile strip is needed. */
@@ -388,7 +390,7 @@ private fun SimpleHeader(title: String) {
             .height(44.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        Text(title, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleLarge)
+        Text(tr(title), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -422,10 +424,10 @@ private fun ChatsHeader(
             border = androidx.compose.foundation.BorderStroke(1.dp, ConduitColors.overlay(0.16f)),
         ) {
             Row(modifier = Modifier.padding(horizontal = 2.dp)) {
-                HeaderIconButton(ConduitIcons.Folder, "Folders") { comingSoon() }
-                HeaderIconButton(ConduitIcons.Grid, "Projects", onClick = onProjects)
+                HeaderIconButton(ConduitIcons.Folder, tr("Folders")) { comingSoon() }
+                HeaderIconButton(ConduitIcons.Grid, tr("Projects"), onClick = onProjects)
                 HeaderFilterButton(filter = filter, onFilter = onFilter)
-                HeaderIconButton(ConduitIcons.Compose, "New chat", onClick = onNewChat)
+                HeaderIconButton(ConduitIcons.Compose, tr("New chat"), onClick = onNewChat)
             }
         }
     }
@@ -524,7 +526,7 @@ private fun HeaderFilterButton(filter: SessionsFilter, onFilter: (SessionsFilter
         ) {
             Icon(
                 ConduitIcons.Filter,
-                contentDescription = "Filter",
+                contentDescription = tr("Filter"),
                 tint = if (filter == SessionsFilter.All) ConduitColors.TextPrimary else ConduitColors.Accent,
                 modifier = Modifier.size(16.dp),
             )
@@ -532,7 +534,7 @@ private fun HeaderFilterButton(filter: SessionsFilter, onFilter: (SessionsFilter
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             SessionsFilter.entries.forEach { option ->
                 DropdownMenuItem(
-                    text = { Text(option.label) },
+                    text = { Text(tr(option.label)) },
                     trailingIcon = {
                         if (option == filter) {
                             Icon(ConduitIcons.CheckCircle, contentDescription = null, tint = ConduitColors.Accent)
@@ -587,7 +589,7 @@ private fun ChatsTab(
                     Box {
                         if (searchQuery.isEmpty()) {
                             Text(
-                                text = "Search ${ChatViewModel.AGENT_NAME}",
+                                text = trf("Search %s", ChatViewModel.AGENT_NAME),
                                 color = ConduitColors.TextSecondary,
                                 fontSize = 15.sp,
                                 lineHeight = 18.sp,
@@ -606,7 +608,7 @@ private fun ChatsTab(
                 ) {
                     Icon(
                         ConduitIcons.Xmark,
-                        contentDescription = "Clear search",
+                        contentDescription = tr("Clear search"),
                         tint = ConduitColors.TextSecondary,
                         modifier = Modifier.size(14.dp),
                     )
@@ -616,7 +618,7 @@ private fun ChatsTab(
 
         state.error?.let { message ->
             Text(
-                text = message,
+                text = tr(message),
                 color = ConduitColors.Attention,
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier
@@ -640,7 +642,7 @@ private fun ChatsTab(
             val recentRows = state.recent.filter(matches)
             if (pinnedRows.isEmpty() && recentRows.isEmpty()) {
                 EmptyState(
-                    if (state.loading) "Loading…"
+                    if (state.loading) tr("Loading…")
                     else filterEmptyState(state.filter, searchQuery.isNotBlank()),
                 )
             } else {
@@ -648,7 +650,7 @@ private fun ChatsTab(
                     if (pinnedRows.isNotEmpty()) {
                         item {
                             SectionHeader(
-                                title = "Pinned",
+                                title = tr("Pinned"),
                                 collapsed = collapsedSections.contains("pinned"),
                                 count = pinnedRows.size,
                                 onClick = { onToggleSection("pinned") },
@@ -745,7 +747,7 @@ private fun SectionHeader(title: String, collapsed: Boolean, count: Int, onClick
             .padding(horizontal = 16.dp),
     ) {
         Text(
-            text = title,
+            text = tr(title),
             color = ConduitColors.TextSecondary,
             fontSize = 13.sp,
             lineHeight = 16.sp,
@@ -902,10 +904,10 @@ private fun BottomTabBar(selectedTab: Int, onSelect: (Int) -> Unit, onVoice: () 
             shadowElevation = 6.dp,
         ) {
             Row(modifier = Modifier.padding(4.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                TabItem("Chats", ConduitIcons.Tabs, selectedTab == 0) { onSelect(0) }
-                TabItem("Tasks", ConduitIcons.Checklist, selectedTab == 1) { onSelect(1) }
-                TabItem("Bots", ConduitIcons.People, selectedTab == 2) { onSelect(2) }
-                TabItem("Settings", ConduitIcons.Sliders, selectedTab == 3) { onSelect(3) }
+                TabItem(tr("Chats"), ConduitIcons.Tabs, selectedTab == 0) { onSelect(0) }
+                TabItem(tr("Tasks"), ConduitIcons.Checklist, selectedTab == 1) { onSelect(1) }
+                TabItem(tr("Bots"), ConduitIcons.People, selectedTab == 2) { onSelect(2) }
+                TabItem(tr("Settings"), ConduitIcons.Sliders, selectedTab == 3) { onSelect(3) }
             }
         }
         Spacer(Modifier.width(10.dp))
@@ -936,7 +938,7 @@ private fun RowScope.TabItem(label: String, icon: ImageVector, selected: Boolean
         )
         Spacer(Modifier.height(2.dp))
         Text(
-            text = label,
+            text = tr(label),
             color = if (selected) ConduitColors.Accent else ConduitColors.TextSecondary,
             fontSize = 11.sp,
             lineHeight = 13.sp,
@@ -969,57 +971,57 @@ private fun SettingsTab(
             ?: dashboardUrl.removePrefix("https://").removePrefix("http://").trimEnd('/')
     }
     val connectionDetail = buildString {
-        append(if (connected) "Connected" else "Not connected")
+        append(if (connected) tr("Connected") else tr("Not connected"))
         if (host.isNotBlank()) append(" · ").append(host)
     }
     val groups = listOf(
         SettingsGroup(
-            title = "Talk to Hermes",
+            title = tr("Talk to Hermes"),
             icon = Icons.Outlined.Chat,
             tint = ConduitColors.Accent,
             rows = listOf(
-                SettingsRow("Chat", "Response behavior, visibility, and timezone", Icons.Outlined.Chat) { onOpenPage(ProfileSettingsPage.CHAT) },
-                SettingsRow("Voice", "Voice mode, who listens and speaks, Read Aloud, calls", Icons.Outlined.Mic, onClick = onOpenVoice),
-                SettingsRow("Calls from Hermes", "Hermes rings you, ringtones, answer automatically", Icons.Outlined.Call) { onOpenInfo("calls") },
+                SettingsRow(tr("Chat"), tr("Response behavior, visibility, and timezone"), Icons.Outlined.Chat) { onOpenPage(ProfileSettingsPage.CHAT) },
+                SettingsRow(tr("Voice"), tr("Voice mode, who listens and speaks, Read Aloud, calls"), Icons.Outlined.Mic, onClick = onOpenVoice),
+                SettingsRow(tr("Calls from Hermes"), tr("Hermes rings you, ringtones, answer automatically"), Icons.Outlined.Call) { onOpenInfo("calls") },
             ),
         ),
         SettingsGroup(
-            title = "How Hermes works",
+            title = tr("How Hermes works"),
             icon = ConduitIcons.Gear,
             tint = ConduitColors.Aura,
             rows = listOf(
-                SettingsRow("Models & providers", "Default model, reasoning, and providers", Icons.Outlined.Memory) { onOpenPage(ProfileSettingsPage.MODEL) },
-                SettingsRow("Edit profile", "Profile-specific preferences", Icons.Outlined.Person) { onOpenProfiles() },
-                SettingsRow("Memory & delegation", "Memory, compression, and child agents", Icons.Outlined.Psychology) { onOpenPage(ProfileSettingsPage.MEMORY) },
-                SettingsRow("Skills & tools", "Skills, tools, connectors, and plugins", Icons.Outlined.Extension) { onOpenInfo("skills") },
-                SettingsRow("Approvals & safety", "Working directory, approvals, and privacy", Icons.Outlined.VerifiedUser) { onOpenPage(ProfileSettingsPage.WORKSPACE) },
-                SettingsRow("Advanced", "Turn limits, terminal, and tool output", Icons.Outlined.Build) { onOpenPage(ProfileSettingsPage.ADVANCED) },
+                SettingsRow(tr("Models & providers"), tr("Default model, reasoning, and providers"), Icons.Outlined.Memory) { onOpenPage(ProfileSettingsPage.MODEL) },
+                SettingsRow(tr("Edit profile"), tr("Profile-specific preferences"), Icons.Outlined.Person) { onOpenProfiles() },
+                SettingsRow(tr("Memory & delegation"), tr("Memory, compression, and child agents"), Icons.Outlined.Psychology) { onOpenPage(ProfileSettingsPage.MEMORY) },
+                SettingsRow(tr("Skills & tools"), tr("Skills, tools, connectors, and plugins"), Icons.Outlined.Extension) { onOpenInfo("skills") },
+                SettingsRow(tr("Approvals & safety"), tr("Working directory, approvals, and privacy"), Icons.Outlined.VerifiedUser) { onOpenPage(ProfileSettingsPage.WORKSPACE) },
+                SettingsRow(tr("Advanced"), tr("Turn limits, terminal, and tool output"), Icons.Outlined.Build) { onOpenPage(ProfileSettingsPage.ADVANCED) },
             ),
         ),
         SettingsGroup(
-            title = "This app",
+            title = tr("This app"),
             icon = ConduitIcons.Sliders,
             tint = ConduitColors.Accent,
             rows = listOf(
-                SettingsRow("Profiles", "Rename, reorder, or change profile photos", Icons.Outlined.Group, onClick = onOpenProfiles),
-                SettingsRow("Appearance", "Theme and interface preferences", Icons.Outlined.Contrast) { onOpenInfo("appearance") },
-                SettingsRow("Notifications", "Delivery status and setup", Icons.Outlined.Notifications, onClick = onOpenNotifications),
+                SettingsRow(tr("Profiles"), tr("Rename, reorder, or change profile photos"), Icons.Outlined.Group, onClick = onOpenProfiles),
+                SettingsRow(tr("Appearance"), tr("Theme and interface preferences"), Icons.Outlined.Contrast) { onOpenInfo("appearance") },
+                SettingsRow(tr("Notifications"), tr("Delivery status and setup"), Icons.Outlined.Notifications, onClick = onOpenNotifications),
             ),
         ),
         SettingsGroup(
-            title = "Server & help",
+            title = tr("Server & help"),
             icon = Icons.Outlined.Dns,
             tint = ConduitColors.Accent,
             rows = listOf(
                 SettingsRow(
-                    "Connection",
+                    tr("Connection"),
                     connectionDetail,
                     Icons.Outlined.SettingsInputAntenna,
                     statusDot = if (connected) ConduitColors.Success else ConduitColors.Attention,
                 ) { onOpenInfo("connection") },
-                SettingsRow("Saved Dashboards", dashboardUrl.ifBlank { "No dashboard saved" }, Icons.Outlined.Storage) { onOpenInfo("dashboards") },
-                SettingsRow("Connection Setup", "Test, troubleshoot, or change your connection", Icons.Outlined.CheckCircle) { onOpenInfo("setup") },
-                SettingsRow("Help & privacy", "App information and data handling", Icons.Outlined.HelpOutline) { onOpenInfo("help") },
+                SettingsRow(tr("Saved Dashboards"), dashboardUrl.ifBlank { "No dashboard saved" }, Icons.Outlined.Storage) { onOpenInfo("dashboards") },
+                SettingsRow(tr("Connection Setup"), tr("Test, troubleshoot, or change your connection"), Icons.Outlined.CheckCircle) { onOpenInfo("setup") },
+                SettingsRow(tr("Help & privacy"), tr("App information and data handling"), Icons.Outlined.HelpOutline) { onOpenInfo("help") },
                 SettingsRow("Sign out", profileDisplayName(state.currentProfile), Icons.AutoMirrored.Outlined.Logout, tint = ConduitColors.Attention, onClick = onSignOut),
             ),
         ),
@@ -1081,7 +1083,7 @@ private fun SettingsSearchField(query: String, onQuery: (String) -> Unit) {
             decorationBox = { inner ->
                 Box {
                     if (query.isEmpty()) {
-                        Text("Search settings", color = ConduitColors.TextSecondary, fontSize = 15.sp, lineHeight = 18.sp)
+                        Text(tr("Search settings"), color = ConduitColors.TextSecondary, fontSize = 15.sp, lineHeight = 18.sp)
                     }
                     inner()
                 }
@@ -1096,7 +1098,7 @@ private fun SettingsSearchField(query: String, onQuery: (String) -> Unit) {
             ) {
                 Icon(
                     ConduitIcons.Xmark,
-                    contentDescription = "Clear search",
+                    contentDescription = tr("Clear search"),
                     tint = ConduitColors.TextSecondary,
                     modifier = Modifier.size(14.dp),
                 )
@@ -1115,7 +1117,7 @@ private fun SettingsGroupCard(group: SettingsGroup) {
             Icon(group.icon, contentDescription = null, tint = group.tint, modifier = Modifier.size(12.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                text = group.title,
+                text = tr(group.title),
                 color = ConduitColors.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
@@ -1162,7 +1164,7 @@ private fun SettingsRowLabel(row: SettingsRow, first: Boolean) {
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = row.title,
+                    text = tr(row.title),
                     color = ConduitColors.TextPrimary,
                     fontSize = 16.sp,
                     lineHeight = 19.sp,
@@ -1174,7 +1176,7 @@ private fun SettingsRowLabel(row: SettingsRow, first: Boolean) {
                         Spacer(Modifier.width(5.dp))
                     }
                     Text(
-                        text = row.detail,
+                        text = tr(row.detail),
                         color = ConduitColors.TextPrimary.copy(alpha = 0.58f),
                         fontSize = 15.sp,
                         lineHeight = 18.sp,
@@ -1203,16 +1205,16 @@ fun daySectionLabel(epochSeconds: Double, nowMillis: Long): String {
     val startOfWeek = (todayStart.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -6) }
     val dateMs = (if (epochSeconds > 1e12) epochSeconds / 1000.0 else epochSeconds) * 1000.0
     return when {
-        dateMs >= todayStart.timeInMillis -> "Today"
-        dateMs >= startOfYesterday.timeInMillis -> "Yesterday"
-        dateMs >= startOfWeek.timeInMillis -> "Last 7 days"
-        else -> "Older"
+        dateMs >= todayStart.timeInMillis -> tr("Today")
+        dateMs >= startOfYesterday.timeInMillis -> tr("Yesterday")
+        dateMs >= startOfWeek.timeInMillis -> tr("Last 7 days")
+        else -> tr("Older")
     }
 }
 
 private fun groupByDay(sessions: List<SessionSummary>): List<Pair<String, List<SessionSummary>>> {
     val now = Calendar.getInstance()
-    val order = listOf("Today", "Yesterday", "Last 7 days", "Older")
+    val order = listOf(tr("Today"), tr("Yesterday"), tr("Last 7 days"), tr("Older"))
     val buckets = linkedMapOf<String, MutableList<SessionSummary>>()
     order.forEach { buckets[it] = mutableListOf() }
     sessions.forEach { s ->
@@ -1300,7 +1302,7 @@ fun ChatListUpdatingPill(isUpdating: Boolean) {
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "Updating…",
+                        text = tr("Updating…"),
                         color = ConduitColors.TextSecondary,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Medium,

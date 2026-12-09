@@ -258,6 +258,15 @@ data class CronDeliveryTarget(val id: String, val name: String, val homeTargetSe
 }
 
 /**
+ * iOS `AppLanguage.formattingLocale` (AppLanguage.swift:253-267): dates and
+ * times follow the app language (Settings > Appearance > App language), else
+ * the phone's locale when Conduit ships its language, else English, never
+ * mixed into a sentence in another language. See [AppLanguages.formattingLocale].
+ */
+fun formattingLocale(device: Locale = Locale.getDefault()): Locale =
+    AppLanguages.formattingLocale(AppLanguages.selection, device)
+
+/**
  * Cron wording, ported from iOS `CronScheduleText`
  * (`Conduit/Models/CronScheduleText.swift`): a schedule in plain words
  * ("Weekdays at 8:00 AM") instead of the cron expression Hermes keeps, and
@@ -267,14 +276,6 @@ data class CronDeliveryTarget(val id: String, val name: String, val homeTargetSe
  * (`ProfileTimeZone.scheduleZoneLabel`), and locale list formatting (day
  * names join in English: "Monday, Wednesday, and Friday").
  */
-/**
- * iOS `AppLanguage.formattingLocale` (AppLanguage.swift:253-267): the app's
- * words are English, so on a phone set to another language dates and times are
- * English too, never mixed into the sentence.
- */
-fun formattingLocale(device: Locale = Locale.getDefault()): Locale =
-    if (device.language == "en") device else Locale.ENGLISH
-
 object CronScheduleText {
 
     fun describe(job: CronJob, locale: Locale = formattingLocale()): String? {

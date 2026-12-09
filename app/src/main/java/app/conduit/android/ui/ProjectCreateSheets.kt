@@ -1,5 +1,7 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -90,7 +92,7 @@ fun ProjectCreateSheet(
                 is ProjectCreateOutcome.Created -> onCreated(outcome.project)
                 is ProjectCreateOutcome.Failed -> {
                     isCreating = false
-                    message = outcome.message ?: "Hermes could not create this project."
+                    message = outcome.message ?: tr("Hermes could not create this project.")
                 }
             }
         }
@@ -111,17 +113,17 @@ fun ProjectCreateSheet(
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             Text(
-                text = "New Project",
+                text = tr("New Project"),
                 color = ConduitColors.TextPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
             )
 
-            SheetSection("Name") {
+            SheetSection(tr("Name")) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it; message = null },
-                    placeholder = { Text("e.g. Skunkworks") },
+                    placeholder = { Text(tr("e.g. Skunkworks")) },
                     singleLine = true,
                     enabled = !isCreating,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
@@ -129,12 +131,12 @@ fun ProjectCreateSheet(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    text = "Name a workspace and add one or more folders.",
+                    text = tr("Name a workspace and add one or more folders."),
                     color = ConduitColors.TextSecondary,
                     fontSize = 13.sp,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Profile", color = ConduitColors.TextSecondary, fontSize = 15.sp)
+                    Text(tr("Profile"), color = ConduitColors.TextSecondary, fontSize = 15.sp)
                     Spacer(Modifier.weight(1f))
                     Text(
                         text = profileDisplayName(viewModel.currentProfile),
@@ -143,15 +145,15 @@ fun ProjectCreateSheet(
                     )
                 }
                 Text(
-                    text = "New projects go to the profile in use. To make one in another profile, switch to it first.",
+                    text = tr("New projects go to the profile in use. To make one in another profile, switch to it first."),
                     color = ConduitColors.TextSecondary,
                     fontSize = 13.sp,
                 )
             }
 
-            SheetSection("Folders") {
+            SheetSection(tr("Folders")) {
                 if (folders.isEmpty()) {
-                    Text("No folders added yet.", color = ConduitColors.TextSecondary, fontSize = 15.sp)
+                    Text(tr("No folders added yet."), color = ConduitColors.TextSecondary, fontSize = 15.sp)
                 }
                 folders.forEach { folder ->
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -180,7 +182,7 @@ fun ProjectCreateSheet(
                             ) {
                                 Icon(
                                     ConduitIcons.Xmark,
-                                    contentDescription = "Remove $folder",
+                                    contentDescription = trf("Remove %s", folder),
                                     tint = ConduitColors.TextSecondary,
                                     modifier = Modifier.size(14.dp),
                                 )
@@ -194,7 +196,7 @@ fun ProjectCreateSheet(
                 ) {
                     Icon(ConduitIcons.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Add folder")
+                    Text(tr("Add folder"))
                 }
             }
 
@@ -214,7 +216,7 @@ fun ProjectCreateSheet(
                     onClick = onDismiss,
                     enabled = !isCreating,
                     modifier = Modifier.weight(1f),
-                ) { Text("Cancel") }
+                ) { Text(tr("Cancel")) }
                 Button(
                     onClick = { create() },
                     enabled = canCreate,
@@ -227,7 +229,7 @@ fun ProjectCreateSheet(
                             strokeWidth = 1.5.dp,
                         )
                     } else {
-                        Text("Create")
+                        Text(tr("Create"))
                     }
                 }
             }
@@ -257,7 +259,7 @@ private fun SheetSection(title: String, content: @Composable () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text(
-            text = title,
+            text = tr(title),
             color = ConduitColors.TextSecondary,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
@@ -340,7 +342,7 @@ fun ProjectFolderPickerSheet(
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
-                text = "Choose Folder",
+                text = tr("Choose Folder"),
                 color = ConduitColors.TextPrimary,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
@@ -365,7 +367,7 @@ fun ProjectFolderPickerSheet(
                         strokeWidth = 1.5.dp,
                     )
                     Spacer(Modifier.width(8.dp))
-                    Text("Loading folders…", color = ConduitColors.TextSecondary)
+                    Text(tr("Loading folders…"), color = ConduitColors.TextSecondary)
                 }
                 errorMessage != null -> {
                     if (currentPath.isEmpty()) {
@@ -375,7 +377,7 @@ fun ProjectFolderPickerSheet(
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Text(
-                                text = "Folder unavailable",
+                                text = tr("Folder unavailable"),
                                 color = ConduitColors.TextPrimary,
                                 fontSize = 17.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -397,7 +399,7 @@ fun ProjectFolderPickerSheet(
                 else -> {
                     parent?.let { enclosing ->
                         FolderPickerRow(
-                            label = "Enclosing Folder",
+                            label = tr("Enclosing Folder"),
                             icon = ConduitIcons.ChevronBack,
                             onClick = { open(enclosing) },
                         )
@@ -411,7 +413,7 @@ fun ProjectFolderPickerSheet(
                     }
                     if (settled) {
                         FolderPickerRow(
-                            label = "New Folder",
+                            label = tr("New Folder"),
                             icon = ConduitIcons.Add,
                             onClick = {
                                 newFolderName = ""
@@ -421,7 +423,7 @@ fun ProjectFolderPickerSheet(
                     }
                     if (homeListsEmpty) {
                         Text(
-                            text = "Your Hermes host's home folder has no folders. Type a folder's path instead.",
+                            text = tr("Your Hermes host's home folder has no folders. Type a folder's path instead."),
                             color = ConduitColors.TextSecondary,
                             fontSize = 13.sp,
                         )
@@ -433,12 +435,12 @@ fun ProjectFolderPickerSheet(
                 modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text("Cancel") }
+                TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(tr("Cancel")) }
                 Button(
                     onClick = { onChoose(currentPath) },
                     enabled = settled && !isLoading,
                     modifier = Modifier.weight(1f),
-                ) { Text("Choose") }
+                ) { Text(tr("Choose")) }
             }
         }
     }
@@ -446,12 +448,12 @@ fun ProjectFolderPickerSheet(
     if (asksFolderName) {
         AlertDialog(
             onDismissRequest = { asksFolderName = false },
-            title = { Text("New Folder") },
+            title = { Text(tr("New Folder")) },
             text = {
                 OutlinedTextField(
                     value = newFolderName,
                     onValueChange = { newFolderName = it },
-                    placeholder = { Text("Name") },
+                    placeholder = { Text(tr("Name")) },
                     singleLine = true,
                     colors = sheetFieldColors(),
                 )
@@ -470,10 +472,10 @@ fun ProjectFolderPickerSheet(
                         }
                     },
                     enabled = newFolderName.trim().isNotEmpty(),
-                ) { Text("Create") }
+                ) { Text(tr("Create")) }
             },
             dismissButton = {
-                TextButton(onClick = { asksFolderName = false }) { Text("Cancel") }
+                TextButton(onClick = { asksFolderName = false }) { Text(tr("Cancel")) }
             },
         )
     }
@@ -496,7 +498,7 @@ private fun FolderPickerRow(
     ) {
         Icon(icon, contentDescription = null, tint = ConduitColors.TextSecondary, modifier = Modifier.size(16.dp))
         Text(
-            text = label,
+            text = tr(label),
             color = ConduitColors.TextPrimary,
             fontSize = 16.sp,
             maxLines = 1,

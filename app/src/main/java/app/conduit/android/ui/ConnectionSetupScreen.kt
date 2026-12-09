@@ -1,5 +1,6 @@
 package app.conduit.android.ui
 
+import app.conduit.android.data.tr
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.Text
@@ -42,12 +43,12 @@ fun ConnectionSetupScreen(
         SocketState.Connecting -> "Connecting…" to ConduitColors.Attention
         SocketState.Closed -> "Disconnected" to ConduitColors.Attention
     }
-    InfoPage("Connection Setup", onBack) {
+    InfoPage(tr("Connection Setup"), onBack) {
         InfoSection("Your connection") {
-            MetricRow("Server", dashboardUrl.ifBlank { "—" })
-            MetricRow("Status", statusText, valueColor = statusColor, dot = statusColor)
+            MetricRow(tr("Server"), dashboardUrl.ifBlank { "—" })
+            MetricRow(tr("Status"), statusText, valueColor = statusColor, dot = statusColor)
             ActionButton(
-                label = if (testing) "Testing…" else "Test Connection",
+                label = if (testing) tr("Testing…") else tr("Test Connection"),
                 tint = ConduitColors.Aura,
                 enabled = !testing && dashboardUrl.isNotBlank(),
             ) {
@@ -57,7 +58,7 @@ fun ConnectionSetupScreen(
                     result = try {
                         if (socketState == SocketState.Closed) connection.savedCredentials()?.let { connection.resumeSaved(it) }
                         connection.profiles()
-                        true to "Reconnected to Hermes."
+                        true to tr("Reconnected to Hermes.")
                     } catch (e: CancellationException) {
                         throw e
                     } catch (e: Exception) {
@@ -68,27 +69,27 @@ fun ConnectionSetupScreen(
                 }
             }
             result?.let { (ok, message) ->
-                Text(message, color = if (ok) ConduitColors.Success else ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp)
+                Text(tr(message), color = if (ok) ConduitColors.Success else ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp)
             }
         }
 
         InfoSection("How will this phone reach Hermes?") {
-            Footnote("Pick how Conduit should reach your self-hosted Hermes dashboard. You can change this later.")
+            Footnote(tr("Pick how Conduit should reach your self-hosted Hermes dashboard. You can change this later."))
         }
-        InfoSection("Same network as Hermes") {
-            Footnote("Use this when Conduit and the Hermes machine are on the same home or local network.")
-            Footnote("Here is what you will need to connect Conduit over your local network:")
+        InfoSection(tr("Same network as Hermes")) {
+            Footnote(tr("Use this when Conduit and the Hermes machine are on the same home or local network."))
+            Footnote(tr("Here is what you will need to connect Conduit over your local network:"))
             Checklist(
-                "The Hermes dashboard is running.",
-                "You can sign in to the Hermes dashboard.",
-                "You know the Hermes machine’s local IP address.",
-                "You know the dashboard port.",
-                "This device is on the same reachable network.",
+                tr("The Hermes dashboard is running."),
+                tr("You can sign in to the Hermes dashboard."),
+                tr("You know the Hermes machine’s local IP address."),
+                tr("You know the dashboard port."),
+                tr("This device is on the same reachable network."),
             )
         }
-        InfoSection("Reach Hermes with Tailscale") {
-            Footnote("Use Tailscale when you want to reach Hermes securely while away from home.")
-            Footnote("Tailscale gives you secure access from anywhere, including the recommended Tailscale Serve path:")
+        InfoSection(tr("Reach Hermes with Tailscale")) {
+            Footnote(tr("Use Tailscale when you want to reach Hermes securely while away from home."))
+            Footnote(tr("Tailscale gives you secure access from anywhere, including the recommended Tailscale Serve path:"))
             Checklist(
                 "1. Tailscale is installed on the Hermes machine.",
                 "2. Tailscale is installed on this phone.",
@@ -97,19 +98,19 @@ fun ConnectionSetupScreen(
                 "5. Hermes configures Tailscale Serve for the dashboard.",
                 "6. Hermes tells you the address to enter into Conduit.",
             )
-            Footnote("Conduit never installs or configures Tailscale, and it doesn’t assume an address or port — Hermes tells you what to use.")
+            Footnote(tr("Conduit never installs or configures Tailscale, and it doesn’t assume an address or port — Hermes tells you what to use."))
         }
-        InfoSection("Use your existing HTTPS domain") {
-            Footnote("Use this if you already access Hermes through an HTTPS hostname you manage.")
-            Footnote("This branch is only for HTTPS infrastructure you already operate — Conduit does not guide you through creating one.")
-            Footnote("You will need:")
+        InfoSection(tr("Use your existing HTTPS domain")) {
+            Footnote(tr("Use this if you already access Hermes through an HTTPS hostname you manage."))
+            Footnote(tr("This branch is only for HTTPS infrastructure you already operate — Conduit does not guide you through creating one."))
+            Footnote(tr("You will need:"))
             Checklist(
-                "Your existing HTTPS Hermes dashboard URL — for example https://hermes.example.com, https://hermes.example.com:9443, or https://example.com/hermes.",
-                "Any custom port.",
-                "Any path prefix your proxy uses.",
-                "A way to sign in to the dashboard.",
+                tr("Your existing HTTPS Hermes dashboard URL — for example https://hermes.example.com, https://hermes.example.com:9443, or https://example.com/hermes."),
+                tr("Any custom port."),
+                tr("Any path prefix your proxy uses."),
+                tr("A way to sign in to the dashboard."),
             )
-            Footnote("Conduit will not ask you to expose a raw public port, create firewall rules, or bypass certificate checks.")
+            Footnote(tr("Conduit will not ask you to expose a raw public port, create firewall rules, or bypass certificate checks."))
         }
         ActionButton("Change Connection", ConduitColors.Accent, onClick = onChangeConnection)
         Footnote("Change Connection signs out of this dashboard so you can enter a different address.")
