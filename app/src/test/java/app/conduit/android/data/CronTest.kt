@@ -244,4 +244,78 @@ class CronTest {
         assertEquals("Telegram", CronDeliveryTarget.title("telegram", "Telegram"))
         assertEquals("Slack", CronDeliveryTarget.title("slack"))
     }
+
+    // Advanced card
+
+    @Test
+    fun `a job's monitor and continuity open in the draft and come back as Hermes stores them`() {
+        val job = CronJob(
+            id = "j",
+            name = "Brief",
+            prompt = "Summarise",
+            deliver = "local",
+            schedule = CronSchedule(kind = "cron", expr = "0 8 * * *"),
+            contextFrom = listOf("other", "self"),
+            monitorScript = "check.sh",
+            monitorUrl = "https://example.com",
+        )
+        val draft = CronJobDraft.from(job)
+        assertTrue(draft.continuity)
+        assertEquals(listOf("other"), draft.contextFrom)
+        assertEquals(CronMonitorMode.SCRIPT, draft.monitorMode)
+        assertEquals("check.sh", draft.monitorScript)
+        assertEquals("https://example.com", draft.monitorUrl)
+        // Unchanged, an edit sends nothing.
+        assertEquals("{}", draft.updates(draft).toString())
+    }
+
+    @Test
+    fun `a new job's continuity and monitor become the body and one follow-up edit`() {
+        val draft = CronJobDraft(
+            name = "Brief",
+            prompt = "Summarise",
+            schedule = CronScheduleDraft(hour = 8),
+            continuity = true,
+            monitorMode = CronMonitorMode.URL,
+            monitorUrl = " https://example.com/feed ",
+        )
+        assertEquals(
+            """{"name":"Brief","prompt":"Summarise","schedule":"0 8 * * *","deliver":"local","context_from":["self"]}""",
+            draft.createBody().toString(),
+        )
+        assertEquals(
+            """{"monitor_url":"https://example.com/feed"}""",
+            draft.createFollowUpUpdates().toString(),
+        )
+        // No monitor, no follow-up.
+        assertNull(CronJobDraft(name = "B", prompt = "P").createFollowUpUpdates())
+    }
+
+    @Test
+    fun `an edit carries a changed monitor, run mode and skills`() {
+        val job = CronJob(id = "j", name = "Brief", prompt = "Summarise", schedule = CronSchedule(kind = "cron", expr = "0 8 * * *"))
+        val original = CronJobDraft.from(job)
+        val changed = original.copy(
+            monitorMode = CronMonitorMode.SCRIPT,
+            monitorScript = " watch.sh ",
+            continuity = true,
+            skills = listOf("research"),
+        )
+        assertEquals(
+            """{"skills":["research"],"context_from":["self"],"monitor_script":"watch.sh","monitor_url":""}""",
+            changed.updates(original).toString(),
+        )
+        // Turning the monitor off clears both fields.
+        assertEquals(
+            """{"monitor_script":"","monitor_url":""}""",
+            changed.copy(monitorMode = CronMonitorMode.NONE, monitorScript = "").updates(changed).toString(),
+        )
+        // A script-only job sends no monitor at all (Hermes refuses that pairing).
+        val scriptOnly = changed.copy(runsAgent = false, monitorMode = CronMonitorMode.SCRIPT)
+        assertEquals(
+            """{"no_agent":true,"monitor_script":"","monitor_url":""}""",
+            scriptOnly.updates(changed).toString(),
+        )
+        assertNull(scriptOnly.createFollowUpUpdates())
+    }
 }

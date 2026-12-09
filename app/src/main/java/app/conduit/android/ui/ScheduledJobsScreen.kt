@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -59,6 +60,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -66,11 +68,15 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.conduit.android.data.CronApi
+import app.conduit.android.data.CronBlueprint
 import app.conduit.android.data.CronDeliveryTarget
 import app.conduit.android.data.CronJob
 import app.conduit.android.data.CronJobAction
 import app.conduit.android.data.CronJobDraft
+import app.conduit.android.data.CronPinLogic
+import app.conduit.android.data.CronPins
 import app.conduit.android.data.CronRun
 import app.conduit.android.data.CronScheduleDraft
 import app.conduit.android.data.CronScheduleText
@@ -86,7 +92,11 @@ import java.time.format.DateTimeParseException
 private val ScheduledDestructive = Color(0xFFFF453A)
 
 /** The scheduled jobs' reads and writes, one write at a time (iOS `AppState+ScheduledJobs`). */
-private class ScheduledController(private val api: CronApi?, private val profile: String) {
+internal class ScheduledController(
+    private val api: CronApi?,
+    private val profile: String,
+    private val context: android.content.Context,
+) {
     var jobs by mutableStateOf<List<CronJob>>(emptyList())
     var loaded by mutableStateOf(false)
     var loading by mutableStateOf(false)
@@ -149,6 +159,8 @@ private class ScheduledController(private val api: CronApi?, private val profile
         return try {
             api.delete(job.id, profile)
             jobs = jobs.filterNot { it.id == job.id }
+            // A deleted job's pin goes with it (iOS V2ScheduledList's alert).
+            CronPins.forget(context, profile, job.id)
             true
         } catch (e: CancellationException) {
             throw e
@@ -164,13 +176,52 @@ private class ScheduledController(private val api: CronApi?, private val profile
     suspend fun create(draft: CronJobDraft) {
         val api = api ?: throw IOException(tr("Connect to Hermes to check."))
         val body = draft.createBody() ?: return
+        // Both from the form as it was asked to save: the Advanced rows stay
+        // editable while Hermes answers (iOS CronJobEditorSheet.save).
+        val followUp = draft.createFollowUpUpdates()
         val created = api.create(body, profile)
+        if (created == null) {
+            load()
+            return
+        }
+        jobs = (jobs.filterNot { it.id == created.id } + created).sortedBy { it.displayName.lowercase() }
+        // Hermes' create takes no monitor; the new job gets it as one edit.
+        if (followUp != null) {
+            try {
+                api.update(created.id, followUp, profile)?.let { replace(it) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                // The job itself is saved; only its advanced settings aren't.
+                error = trf("The job is saved, but not its advanced settings: %s", describe(e))
+            }
+        }
+    }
+
+    /** Hermes' blueprint catalog, for the gallery; throws so the sheet can say why. */
+    suspend fun loadBlueprints(): List<CronBlueprint> {
+        val api = api ?: throw IOException(tr("Connect to Hermes to check."))
+        return api.blueprints(profile)
+    }
+
+    /** Fills a blueprint's blanks and creates its job (iOS `instantiateCronBlueprint`). */
+    suspend fun createFromBlueprint(blueprint: CronBlueprint, values: Map<String, String>): CronJob? {
+        val api = api ?: throw IOException(tr("Connect to Hermes to check."))
+        val created = api.instantiateBlueprint(
+            blueprint.key,
+            CronBlueprint.instantiateValues(values, blueprint.fields),
+            profile,
+        )
         if (created != null) {
             jobs = (jobs.filterNot { it.id == created.id } + created).sortedBy { it.displayName.lowercase() }
         } else {
             load()
         }
+        return created
     }
+
+    /** Whether this Hermes keeps change monitors and continuity (0.21.6+). */
+    suspend fun supportsAdvancedRun(): Boolean = api?.supportsAdvancedRun() ?: false
 
     suspend fun update(job: CronJob, draft: CronJobDraft) {
         val api = api ?: throw IOException(tr("Connect to Hermes to check."))
@@ -222,26 +273,29 @@ private class ScheduledController(private val api: CronApi?, private val profile
 /**
  * The Tasks tab's Scheduled page, copied from iOS `V2ScheduledList`
  * (`Conduit/Views/V2/V2TasksView.swift`), `CronJobDetailSheet`
- * (`SidebarView.swift:2888-3039`) and `CronJobEditorSheet`: New job over the
- * list, each job's name, schedule, next run and an on/off switch in one card,
- * the list's footer; a job's details as Settings cards with Pause or Resume,
- * Run now, Edit and Delete as glass buttons, then its prompt and run history;
- * and an editor of Name, Prompt, Schedule and Delivery cards.
+ * (`SidebarView.swift:2888-3039`) and `CronJobEditorSheet`: New job and From
+ * a blueprint over the list, pinned jobs first, then each job's name,
+ * schedule, next run and an on/off switch in one card, the list's footer; a
+ * job's details as Settings cards with Pause or Resume, Run now, Edit and
+ * Delete as glass buttons, then its prompt and run history; and an editor of
+ * Name, Prompt, Schedule, Delivery and Advanced cards.
  *
- * Not ported yet: pinning, From a blueprint, "Show runs in Chats", the notify
- * and "let the bot act" switches, the per-job Model page, the Advanced card
- * (script, run mode, change monitor, skills, continuity), and the
- * profile-zone label on a wall-clock schedule.
+ * Not ported yet: "Show runs in Chats", the notify and "let the bot act"
+ * switches, the per-job Model page, and the profile-zone label on a
+ * wall-clock schedule.
  */
 @Composable
 fun ScheduledJobsScreen(connection: ConduitConnection) {
+    val context = LocalContext.current
     val api = remember(connection) { connection.cronApi() }
     val profile = remember(connection) { connection.savedCredentials()?.profile ?: "default" }
-    val controller = remember(api, profile) { ScheduledController(api, profile) }
+    val controller = remember(api, profile, context) { ScheduledController(api, profile, context) }
     val scope = rememberCoroutineScope()
+    val pinKeys by CronPins.keys.collectAsStateWithLifecycle()
     var openJob by remember { mutableStateOf<CronJob?>(null) }
     var deleteTarget by remember { mutableStateOf<CronJob?>(null) }
     var editor by remember { mutableStateOf<EditorTarget?>(null) }
+    var blueprintsOpen by remember { mutableStateOf(false) }
 
     LaunchedEffect(controller) { controller.load() }
 
@@ -263,35 +317,66 @@ fun ScheduledJobsScreen(connection: ConduitConnection) {
             controller.jobs.isEmpty() -> EmptyScheduledJobs(
                 enabled = api != null,
                 onCreate = { editor = EditorTarget.Create },
+                onBlueprint = { blueprintsOpen = true },
             )
-            else -> LazyColumn(
-                modifier = Modifier.navigationBarsPadding(),
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                item {
-                    NewJobButton(enabled = api != null) { editor = EditorTarget.Create }
-                }
-                item {
-                    JobCards(
-                        jobs = controller.jobs,
-                        busy = controller.actingId != null,
-                        onOpen = { openJob = it },
-                        onToggle = { job, on ->
-                            scope.launch {
-                                controller.perform(if (on) CronJobAction.RESUME else CronJobAction.PAUSE, job)
-                            }
-                        },
-                    )
-                }
-                item {
-                    Text(
-                        tr("Each run is saved as its own conversation. Chats lists them under the Scheduled filter. Ask Hermes to add or change a schedule."),
-                        color = ConduitColors.TextSecondary,
-                        fontSize = 13.sp,
-                        lineHeight = 17.sp,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
+            else -> {
+                val (pinned, others) = CronPinLogic.split(controller.jobs, pinKeys, profile)
+                LazyColumn(
+                    modifier = Modifier.navigationBarsPadding(),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    item {
+                        CreateButtons(
+                            enabled = api != null,
+                            onCreate = { editor = EditorTarget.Create },
+                            onBlueprint = { blueprintsOpen = true },
+                        )
+                    }
+                    if (pinned.isNotEmpty()) {
+                        item { JobSectionHeader(tr("Pinned")) }
+                        item {
+                            JobCards(
+                                jobs = pinned,
+                                pinnedIds = pinned.mapTo(HashSet()) { it.id },
+                                busy = controller.actingId != null,
+                                onOpen = { openJob = it },
+                                onTogglePin = { job -> CronPins.toggle(context, profile, job.id) },
+                                onToggle = { job, on ->
+                                    scope.launch {
+                                        controller.perform(if (on) CronJobAction.RESUME else CronJobAction.PAUSE, job)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    if (others.isNotEmpty()) {
+                        // A "Jobs" header only when it separates the jobs from pins.
+                        if (pinned.isNotEmpty()) item { JobSectionHeader(tr("Jobs")) }
+                        item {
+                            JobCards(
+                                jobs = others,
+                                pinnedIds = emptySet(),
+                                busy = controller.actingId != null,
+                                onOpen = { openJob = it },
+                                onTogglePin = { job -> CronPins.toggle(context, profile, job.id) },
+                                onToggle = { job, on ->
+                                    scope.launch {
+                                        controller.perform(if (on) CronJobAction.RESUME else CronJobAction.PAUSE, job)
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    item {
+                        Text(
+                            tr("Each run is saved as its own conversation. Chats lists them under the Scheduled filter. Ask Hermes to add or change a schedule."),
+                            color = ConduitColors.TextSecondary,
+                            fontSize = 13.sp,
+                            lineHeight = 17.sp,
+                            modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
                 }
             }
         }
@@ -326,7 +411,15 @@ fun ScheduledJobsScreen(connection: ConduitConnection) {
         JobEditorSheet(
             controller = controller,
             target = target,
+            connection = connection,
             onDismiss = { editor = null },
+        )
+    }
+    if (blueprintsOpen) {
+        CronBlueprintSheet(
+            controller = controller,
+            onCreated = { created -> if (created != null) openJob = created },
+            onDismiss = { blueprintsOpen = false },
         )
     }
 }
@@ -349,7 +442,7 @@ private fun nextRunLine(job: CronJob): String {
  * `PairingSection` and [ProfileSettingsScreen] draw.
  */
 @Composable
-private fun ScheduledSection(
+internal fun ScheduledSection(
     title: String,
     icon: ImageVector,
     tint: Color,
@@ -483,9 +576,63 @@ private fun NewJobButton(enabled: Boolean, onCreate: () -> Unit) {
     }
 }
 
-/** iOS `ContentUnavailableView`: the clock, what is missing, and New job. */
+/** iOS `.settings`: a quiet capsule with a glyph, beside New job. */
 @Composable
-private fun EmptyScheduledJobs(enabled: Boolean, onCreate: () -> Unit) {
+private fun BlueprintButton(enabled: Boolean, onBlueprint: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .heightIn(min = 38.dp)
+            .clip(CircleShape)
+            .background(ConduitColors.overlay(if (enabled) 0.07f else 0.03f))
+            .border(0.5.dp, ConduitColors.overlay(0.10f), CircleShape)
+            .clickable(enabled = enabled, onClick = onBlueprint)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+    ) {
+        Icon(
+            ConduitIcons.Grid,
+            contentDescription = null,
+            tint = if (enabled) ConduitColors.Accent else ConduitColors.TextSecondary,
+            modifier = Modifier.size(14.dp),
+        )
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = tr("From a blueprint"),
+            color = if (enabled) ConduitColors.Accent else ConduitColors.TextSecondary,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+/** New job and From a blueprint, over the list or in its empty state (iOS `createButtons`). */
+@Composable
+private fun CreateButtons(enabled: Boolean, onCreate: () -> Unit, onBlueprint: () -> Unit) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        NewJobButton(enabled = enabled, onCreate = onCreate)
+        BlueprintButton(enabled = enabled, onBlueprint = onBlueprint)
+    }
+}
+
+/** The list's section name, as iOS draws Pinned and Jobs (a footnote, not shouty). */
+@Composable
+private fun JobSectionHeader(title: String) {
+    Text(
+        text = title,
+        color = ConduitColors.TextSecondary,
+        fontSize = 13.sp,
+        lineHeight = 16.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier.padding(horizontal = 16.dp),
+    )
+}
+
+/** iOS `ContentUnavailableView`: the clock, what is missing, and the two ways to start one. */
+@Composable
+private fun EmptyScheduledJobs(enabled: Boolean, onCreate: () -> Unit, onBlueprint: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -517,7 +664,7 @@ private fun EmptyScheduledJobs(enabled: Boolean, onCreate: () -> Unit) {
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(16.dp))
-        NewJobButton(enabled = enabled, onCreate = onCreate)
+        CreateButtons(enabled = enabled, onCreate = onCreate, onBlueprint = onBlueprint)
     }
 }
 
@@ -525,8 +672,10 @@ private fun EmptyScheduledJobs(enabled: Boolean, onCreate: () -> Unit) {
 @Composable
 private fun JobCards(
     jobs: List<CronJob>,
+    pinnedIds: Set<String>,
     busy: Boolean,
     onOpen: (CronJob) -> Unit,
+    onTogglePin: (CronJob) -> Unit,
     onToggle: (CronJob, Boolean) -> Unit,
 ) {
     val shape = RoundedCornerShape(20.dp)
@@ -549,35 +698,54 @@ private fun JobCards(
             }
             JobRow(
                 job = job,
+                pinned = job.id in pinnedIds,
                 busy = busy,
                 onOpen = { onOpen(job) },
+                onTogglePin = { onTogglePin(job) },
                 onToggle = { on -> onToggle(job, on) },
             )
         }
     }
 }
 
-/** iOS `V2ScheduledList`'s row: the name, its schedule and next run, and a switch. */
+/** iOS `V2ScheduledList`'s row: the name (a pin when pinned), its schedule and next run, and a switch. */
 @Composable
-private fun JobRow(job: CronJob, busy: Boolean, onOpen: () -> Unit, onToggle: (Boolean) -> Unit) {
+private fun JobRow(
+    job: CronJob,
+    pinned: Boolean,
+    busy: Boolean,
+    onOpen: () -> Unit,
+    onTogglePin: () -> Unit,
+    onToggle: (Boolean) -> Unit,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onOpen)
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            .padding(start = 14.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(
-                tr(job.displayName),
-                color = ConduitColors.TextPrimary,
-                fontSize = 16.sp,
-                lineHeight = 21.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (pinned) {
+                    Icon(
+                        ConduitIcons.Pin,
+                        contentDescription = tr("Pinned"),
+                        tint = ConduitColors.Accent,
+                        modifier = Modifier.size(11.dp),
+                    )
+                }
+                Text(
+                    tr(job.displayName),
+                    color = ConduitColors.TextPrimary,
+                    fontSize = 16.sp,
+                    lineHeight = 21.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 CronScheduleText.describe(job) ?: tr("No schedule"),
                 color = ConduitColors.TextSecondary,
@@ -612,12 +780,54 @@ private fun JobRow(job: CronJob, busy: Boolean, onOpen: () -> Unit, onToggle: (B
                 colors = accentSwitchColors(),
             )
         }
+        // iOS's context menu's Pin/Unpin: touch and hold there, the row's
+        // menu here, since a Compose row has no swipe actions.
+        JobRowMenu(pinned = pinned, onTogglePin = onTogglePin)
+    }
+}
+
+/** A job row's ⋯ menu: Pin, or Unpin (iOS `V2ScheduledList.actions`' first entry). */
+@Composable
+private fun JobRowMenu(pinned: Boolean, onTogglePin: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .clickable { open = true },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                ConduitIcons.Ellipsis,
+                contentDescription = tr("More"),
+                tint = ConduitColors.TextSecondary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(if (pinned) tr("Unpin") else tr("Pin"), color = ConduitColors.TextPrimary) },
+                leadingIcon = {
+                    Icon(
+                        ConduitIcons.Pin,
+                        contentDescription = null,
+                        tint = ConduitColors.Accent,
+                        modifier = Modifier.size(16.dp),
+                    )
+                },
+                onClick = {
+                    open = false
+                    onTogglePin()
+                },
+            )
+        }
     }
 }
 
 /** A sheet's title bar, as iOS `ConduitSheetHeader`: the name centered, a glass close. */
 @Composable
-private fun SheetHeader(title: String, onClose: () -> Unit) {
+internal fun SheetHeader(title: String, onClose: () -> Unit) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -656,7 +866,7 @@ private fun SheetHeader(title: String, onClose: () -> Unit) {
 }
 
 @Composable
-private fun SectionFootnote(text: String) {
+internal fun SectionFootnote(text: String) {
     Text(text, color = ConduitColors.TextSecondary, fontSize = 13.sp, lineHeight = 17.sp)
 }
 
@@ -821,13 +1031,19 @@ private val DAY_LABELS = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 private val ONCE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")
 
 /**
- * New and Edit for a scheduled job (iOS `CronJobEditorSheet`, trimmed to
- * name, prompt, schedule and delivery): a card per part of the form, and
- * Cancel and Create or Save at its foot.
+ * New and Edit for a scheduled job (iOS `CronJobEditorSheet`): a card per
+ * part of the form — Name, Prompt, Schedule, Delivery and the Advanced fold
+ * (run mode, script, change monitor, skills, continuity) — and Cancel and
+ * Create or Save at its foot.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget, onDismiss: () -> Unit) {
+private fun JobEditorSheet(
+    controller: ScheduledController,
+    target: EditorTarget,
+    connection: ConduitConnection,
+    onDismiss: () -> Unit,
+) {
     val edited = (target as? EditorTarget.Edit)?.job
     val scope = rememberCoroutineScope()
     var draft by remember { mutableStateOf(edited?.let(CronJobDraft::from) ?: CronJobDraft()) }
@@ -839,7 +1055,31 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
     var hourText by remember { mutableStateOf(draft.schedule.hour.toString()) }
     var minuteText by remember { mutableStateOf(draft.schedule.minute.toString().padStart(2, '0')) }
     var deliveryOpen by remember { mutableStateOf(false) }
-    LaunchedEffect(controller) { controller.loadTargets() }
+    /** Whether this Hermes keeps change monitors and continuity (0.21.6+). */
+    var supportsAdvancedRun by remember { mutableStateOf(false) }
+    /** The profile's installed skills; null until the first read answers. */
+    var installedSkills by remember { mutableStateOf<List<String>?>(null) }
+    var skillsFailed by remember { mutableStateOf(false) }
+
+    // The profile's installed skills for the Advanced card's picker (iOS `CronSkillsPicker`).
+    val loadSkills: () -> Unit = {
+        scope.launch {
+            try {
+                installedSkills = connection.skills().map { it.name }
+                skillsFailed = false
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException) {
+                skillsFailed = true
+            }
+        }
+    }
+
+    LaunchedEffect(controller) {
+        controller.loadTargets()
+        supportsAdvancedRun = controller.supportsAdvancedRun()
+        loadSkills()
+    }
 
     fun setSchedule(change: (CronScheduleDraft) -> CronScheduleDraft) {
         draft = draft.copy(schedule = change(draft.schedule))
@@ -1050,6 +1290,15 @@ private fun JobEditorSheet(controller: ScheduledController, target: EditorTarget
                         SectionFootnote(tr("Each run is also saved as its own conversation."))
                     }
                 }
+                CronAdvancedCard(
+                    draft = draft,
+                    enabled = !saving,
+                    supportsAdvancedRun = supportsAdvancedRun,
+                    installedSkills = installedSkills,
+                    skillsFailed = skillsFailed,
+                    onChange = { draft = it },
+                    onLoadSkills = loadSkills,
+                )
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1230,7 +1479,7 @@ private fun DeliveryPicker(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun editorFieldColors() = TextFieldDefaults.colors(
+internal fun editorFieldColors() = TextFieldDefaults.colors(
     focusedContainerColor = Color.Transparent,
     unfocusedContainerColor = Color.Transparent,
     disabledContainerColor = Color.Transparent,

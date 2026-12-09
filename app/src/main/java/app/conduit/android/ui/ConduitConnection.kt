@@ -251,6 +251,12 @@ interface ConduitConnection {
     /** The dashboard's scheduled-job routes, for the Tasks tab; null when there is no dashboard. */
     fun cronApi(): app.conduit.android.data.CronApi? = null
 
+    /** The Folder screen's reads (`/workspace/*`, `/api/fs/*`); null when there is no dashboard. */
+    fun workspaceApi(): app.conduit.android.data.WorkspaceApi? = null
+
+    /** The Artifacts screen's reads (the notifier plugin's list, `/api/fs/read-data-url`); null when there is no dashboard. */
+    fun artifactsApi(): app.conduit.android.data.ArtifactsApi? = null
+
     /** Hosted Group Chat calls; null when there is no connection. */
     fun groupsApi(): app.conduit.android.data.GroupsApi? = null
 
@@ -459,6 +465,12 @@ class ConnectionAdapter(val inner: Connection) : ConduitConnection {
 
     override fun cronApi(): app.conduit.android.data.CronApi? =
         try { inner.cronApi() } catch (e: IllegalStateException) { null }
+
+    override fun workspaceApi(): app.conduit.android.data.WorkspaceApi? =
+        try { inner.workspaceApi() } catch (e: IllegalStateException) { null }
+
+    override fun artifactsApi(): app.conduit.android.data.ArtifactsApi? =
+        try { inner.artifactsApi() } catch (e: IllegalStateException) { null }
 
     override fun groupsApi(): app.conduit.android.data.GroupsApi? = inner.groupsApi()
 

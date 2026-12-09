@@ -109,6 +109,8 @@ data class Resumed(
     val context: ContextReading? = null,
     /** The prompt cache's deadline from the same snapshot (`info.usage.cache_warm_until`). */
     val promptCacheWarmUntil: Double? = null,
+    /** The folder this chat works in, when the snapshot names one (iOS `runtime.cwd`). */
+    val cwd: String? = null,
 )
 
 class Connection(
@@ -817,6 +819,9 @@ class Connection(
         val info = obj["info"] as? JsonObject
         val context = info?.let { ContextParse.snapshotContext(it) }
         val promptCacheWarmUntil = info?.let { ContextParse.snapshotPromptCache(it) }
+        // The chat's working folder, from the snapshot's `cwd` (iOS
+        // `SessionRuntimeSnapshot.cwd`, HermesClient.swift:627).
+        val cwd = stringOf(obj["cwd"]) ?: info?.let { stringOf(it["cwd"]) }
         log("resume ids=${ids.live}/${ids.stored} messages=${messages.size} running=$running approval=${approval?.requestId} clarify=${pendingClarify?.requestId}")
         return Resumed(
             ids = ids,
@@ -826,6 +831,7 @@ class Connection(
             pendingClarify = pendingClarify,
             context = context,
             promptCacheWarmUntil = promptCacheWarmUntil,
+            cwd = cwd?.trim()?.takeIf { it.isNotEmpty() },
         )
     }
 
@@ -1635,6 +1641,12 @@ class Connection(
 
     /** The scheduled-job routes over the current dashboard (the Tasks tab's Scheduled page). */
     fun cronApi(): CronApi = CronApi(restClient())
+
+    /** The Folder screen's reads over the current dashboard (iOS `WorkspaceFilesClient`). */
+    fun workspaceApi(): WorkspaceApi = WorkspaceApi(restClient())
+
+    /** The Artifacts screen's reads over the current dashboard (iOS `ArtifactsClient`). */
+    fun artifactsApi(): ArtifactsApi = ArtifactsApi(restClient())
 
     /** Hosted Group Chat calls, unscoped: rooms are gateway-wide, so no profile is added. */
     fun groupsApi(): GroupsApi = GroupsApi { method, params -> socket.call(method, params, scoped = false) }

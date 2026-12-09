@@ -119,9 +119,10 @@ private class TasksController(private val api: KanbanApi?) {
 /**
  * The Tasks tab's Board page, copied from iOS `V2TasksView` / `KanbanView`
  * (columns layout): one column per lane side by side, a card per task, a
- * task's detail with its moves, comments and Delete, and New task. The
- * Scheduled page is [ScheduledJobsScreen]. The board editor, bulk actions and
- * the other detail panels are not ported yet (Plan 8).
+ * task's detail with its moves, comments and Delete, New task, and the board
+ * actions menu with Board Settings / New Board ([KanbanBoardEditorSheet]).
+ * The Scheduled page is [ScheduledJobsScreen]. Bulk actions and the other
+ * detail panels are not ported yet (Plan 8).
  */
 @Composable
 fun TasksScreen(connection: ConduitConnection) {
@@ -131,6 +132,7 @@ fun TasksScreen(connection: ConduitConnection) {
     var segment by remember { mutableStateOf(0) }
     var openTask by remember { mutableStateOf<KanbanTask?>(null) }
     var newTaskLane by remember { mutableStateOf<String?>(null) }
+    var boardEditor by remember { mutableStateOf<KanbanBoardEditorTarget?>(null) }
 
     LaunchedEffect(controller) { controller.load() }
 
@@ -148,6 +150,12 @@ fun TasksScreen(connection: ConduitConnection) {
                     controller.boardSlug = slug
                     scope.launch { controller.load(refreshBoards = false) }
                 }
+                KanbanBoardActionsMenu(
+                    board = controller.boards.firstOrNull { it.slug == controller.boardSlug },
+                    enabled = !controller.busy,
+                    onBoardSettings = { boardEditor = KanbanBoardEditorTarget.Settings(it) },
+                    onNewBoard = { boardEditor = KanbanBoardEditorTarget.New },
+                )
                 TextButton(onClick = { newTaskLane = KanbanDraft.initialStatus(null) }) { Text(tr("New task")) }
             }
         }
@@ -189,6 +197,22 @@ fun TasksScreen(connection: ConduitConnection) {
                 scope.launch {
                     controller.mutate { a, slug -> a.createTask(slug, title, body, 0, chosen) }
                 }
+            },
+        )
+    }
+    boardEditor?.let { target ->
+        KanbanBoardEditorSheet(
+            api = api,
+            target = target,
+            onDismiss = { boardEditor = null },
+            onSaved = { createdSlug ->
+                // A new board is opened here (local selection only); board
+                // settings stay open and the board list refreshes underneath.
+                if (createdSlug != null) {
+                    boardEditor = null
+                    controller.boardSlug = createdSlug
+                }
+                scope.launch { controller.load(refreshBoards = true) }
             },
         )
     }

@@ -108,4 +108,81 @@ class KanbanApiTest {
         assertTrue(body, body.contains(""""author":"conduit"""") && body.contains(""""body":"hello""""))
         assertEquals(1, server.requestCount)
     }
+
+    @Test
+    fun `a new board is posted with switch false`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"board":{"slug":"beta","name":"Beta"}}"""))
+        val created = api().createBoard(
+            "beta",
+            KanbanBoardEditorDraft(" Beta ", "Words", null, KanbanDefaultWorkspace.None),
+        )
+        val req = server.takeRequest()
+        assertEquals("POST", req.method)
+        assertEquals("/api/plugins/kanban/boards", req.path)
+        val body = req.body.readUtf8()
+        assertTrue(body, body.contains(""""slug":"beta""""))
+        assertTrue(body, body.contains(""""name":"Beta""""))
+        assertTrue(body, body.contains(""""switch":false""""))
+        assertEquals("beta", created.slug)
+        assertEquals("Beta", created.name)
+    }
+
+    @Test
+    fun `a malformed board slug is refused before any request`() = runBlocking {
+        val e = try {
+            api().createBoard("Bad Slug", KanbanBoardEditorDraft("Bad", "", null, KanbanDefaultWorkspace.None))
+            null
+        } catch (e: IllegalArgumentException) {
+            e
+        }
+        assertEquals(
+            "Invalid board slug — use 1-64 lowercase letters or numbers with hyphens/underscores.",
+            e?.message,
+        )
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `board settings patch the concrete board and adopt the echo`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"board":{"slug":"alpha","name":"Renamed","description":"","default_workdir":""}}""",
+            ),
+        )
+        val baseline = KanbanBoardInfo("alpha", "Alpha", null, false, false, "", null, null)
+        val updated = api().updateBoard(
+            "alpha",
+            baseline,
+            KanbanBoardEditorDraft("Renamed", "", null, KanbanDefaultWorkspace.None),
+            emptyList(),
+        )
+        val req = server.takeRequest()
+        assertEquals("PATCH", req.method)
+        assertEquals("/api/plugins/kanban/boards/alpha", req.path)
+        assertTrue(req.body.readUtf8().contains(""""name":"Renamed""""))
+        assertEquals("Renamed", updated.name)
+    }
+
+    @Test
+    fun `an unchanged board is never patched`() = runBlocking {
+        val baseline = KanbanBoardInfo("alpha", "Alpha", null, false, false, "", null, null)
+        val e = try {
+            api().updateBoard("alpha", baseline, KanbanBoardEditorDraft("Alpha", "", null, KanbanDefaultWorkspace.None), emptyList())
+            null
+        } catch (e: IllegalArgumentException) {
+            e
+        }
+        assertEquals("No board changes to save.", e?.message)
+        assertEquals(0, server.requestCount)
+    }
+
+    @Test
+    fun `the project roster is read for the board scope picker`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody("""{"projects":[{"id":"p1","slug":"shop","name":"Shop","primary_path":"/repos/shop"}]}"""),
+        )
+        val projects = api().projects()
+        assertEquals("/api/plugins/kanban/projects", server.takeRequest().path)
+        assertEquals("/repos/shop", projects.single().primaryPath)
+    }
 }

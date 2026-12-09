@@ -252,6 +252,15 @@ class ChatViewModel(
     /** The chat's title as the list knows it, once read, and after a rename. */
     val title: StateFlow<String?> = _title.asStateFlow()
 
+    private val _folder = MutableStateFlow<String?>(null)
+
+    /**
+     * The folder this chat works in, from its resume snapshot's `cwd` (or a
+     * new chat's project folder): what the Folder screen opens first (iOS
+     * `runtime.cwd`, AppState+Workspace.swift:133-137).
+     */
+    val folder: StateFlow<String?> = _folder.asStateFlow()
+
     private val _pinned = MutableStateFlow(false)
 
     /** Whether the chat is pinned (its `session.list` row, then this phone's writes). */
@@ -403,6 +412,7 @@ class ChatViewModel(
                     is ChatSource.Stored -> {
                         val resumed = connection.resume(src.stored, src.profile)   // session.resume
                         ids = resumed.ids
+                        _folder.value = resumed.cwd
                         seedContext(resumed)
                         applyImmediate {
                             val seeded = it.copy(
@@ -425,6 +435,7 @@ class ChatViewModel(
                             connection.createSessionIn(src.cwd, src.profile)
                         }
                         ids = newIds
+                        _folder.value = src.cwd?.trim()?.takeIf { it.isNotEmpty() }
                         _contextMeter.value = ContextMeter()
                         applyImmediate { it.copy(messages = emptyList(), busy = false, streaming = false) }
                     }
