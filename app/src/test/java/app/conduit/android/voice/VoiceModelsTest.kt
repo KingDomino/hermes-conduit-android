@@ -26,6 +26,18 @@ class VoiceModelsTest {
         assertEquals(DictationEngine.Hermes, DictationEngine.forVoiceMessage("bogus", DictationEngine.Hermes))
     }
 
+    @Test fun hermesTakesOverWhenThePhonesRecognizerCannotHearTheLanguage() {
+        // Every Android recognizer failed before any words, and Hermes can transcribe.
+        assertEquals(DictationEngine.Hermes, DictationFallback.engine(DictationEngine.Android, hermesAvailable = true, androidUnusable = true))
+        // Nothing failed yet: the person's choice stands.
+        assertEquals(DictationEngine.Android, DictationFallback.engine(DictationEngine.Android, hermesAvailable = true, androidUnusable = false))
+        // No Hermes to fall back to: the phone's own failure is shown, as before.
+        assertEquals(DictationEngine.Android, DictationFallback.engine(DictationEngine.Android, hermesAvailable = false, androidUnusable = true))
+        // Hermes was chosen anyway.
+        assertEquals(DictationEngine.Hermes, DictationFallback.engine(DictationEngine.Hermes, hermesAvailable = true, androidUnusable = false))
+        assertEquals(DictationEngine.Hermes, DictationFallback.engine(DictationEngine.Hermes, hermesAvailable = false, androidUnusable = true))
+    }
+
     @Test fun narratedActionsAndEmojiAreNotSpoken() {
         assertEquals("Hello there. Fine.", SpokenText.filter("Hello there. *sets down the gavel slowly* Fine."))
         // One or two emphasised words are speech.

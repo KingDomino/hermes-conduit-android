@@ -18,6 +18,22 @@ class RecognizerMaker(val name: String, val make: () -> SpeechRecognizer)
  * next when one errors before any words.
  */
 object SpeechRecognizers {
+    /**
+     * Whether a recognizer that failed should hand over to the next one: only
+     * when nothing was heard yet, and only while the phone has another.
+     */
+    fun canTryNext(makerIndex: Int, makerCount: Int, heardWords: Boolean): Boolean =
+        !heardWords && makerIndex + 1 < makerCount
+
+    /** For this process only: reset on the next launch, which may have a new language too. */
+    @Volatile
+    private var unusable = false
+
+    /** True once every recognizer failed before any words here: the next dictation goes to Hermes. */
+    fun androidUnusable(): Boolean = unusable
+
+    fun rememberAndroidUnusable() { unusable = true }
+
     fun makers(context: Context): List<RecognizerMaker> {
         val app = context.applicationContext
         val list = mutableListOf<RecognizerMaker>()

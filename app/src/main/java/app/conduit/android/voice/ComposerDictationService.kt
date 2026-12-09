@@ -23,6 +23,7 @@ import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import java.util.Locale
 
 /** A message for the person when dictation can't start or stops. */
 class DictationException(message: String) : Exception(message)
@@ -112,14 +113,17 @@ class ComposerDictationService(
     fun start(token: Long, words: List<String>, engine: DictationEngine = DictationEngine.Android) {
         if (startToken != token || isDictating) return
         try {
-            if (engine == DictationEngine.Hermes) {
+            // Hermes when this phone's recognizer was found not to work here.
+            val chosen = DictationFallback.engine(engine, backend() != null, SpeechRecognizers.androidUnusable())
+            if (chosen == DictationEngine.Hermes) {
                 startHermes()
                 return
             }
-            if (SpeechRecognizers.makers(appContext).isEmpty()) {
-                throw DictationException(tr("Dictation isn't available right now."))
-            }
             makers = SpeechRecognizers.makers(appContext)
+            if (makers.isEmpty()) {
+                if (!takeOverWithHermes()) throw DictationException(tr("Dictation isn't available right now."))
+                return
+            }
             makerIndex = 0
             val made = makers[0].make()
             val gen = ++generation
@@ -128,6 +132,7 @@ class ComposerDictationService(
             intent = recognizerIntent(words)
             transcript = DictationTranscript()
             producedText = false
+            permissionFailed = false
             stopped = false
             silentRestarts = 0
             isCapturing = true
@@ -170,6 +175,21 @@ class ComposerDictationService(
         handler.postDelayed({ if (generation == gen && !stopped) stop() }, MAXIMUM_MILLIS)
     }
 
+    /**
+     * Hermes records the rest when this phone's recognizer cannot hear it, and
+     * the next dictations start there. False when Hermes cannot take it (no
+     * sign-in, or the microphone cannot be opened).
+     */
+    private fun takeOverWithHermes(): Boolean {
+        SpeechRecognizers.rememberAndroidUnusable()
+        return try {
+            startHermes()
+            true
+        } catch (e: Exception) {
+            false
+        }
+    }
+
     private fun stopHermes(recorder: PcmRecorder) {
         stopped = true
         isCapturing = false
@@ -206,6 +226,8 @@ class ComposerDictationService(
 
     private var makers: List<RecognizerMaker> = emptyList()
     private var makerIndex = 0
+    /** A recognizer wanted its own microphone permission: said if nothing can take the dictation. */
+    private var permissionFailed = false
 
     /**
      * A recognizer that errored before any words: switches to the phone's next
@@ -213,7 +235,7 @@ class ComposerDictationService(
      */
     private fun tryNextRecognizer(gen: Long, error: Int): Boolean {
         Log.w("ConduitDictation", "${makers.getOrNull(makerIndex)?.name} failed with error $error")
-        if (producedText || makerIndex + 1 >= makers.size) return false
+        if (!SpeechRecognizers.canTryNext(makerIndex, makers.size, producedText)) return false
         makerIndex++
         recognizer?.let { it.setRecognitionListener(null); runCatching { it.cancel() }; it.destroy() }
         recognizer = null
@@ -224,7 +246,7 @@ class ComposerDictationService(
             handler.post {
                 if (generation == gen && !stopped) {
                     runCatching { next.startListening(intent) }
-                        .onFailure { if (!tryNextRecognizer(gen, -1)) fail(gen, tr("Dictation isn't available right now.")) }
+                        .onFailure { if (!tryNextRecognizer(gen, -1)) noRecognizerLeft(gen) }
                 }
             }
             true
@@ -233,11 +255,35 @@ class ComposerDictationService(
         }
     }
 
+    /**
+     * Every recognizer failed before any words: the rest of this dictation is
+     * recorded for Hermes instead, and the next ones start there. Only when
+     * Hermes cannot take it either is the person told (as before).
+     */
+    private fun noRecognizerLeft(gen: Long) {
+        if (gen != generation || !isDictating) return
+        // Words already came: this is the end of the dictation, not the language's fault.
+        if (producedText) {
+            fail(gen, tr("Dictation isn't available right now."))
+            return
+        }
+        Log.w("ConduitDictation", "no recognizer worked: Hermes takes the dictation")
+        teardown()
+        if (takeOverWithHermes()) return
+        fail(
+            gen,
+            if (permissionFailed) tr("Dictation needs microphone and speech recognition access. You can allow them in Settings.")
+            else tr("Dictation isn't available right now."),
+        )
+    }
+
     private fun recognizerIntent(words: List<String>): Intent =
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            // The phone's language: a recognizer can only answer in languages it has.
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, Locale.getDefault().toLanguageTag())
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, appContext.packageName)
             // A hint only: many recognizers cut at their own pause length.
             putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 3_000L)
@@ -346,7 +392,7 @@ class ComposerDictationService(
         }
         handler.post {
             if (generation == gen && !stopped) runCatching { r.startListening(intent) }
-                .onFailure { fail(gen, tr("Dictation isn't available right now.")) }
+                .onFailure { if (!tryNextRecognizer(gen, -1)) noRecognizerLeft(gen) }
         }
     }
 
@@ -373,11 +419,14 @@ class ComposerDictationService(
                 // Silence or nothing understood: not a failure while listening.
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
                     if (stopped) finish() else listenAgain(gen)
-                SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ->
-                    fail(gen, tr("Dictation needs microphone and speech recognition access. You can allow them in Settings."))
                 SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
                     fail(gen, tr("The microphone is not available right now."))
-                else -> if (!tryNextRecognizer(gen, error)) fail(gen, tr("Dictation isn't available right now."))
+                else -> {
+                    // A service that wants its own microphone permission is not the end
+                    // here: the next may work, and Hermes needs only the app's.
+                    if (error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) permissionFailed = true
+                    if (!tryNextRecognizer(gen, error)) noRecognizerLeft(gen)
+                }
             }
         }
     }
