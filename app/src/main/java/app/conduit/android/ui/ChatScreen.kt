@@ -42,6 +42,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +68,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.conduit.android.calls.ConduitCallManager
 import app.conduit.android.data.AttachmentKind
 import app.conduit.android.data.ChatReducer
 import app.conduit.android.data.ConnectionStatus
@@ -98,9 +100,19 @@ fun ChatScreen(
     onBack: () -> Unit,
     /** Open another chat (a Branch): its STORED session id. */
     onOpenChat: (String) -> Unit = {},
+    /**
+     * A call from Hermes this phone answered, about this chat: its voice
+     * conversation opens once, and closing it hangs the call up (iOS keeps the
+     * CallKit call for as long as that conversation runs). Null for a chat
+     * opened any other way.
+     */
+    answeredCall: Int? = null,
 ) {
     var voiceOpen by remember { mutableStateOf(VoiceLaunch.take()) }
     LaunchedEffect(Unit) { VoiceLaunch.requests.collect { voiceOpen = true } }
+    // An answered call opens its voice as soon as the chat is on screen. Keyed
+    // on the call, so closing the sheet never reopens it.
+    LaunchedEffect(answeredCall) { if (answeredCall != null) voiceOpen = true }
     val state by viewModel.state.collectAsStateWithLifecycle()
     val composerText by viewModel.composer.collectAsStateWithLifecycle()
     val socketState by viewModel.socketState.collectAsStateWithLifecycle()
@@ -524,6 +536,11 @@ fun ChatScreen(
 
     // The voice conversation covers the chat; the chat keeps what was said.
     if (voiceOpen) {
+        // An answered call ends when its voice conversation does (iOS ends the
+        // CallKit call with it).
+        DisposableEffect(answeredCall) {
+            onDispose { answeredCall?.let { ConduitCallManager.end(it) } }
+        }
         VoiceConversationSheet(
             viewModel = viewModel,
             profileName = ChatViewModel.AGENT_NAME,

@@ -8,6 +8,9 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -22,6 +25,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.conduit.android.ConduitApp
+import app.conduit.android.calls.CallVoiceStart
 import app.conduit.android.launch.ShareDraftBus
 import app.conduit.android.launch.WidgetLaunchAction
 import app.conduit.android.launch.WidgetLaunchBus
@@ -56,6 +60,9 @@ fun AppNav(
         // A Reply's words outlive the tap: the chat's screen takes them once,
         // after it opens (iOS hands them to the chat its route opened).
         tap.reply?.let { ChatReplyHandoff.put(tap.sessionId, it) }
+        // A call answered on the phone: its chat opens its voice conversation
+        // once, and its close ends the call (iOS' answer opens voice).
+        if (tap.startVoice) CallVoiceStart.put(tap.sessionId, tap.callId)
         nav.navigate(chatStoredRoute(tap.sessionId)) { launchSingleTop = true }
         PushTapBus.consume()
     }
@@ -282,6 +289,15 @@ private fun ChatRoute(
         draft.attachments.forEach { viewModel.addAttachment(it) }
         draft.problems.firstOrNull()?.let { viewModel.attachmentFailed(draft.problems.joinToString("\n")) }
     }
+    // A call answered on the phone waits for THIS chat (one about another chat
+    // never opens its voice here), taken once: a rotation or a recomposition
+    // doesn't start it again.
+    val waitingCalls by CallVoiceStart.pending.collectAsStateWithLifecycle()
+    var answeredCall by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(waitingCalls, stored) {
+        if (stored == null) return@LaunchedEffect
+        CallVoiceStart.take(stored)?.let { answeredCall = it.callId }
+    }
     if (loading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
     } else {
@@ -289,6 +305,7 @@ private fun ChatRoute(
             viewModel = viewModel,
             onBack = { nav.popBackStack() },
             onOpenChat = { stored -> nav.navigate(chatStoredRoute(stored)) },
+            answeredCall = answeredCall,
         )
     }
 }
