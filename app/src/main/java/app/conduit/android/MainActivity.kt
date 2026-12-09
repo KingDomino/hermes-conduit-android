@@ -147,15 +147,30 @@ class MainActivity : FragmentActivity() {
             intent.action = Intent.ACTION_MAIN
         }
         // Answering a ringing call takes its notification down once the app opens.
-        if (intent.hasExtra(app.conduit.android.calls.IncomingCalls.EXTRA_ANSWERED_CALL_NOTIFICATION)) {
-            androidx.core.app.NotificationManagerCompat.from(this)
-                .cancel(intent.getIntExtra(app.conduit.android.calls.IncomingCalls.EXTRA_ANSWERED_CALL_NOTIFICATION, 0))
+        val answeredCall = if (intent.hasExtra(app.conduit.android.calls.IncomingCalls.EXTRA_ANSWERED_CALL_NOTIFICATION)) {
+            intent.getIntExtra(app.conduit.android.calls.IncomingCalls.EXTRA_ANSWERED_CALL_NOTIFICATION, 0)
+        } else {
+            null
+        }
+        if (answeredCall != null) {
+            androidx.core.app.NotificationManagerCompat.from(this).cancel(answeredCall)
         }
         // A notification's tap names the chat it opens (iOS routes it to the
-        // same conversation); AppNav opens it once signed in.
+        // same conversation); AppNav opens it once signed in. An answered call
+        // opens its chat's voice too, and hangs the call up when that closes.
         val session = intent.getStringExtra(PushNotifier.EXTRA_SESSION_ID)
         if (!session.isNullOrBlank()) {
-            PushTapBus.set(PushTap(sessionId = session, profile = intent.getStringExtra(PushNotifier.EXTRA_PROFILE)))
+            // Only an answered call (not a missed one, whose tap also names the
+            // notification to take down) carries the connection to end.
+            val startVoice = intent.getBooleanExtra(app.conduit.android.calls.IncomingCalls.EXTRA_START_VOICE, false)
+            PushTapBus.set(
+                PushTap(
+                    sessionId = session,
+                    profile = intent.getStringExtra(PushNotifier.EXTRA_PROFILE),
+                    startVoice = startVoice,
+                    callId = if (startVoice) answeredCall else null,
+                ),
+            )
         }
     }
 }

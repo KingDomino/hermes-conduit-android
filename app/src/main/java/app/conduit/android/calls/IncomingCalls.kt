@@ -12,6 +12,7 @@ import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Bundle
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
@@ -25,23 +26,26 @@ import app.conduit.android.push.NotificationCopy
 import app.conduit.android.push.PushNotifier
 
 /**
- * Hermes calls you, on Android: an incoming-call notification that rings with
- * the chosen tone, answers into the call's chat, and tells the host when it was
- * declined or missed. After iOS `HermesNativeCalls` (CallKit + PushKit); here
- * the relay's FCM push already reaches the app, so no VoIP token is needed.
+ * Hermes calls you, on Android: a call from Hermes is a real Android call, a
+ * self-managed Telecom connection under Hermes' own phone account
+ * ([ConduitCallManager], [ConduitConnectionService]), so the phone rings it,
+ * answers it and hands it to Bluetooth and the car the way it does any call.
+ * Answering opens the call's chat and starts its voice conversation, which is
+ * what CallKit's answer does on iOS (`HermesNativeCalls.swift`).
  *
  * What differs from iOS, on purpose:
- * - The call is a high-priority `CallStyle` notification with a full-screen
- *   intent, not a Telecom `ConnectionService` call. It rings, answers and
- *   declines like a call, but the system doesn't treat it as one (no car or
- *   Bluetooth hand-off, no call log).
- * - Answering opens the call's chat, as iOS's Talk button does. Live voice is not
- *   ported yet (Plan 4), so there is no voice conversation to start.
+ * - The account is self-managed: the app draws the ringing UI (this class'
+ *   `showRingingUi`, a high-priority `CallStyle` notification with a
+ *   full-screen intent) and runs the call's audio. iOS' CallKit is the
+ *   system's provider instead, so it draws the ring itself.
+ * - Where the phone won't take a self-managed call (no permission, a refused
+ *   registration, another call), the notification rings the call as it did
+ *   before, and Answer only opens the chat.
  * - Do Not Disturb follows the notification channel, as a Focus does on iOS.
  */
 class IncomingCalls(private val context: Context, private val prefs: HermesCallPrefs = HermesCallPrefs(context)) {
 
-    /** One call, as the notification and its buttons carry it. */
+    /** One call, as the notification, its buttons and the Telecom connection carry it. */
     data class Ring(
         val call: HermesCallRequest,
         val botName: String,
@@ -57,23 +61,36 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
         val isTest: Boolean
             get() = sessionId == HermesTestCallResult.TEST_SESSION_ID || call.sessionIds == listOf(HermesTestCallResult.TEST_SESSION_ID)
 
-        /** The id a call's notification, alarms and buttons share. */
+        /** The id a call's notification, alarms, buttons and connection share. */
         val notificationId: Int
             get() = ("call|" + call.id.ifEmpty { (sessionId ?: "") + "|" + (sentAtMillis ?: 0L) }).hashCode() and 0x7fffffff
 
+        /** The call's fields as extras: an intent's, or the Bundle Telecom rings it with. */
+        internal fun toExtras(): Map<String, Any?> = mapOf(
+            X_CALL_ID to call.id,
+            X_KIND to call.kind?.wire,
+            X_TITLE to call.title,
+            X_REASON to call.reason,
+            X_SESSIONS to call.sessionIds.toTypedArray(),
+            X_BOT to botName,
+            X_SESSION to sessionId,
+            X_PROFILE to profile,
+            X_DASHBOARD to dashboardId,
+            X_LINE to line,
+            X_SENT_AT to (sentAtMillis ?: -1L),
+        )
+
         fun toIntent(intent: Intent): Intent = intent.apply {
-            putExtra(X_CALL_ID, call.id)
-            putExtra(X_KIND, call.kind?.wire)
-            putExtra(X_TITLE, call.title)
-            putExtra(X_REASON, call.reason)
-            putExtra(X_SESSIONS, call.sessionIds.toTypedArray())
-            putExtra(X_BOT, botName)
-            putExtra(X_SESSION, sessionId)
-            putExtra(X_PROFILE, profile)
-            putExtra(X_DASHBOARD, dashboardId)
-            putExtra(X_LINE, line)
-            putExtra(X_SENT_AT, sentAtMillis ?: -1L)
+            for ((key, value) in toExtras()) when (value) {
+                null -> Unit
+                is String -> putExtra(key, value)
+                is Array<*> -> putExtra(key, value.filterIsInstance<String>().toTypedArray())
+                is Long -> putExtra(key, value)
+            }
         }
+
+        /** The extras `TelecomManager.addNewIncomingCall` carries to the connection, read back by [fromBundle]. */
+        fun toBundle(): Bundle = toIntent(Intent()).extras ?: Bundle()
 
         companion object {
             private const val X_CALL_ID = "app.conduit.android.call.id"
@@ -88,22 +105,27 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
             private const val X_LINE = "app.conduit.android.call.line"
             private const val X_SENT_AT = "app.conduit.android.call.sent_at"
 
-            fun fromIntent(intent: Intent): Ring {
-                val kind = intent.getStringExtra(X_KIND)?.let { wire -> HermesCallRequest.Kind.values().firstOrNull { it.wire == wire } }
+            fun fromIntent(intent: Intent): Ring = fromExtras { intent.extras?.get(it) }
+
+            fun fromBundle(bundle: Bundle): Ring = fromExtras { bundle.get(it) }
+
+            /** Reads a call out of extras, whatever carries them (an intent, a Bundle, a test's map). */
+            internal fun fromExtras(get: (String) -> Any?): Ring {
+                val kind = (get(X_KIND) as? String)?.let { wire -> HermesCallRequest.Kind.values().firstOrNull { it.wire == wire } }
                 return Ring(
                     call = HermesCallRequest(
-                        id = intent.getStringExtra(X_CALL_ID).orEmpty(),
+                        id = get(X_CALL_ID) as? String ?: "",
                         kind = kind,
-                        title = intent.getStringExtra(X_TITLE),
-                        sessionIds = intent.getStringArrayExtra(X_SESSIONS)?.toList().orEmpty(),
-                        reason = intent.getStringExtra(X_REASON),
+                        title = get(X_TITLE) as? String,
+                        sessionIds = (get(X_SESSIONS) as? Array<*>)?.filterIsInstance<String>().orEmpty(),
+                        reason = get(X_REASON) as? String,
                     ),
-                    botName = intent.getStringExtra(X_BOT) ?: HermesCallCopy.DEFAULT_NAME,
-                    sessionId = intent.getStringExtra(X_SESSION),
-                    profile = intent.getStringExtra(X_PROFILE),
-                    dashboardId = intent.getStringExtra(X_DASHBOARD),
-                    line = intent.getStringExtra(X_LINE),
-                    sentAtMillis = intent.getLongExtra(X_SENT_AT, -1L).takeIf { it >= 0 },
+                    botName = get(X_BOT) as? String ?: HermesCallCopy.DEFAULT_NAME,
+                    sessionId = get(X_SESSION) as? String,
+                    profile = get(X_PROFILE) as? String,
+                    dashboardId = get(X_DASHBOARD) as? String,
+                    line = get(X_LINE) as? String,
+                    sentAtMillis = (get(X_SENT_AT) as? Long)?.takeIf { it >= 0 },
                 )
             }
         }
@@ -116,43 +138,59 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
     }
 
     /**
-     * Plays a call's push: rings, or posts what stands in for the ring.
-     * Returns false when the call should be drawn as the ordinary
+     * Plays a call's push: rings it as a real call (a Telecom connection), or
+     * as the notification where the phone won't take one; posts what stands in
+     * for the ring. Returns false when the call should be drawn as the ordinary
      * "wants to talk" notification (ring is off).
      */
     fun handle(ring: Ring, nowMillis: Long = System.currentTimeMillis()): Boolean =
         when (CallPlan.plan(ring.sentAtMillis, nowMillis, prefs.ringsLikeCall, inCall())) {
-            CallPlan.Ring -> { ring(ring); true }
+            CallPlan.Ring -> {
+                // A real call first, so answering starts its voice; the phone
+                // refusing one degrades to the notification ring, never silence.
+                if (ConduitCallManager.addIncomingCall(context, ring)) {
+                    true
+                } else {
+                    showRingingUi(ring)
+                    true
+                }
+            }
             CallPlan.Missed, CallPlan.Busy -> { postMissed(ring); reportMissed(ring); true }
             CallPlan.Notify -> false
         }
 
-    private fun ring(ring: Ring) {
+    /**
+     * Posts the ringing notification: the channel and its tone, Answer and
+     * Decline, the full-screen intent and the alarms that make it missed.
+     * [viaTelecom] when a self-managed connection answers it (from
+     * [ConduitConnectionService.onShowIncomingCallUi]): its buttons then act on
+     * the connection, which opens the chat and its voice, rather than on the
+     * app alone.
+     */
+    fun showRingingUi(ring: Ring, viaTelecom: Boolean = false) {
         val channel = ensureRingChannel(prefs.ringtoneFor(ring.profile))
         val id = ring.notificationId
         val caller = Person.Builder().setName(ring.botName).setImportant(true).build()
+        val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 
         // A test call's Answer is a broadcast to `CallActionReceiver`; a real
-        // call's Answer opens the chat, so only that one is an activity.
-        val answerAction = answerIntent(ring)
-        val answer = if (ring.isTest) {
-            PendingIntent.getBroadcast(
-                context, id + 1, answerAction, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        // call's Answer opens the chat, so only that one is an activity. A real
+        // call's Answer, on a Telecom call, is the connection's.
+        val answer = when {
+            viaTelecom -> PendingIntent.getBroadcast(
+                context, id + 1,
+                ring.toIntent(Intent(context, CallActionReceiver::class.java).setAction(CallActionReceiver.ACTION_ANSWER)),
+                pendingFlags,
             )
-        } else {
-            PendingIntent.getActivity(
-                context, id + 1, answerAction, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-            )
+            ring.isTest -> PendingIntent.getBroadcast(context, id + 1, answerIntent(ring), pendingFlags)
+            else -> PendingIntent.getActivity(context, id + 1, answerIntent(ring), pendingFlags)
         }
         // A full-screen intent must be an activity, and a CallStyle notification
-        // needs one: a test call's Answer is a broadcast, so its full-screen
-        // intent is the app itself.
-        val fullScreen = if (ring.isTest) {
+        // needs one: a test call's Answer is a broadcast, and a Telecom call's
+        // Answer is a broadcast too, so theirs is the app at the call's chat.
+        val fullScreen = if (viaTelecom || ring.isTest) {
             PendingIntent.getActivity(
-                context, id + 6,
-                Intent(context, MainActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                },
+                context, id + 6, chatIntent(ring),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
         } else {
@@ -190,18 +228,32 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
         prefs.autoAnswer(ring.profile).delayMillis?.let { schedule(ring, CallActionReceiver.ACTION_AUTO_ANSWER, it, id + 4) }
     }
 
-    /** Opens the call's chat; a test call has no chat, so its Answer is a quiet "calls work". */
-    fun answerIntent(ring: Ring): Intent =
+    /** Takes a call's ringing notification down (a Telecom connection answered or ended it). */
+    fun cancelRinging(ring: Ring) {
+        NotificationManagerCompat.from(context).cancel(ring.notificationId)
+    }
+
+    /** The app at the call's chat, without answering it. */
+    private fun chatIntent(ring: Ring): Intent = Intent(context, MainActivity::class.java).apply {
+        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+        ring.sessionId?.takeIf { !ring.isTest }?.let { putExtra(PushNotifier.EXTRA_SESSION_ID, it) }
+        ring.profile?.let { putExtra(PushNotifier.EXTRA_PROFILE, it) }
+    }
+
+    /**
+     * Opens the call's chat; a test call has no chat, so its Answer is a quiet
+     * "calls work". [startVoice] starts the call's voice conversation once the
+     * chat is on screen (iOS' answer opens voice in the call's chat).
+     */
+    fun answerIntent(ring: Ring, startVoice: Boolean = false): Intent =
         if (ring.isTest) {
             ring.toIntent(Intent(context, CallActionReceiver::class.java).setAction(CallActionReceiver.ACTION_TEST_ANSWER))
         } else {
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-                ring.sessionId?.let { putExtra(PushNotifier.EXTRA_SESSION_ID, it) }
-                ring.profile?.let { putExtra(PushNotifier.EXTRA_PROFILE, it) }
+            chatIntent(ring).apply {
                 // MainActivity takes the ringing notification down once it opens the chat.
                 putExtra(EXTRA_ANSWERED_CALL_NOTIFICATION, ring.notificationId)
                 putExtra(EXTRA_ANSWER_SPEAKER, prefs.startsOnSpeaker)
+                if (startVoice) putExtra(EXTRA_START_VOICE, true)
             }
         }
 
@@ -293,8 +345,11 @@ class IncomingCalls(private val context: Context, private val prefs: HermesCallP
         /** Set on MainActivity's intent: the ringing notification to take down once the chat opens. */
         const val EXTRA_ANSWERED_CALL_NOTIFICATION = "app.conduit.android.call.answered_notification"
 
-        /** Set with it: this phone starts answered calls on the speaker (no voice to route yet). */
+        /** Set with it: this phone starts answered calls on the speaker (the connection's route). */
         const val EXTRA_ANSWER_SPEAKER = "app.conduit.android.call.answer_speaker"
+
+        /** Set on the chat an answered call opened: start its voice conversation once, there (iOS' answer opens voice). */
+        const val EXTRA_START_VOICE = "app.conduit.android.call.start_voice"
 
         /** The ring channel's id for a tone; null (the phone's default) is `calls-default`. */
         fun ringChannelId(tone: String?): String = if (tone == null) "calls-default" else "calls-" + Integer.toHexString(tone.hashCode())

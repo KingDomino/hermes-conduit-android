@@ -24,6 +24,10 @@ data class PushTap(
     val profile: String?,
     /** A Reply's words to send once that chat opens (iOS issue 3607); null for a plain tap. */
     val reply: String? = null,
+    /** A call from Hermes this phone answered: open the chat's voice conversation too (iOS' answer opens voice). */
+    val startVoice: Boolean = false,
+    /** That call's notification id, the connection to end when its voice screen closes; null without one. */
+    val callId: Int? = null,
 )
 
 /** The tap a launched or foregrounded MainActivity handed over, until AppNav routes it. */
