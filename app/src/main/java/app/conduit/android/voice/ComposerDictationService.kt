@@ -19,6 +19,7 @@ import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -115,10 +116,12 @@ class ComposerDictationService(
                 startHermes()
                 return
             }
-            if (!SpeechRecognizer.isRecognitionAvailable(appContext)) {
+            if (SpeechRecognizers.makers(appContext).isEmpty()) {
                 throw DictationException(tr("Dictation isn't available right now."))
             }
-            val made = makeRecognizer()
+            makers = SpeechRecognizers.makers(appContext)
+            makerIndex = 0
+            val made = makers[0].make()
             val gen = ++generation
             made.setRecognitionListener(Listener(gen))
             recognizer = made
@@ -201,12 +204,34 @@ class ComposerDictationService(
         }
     }
 
-    private fun makeRecognizer(): SpeechRecognizer =
-        if (Build.VERSION.SDK_INT >= 33 && SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)) {
-            SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
-        } else {
-            SpeechRecognizer.createSpeechRecognizer(appContext)
+    private var makers: List<RecognizerMaker> = emptyList()
+    private var makerIndex = 0
+
+    /**
+     * A recognizer that errored before any words: switches to the phone's next
+     * one and listens again. False when there is none left, or words already came.
+     */
+    private fun tryNextRecognizer(gen: Long, error: Int): Boolean {
+        Log.w("ConduitDictation", "${makers.getOrNull(makerIndex)?.name} failed with error $error")
+        if (producedText || makerIndex + 1 >= makers.size) return false
+        makerIndex++
+        recognizer?.let { it.setRecognitionListener(null); runCatching { it.cancel() }; it.destroy() }
+        recognizer = null
+        return try {
+            val next = makers[makerIndex].make()
+            next.setRecognitionListener(Listener(gen))
+            recognizer = next
+            handler.post {
+                if (generation == gen && !stopped) {
+                    runCatching { next.startListening(intent) }
+                        .onFailure { if (!tryNextRecognizer(gen, -1)) fail(gen, tr("Dictation isn't available right now.")) }
+                }
+            }
+            true
+        } catch (e: Exception) {
+            false
         }
+    }
 
     private fun recognizerIntent(words: List<String>): Intent =
         Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -343,6 +368,7 @@ class ComposerDictationService(
 
         override fun onError(error: Int) {
             if (gen != generation || !isDictating) return
+            Log.w("ConduitDictation", "recognizer error $error")
             when (error) {
                 // Silence or nothing understood: not a failure while listening.
                 SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT ->
@@ -351,7 +377,7 @@ class ComposerDictationService(
                     fail(gen, tr("Dictation needs microphone and speech recognition access. You can allow them in Settings."))
                 SpeechRecognizer.ERROR_AUDIO, SpeechRecognizer.ERROR_RECOGNIZER_BUSY ->
                     fail(gen, tr("The microphone is not available right now."))
-                else -> fail(gen, tr("Dictation isn't available right now."))
+                else -> if (!tryNextRecognizer(gen, error)) fail(gen, tr("Dictation isn't available right now."))
             }
         }
     }
