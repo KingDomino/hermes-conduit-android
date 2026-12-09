@@ -107,6 +107,8 @@ class PushNotifier(
     private val store: PushStore,
     private val seen: SeenStore,
 ) {
+    /** Rings the phone for a verified call from Hermes (Settings > Calls from Hermes). */
+    private val incomingCalls by lazy { app.conduit.android.calls.IncomingCalls(context) }
 
     /** One `data` push from FCM: `payload` is the APNs-shaped JSON, beside the relay's routing fields. */
     fun handle(payload: JsonObject, collapseId: String?) {
@@ -200,6 +202,12 @@ class PushNotifier(
                     names.subtitle?.let { subtitle = it }
                 }
                 val routing = evaluation.routingPayload()
+                // A call from Hermes rings like a phone call when this phone is set to;
+                // with ringing off it falls through to the usual "wants to talk" notification.
+                if (evaluation.type == "call.requested") {
+                    val ring = app.conduit.android.calls.IncomingCalls.ringFor(content, routing, payload, preferences.showPreviews)
+                    if (ring != null && incomingCalls.handle(ring)) return
+                }
                 val decision = content["decision"] as? JsonObject
                 // Approve (with the command under the text) or Reject on an
                 // approval, where its plugin takes the answer (iOS issue

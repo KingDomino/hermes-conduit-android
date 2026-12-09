@@ -28,6 +28,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Contrast
@@ -123,7 +124,7 @@ fun SessionsScreen(
     var openSettingsPage by rememberSaveable { mutableStateOf<ProfileSettingsPage?>(null) }
 
     var openNotifications by rememberSaveable { mutableStateOf(false) }
-    // Settings pages that are not config-driven: "help", "connection", "dashboards", "skills", "appearance", "setup".
+    // Settings pages that are not config-driven: "help", "connection", "dashboards", "skills", "appearance", "setup", "calls".
     var openInfoPage by rememberSaveable { mutableStateOf<String?>(null) }
     var openVoice by rememberSaveable { mutableStateOf(false) }
     var openGroups by rememberSaveable { mutableStateOf(false) }
@@ -167,6 +168,8 @@ fun SessionsScreen(
                     onSignOut = { openInfoPage = null; onSignOut() },
                     onBack = { openInfoPage = null },
                 )
+            } else if (openInfoPage == "calls") {
+                CallsSettingsScreen(connection = connection, onBack = { openInfoPage = null })
             } else if (openInfoPage == "skills") {
                 CapabilitiesScreen(connection = connection, onBack = { openInfoPage = null })
             } else if (openInfoPage == "appearance") {
@@ -948,6 +951,7 @@ private fun SettingsTab(
             rows = listOf(
                 SettingsRow("Chat", "Response behavior, visibility, and timezone", Icons.Outlined.Chat) { onOpenPage(ProfileSettingsPage.CHAT) },
                 SettingsRow("Voice", "Voice mode, who listens and speaks, Read Aloud, calls", Icons.Outlined.Mic, onClick = onOpenVoice),
+                SettingsRow("Calls from Hermes", "Hermes rings you, ringtones, answer automatically", Icons.Outlined.Call) { onOpenInfo("calls") },
             ),
         ),
         SettingsGroup(
