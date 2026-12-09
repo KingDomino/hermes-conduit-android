@@ -22,6 +22,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.conduit.android.ConduitApp
+import app.conduit.android.launch.ShareDraftBus
+import app.conduit.android.launch.WidgetLaunchAction
+import app.conduit.android.launch.WidgetLaunchBus
 import app.conduit.android.net.AuthError
 import app.conduit.android.push.ChatReplyHandoff
 import app.conduit.android.push.PushTapBus
@@ -57,6 +60,41 @@ fun AppNav(
         PushTapBus.consume()
     }
     val profile = app.credentialStore.load()?.profile
+
+    // The home-screen widget, a launcher shortcut or a conduit://widget link
+    // (iOS `WidgetLaunchCoordinator`): open, resume a chat, a new chat, or talk.
+    // Held until the app is signed in.
+    val launchLink by WidgetLaunchBus.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(launchLink, currentRoute?.destination?.route) {
+        val link = launchLink ?: return@LaunchedEffect
+        val route = currentRoute?.destination?.route
+        if (route == null || route == ROUTE_SIGNIN) return@LaunchedEffect
+        when (link.action) {
+            WidgetLaunchAction.Open -> Unit
+            WidgetLaunchAction.Resume -> link.reference?.let {
+                nav.navigate(chatStoredRoute(it.sessionId)) { launchSingleTop = true }
+            }
+            WidgetLaunchAction.NewChat -> nav.navigate(ROUTE_CHAT_NEW) { launchSingleTop = true }
+            WidgetLaunchAction.Talk ->
+                if (route.startsWith("chat") || route.startsWith("project-chat")) {
+                    VoiceLaunch.requests.tryEmit(Unit)
+                } else {
+                    VoiceLaunch.request()
+                    nav.navigate(ROUTE_CHAT_NEW) { launchSingleTop = true }
+                }
+        }
+        WidgetLaunchBus.consume()
+    }
+
+    // Something shared from another app waits in a new chat's composer; nothing
+    // is sent (iOS puts a Chat-about-it share in the composer).
+    val shareWaiting by ShareDraftBus.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(shareWaiting, currentRoute?.destination?.route) {
+        if (shareWaiting == null) return@LaunchedEffect
+        val route = currentRoute?.destination?.route
+        if (route == null || route == ROUTE_SIGNIN || route == ROUTE_CHAT_NEW) return@LaunchedEffect
+        nav.navigate(ROUTE_CHAT_NEW) { launchSingleTop = true }
+    }
 
     // A wake phrase opens the voice conversation: in the chat on screen, else in a new one
     // (iOS continues the chat you were in last unless "Start a new conversation" is on).
@@ -187,7 +225,7 @@ fun AppNav(
                     initializer { ChatViewModel.forNew(connection) }
                 },
             )
-            ChatRoute(viewModel = vm, nav = nav, profile = profile)
+            ChatRoute(viewModel = vm, nav = nav, profile = profile, takesShare = true)
         }
 
         // --- Chat: existing chat "chat/{stored}" ---
@@ -214,6 +252,7 @@ private fun ChatRoute(
     nav: NavHostController,
     profile: String?,
     stored: String? = null,
+    takesShare: Boolean = false,
 ) {
     // The chat on screen, so a push about it never interrupts it (iOS keeps
     // every remote push quiet while the app is in front).
@@ -233,6 +272,15 @@ private fun ChatRoute(
         if (stored == null) return@LaunchedEffect
         val reply = ChatReplyHandoff.take(stored) ?: return@LaunchedEffect
         viewModel.sendNotificationReply(reply)
+    }
+    // A share's words and files go into this new chat's composer, once.
+    val shared by ShareDraftBus.pending.collectAsStateWithLifecycle()
+    LaunchedEffect(shared, loading, takesShare) {
+        if (!takesShare || loading || shared == null) return@LaunchedEffect
+        val draft = ShareDraftBus.take() ?: return@LaunchedEffect
+        if (draft.text.isNotEmpty()) viewModel.onComposerChange(draft.text)
+        draft.attachments.forEach { viewModel.addAttachment(it) }
+        draft.problems.firstOrNull()?.let { viewModel.attachmentFailed(draft.problems.joinToString("\n")) }
     }
     if (loading) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }

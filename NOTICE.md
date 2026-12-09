@@ -60,3 +60,10 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 ```
+
+## Libraries
+
+Conduit also uses open-source libraries (AndroidX and Jetpack Compose, OkHttp,
+Coil, Tink, Firebase Cloud Messaging, the Kotlin and kotlinx libraries,
+multiplatform-markdown-renderer), most of them under the Apache License 2.0.
+Their licenses are available from each project's repository.

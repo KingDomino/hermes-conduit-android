@@ -14,14 +14,43 @@ if (file("google-services.json").exists()) {
 
 android {
     namespace = "app.conduit.android"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.conduit.android"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = 1
         versionName = "0.1.0"
+    }
+
+    // Release signing for Google Play: read from keystore.properties, which is
+    // git-excluded (see docs/PLAY-RELEASE.md). Without the file a release build
+    // is simply left unsigned, so debug builds and CI are unaffected.
+    val keystoreProps = java.util.Properties().apply {
+        val f = rootProject.file("keystore.properties")
+        if (f.exists()) f.inputStream().use { load(it) }
+    }
+    signingConfigs {
+        if (keystoreProps.getProperty("storeFile") != null) {
+            create("release") {
+                storeFile = rootProject.file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            // Shrinking is left OFF on purpose for the first release: nothing
+            // has been tested with R8 (kotlinx.serialization, Tink and Firebase
+            // need keep rules). Turn it on later, per docs/PLAY-RELEASE.md.
+            isMinifyEnabled = false
+            isShrinkResources = false
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
     }
 
     buildFeatures {

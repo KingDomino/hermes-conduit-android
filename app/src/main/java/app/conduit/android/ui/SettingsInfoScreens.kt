@@ -56,9 +56,13 @@ import app.conduit.android.ui.theme.ConduitColors
  * Dashboards lists that one.
  */
 
-private const val PRIVACY_URL = "https://kaishi00.github.io/hermes-conduit-notifier/privacy/"
-private const val SUPPORT_URL = "https://kaishi00.github.io/hermes-conduit-notifier/support/"
-private const val GITHUB_URL = "https://github.com/kaishi00/hermes-conduit-notifier"
+// The Android app's own policy and support pages (docs/PRIVACY.md in the repo). If the
+// policy moves to GitHub Pages or another site, change the URL here and in Play Console.
+private const val PRIVACY_URL = "https://github.com/twbluenaxela/conduit-android/blob/master/docs/PRIVACY.md"
+private const val SUPPORT_URL = "https://github.com/twbluenaxela/conduit-android/issues"
+private const val GITHUB_URL = "https://github.com/twbluenaxela/conduit-android"
+private const val IOS_GITHUB_URL = "https://github.com/kaishi00/hermes-conduit"
+private const val NOTICE_URL = "https://github.com/twbluenaxela/conduit-android/blob/master/NOTICE.md"
 
 /** A settings page's frame: back arrow and title over a scrolling column of cards. */
 @Composable
@@ -219,6 +223,12 @@ fun HelpPrivacyScreen(
             LinkRow(tr("Privacy policy"), PRIVACY_URL)
             LinkRow(tr("Support"), SUPPORT_URL)
             LinkRow("GitHub", GITHUB_URL)
+        }
+        InfoSection(tr("Open source")) {
+            Footnote(tr("Conduit for Android is based on Hermes Conduit for iOS by kaishi00, © 2026 kaishi00, used under the MIT License. The permission notice must stay with copies of it, and it is printed in full in the notice page linked below."))
+            Footnote(tr("The line icons follow the Lucide set (ISC License). Conduit also uses open-source libraries, including Jetpack Compose, OkHttp, Coil, Tink and Firebase Cloud Messaging, under the Apache License 2.0."))
+            LinkRow(tr("License notices"), NOTICE_URL)
+            LinkRow(tr("Hermes Conduit for iOS"), IOS_GITHUB_URL)
         }
         InfoSection(tr("Disclaimer")) {
             Footnote(tr("Hermes Conduit is an independent client and is not affiliated with or endorsed by Nous Research. © 2026 Milim."))
