@@ -490,7 +490,7 @@ private fun AssistantMessage(
             ReactionChips(
                 reactions = message.reactions,
                 modifier = Modifier.padding(top = 2.dp),
-                onTap = if (canReact) ({ pickerOpen = true }) else null,
+                onTap = if (canReact) ({ Haptics.tap(view); pickerOpen = true }) else null,
             )
         }
         // A step with no words offers no reply actions either; iOS draws its
@@ -501,7 +501,7 @@ private fun AssistantMessage(
                 timestamp = formatMessageTime(message.timestamp),
                 canReact = canReact,
                 mine = mine,
-                onReact = { pickerOpen = true },
+                onReact = { Haptics.tap(view); pickerOpen = true },
                 onCopy = { clipboard.setText(AnnotatedString(message.text)) },
                 onQuote = { onReply(message.text) },
                 onBranch = { onBranch(message.id) },
@@ -571,6 +571,7 @@ private fun SystemMessage(text: String, modifier: Modifier = Modifier) {
         text = text,
         style = MaterialTheme.typography.bodySmall.copy(
             fontFamily = device.fontStyle.fontFamily(),
+            fontWeight = device.fontStyle.bodyFontWeight(),
             fontSize = MaterialTheme.typography.bodySmall.fontSize * device.textSize.scale,
         ),
         color = ConduitColors.TextSecondary,
@@ -620,6 +621,7 @@ private fun CollapsibleRow(
                     text = body.ifEmpty { "…" },
                     style = MaterialTheme.typography.bodySmall,
                     fontFamily = if (monospace) FontFamily.Monospace else device.fontStyle.fontFamily(),
+                    fontWeight = if (monospace) null else device.fontStyle.bodyFontWeight(),
                     fontSize = MaterialTheme.typography.bodySmall.fontSize * device.textSize.scale,
                     color = ConduitColors.TextSecondary,
                     modifier = Modifier.padding(12.dp),

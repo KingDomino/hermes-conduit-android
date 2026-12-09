@@ -920,8 +920,8 @@ class ChatViewModel(
                 // refused with the iOS words, before anything is read.
                 val size = attachment.byteCount
                     ?: AttachmentStaging.fileOf(attachment)?.length() ?: 0L
-                if (!AttachmentSizeLimit.allows(size)) {
-                    throw AttachmentTooLarge(AttachmentSizeLimit.tooLargeMessage(listOf(attachment.name)))
+                if (!AttachmentSizeLimit.allows(size, app.conduit.android.data.ChatDeviceSettings.attachmentLimitMegabytes())) {
+                    throw AttachmentTooLarge(AttachmentSizeLimit.tooLargeMessage(listOf(attachment.name), app.conduit.android.data.ChatDeviceSettings.attachmentLimitMegabytes()))
                 }
                 if (attachment.kind == AttachmentKind.Image) {
                     val prepared = AttachmentStaging.preparePicture(attachment)

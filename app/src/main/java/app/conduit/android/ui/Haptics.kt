@@ -6,7 +6,8 @@ import app.conduit.android.data.ChatDeviceSettings
 
 /**
  * Settings › Chat's Haptic feedback switch, for the touches the app already
- * acknowledges: sending a message and holding one open for its menu.
+ * acknowledges: sending a message, opening its reactions, and holding one
+ * open for its menu.
  */
 object Haptics {
     /** A light tick for a deliberate tap, such as Send. */
