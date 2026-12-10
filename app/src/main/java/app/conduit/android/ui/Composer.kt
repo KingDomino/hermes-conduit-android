@@ -256,7 +256,10 @@ fun Composer(
             keyboardActions = KeyboardActions(onSend = { onSend() }),
             maxLines = 6,
             decorationBox = { inner ->
-                Box(contentAlignment = Alignment.CenterStart) {
+                Box(
+                    Modifier.padding(end = 8.dp),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
                     if (text.isEmpty()) {
                         Text(
                             text = tr(placeholder),
@@ -267,6 +270,11 @@ fun Composer(
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
+                    // The 8dp end padding above is trailing slack inside the
+                    // text layout: when a line exactly fills the field width,
+                    // the last glyph's ink and the caret at its end are
+                    // clipped at the layout edge (iOS' text container
+                    // reserves fragment padding there).
                     inner()
                 }
             },
