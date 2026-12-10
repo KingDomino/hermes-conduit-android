@@ -216,14 +216,35 @@ class Connection(
      */
     @Volatile private var advertisedServerRequests = false
 
+    /**
+     * True while the current socket is served by the session authority, which
+     * says so in its `gateway.ready` (`session_authority: true`; iOS
+     * `speaksSessionAuthority`, HermesClient.swift:1320,2200). The authority
+     * has no `session.title`: a rename there is a `session.mutate`. Reset on
+     * every new socket (`connect`), as iOS resets it on disconnect.
+     */
+    @Volatile var speaksSessionAuthority = false
+        private set
+
+    /**
+     * The revision a `session.mutate` expects, per session id, from the
+     * snapshots and mutation answers this socket has seen (iOS
+     * `sessionRevisions`, HermesClient.swift:1333).
+     */
+    private val sessionRevisions = SessionRevisions()
+
     init {
         socket.serverRequestHandler = { id, method, params -> onServerRequest(id, method, params) }
         // `gateway.ready` is the first frame on every socket: say once per
-        // connection that this client answers server requests.
+        // connection that this client answers server requests, and learn
+        // whether this socket speaks the session authority.
         scope.launch {
             socket.events.collect { frame ->
                 val type = (frame["type"] as? JsonPrimitive)?.contentOrNull
-                if (type == "gateway.ready") advertiseServerRequests()
+                if (type == "gateway.ready") {
+                    speaksSessionAuthority = SessionAuthority.isSessionAuthorityReady(frame)
+                    advertiseServerRequests()
+                }
             }
         }
     }
@@ -535,15 +556,9 @@ class Connection(
             ?: throw IllegalStateException("The gateway named no session")
         val stored = listOf("stored_session_id", "storedSessionId", "session_key")
             .firstNotNullOfOrNull { stringOf(obj[it])?.trim()?.takeIf { s -> s.isNotEmpty() } }
+        sessionRevisions.noteFromResult(result, live, stored)
         // The eager title write materializes the lazy row before any open.
-        socket.call(
-            METHOD_SESSION_TITLE,
-            buildJsonObject {
-                put("session_id", live)
-                put("title", BotMode.CANONICAL_CHAT_TITLE)
-                put("profile", profile)
-            },
-        )
+        setSessionTitle(live, BotMode.CANONICAL_CHAT_TITLE, profile)
         return stored
     }
 
@@ -755,6 +770,7 @@ class Connection(
         val stored = stringOf(obj["stored_session_id"]) ?: live ?: ""
         val ids = ChatIds(live = live, stored = stored)
         registerChat(ids)
+        sessionRevisions.noteFromResult(result, ids.live, ids.stored)
         return ids
     }
 
@@ -783,6 +799,7 @@ class Connection(
         val stored = stringOf(obj["stored_session_id"]) ?: live ?: ""
         val ids = ChatIds(live = live, stored = stored)
         registerChat(ids)
+        sessionRevisions.noteFromResult(result, ids.live, ids.stored)
         return ids
     }
 
@@ -810,6 +827,7 @@ class Connection(
         val storedId = stringOf(obj["resumed"]) ?: stored
         val ids = ChatIds(live = live, stored = storedId)
         registerChat(ids)
+        sessionRevisions.noteFromResult(result, stored, ids.live, ids.stored)
         val running = (obj["running"] as? JsonPrimitive)?.booleanOrNull ?: false
         val messages = Parse.transcript(result)
         val approval = Parse.pendingApproval(result)
@@ -1103,17 +1121,73 @@ class Connection(
      * `session.title {session_id, title}` -> the title Hermes kept. The
      * dashboard path for a rename (`docs/protocol/plan2.md` §6, iOS
      * `Conduit/Services/HermesClient.swift:3682`); its PATCH of a title is
-     * refused here (`http_rename.json`).
+     * refused here (`http_rename.json`). A host served by the session
+     * authority has no `session.title` — the rename is a `session.mutate`
+     * there (iOS `setSessionTitle`, HermesClient.swift:3822).
      */
-    suspend fun renameSession(sessionId: String, title: String): String {
-        val result = socket.call(
-            METHOD_SESSION_TITLE,
-            buildJsonObject {
-                put("session_id", sessionId)
-                put("title", title)
-            },
-        )
+    suspend fun renameSession(sessionId: String, title: String): String =
+        setSessionTitle(sessionId, title)
+
+    /**
+     * The title write both shapes share (iOS `setSessionTitle`): the
+     * dashboard's `session.title`, unless this socket speaks the session
+     * authority or that verb was refused as unknown / shape-refused, in
+     * which case the authority's `session.mutate` rename. [profile] is the
+     * owning profile when it isn't the socket's (a Bot Chat's eager title);
+     * omitted, the socket's own profile scoping applies as before.
+     */
+    private suspend fun setSessionTitle(sessionId: String, title: String, profile: String? = null): String {
+        if (!speaksSessionAuthority) {
+            try {
+                val result = socket.call(
+                    METHOD_SESSION_TITLE,
+                    buildJsonObject {
+                        put("session_id", sessionId)
+                        put("title", title)
+                        val named = profile?.trim()
+                        if (!named.isNullOrEmpty()) put("profile", named)
+                    },
+                )
+                return Parse.keptTitle(result) ?: title
+            } catch (e: RpcError) {
+                if (!SessionAuthority.renameViaAuthority(e, speaksSessionAuthority)) throw e
+                // The authority has no `session.title`: fall through to the mutation.
+            }
+        }
+        val result = authorityMutateRename(sessionId, title, profile)
         return Parse.keptTitle(result) ?: title
+    }
+
+    /**
+     * The authority's rename (iOS `authorityMutation` with operation
+     * `rename`, HermesClient.swift:2904,3841): `session.mutate
+     * {session_id, request_id, operation: "rename", payload: {title},
+     * expected_revision, profile?}`, fenced by the tracked revision (`0` when
+     * none was noted). A `revision_conflict` / `stale_generation` refusal
+     * carrying the current revision goes again once with it, under a fresh
+     * `request_id`; a successful answer's revision is noted for the next
+     * rename. A rename fences no generation (iOS sends none for `rename`),
+     * so a generation-only refusal retries on revision alone.
+     */
+    private suspend fun authorityMutateRename(sessionId: String, title: String, profile: String?): JsonElement {
+        fun params(): JsonObject = buildJsonObject {
+            put("session_id", sessionId)
+            put("request_id", java.util.UUID.randomUUID().toString().lowercase())
+            put("operation", "rename")
+            put("payload", buildJsonObject { put("title", title) })
+            put("expected_revision", sessionRevisions.expected(sessionId))
+            val named = profile?.trim()
+            if (!named.isNullOrEmpty()) put("profile", named)
+        }
+        val result = try {
+            socket.call(METHOD_SESSION_MUTATE, params())
+        } catch (e: RpcError) {
+            if (!SessionAuthority.isRevisionRetry(e)) throw e
+            SessionAuthority.errorRevision(e)?.let { sessionRevisions.note(sessionId, it) }
+            socket.call(METHOD_SESSION_MUTATE, params())
+        }
+        sessionRevisions.noteFromResult(result, sessionId)
+        return result
     }
 
     /**
@@ -1754,6 +1828,8 @@ class Connection(
         val url = auth.socketUrl(mode)
         log("connect to ${stripQuery(url)}")
         advertisedServerRequests = false   // a new socket says it again on its gateway.ready
+        speaksSessionAuthority = false     // ditto: its gateway.ready says which shape this socket is
+        sessionRevisions.clear()           // fences belong to the old socket (iOS clears them on disconnect)
         socket.profile = c.profile
         socket.open(url)
         // `gateway.ready` also triggers this; asking here too means a frame
@@ -1920,6 +1996,7 @@ class Connection(
         private const val METHOD_APPROVAL_RESPOND = "approval.respond"
         private const val METHOD_CONFIG_SET = "config.set"
         private const val METHOD_SESSION_TITLE = "session.title"
+        private const val METHOD_SESSION_MUTATE = "session.mutate"
         private const val METHOD_CLARIFY_LOCK = "clarify.lock"
         private const val METHOD_CLIENT_CAPABILITIES = "client.capabilities"
         private const val METHOD_IMAGE_ATTACH_BYTES = "image.attach_bytes"
