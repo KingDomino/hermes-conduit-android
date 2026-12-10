@@ -47,14 +47,14 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `ui/ConnectionSetupAssistant.kt`
 - Tailscale
 
+### `ui/ConnectionSetupScreen.kt`
+- 1. Tailscale is installed on the Hermes machine.
+
 ### `ui/ScheduledJobsScreen.kt`
 - yyyy-MM-dd HH:mm
 
 ### `ui/SettingsInfoScreens.kt`
 - Hermes Conduit
-
-### `ui/SignInScreen.kt`
-- http://100.x.x.x:9119 or https://…
 
 ### `ui/VoiceSettingsScreen.kt`
 - MMM d, h:mm a

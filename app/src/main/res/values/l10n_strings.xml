@@ -54,6 +54,7 @@
     <string name="l_055fbd4270b8" formatted="false">"Group router"</string>
     <string name="l_056755b49740" formatted="false">"%s of %s done"</string>
     <string name="l_058bf7d29973" formatted="false">"Hermes calls when it has waited a minute for your OK or an answer, or when a request fails. In a live call you can answer out loud."</string>
+    <string name="l_059ed1baedcd" formatted="false">"Need help connecting?"</string>
     <string name="l_05b87966d2db" formatted="false">"How will this phone reach Hermes?"</string>
     <string name="l_0613864d89d5" formatted="false">"Context window"</string>
     <string name="l_0619c08b1201" formatted="false">"Waiting on %s"</string>
@@ -376,6 +377,7 @@
     <string name="l_2c93fa9b1b88" formatted="false">"Send text"</string>
     <string name="l_2ccbab723fd7" formatted="false">"Opens the changes"</string>
     <string name="l_2ced57f12591" formatted="false">"Chat"</string>
+    <string name="l_2d251397c923" formatted="false">"Saved dashboard · %s"</string>
     <string name="l_2d287d6f2f17" formatted="false">"Attached file"</string>
     <string name="l_2d2cb022bc3d" formatted="false">"Speed"</string>
     <string name="l_2d6256b7f5eb" formatted="false">"Reset: %s"</string>
@@ -479,7 +481,6 @@
     <string name="l_39fc72124884" formatted="false">"Undo"</string>
     <string name="l_3a12015d49db" formatted="false">"Interest"</string>
     <string name="l_3a1d8ec5828b" formatted="false">"Skip news you already saw in the chat"</string>
-    <string name="l_3a20a43131f8" formatted="false">"1. Tailscale is installed on the Hermes machine."</string>
     <string name="l_3a2c76a882dc" formatted="false">"%s voice"</string>
     <string name="l_3a7224fab757" formatted="false">"Open tool cards"</string>
     <string name="l_3ab0d73100de" formatted="false">"Updating…"</string>
@@ -1287,6 +1288,7 @@
     <string name="l_a4af3b2ceab3" formatted="false">"Same as chats"</string>
     <string name="l_a4e29452eacd" formatted="false">"Nothing rang: something in front of the push relay, such as a firewall or blocklist, refused your Hermes host."</string>
     <string name="l_a56516589a39" formatted="false">"Not added"</string>
+    <string name="l_a5656280717b" formatted="false">"http://100.x.x.x:9119 or https://…"</string>
     <string name="l_a56961d6ca74" formatted="false">"· stopped"</string>
     <string name="l_a56ac0171b8c" formatted="false">"Browse with a copy of the host's default Chromium browser profile, including its logins."</string>
     <string name="l_a588d9225187" formatted="false">"Allow Microphone and Speech Recognition for Conduit in Settings to use a wake phrase."</string>
@@ -1340,6 +1342,7 @@
     <string name="l_ab2e26dd8b88" formatted="false">"Plugins"</string>
     <string name="l_ab3609cb5cd8" formatted="false">"The push relay's answer wasn't one Conduit understands."</string>
     <string name="l_ab5641bb2a70" formatted="false">"%s has finished responding."</string>
+    <string name="l_ab669beae582" formatted="false">"Tailscale is installed on this phone."</string>
     <string name="l_ab76fcb41a8e" formatted="false">"Slug: %s"</string>
     <string name="l_ab78174927e6" formatted="false">"Permit tool access to private-network URLs."</string>
     <string name="l_ab9773fcf6b2" formatted="false">"Project name"</string>
@@ -1747,6 +1750,7 @@
     <string name="l_db0d1b69446c" formatted="false">"Your previous message is still pending. Retry it from the room, or wait for it to deliver."</string>
     <string name="l_db274b368e21" formatted="false">"Lands in"</string>
     <string name="l_db2c45d55793" formatted="false">"Not started"</string>
+    <string name="l_db54d22c72a8" formatted="false">"Next, enter the address Hermes gave you on the sign-in screen."</string>
     <string name="l_db62f1e4e22d" formatted="false">"Conversation options"</string>
     <string name="l_db6e7e410412" formatted="false">"Safety"</string>
     <string name="l_db7f158f6928" formatted="false">"Other matters"</string>

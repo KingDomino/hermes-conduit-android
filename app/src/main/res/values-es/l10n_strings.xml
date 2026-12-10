@@ -50,6 +50,7 @@
     <string name="l_055fbd4270b8" formatted="false">"Enrutador de grupo"</string>
     <string name="l_056755b49740" formatted="false">"%1$s de %2$s hechas"</string>
     <string name="l_058bf7d29973" formatted="false">"Hermes llama cuando lleva un minuto esperando tu aprobación o una respuesta, o cuando falla una solicitud. En una llamada en vivo puedes responder en voz alta."</string>
+    <string name="l_059ed1baedcd" formatted="false">"¿Necesitas ayuda para conectarte?"</string>
     <string name="l_0613864d89d5" formatted="false">"Ventana de contexto"</string>
     <string name="l_0619c08b1201" formatted="false">"Esperando a %s"</string>
     <string name="l_06372ff7166c" formatted="false">"En curso · Hacerlo %s"</string>
