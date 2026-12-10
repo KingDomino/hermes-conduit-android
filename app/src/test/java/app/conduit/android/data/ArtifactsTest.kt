@@ -119,14 +119,14 @@ class ArtifactsTest {
     @Test
     fun `a day's heading is today, yesterday, else its date`() {
         val zone = ZoneId.of("UTC")
-        val today = at(2026, 12, 9, 12)
-        val startOfToday = at(2026, 12, 9, 0)
+        val today = atMs(2026, 12, 9, 12)
+        val startOfToday = atMs(2026, 12, 9, 0)
         assertEquals("Today", ArtifactLogic.dayTitle(startOfToday, today, Locale.US, zone))
-        assertEquals("Yesterday", ArtifactLogic.dayTitle(at(2026, 12, 8, 0), today, Locale.US, zone))
-        assertEquals("Monday, December 7", ArtifactLogic.dayTitle(at(2026, 12, 7, 0), today, Locale.US, zone))
+        assertEquals("Yesterday", ArtifactLogic.dayTitle(atMs(2026, 12, 8, 0), today, Locale.US, zone))
+        assertEquals("Monday, December 7", ArtifactLogic.dayTitle(atMs(2026, 12, 7, 0), today, Locale.US, zone))
         assertEquals(
             "December 7, 2025",
-            ArtifactLogic.dayTitle(at(2025, 12, 7, 0), today, Locale.US, zone),
+            ArtifactLogic.dayTitle(atMs(2025, 12, 7, 0), today, Locale.US, zone),
         )
     }
 
@@ -179,6 +179,8 @@ class ArtifactsTest {
         messageId = messageId,
         date = date,
     )
+
+    private fun atMs(year: Int, month: Int, day: Int, hour: Int): Long = (at(year, month, day, hour) * 1000).toLong()
 
     private fun at(year: Int, month: Int, day: Int, hour: Int): Double =
         ZonedDateTime.of(year, month, day, hour, 0, 0, 0, ZoneId.of("UTC")).toEpochSecond().toDouble()
