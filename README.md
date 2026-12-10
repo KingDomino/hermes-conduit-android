@@ -51,11 +51,13 @@ rolling:
 
 1. Make sure the Hermes dashboard is running (with authentication on).
 2. Open Conduit and tap **Need help connecting?** for the guided setup, or
-   go straight to the address:
-   - **Same Wi-Fi** as the Hermes machine, **Tailscale**, a free
-     **Cloudflare Tunnel** (`cloudflared tunnel --url http://localhost:9119`
-     on the Hermes machine), or **your own domain** — any HTTPS (or
-     private-network `http://`) dashboard address works.
+   go straight to the address. **Recommended for now: Tailscale** (free
+   for personal use) — install it on the Hermes machine and this phone,
+   sign in to the same tailnet, and use the address Hermes shows you (its
+   Serve URL or your machine's tailnet name). Same Wi-Fi, a free
+   **Cloudflare Tunnel** (`cloudflared tunnel --url http://localhost:9119`
+   on the Hermes machine), or **your own domain** work too — any HTTPS (or
+   private-network `http://`) dashboard address is accepted.
 3. Sign in with your dashboard username and password (or paste a
    `conduit://connect` link from Hermes/your desktop to prefill it).
 
