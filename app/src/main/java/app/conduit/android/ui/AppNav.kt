@@ -183,6 +183,7 @@ fun AppNav(
                     nav.navigate(ROUTE_SIGNIN) { popUpTo(0) }
                 },
                 onProjects = { nav.navigate(ROUTE_PROJECTS) },
+                onPulse = { nav.navigate(ROUTE_PULSE) },
                 // A saved dashboard opened: a fresh Chats list loads from its own sign-in.
                 onSwitched = { nav.navigate(ROUTE_SESSIONS) { popUpTo(0) } },
                 onAddDashboard = { nav.navigate(ROUTE_SIGNIN) { popUpTo(0) } },
@@ -205,6 +206,18 @@ fun AppNav(
                 },
                 // New conversation on a project's page: a chat that starts in its folder.
                 onNewChatIn = { cwd, chatProfile -> nav.navigate(projectChatRoute(cwd, chatProfile)) },
+                onNewChat = { nav.navigate(ROUTE_CHAT_NEW) },
+            )
+        }
+
+        // --- Pulse: what Hermes promised, reports and the morning brief (iOS `V2PulsePage`, a tab there) ---
+        composable(ROUTE_PULSE) {
+            PulseScreen(
+                connection = connection,
+                onBack = { nav.popBackStack() },
+                onOpenChat = { stored, chatProfile ->
+                    nav.navigate(ChatStoredRoute.build(stored, chatProfile))
+                },
                 onNewChat = { nav.navigate(ROUTE_CHAT_NEW) },
             )
         }
@@ -389,6 +402,7 @@ private const val ARG_FOLDER = "folder"
 private const val ROUTE_SIGNIN = "signin"
 private const val ROUTE_SESSIONS = "sessions"
 private const val ROUTE_PROJECTS = "projects"
+private const val ROUTE_PULSE = "pulse"
 private const val ROUTE_CHAT_STORED = ChatStoredRoute.PATTERN
 private const val ROUTE_CHAT_NEW = "chat/new"
 private const val ARG_STORED = ChatStoredRoute.ARG_STORED

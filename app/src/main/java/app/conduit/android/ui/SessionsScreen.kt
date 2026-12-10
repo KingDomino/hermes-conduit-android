@@ -117,6 +117,7 @@ fun SessionsScreen(
     onNewChat: () -> Unit,
     onSignOut: () -> Unit,
     onProjects: () -> Unit = {},
+    onPulse: () -> Unit = {},
     socketState: SocketState = SocketState.Open,
     dashboardUrl: String = "",
     pushClient: PushPairingClient? = null,
@@ -325,6 +326,7 @@ fun SessionsScreen(
                             onFilter = viewModel::setFilter,
                             onNewChat = onNewChat,
                             onProjects = onProjects,
+                            onPulse = onPulse,
                         )
                         3 -> SettingsHeader(
                             profile = state.currentProfile,
@@ -533,6 +535,7 @@ private fun ChatsHeader(
     onFilter: (SessionsFilter) -> Unit,
     onNewChat: () -> Unit,
     onProjects: () -> Unit,
+    onPulse: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -552,6 +555,8 @@ private fun ChatsHeader(
             Row(modifier = Modifier.padding(horizontal = 2.dp)) {
                 // iOS `V2ChatsView.trailingControls` (V2ChatsView.swift:910-921): the
                 // folder button shows Projects, where it lists every project's chats.
+                // Pulse is its own tab on iOS (V2TabLayout); here the Chats bar's capsule carries it.
+                HeaderIconButton(ConduitIcons.Waveform, tr("Pulse"), onClick = onPulse)
                 HeaderIconButton(ConduitIcons.Folder, tr("Folders"), onClick = onProjects)
                 HeaderIconButton(ConduitIcons.Grid, tr("Projects"), onClick = onProjects)
                 HeaderFilterButton(filter = filter, onFilter = onFilter)
