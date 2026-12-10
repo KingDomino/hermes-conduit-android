@@ -580,6 +580,7 @@
     <string name="l_4d7da83167f0" formatted="false">"No screen on this host"</string>
     <string name="l_4da1edb79b22" formatted="false">"Response interrupted by a user correction."</string>
     <string name="l_4da9c9af9631" formatted="false">"Camera"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · Follow-up"</string>
     <string name="l_4e04d804c274" formatted="false">"Stop timer"</string>
     <string name="l_4e149bb6c820" formatted="false">"Saved sign-in"</string>
     <string name="l_4e18a3ff3237" formatted="false">"Connected. Your speech server answered in %s ms."</string>
@@ -846,6 +847,7 @@
     <string name="l_73adb0275495" formatted="false">"Model changed"</string>
     <string name="l_741721b878ea" formatted="false">"Show Missing Files"</string>
     <string name="l_74318eb2624e" formatted="false">"Right away, with a notification"</string>
+    <string name="l_746ad961222c" formatted="false">"Pulse has something for you."</string>
     <string name="l_747bfac4990a" formatted="false">"What you did with cards like this kept it out"</string>
     <string name="l_7497930b0c2b_one" formatted="false">"%s conversation"</string>
     <string name="l_7497930b0c2b_other" formatted="false">"%s conversations"</string>
@@ -918,6 +920,7 @@
     <string name="l_80071cd75107" formatted="false">"Maps"</string>
     <string name="l_8031a0d2159c" formatted="false">"Same as %s"</string>
     <string name="l_80761b5c800c" formatted="false">"App information and data handling"</string>
+    <string name="l_8088b06464a8" formatted="false">"Your morning brief"</string>
     <string name="l_808d7dca8a74" formatted="false">"Default"</string>
     <string name="l_80b792c442b9" formatted="false">"Steer the current run"</string>
     <string name="l_80b7b7bbb980" formatted="false">"A hands-free call through a speech server you run, such as Hugging Face speech-to-speech. Everything you say goes to Hermes as a turn in the call's chat, and Hermes' reply is spoken as it is written."</string>
@@ -1487,6 +1490,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"Copy Command"</string>
     <string name="l_ca2414298ccb" formatted="false">"Levels of delegate agents that can start their own. 1 means delegates can't."</string>
     <string name="l_ca4a7357765b" formatted="false">"Voice needs attention"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"Pulse noticed something"</string>
     <string name="l_ca8618d65111" formatted="false">"Use this when Conduit and the Hermes machine are on the same home or local network."</string>
     <string name="l_cb0cb170d106" formatted="false">"Server"</string>
     <string name="l_cb4780f87455" formatted="false">"24 hours"</string>

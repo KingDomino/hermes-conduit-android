@@ -580,6 +580,7 @@
     <string name="l_4d7da83167f0" formatted="false">"Bu sunucuda ekran yok"</string>
     <string name="l_4da1edb79b22" formatted="false">"Yanıt, kullanıcı düzeltmesiyle kesildi."</string>
     <string name="l_4da9c9af9631" formatted="false">"Kamera"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · Takip"</string>
     <string name="l_4e04d804c274" formatted="false">"Zamanlayıcıyı durdur"</string>
     <string name="l_4e149bb6c820" formatted="false">"Kayıtlı giriş"</string>
     <string name="l_4e18a3ff3237" formatted="false">"Bağlanıldı. Konuşma sunucunuz %s ms içinde yanıt verdi."</string>
@@ -846,6 +847,7 @@
     <string name="l_73adb0275495" formatted="false">"Model değişti"</string>
     <string name="l_741721b878ea" formatted="false">"Eksik dosyaları göster"</string>
     <string name="l_74318eb2624e" formatted="false">"Hemen, bildirimle"</string>
+    <string name="l_746ad961222c" formatted="false">"Pulse'ın sizin için bir şeyi var."</string>
     <string name="l_747bfac4990a" formatted="false">"Benzer kartlarla yaptıklarınız bunu dışarıda tuttu"</string>
     <string name="l_7497930b0c2b_one" formatted="false">"%s konuşma"</string>
     <string name="l_7497930b0c2b_other" formatted="false">"%s konuşma"</string>
@@ -918,6 +920,7 @@
     <string name="l_80071cd75107" formatted="false">"Haritalar"</string>
     <string name="l_8031a0d2159c" formatted="false">"%s ile aynı"</string>
     <string name="l_80761b5c800c" formatted="false">"Uygulama bilgileri ve veri işleme"</string>
+    <string name="l_8088b06464a8" formatted="false">"Sabah özetin"</string>
     <string name="l_808d7dca8a74" formatted="false">"Varsayılan"</string>
     <string name="l_80b792c442b9" formatted="false">"Geçerli çalıştırmayı yönlendir"</string>
     <string name="l_80b7b7bbb980" formatted="false">"Hugging Face speech-to-speech gibi kendi çalıştırdığınız bir konuşma sunucusu üzerinden eller serbest arama. Söylediğiniz her şey aramanın sohbetinde bir tur olarak Hermes’e gider ve Hermes’in yanıtı yazıldıkça okunur."</string>
@@ -1487,6 +1490,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"Komutu Kopyala"</string>
     <string name="l_ca2414298ccb" formatted="false">"Kendi ajanlarını başlatabilen devredilen ajan katmanı sayısı. 1, devredilen ajanların başlatamayacağı anlamına gelir."</string>
     <string name="l_ca4a7357765b" formatted="false">"Ses için ilgilenmeniz gerekiyor"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"Pulse bir şey fark etti"</string>
     <string name="l_ca8618d65111" formatted="false">"Conduit ve Hermes makinesi aynı ev veya yerel ağdaysa bunu kullanın."</string>
     <string name="l_cb0cb170d106" formatted="false">"Sunucu"</string>
     <string name="l_cb4780f87455" formatted="false">"24 saat"</string>

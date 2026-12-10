@@ -580,6 +580,7 @@
     <string name="l_4d7da83167f0" formatted="false">"Kein Bildschirm auf diesem Host"</string>
     <string name="l_4da1edb79b22" formatted="false">"Antwort durch eine Korrektur des Benutzers unterbrochen."</string>
     <string name="l_4da9c9af9631" formatted="false">"Kamera"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · Nachfassen"</string>
     <string name="l_4e04d804c274" formatted="false">"Timer stoppen"</string>
     <string name="l_4e149bb6c820" formatted="false">"Gespeicherte Anmeldung"</string>
     <string name="l_4e18a3ff3237" formatted="false">"Verbunden. Dein Sprachserver hat in %s ms geantwortet."</string>
@@ -846,6 +847,7 @@
     <string name="l_73adb0275495" formatted="false">"Modell geändert"</string>
     <string name="l_741721b878ea" formatted="false">"Fehlende Dateien zeigen"</string>
     <string name="l_74318eb2624e" formatted="false">"Sofort, mit Mitteilung"</string>
+    <string name="l_746ad961222c" formatted="false">"Pulse hat etwas für dich."</string>
     <string name="l_747bfac4990a" formatted="false">"Was du mit ähnlichen Karten gemacht hast, hat es ferngehalten"</string>
     <string name="l_7497930b0c2b_one" formatted="false">"%s Unterhaltung"</string>
     <string name="l_7497930b0c2b_other" formatted="false">"%s Unterhaltungen"</string>
@@ -918,6 +920,7 @@
     <string name="l_80071cd75107" formatted="false">"Karten"</string>
     <string name="l_8031a0d2159c" formatted="false">"Wie %s"</string>
     <string name="l_80761b5c800c" formatted="false">"App-Informationen und Datenverarbeitung"</string>
+    <string name="l_8088b06464a8" formatted="false">"Dein Morgenbriefing"</string>
     <string name="l_808d7dca8a74" formatted="false">"Standard"</string>
     <string name="l_80b792c442b9" formatted="false">"Die laufende Ausführung nachsteuern"</string>
     <string name="l_80b7b7bbb980" formatted="false">"Ein Freisprechanruf über einen Sprachserver, den du betreibst, etwa Hugging Face speech-to-speech. Alles, was du sagst, geht als Zug im Chat des Anrufs an Hermes, und Hermes’ Antwort wird so gesprochen, wie sie geschrieben wird."</string>
@@ -1487,6 +1490,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"Befehl kopieren"</string>
     <string name="l_ca2414298ccb" formatted="false">"Ebenen delegierter Agenten, die eigene starten können. 1 bedeutet, Delegierte können es nicht."</string>
     <string name="l_ca4a7357765b" formatted="false">"Sprachmodus erfordert Aufmerksamkeit"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"Pulse hat etwas bemerkt"</string>
     <string name="l_ca8618d65111" formatted="false">"Verwende dies, wenn Conduit und der Hermes-Rechner im selben Heim- oder lokalen Netzwerk sind."</string>
     <string name="l_cb0cb170d106" formatted="false">"Server"</string>
     <string name="l_cb4780f87455" formatted="false">"24 Stunden"</string>

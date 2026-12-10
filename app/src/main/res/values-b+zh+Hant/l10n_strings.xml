@@ -572,6 +572,7 @@
     <string name="l_4d7da83167f0" formatted="false">"此主機沒有螢幕"</string>
     <string name="l_4da1edb79b22" formatted="false">"回應因使用者修正而中斷。"</string>
     <string name="l_4da9c9af9631" formatted="false">"相機"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · 跟進"</string>
     <string name="l_4e04d804c274" formatted="false">"停止計時"</string>
     <string name="l_4e149bb6c820" formatted="false">"已儲存登入資訊"</string>
     <string name="l_4e18a3ff3237" formatted="false">"已連線。你的語音伺服器在 %s 毫秒內回應。"</string>
@@ -835,6 +836,7 @@
     <string name="l_73adb0275495" formatted="false">"模型已更改"</string>
     <string name="l_741721b878ea" formatted="false">"顯示遺失的檔案"</string>
     <string name="l_74318eb2624e" formatted="false">"立即，並傳送通知"</string>
+    <string name="l_746ad961222c" formatted="false">"Pulse 有事要告訴你。"</string>
     <string name="l_747bfac4990a" formatted="false">"根據你對類似卡片的處理而略過"</string>
     <string name="l_7497930b0c2b_other" formatted="false">"%s 個對話"</string>
     <string name="l_7497c4908954" formatted="false">"Hermes 仍在這個聊天中忙碌，請稍後再試。"</string>
@@ -906,6 +908,7 @@
     <string name="l_80071cd75107" formatted="false">"地圖"</string>
     <string name="l_8031a0d2159c" formatted="false">"與 %s 相同"</string>
     <string name="l_80761b5c800c" formatted="false">"App 資訊與資料處理"</string>
+    <string name="l_8088b06464a8" formatted="false">"你的晨間簡報"</string>
     <string name="l_808d7dca8a74" formatted="false">"預設"</string>
     <string name="l_80b792c442b9" formatted="false">"引導目前的執行"</string>
     <string name="l_80b7b7bbb980" formatted="false">"透過你自己執行的語音伺服器（例如 Hugging Face speech-to-speech）進行免持通話。你說的每句話都會作為通話聊天中的一輪傳給 Hermes，Hermes 的回覆會邊寫邊唸出來。"</string>
@@ -1467,6 +1470,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"拷貝指令"</string>
     <string name="l_ca2414298ccb" formatted="false">"可以再啟動委派代理程式的層數。1 表示委派代理程式不能再啟動。"</string>
     <string name="l_ca4a7357765b" formatted="false">"語音需要注意"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"Pulse 注意到一件事"</string>
     <string name="l_ca8618d65111" formatted="false">"當 Conduit 和 Hermes 電腦位於同一個家用或區域網路時使用。"</string>
     <string name="l_cb0cb170d106" formatted="false">"伺服器"</string>
     <string name="l_cb4780f87455" formatted="false">"24 小時"</string>

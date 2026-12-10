@@ -572,6 +572,7 @@
     <string name="l_4d7da83167f0" formatted="false">"このホストには画面がありません"</string>
     <string name="l_4da1edb79b22" formatted="false">"ユーザの修正により応答が中断されました。"</string>
     <string name="l_4da9c9af9631" formatted="false">"カメラ"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · フォローアップ"</string>
     <string name="l_4e04d804c274" formatted="false">"タイマーを停止"</string>
     <string name="l_4e149bb6c820" formatted="false">"サインイン情報を保存済み"</string>
     <string name="l_4e18a3ff3237" formatted="false">"接続しました。音声サーバーは %s ミリ秒で応答しました。"</string>
@@ -835,6 +836,7 @@
     <string name="l_73adb0275495" formatted="false">"モデルを変更しました"</string>
     <string name="l_741721b878ea" formatted="false">"見つからないファイルを表示"</string>
     <string name="l_74318eb2624e" formatted="false">"すぐに通知で"</string>
+    <string name="l_746ad961222c" formatted="false">"Pulseからお知らせがあります。"</string>
     <string name="l_747bfac4990a" formatted="false">"似たカードへの対応から除外されました"</string>
     <string name="l_7497930b0c2b_other" formatted="false">"%s件のチャット"</string>
     <string name="l_7497c4908954" formatted="false">"Hermes はこのチャットでまだ作業中です。少ししてからもう一度お試しください。"</string>
@@ -906,6 +908,7 @@
     <string name="l_80071cd75107" formatted="false">"マップ"</string>
     <string name="l_8031a0d2159c" formatted="false">"%sと同じ"</string>
     <string name="l_80761b5c800c" formatted="false">"App情報とデータの取り扱い"</string>
+    <string name="l_8088b06464a8" formatted="false">"あなたの朝のブリーフ"</string>
     <string name="l_808d7dca8a74" formatted="false">"デフォルト"</string>
     <string name="l_80b792c442b9" formatted="false">"現在の実行を軌道修正"</string>
     <string name="l_80b7b7bbb980" formatted="false">"Hugging Face speech-to-speech など、ご自身で動かす音声サーバー経由のハンズフリー通話です。話した内容はすべて通話のチャットのターンとして Hermes に送られ、Hermes の返答は書かれるそばから読み上げられます。"</string>
@@ -1467,6 +1470,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"コマンドをコピー"</string>
     <string name="l_ca2414298ccb" formatted="false">"独自の委任エージェントを開始できる階層の数です。1の場合、委任エージェントは開始できません。"</string>
     <string name="l_ca4a7357765b" formatted="false">"音声の確認が必要です"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"Pulseが何かに気づきました"</string>
     <string name="l_ca8618d65111" formatted="false">"ConduitとHermesマシンが同じ家庭内ネットワークまたはローカルネットワーク上にある場合に使用します。"</string>
     <string name="l_cb0cb170d106" formatted="false">"サーバ"</string>
     <string name="l_cb4780f87455" formatted="false">"24時間"</string>

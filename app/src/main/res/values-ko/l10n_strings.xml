@@ -572,6 +572,7 @@
     <string name="l_4d7da83167f0" formatted="false">"이 호스트에는 화면이 없음"</string>
     <string name="l_4da1edb79b22" formatted="false">"사용자 수정으로 응답이 중단됐어요."</string>
     <string name="l_4da9c9af9631" formatted="false">"카메라"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · 후속 조치"</string>
     <string name="l_4e04d804c274" formatted="false">"타이머 중지"</string>
     <string name="l_4e149bb6c820" formatted="false">"저장된 로그인"</string>
     <string name="l_4e18a3ff3237" formatted="false">"연결되었어요. 음성 서버가 %sms 만에 응답했어요."</string>
@@ -835,6 +836,7 @@
     <string name="l_73adb0275495" formatted="false">"모델 변경됨"</string>
     <string name="l_741721b878ea" formatted="false">"없는 파일 표시"</string>
     <string name="l_74318eb2624e" formatted="false">"바로 알림으로"</string>
+    <string name="l_746ad961222c" formatted="false">"Pulse가 알려 드릴 게 있어요."</string>
     <string name="l_747bfac4990a" formatted="false">"비슷한 카드를 처리한 방식 때문에 제외됨"</string>
     <string name="l_7497930b0c2b_other" formatted="false">"대화 %s개"</string>
     <string name="l_7497c4908954" formatted="false">"Hermes가 이 채팅에서 아직 작업 중입니다. 잠시 후 다시 시도하세요."</string>
@@ -906,6 +908,7 @@
     <string name="l_80071cd75107" formatted="false">"지도"</string>
     <string name="l_8031a0d2159c" formatted="false">"%s과(와) 동일"</string>
     <string name="l_80761b5c800c" formatted="false">"앱 정보 및 데이터 처리"</string>
+    <string name="l_8088b06464a8" formatted="false">"나의 아침 브리핑"</string>
     <string name="l_808d7dca8a74" formatted="false">"기본"</string>
     <string name="l_80b792c442b9" formatted="false">"현재 실행 방향 조정"</string>
     <string name="l_80b7b7bbb980" formatted="false">"Hugging Face speech-to-speech처럼 직접 운영하는 음성 서버를 통한 핸즈프리 통화입니다. 말하는 모든 내용이 통화 채팅의 턴으로 Hermes에 전달되고, Hermes의 답장은 작성되는 대로 읽어 줍니다."</string>
@@ -1467,6 +1470,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"명령 복사"</string>
     <string name="l_ca2414298ccb" formatted="false">"자체 위임 에이전트를 시작할 수 있는 단계 수입니다. 1이면 위임 에이전트는 시작할 수 없습니다."</string>
     <string name="l_ca4a7357765b" formatted="false">"음성 확인 필요"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"Pulse가 무언가를 발견했습니다"</string>
     <string name="l_ca8618d65111" formatted="false">"Conduit과 Hermes 컴퓨터가 같은 가정 또는 로컬 네트워크에 있을 때 사용하세요."</string>
     <string name="l_cb0cb170d106" formatted="false">"서버"</string>
     <string name="l_cb4780f87455" formatted="false">"24시간"</string>

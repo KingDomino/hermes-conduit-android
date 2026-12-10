@@ -46,4 +46,19 @@ class SessionManagementTest {
         assertTrue(SessionManagement.isPulseHome(row(), "home1", ""))
         assertTrue(SessionManagement.isPulseHome(row(profile = "default"), "home1", null))
     }
+
+    @Test
+    fun aCardLinksNoChatWhenItPointsAtPulseHomeOrAKanbanTask() {
+        // iOS pulseCardHasChat: Pulse's own chat is hidden, a Kanban
+        // worker won't reopen as a chat.
+        val home = app.conduit.android.data.PulseCard(id = 1, chatId = "home1")
+        val own = app.conduit.android.data.PulseCard(id = 2, chatId = "chat9")
+        val task = app.conduit.android.data.PulseCard(id = 3, chatId = "chat9", kanbanTask = "t1")
+        val none = app.conduit.android.data.PulseCard(id = 4, chatId = "")
+        assertFalse(pulseCardHasChat(home, "home1"))
+        assertTrue(pulseCardHasChat(own, "home1"))
+        assertTrue(pulseCardHasChat(own, null))
+        assertFalse(pulseCardHasChat(task, null))
+        assertFalse(pulseCardHasChat(none, null))
+    }
 }

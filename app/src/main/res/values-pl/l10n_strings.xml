@@ -596,6 +596,7 @@
     <string name="l_4d7da83167f0" formatted="false">"Brak ekranu na tym hoście"</string>
     <string name="l_4da1edb79b22" formatted="false">"Odpowiedź przerwana przez poprawkę użytkownika."</string>
     <string name="l_4da9c9af9631" formatted="false">"Aparat"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · Kontynuacja"</string>
     <string name="l_4e04d804c274" formatted="false">"Zatrzymaj minutnik"</string>
     <string name="l_4e149bb6c820" formatted="false">"Zapisane logowanie"</string>
     <string name="l_4e18a3ff3237" formatted="false">"Połączono. Twój serwer mowy odpowiedział w %s ms."</string>
@@ -868,6 +869,7 @@
     <string name="l_73adb0275495" formatted="false">"Zmieniono model"</string>
     <string name="l_741721b878ea" formatted="false">"Pokaż brakujące pliki"</string>
     <string name="l_74318eb2624e" formatted="false">"Od razu, z powiadomieniem"</string>
+    <string name="l_746ad961222c" formatted="false">"Pulse ma coś dla Ciebie."</string>
     <string name="l_747bfac4990a" formatted="false">"Pominięte przez to, co robisz z podobnymi kartami"</string>
     <string name="l_7497930b0c2b_few" formatted="false">"%s rozmowy"</string>
     <string name="l_7497930b0c2b_many" formatted="false">"%s rozmów"</string>
@@ -942,6 +944,7 @@
     <string name="l_80071cd75107" formatted="false">"Mapy"</string>
     <string name="l_8031a0d2159c" formatted="false">"Jak %s"</string>
     <string name="l_80761b5c800c" formatted="false">"Informacje o aplikacji i przetwarzanie danych"</string>
+    <string name="l_8088b06464a8" formatted="false">"Twój poranny przegląd"</string>
     <string name="l_808d7dca8a74" formatted="false">"Domyślnie"</string>
     <string name="l_80b792c442b9" formatted="false">"Pokieruj bieżącym działaniem"</string>
     <string name="l_80b7b7bbb980" formatted="false">"Rozmowa bez użycia rąk przez serwer mowy, który uruchamiasz, np. Hugging Face speech-to-speech. Wszystko, co mówisz, trafia do Hermesa jako tura w czacie rozmowy, a odpowiedź Hermesa jest czytana w miarę pisania."</string>
@@ -1527,6 +1530,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"Kopiuj polecenie"</string>
     <string name="l_ca2414298ccb" formatted="false">"Poziomy agentów delegowanych, które mogą uruchamiać własnych. 1 oznacza, że nie mogą."</string>
     <string name="l_ca4a7357765b" formatted="false">"Tryb głosowy wymaga uwagi"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"Pulse coś zauważył"</string>
     <string name="l_ca8618d65111" formatted="false">"Wybierz tę opcję, gdy Conduit i komputer z Hermesem są w tej samej sieci domowej lub lokalnej."</string>
     <string name="l_cb0cb170d106" formatted="false">"Serwer"</string>
     <string name="l_cb4780f87455" formatted="false">"24 godziny"</string>

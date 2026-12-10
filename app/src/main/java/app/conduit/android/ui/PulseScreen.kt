@@ -108,6 +108,8 @@ private data class PulseCardActions(
     val onUndoDone: (PulseCard) -> Unit,
     val onDismissProposal: (PulseCard) -> Unit,
     val onOpenChat: (storedId: String, profile: String?) -> Unit,
+    /** Pulse's hidden home chat: a card pointing there links no chat (iOS `pulseCardHasChat`). */
+    val homeChatId: String? = null,
 )
 
 /**
@@ -242,7 +244,9 @@ fun PulseScreen(
     fun openWords(card: PulseCard, words: String) {
         // The chat opens first (its words ride along only into a new chat:
         // Android has no composer draft for an existing one), then Pulse is told.
-        if (card.chatId.isNotEmpty()) {
+        // A card whose chat is Pulse's hidden home goes where a card from
+        // no chat goes, as iOS's Do it does (`pulseCardHasChat`).
+        if (app.conduit.android.data.pulseCardHasChat(card, page?.homeChatId)) {
             onOpenChat(card.chatId, card.profile.ifEmpty { null })
         } else {
             ShareDraftBus.set(ShareDraft(words, emptyList()))
@@ -353,6 +357,7 @@ fun PulseScreen(
             act(card) { card.proposal?.let { api?.dismissProposal(it.id) } }
         },
         onOpenChat = onOpenChat,
+        homeChatId = page?.homeChatId,
     )
 
     val layout = page?.let { PulseLayout.of(it.cards) }
@@ -1129,7 +1134,7 @@ private fun PulseCardView(card: PulseCard, actions: PulseCardActions, framed: Bo
             Text("“${card.quote}”", color = ConduitColors.TextSecondary, fontSize = 14.sp, lineHeight = 19.sp)
         }
 
-        if (card.chatId.isNotEmpty()) {
+        if (app.conduit.android.data.pulseCardHasChat(card, actions.homeChatId)) {
             Row(
                 Modifier.clickable(enabled = !isBusy) {
                     actions.onOpenChat(card.chatId, card.profile.ifEmpty { null })
