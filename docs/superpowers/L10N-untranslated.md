@@ -109,6 +109,8 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `proto/Parse.kt`
 - Pulse report list.
 - Pulse look ahead.
+- [context compaction
+- [context summary]:
 
 ### `push/NotificationE2E.kt`
 - HmacSHA256

@@ -174,6 +174,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"Dadurch wird %s aus Hermes entfernt und nicht mehr ausgeführt. Chats aus früheren Ausführungen bleiben erhalten."</string>
     <string name="l_1759be7d1ee5" formatted="false">"Nicht genehmigt"</string>
     <string name="l_17657ca0c0d4" formatted="false">"Der Name oder die Farbe wurde nicht gespeichert."</string>
+    <string name="l_1789df4982dd" formatted="false">"Systemmitteilung"</string>
     <string name="l_179359b39edb" formatted="false">"Änderungen sichern"</string>
     <string name="l_1794891dfb9f" formatted="false">"Tippe, um mit %s zu sprechen."</string>
     <string name="l_17b2b838c5ce" formatted="false">"Neue Aufgabe"</string>
@@ -528,6 +529,7 @@
     <string name="l_468011883f77" formatted="false">"Aus deinem Kalender entfernt"</string>
     <string name="l_4692078ca087" formatted="false">"Auf „Bots“ steht der Bot unter dieser Überschrift."</string>
     <string name="l_46a6668888b8" formatted="false">"Längere Zeilen werden auf so viele Zeichen gekürzt."</string>
+    <string name="l_46abe2961fed" formatted="false">"Arbeit des Hintergrundagenten abgeschlossen"</string>
     <string name="l_46b885d1d712" formatted="false">"Smart"</string>
     <string name="l_46cae64062c8" formatted="false">"Datenverarbeitung"</string>
     <string name="l_476489cf57c7" formatted="false">"Ausführungsverlauf"</string>
@@ -576,6 +578,7 @@
     <string name="l_4d064726954a" formatted="false">"Erweitert"</string>
     <string name="l_4d2148b4405b" formatted="false">"Dadurch wird die Unterhaltung endgültig gelöscht. Dies kann nicht widerrufen werden."</string>
     <string name="l_4d7da83167f0" formatted="false">"Kein Bildschirm auf diesem Host"</string>
+    <string name="l_4da1edb79b22" formatted="false">"Antwort durch eine Korrektur des Benutzers unterbrochen."</string>
     <string name="l_4da9c9af9631" formatted="false">"Kamera"</string>
     <string name="l_4e04d804c274" formatted="false">"Timer stoppen"</string>
     <string name="l_4e149bb6c820" formatted="false">"Gespeicherte Anmeldung"</string>
@@ -821,6 +824,7 @@
     <string name="l_70991670b674" formatted="false">"Private Erinnerungen auf dem Sperrbildschirm ausblenden"</string>
     <string name="l_709a23220f2c" formatted="false">"Name"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermes hat diese Anfrage nicht angenommen. Meist hilft es, Hermes und Conduit zu aktualisieren."</string>
+    <string name="l_70c0f5ac7a14" formatted="false">"Unterbrochener Durchgang fortgesetzt"</string>
     <string name="l_70dc41d7bc7c" formatted="false">"Geld und Finanzen"</string>
     <string name="l_70f6df62148b" formatted="false">"Das Bild wurde nicht entfernt."</string>
     <string name="l_70f8bb9a8a53" formatted="false">"Zuhause"</string>
@@ -839,6 +843,7 @@
     <string name="l_72f93a51a47e" formatted="false">"Die offenen Fenster des Bots werden geschlossen. Er startet wieder, wenn er das nächste Mal gebraucht wird."</string>
     <string name="l_73798216544f" formatted="false">"Zeilen umbrechen"</string>
     <string name="l_73989d9c5926" formatted="false">"Läuft"</string>
+    <string name="l_73adb0275495" formatted="false">"Modell geändert"</string>
     <string name="l_741721b878ea" formatted="false">"Fehlende Dateien zeigen"</string>
     <string name="l_74318eb2624e" formatted="false">"Sofort, mit Mitteilung"</string>
     <string name="l_747bfac4990a" formatted="false">"Was du mit ähnlichen Karten gemacht hast, hat es ferngehalten"</string>
@@ -1037,6 +1042,7 @@
     <string name="l_9283bfdfbd11" formatted="false">"Hub-Skills sind auf dem neuesten Stand."</string>
     <string name="l_92d4154323b2" formatted="false">"Benennt neue Chats."</string>
     <string name="l_92e8c1f1f3d4" formatted="false">"Private URLs erlauben"</string>
+    <string name="l_92fa2a3c6878" formatted="false">"Persönlichkeit geändert"</string>
     <string name="l_92fed52b3ad8" formatted="false">"Gib dem Bot einen Namen mit mindestens einem Buchstaben oder einer Zahl."</string>
     <string name="l_930194a4548e" formatted="false">"Noch kein Zeitplan."</string>
     <string name="l_93039e609d94" formatted="false">"Nicht gesetzt"</string>
@@ -1112,6 +1118,7 @@
     <string name="l_9ba752d20175" formatted="false">"Standard-Antwortstil für neue Unterhaltungen."</string>
     <string name="l_9bbaa51af891" formatted="false">"Beide sind im selben Tailnet angemeldet."</string>
     <string name="l_9bc2575c3930" formatted="false">"Senden"</string>
+    <string name="l_9beb7cfc042c" formatted="false">"Ausgeblendetes Systemereignis"</string>
     <string name="l_9bef81456832" formatted="false">"Es gibt bereits ein Projekt namens %s."</string>
     <string name="l_9bf263ee132c" formatted="false">"Prüft, wie Skills genutzt werden, und schlägt Verbesserungen vor."</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"In %s"</string>
@@ -1278,6 +1285,7 @@
     <string name="l_afdcfb174d89" formatted="false">"Unterhaltung aktualisieren"</string>
     <string name="l_afdf69bbd327" formatted="false">"Versprechen früher prüfen"</string>
     <string name="l_afe36da67645" formatted="false">"1 Jahr"</string>
+    <string name="l_afea59a3523b" formatted="false">"Hintergrundprozess abgeschlossen"</string>
     <string name="l_b013d0796330_one" formatted="false">"%s Agent läuft"</string>
     <string name="l_b013d0796330_other" formatted="false">"%s Agenten laufen"</string>
     <string name="l_b0555bc229ec" formatted="false">"Das brauchst du, um Conduit über dein lokales Netzwerk zu verbinden:"</string>

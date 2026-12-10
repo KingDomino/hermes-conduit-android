@@ -173,6 +173,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"这会从 Hermes 中移除 %s，它将不再运行。以往运行的聊天会保留。"</string>
     <string name="l_1759be7d1ee5" formatted="false">"未批准"</string>
     <string name="l_17657ca0c0d4" formatted="false">"名称或颜色未保存。"</string>
+    <string name="l_1789df4982dd" formatted="false">"系统通知"</string>
     <string name="l_179359b39edb" formatted="false">"保存更改"</string>
     <string name="l_1794891dfb9f" formatted="false">"轻点即可与 %s 通话。"</string>
     <string name="l_17b2b838c5ce" formatted="false">"新建任务"</string>
@@ -521,6 +522,7 @@
     <string name="l_468011883f77" formatted="false">"已从你的日历中移除"</string>
     <string name="l_4692078ca087" formatted="false">"机器人主页会把它显示在这个标题下。"</string>
     <string name="l_46a6668888b8" formatted="false">"更长的行会被截断到这个字符数。"</string>
+    <string name="l_46abe2961fed" formatted="false">"后台智能体工作已完成"</string>
     <string name="l_46b885d1d712" formatted="false">"智能"</string>
     <string name="l_46cae64062c8" formatted="false">"数据处理"</string>
     <string name="l_476489cf57c7" formatted="false">"运行记录"</string>
@@ -568,6 +570,7 @@
     <string name="l_4d064726954a" formatted="false">"高级"</string>
     <string name="l_4d2148b4405b" formatted="false">"此操作将永久删除该对话，且无法撤销。"</string>
     <string name="l_4d7da83167f0" formatted="false">"此主机没有屏幕"</string>
+    <string name="l_4da1edb79b22" formatted="false">"回复因用户更正而中断。"</string>
     <string name="l_4da9c9af9631" formatted="false">"相机"</string>
     <string name="l_4e04d804c274" formatted="false">"停止计时"</string>
     <string name="l_4e149bb6c820" formatted="false">"已保存登录信息"</string>
@@ -810,6 +813,7 @@
     <string name="l_70991670b674" formatted="false">"在锁定屏幕上隐藏私密提醒"</string>
     <string name="l_709a23220f2c" formatted="false">"名称"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermes 未接受此请求。更新 Hermes 和 Conduit 通常可以解决。"</string>
+    <string name="l_70c0f5ac7a14" formatted="false">"已恢复中断的回合"</string>
     <string name="l_70dc41d7bc7c" formatted="false">"钱与财务"</string>
     <string name="l_70f6df62148b" formatted="false">"头像未移除。"</string>
     <string name="l_70f8bb9a8a53" formatted="false">"家"</string>
@@ -828,6 +832,7 @@
     <string name="l_72f93a51a47e" formatted="false">"机器人打开的窗口会关闭。下次需要时会再次启动。"</string>
     <string name="l_73798216544f" formatted="false">"自动换行"</string>
     <string name="l_73989d9c5926" formatted="false">"进行中"</string>
+    <string name="l_73adb0275495" formatted="false">"模型已更改"</string>
     <string name="l_741721b878ea" formatted="false">"显示缺失的文件"</string>
     <string name="l_74318eb2624e" formatted="false">"立即，并发送通知"</string>
     <string name="l_747bfac4990a" formatted="false">"根据你对类似卡片的处理而略过"</string>
@@ -1021,6 +1026,7 @@
     <string name="l_9283bfdfbd11" formatted="false">"技能中心的技能已是最新。"</string>
     <string name="l_92d4154323b2" formatted="false">"为新聊天命名。"</string>
     <string name="l_92e8c1f1f3d4" formatted="false">"允许私有 URL"</string>
+    <string name="l_92fa2a3c6878" formatted="false">"性格已更改"</string>
     <string name="l_92fed52b3ad8" formatted="false">"请为机器人起一个至少包含一个字母或数字的名称。"</string>
     <string name="l_930194a4548e" formatted="false">"还不是有效的计划。"</string>
     <string name="l_93039e609d94" formatted="false">"未设置"</string>
@@ -1096,6 +1102,7 @@
     <string name="l_9ba752d20175" formatted="false">"新对话的默认回复风格。"</string>
     <string name="l_9bbaa51af891" formatted="false">"两者都已登录同一个 tailnet。"</string>
     <string name="l_9bc2575c3930" formatted="false">"发送"</string>
+    <string name="l_9beb7cfc042c" formatted="false">"隐藏的系统事件"</string>
     <string name="l_9bef81456832" formatted="false">"已有名为 %s 的项目。"</string>
     <string name="l_9bf263ee132c" formatted="false">"检查技能的使用情况并提出改进建议。"</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"位于“%s”"</string>
@@ -1260,6 +1267,7 @@
     <string name="l_afdcfb174d89" formatted="false">"刷新对话"</string>
     <string name="l_afdf69bbd327" formatted="false">"更早检查承诺"</string>
     <string name="l_afe36da67645" formatted="false">"1 年"</string>
+    <string name="l_afea59a3523b" formatted="false">"后台进程已完成"</string>
     <string name="l_b013d0796330_other" formatted="false">"%s 个代理正在运行"</string>
     <string name="l_b0555bc229ec" formatted="false">"在本地网络中连接 Conduit 所需的内容如下："</string>
     <string name="l_b06792894d44" formatted="false">"服务器地址"</string>

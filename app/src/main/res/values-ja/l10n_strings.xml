@@ -173,6 +173,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"%s を Hermes から削除し、今後は実行されなくなります。過去の実行のチャットは残ります。"</string>
     <string name="l_1759be7d1ee5" formatted="false">"承認されませんでした"</string>
     <string name="l_17657ca0c0d4" formatted="false">"名前またはカラーが保存されませんでした。"</string>
+    <string name="l_1789df4982dd" formatted="false">"システム通知"</string>
     <string name="l_179359b39edb" formatted="false">"変更を保存"</string>
     <string name="l_1794891dfb9f" formatted="false">"タップして%sと話す"</string>
     <string name="l_17b2b838c5ce" formatted="false">"新規タスク"</string>
@@ -521,6 +522,7 @@
     <string name="l_468011883f77" formatted="false">"カレンダーから削除しました"</string>
     <string name="l_4692078ca087" formatted="false">"ボットホームでこの見出しの下に表示されます。"</string>
     <string name="l_46a6668888b8" formatted="false">"これより長い行はこの文字数で切り詰められます。"</string>
+    <string name="l_46abe2961fed" formatted="false">"バックグラウンドのエージェント処理が完了しました"</string>
     <string name="l_46b885d1d712" formatted="false">"スマート"</string>
     <string name="l_46cae64062c8" formatted="false">"データの取り扱い"</string>
     <string name="l_476489cf57c7" formatted="false">"実行履歴"</string>
@@ -568,6 +570,7 @@
     <string name="l_4d064726954a" formatted="false">"詳細設定"</string>
     <string name="l_4d2148b4405b" formatted="false">"このチャットは完全に削除され、元に戻すことはできません。"</string>
     <string name="l_4d7da83167f0" formatted="false">"このホストには画面がありません"</string>
+    <string name="l_4da1edb79b22" formatted="false">"ユーザの修正により応答が中断されました。"</string>
     <string name="l_4da9c9af9631" formatted="false">"カメラ"</string>
     <string name="l_4e04d804c274" formatted="false">"タイマーを停止"</string>
     <string name="l_4e149bb6c820" formatted="false">"サインイン情報を保存済み"</string>
@@ -810,6 +813,7 @@
     <string name="l_70991670b674" formatted="false">"ロック画面でプライベートなリマインダーを隠す"</string>
     <string name="l_709a23220f2c" formatted="false">"名前"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermesがこのリクエストを受け付けませんでした。通常はHermesとConduitをアップデートすると解決します。"</string>
+    <string name="l_70c0f5ac7a14" formatted="false">"中断されたターンを再開しました"</string>
     <string name="l_70dc41d7bc7c" formatted="false">"お金と家計"</string>
     <string name="l_70f6df62148b" formatted="false">"写真が削除されませんでした。"</string>
     <string name="l_70f8bb9a8a53" formatted="false">"自宅"</string>
@@ -828,6 +832,7 @@
     <string name="l_72f93a51a47e" formatted="false">"ボットの開いているウインドウが閉じます。次に必要になったときに再び起動します。"</string>
     <string name="l_73798216544f" formatted="false">"行を折り返す"</string>
     <string name="l_73989d9c5926" formatted="false">"実行中"</string>
+    <string name="l_73adb0275495" formatted="false">"モデルを変更しました"</string>
     <string name="l_741721b878ea" formatted="false">"見つからないファイルを表示"</string>
     <string name="l_74318eb2624e" formatted="false">"すぐに通知で"</string>
     <string name="l_747bfac4990a" formatted="false">"似たカードへの対応から除外されました"</string>
@@ -1021,6 +1026,7 @@
     <string name="l_9283bfdfbd11" formatted="false">"ハブのスキルは最新です。"</string>
     <string name="l_92d4154323b2" formatted="false">"新しいチャットに名前を付けます。"</string>
     <string name="l_92e8c1f1f3d4" formatted="false">"プライベートURLを許可"</string>
+    <string name="l_92fa2a3c6878" formatted="false">"パーソナリティを変更しました"</string>
     <string name="l_92fed52b3ad8" formatted="false">"ボットの名前には、文字または数字を1つ以上含めてください。"</string>
     <string name="l_930194a4548e" formatted="false">"まだスケジュールになっていません。"</string>
     <string name="l_93039e609d94" formatted="false">"未設定"</string>
@@ -1096,6 +1102,7 @@
     <string name="l_9ba752d20175" formatted="false">"新しいチャットのデフォルトの応答スタイルです。"</string>
     <string name="l_9bbaa51af891" formatted="false">"どちらも同じtailnetにサインインしています。"</string>
     <string name="l_9bc2575c3930" formatted="false">"送信"</string>
+    <string name="l_9beb7cfc042c" formatted="false">"非表示のシステムイベント"</string>
     <string name="l_9bef81456832" formatted="false">"%s という名前のプロジェクトはすでにあります。"</string>
     <string name="l_9bf263ee132c" formatted="false">"スキルの使われ方を確認し、改善を提案します。"</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"%s内"</string>
@@ -1260,6 +1267,7 @@
     <string name="l_afdcfb174d89" formatted="false">"チャットを更新"</string>
     <string name="l_afdf69bbd327" formatted="false">"約束をもっと早く確認する"</string>
     <string name="l_afe36da67645" formatted="false">"1年"</string>
+    <string name="l_afea59a3523b" formatted="false">"バックグラウンドプロセスが完了しました"</string>
     <string name="l_b013d0796330_other" formatted="false">"エージェント%s件が実行中"</string>
     <string name="l_b0555bc229ec" formatted="false">"ローカルネットワーク経由でConduitを接続するには、次のものが必要です："</string>
     <string name="l_b06792894d44" formatted="false">"サーバーアドレス"</string>

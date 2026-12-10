@@ -175,6 +175,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"Isso remove %s do Hermes, então ele não será executado novamente. Os chats das execuções anteriores são mantidos."</string>
     <string name="l_1759be7d1ee5" formatted="false">"Não aprovado"</string>
     <string name="l_17657ca0c0d4" formatted="false">"O nome ou a cor não foi salvo."</string>
+    <string name="l_1789df4982dd" formatted="false">"Notificação do sistema"</string>
     <string name="l_179359b39edb" formatted="false">"Salvar alterações"</string>
     <string name="l_1794891dfb9f" formatted="false">"Toque para falar com %s."</string>
     <string name="l_17b2b838c5ce" formatted="false">"Nova tarefa"</string>
@@ -535,6 +536,7 @@
     <string name="l_468011883f77" formatted="false">"Removido do seu calendário"</string>
     <string name="l_4692078ca087" formatted="false">"O início dos bots mostra o bot sob este título."</string>
     <string name="l_46a6668888b8" formatted="false">"Linhas mais longas são cortadas para esse número de caracteres."</string>
+    <string name="l_46abe2961fed" formatted="false">"Trabalho do agente em segundo plano concluído"</string>
     <string name="l_46b885d1d712" formatted="false">"Inteligente"</string>
     <string name="l_46cae64062c8" formatted="false">"Tratamento de dados"</string>
     <string name="l_476489cf57c7" formatted="false">"Histórico de execuções"</string>
@@ -584,6 +586,7 @@
     <string name="l_4d064726954a" formatted="false">"Avançado"</string>
     <string name="l_4d2148b4405b" formatted="false">"Isso apaga a conversa permanentemente e não pode ser desfeito."</string>
     <string name="l_4d7da83167f0" formatted="false">"Sem tela neste host"</string>
+    <string name="l_4da1edb79b22" formatted="false">"Resposta interrompida por uma correção do usuário."</string>
     <string name="l_4da9c9af9631" formatted="false">"Câmera"</string>
     <string name="l_4e04d804c274" formatted="false">"Parar timer"</string>
     <string name="l_4e149bb6c820" formatted="false">"Login salvo"</string>
@@ -832,6 +835,7 @@
     <string name="l_70991670b674" formatted="false">"Ocultar lembretes privados na Tela Bloqueada"</string>
     <string name="l_709a23220f2c" formatted="false">"Nome"</string>
     <string name="l_70a1dc490cac" formatted="false">"O Hermes não aceitou esta solicitação. Atualizar o Hermes e o Conduit geralmente resolve isso."</string>
+    <string name="l_70c0f5ac7a14" formatted="false">"Turno interrompido retomado"</string>
     <string name="l_70dc41d7bc7c" formatted="false">"Dinheiro e finanças"</string>
     <string name="l_70f6df62148b" formatted="false">"A imagem não foi removida."</string>
     <string name="l_70f8bb9a8a53" formatted="false">"Casa"</string>
@@ -850,6 +854,7 @@
     <string name="l_72f93a51a47e" formatted="false">"As janelas abertas do bot fecham. Ela inicia de novo na próxima vez que for necessária."</string>
     <string name="l_73798216544f" formatted="false">"Quebrar linhas"</string>
     <string name="l_73989d9c5926" formatted="false">"Em execução"</string>
+    <string name="l_73adb0275495" formatted="false">"Modelo alterado"</string>
     <string name="l_741721b878ea" formatted="false">"Mostrar arquivos ausentes"</string>
     <string name="l_74318eb2624e" formatted="false">"Na hora, com notificação"</string>
     <string name="l_747bfac4990a" formatted="false">"O que você fez com cartões parecidos deixou isso de fora"</string>
@@ -1053,6 +1058,7 @@
     <string name="l_9283bfdfbd11" formatted="false">"As skills do hub estão atualizadas."</string>
     <string name="l_92d4154323b2" formatted="false">"Dá nome aos novos chats."</string>
     <string name="l_92e8c1f1f3d4" formatted="false">"Permitir URLs privadas"</string>
+    <string name="l_92fa2a3c6878" formatted="false">"Personalidade alterada"</string>
     <string name="l_92fed52b3ad8" formatted="false">"Dê ao bot um nome com pelo menos uma letra ou um número."</string>
     <string name="l_930194a4548e" formatted="false">"Ainda não é um agendamento."</string>
     <string name="l_93039e609d94" formatted="false">"Não definido"</string>
@@ -1128,6 +1134,7 @@
     <string name="l_9ba752d20175" formatted="false">"Estilo de resposta padrão para novas conversas."</string>
     <string name="l_9bbaa51af891" formatted="false">"Ambos estão conectados à mesma tailnet."</string>
     <string name="l_9bc2575c3930" formatted="false">"Enviar"</string>
+    <string name="l_9beb7cfc042c" formatted="false">"Evento de sistema oculto"</string>
     <string name="l_9bef81456832" formatted="false">"Já existe um projeto chamado %s."</string>
     <string name="l_9bf263ee132c" formatted="false">"Revisa como as skills são usadas e sugere melhorias."</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"Em %s"</string>
@@ -1296,6 +1303,7 @@
     <string name="l_afdcfb174d89" formatted="false">"Atualizar conversa"</string>
     <string name="l_afdf69bbd327" formatted="false">"Verificar promessas mais cedo"</string>
     <string name="l_afe36da67645" formatted="false">"1 ano"</string>
+    <string name="l_afea59a3523b" formatted="false">"Processo em segundo plano concluído"</string>
     <string name="l_b013d0796330_many" formatted="false">"%s de agentes em execução"</string>
     <string name="l_b013d0796330_one" formatted="false">"%s agente em execução"</string>
     <string name="l_b013d0796330_other" formatted="false">"%s agentes em execução"</string>
