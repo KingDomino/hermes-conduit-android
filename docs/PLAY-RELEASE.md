@@ -20,6 +20,12 @@ These cannot be undone once the first bundle is uploaded.
 
 ### 0.1 The applicationId (package name) is permanent
 
+**Decided 2026-12-10: keep `app.conduit.android` (Option B below).** The
+owner confirmed signing and releasing under the current id, so there is no
+rename and no Firebase re-registration (the existing Firebase Android app
+is already registered under this id, as are `RelayClient.BUNDLE_ID` and
+the relay's `APNS_TOPIC`).
+
 The id is today `app.conduit.android` (`app/build.gradle.kts`). Once an app is
 uploaded to Play under an id, that id can never change or be reused. It also
 appears in: the relay's `bundle_id` check (`RelayClient.BUNDLE_ID`), the relay's
@@ -31,8 +37,10 @@ appears in: the relay's `bundle_id` check (`RelayClient.BUNDLE_ID`), the relay's
 | B | `app.conduit.android` (keep) | Zero code change, but `conduit.app` is a domain nobody here owns; someone else could claim the namespace and it reads as an official id. Works, but weaker. |
 | C | your own domain, reversed (e.g. `com.yourname.conduit`) | Best if you buy a domain, which you also need for a nicer privacy policy URL. |
 
-**This PR does not rename anything.** To switch to option A or C, all of these
-must change together (one small follow-up PR, then a PC build):
+**No rename is planned.** For the record, switching to option A or C would
+have meant all of these changing together (one small follow-up PR, then a
+PC build) — only relevant if this decision is ever revisited before the
+first upload:
 1. `applicationId` in `app/build.gradle.kts` (leave `namespace` as it is, so no
    Kotlin packages move).
 2. `RelayClient.BUNDLE_ID` and the relay's `APNS_TOPIC`.
