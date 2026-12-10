@@ -396,6 +396,7 @@ fun SessionsScreen(
                                 onOpenNotifications = { openNotifications = true },
                                 onOpenInfo = { openInfoPage = it },
                                 onOpenVoice = { openVoice = true },
+                                onOpenPulse = onPulse,
                             )
                         }
                         // Rows that may be out of date say they're being read
@@ -1096,6 +1097,7 @@ private fun SettingsTab(
     onOpenNotifications: () -> Unit = {},
     onOpenInfo: (String) -> Unit = {},
     onOpenVoice: () -> Unit = {},
+    onOpenPulse: () -> Unit = {},
 ) {
     var query by remember { mutableStateOf("") }
     val host = remember(dashboardUrl) {
@@ -1138,6 +1140,7 @@ private fun SettingsTab(
             rows = listOf(
                 SettingsRow(tr("Health"), tr("Share what Health Connect holds"), Icons.Outlined.FavoriteBorder) { onOpenInfo("health") },
                 SettingsRow(tr("Location"), tr("Share where you are, at the detail you choose"), Icons.Outlined.LocationOn) { onOpenInfo("location") },
+                SettingsRow(tr("Pulse (beta)"), tr("What Hermes would bring up on its own"), Icons.Outlined.Notifications) { onOpenPulse() },
             ),
         ),
         SettingsGroup(
