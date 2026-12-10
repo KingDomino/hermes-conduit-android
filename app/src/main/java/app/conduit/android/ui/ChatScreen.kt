@@ -351,7 +351,7 @@ fun ChatScreen(
 
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     if (state.messages.isEmpty()) {
-                        EmptyState("No messages yet. Say hello.")
+                        EmptyState(tr("No messages yet. Say hello."))
                     } else {
                         LazyColumn(
                             state = listState,
