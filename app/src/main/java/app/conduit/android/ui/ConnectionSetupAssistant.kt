@@ -27,6 +27,7 @@ import app.conduit.android.data.SetupFlow
 import app.conduit.android.data.SetupPrompt
 import app.conduit.android.data.SetupStep
 import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import app.conduit.android.ui.theme.ConduitColors
 
 /**
@@ -44,7 +45,7 @@ fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit
     var notSure by remember { mutableStateOf(false) }
     val onBack = { if (flow.canGoBack) flow = flow.back() else onClose() }
     InfoPage(tr("Connection Setup"), onBack) {
-        flow.progressStep?.let { Footnote(tr("Step $it of 2")) }
+        flow.progressStep?.let { Footnote(trf("Step %s of 2", it)) }
         when (flow.step) {
             SetupStep.DASHBOARD -> {
                 InfoSection(tr("Is your Hermes dashboard running?")) {
@@ -67,7 +68,7 @@ fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit
                     MethodRow("Tailscale", tr("Use Tailscale when you want to reach Hermes securely while away from home."), tr("Recommended for remote access")) {
                         flow = flow.selectMethod(AccessMethod.TAILSCALE)
                     }
-                    MethodRow(tr("Cloudflare Tunnel (free)"), tr("No Tailscale needed: Cloudflare gives the dashboard a public HTTPS address you enter in Conduit."), tr("Free")) {
+                    MethodRow(tr("Cloudflare Tunnel (free)"), tr("No Tailscale needed: Cloudflare gives the dashboard a public HTTPS address you enter in Conduit."), tr("Free to use")) {
                         flow = flow.selectMethod(AccessMethod.CLOUDFLARE)
                     }
                     MethodRow(tr("I already have a domain or reverse proxy"), tr("Use this if you already access Hermes through an HTTPS hostname you manage.")) {

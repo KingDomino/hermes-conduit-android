@@ -98,6 +98,7 @@
     <string name="l_0a8dd6adce7a" formatted="false">"7 days"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"Use the previous run's output"</string>
     <string name="l_0aa701170603" formatted="false">"Use your existing HTTPS domain"</string>
+    <string name="l_0b081a8ef476" formatted="false">"Free to use"</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"Preparing…"</string>
     <string name="l_0bb18642b70b" formatted="false">"Usage"</string>
     <string name="l_0bb5b961acbf" formatted="false">"Time asleep and in bed, sleep stages"</string>
@@ -119,6 +120,7 @@
     <string name="l_0e1d7d68e2e4" formatted="false">"No free name for the copy of %s."</string>
     <string name="l_0e2140cbc363" formatted="false">"Delivery status and setup"</string>
     <string name="l_0e5ae727ba97" formatted="false">"Conversation title"</string>
+    <string name="l_0e8731308d72" formatted="false">"Your fingerprint, face or screen lock unlocks the saved sign-in when Conduit opens."</string>
     <string name="l_0ea5e4bc8a79" formatted="false">"Image used when the terminal backend is Docker."</string>
     <string name="l_0ec0533bc512" formatted="false">"Input needed"</string>
     <string name="l_0ed13b4eaa50" formatted="false">"After pairing, run these on the same Hermes profile. First confirm the local relay credential, then send a test. You should receive the test notification on this phone within a few seconds."</string>
@@ -494,6 +496,7 @@
     <string name="l_3a12015d49db" formatted="false">"Interest"</string>
     <string name="l_3a1d8ec5828b" formatted="false">"Skip news you already saw in the chat"</string>
     <string name="l_3a2c76a882dc" formatted="false">"%s voice"</string>
+    <string name="l_3a3517034e06" formatted="false">"Share what Health Connect holds"</string>
     <string name="l_3a7224fab757" formatted="false">"Open tool cards"</string>
     <string name="l_3ab0d73100de" formatted="false">"Updating…"</string>
     <string name="l_3ab70534d0b7" formatted="false">"Hermes is speaking"</string>
@@ -610,6 +613,7 @@
     <string name="l_47fc107139cd" formatted="false">"Hermes ran into a problem with that."</string>
     <string name="l_480fbe598dcd" formatted="false">"Rename Category"</string>
     <string name="l_4813b678b8c8" formatted="false">"SSH backend: keep exported variables between commands. The working directory always carries over."</string>
+    <string name="l_4823ab1e0fd3" formatted="false">"Step %s of 2"</string>
     <string name="l_48755adafe81" formatted="false">"Shakespeare"</string>
     <string name="l_48c2a13dc621" formatted="false">"This session"</string>
     <string name="l_48e601a6ec20" formatted="false">"Calls per hour: %s"</string>
@@ -1976,6 +1980,7 @@
     <string name="l_f2cca83ab2a4" formatted="false">"Image unavailable"</string>
     <string name="l_f2e4be55c8bb" formatted="false">"This question is no longer active."</string>
     <string name="l_f2f3d66a7978" formatted="false">"School"</string>
+    <string name="l_f2fc6759d5ec" formatted="false">"Share where you are, at the detail you choose"</string>
     <string name="l_f3055fc93a90" formatted="false">"Could not pause scheduled job: %s"</string>
     <string name="l_f32d5a3b17e6" formatted="false">"Support"</string>
     <string name="l_f3624da2d495" formatted="false">"The room's settings changed."</string>
