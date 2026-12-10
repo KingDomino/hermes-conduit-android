@@ -455,7 +455,7 @@ def cmd_gen(cat):
             for c, t in forms(p, 'en').items(): dflt['%s_%s' % (names[p], c)] = to_android(t)
             dflt.setdefault('%s_other' % names[p], p)
         else: dflt[names[p]] = p
-    write('values', dflt)
+    per_lang = {}
     dropped = []
     for lang, folder in FOLDER.items():
         e = {}
@@ -465,6 +465,18 @@ def cmd_gen(cat):
                 ok = ph_count(val) <= ph_count(p) if is_plural(p) else ph_count(val) == ph_count(p)
                 if not ok: dropped.append((lang, p)); continue
                 e[('%s_%s' % (names[p], c)) if is_plural(p) else names[p]] = val
+        per_lang[folder] = e
+    # Plural categories some languages have (few/many) but English doesn't
+    # still need a default-locale entry, or release lint fails them as
+    # ExtraTranslation. The default text is the English "other" form;
+    # English plural rules only ever select one/other.
+    for e in per_lang.values():
+        for key in e:
+            if key not in dflt:
+                base = key.rsplit('_', 1)[0]
+                dflt[key] = dflt.get(base + '_other') or dflt.get(base) or key
+    write('values', dflt)
+    for folder, e in per_lang.items():
         write(folder, e)
     # locales for Android 13+ system settings, and keep the generated names from being shrunk
     os.makedirs(os.path.join(RES, 'xml'), exist_ok=True)
