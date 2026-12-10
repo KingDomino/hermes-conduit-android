@@ -50,6 +50,7 @@
     <string name="l_055fbd4270b8" formatted="false">"Grup yönlendirici"</string>
     <string name="l_056755b49740" formatted="false">"%2$s işten %1$s tanesi bitti"</string>
     <string name="l_058bf7d29973" formatted="false">"Hermes, onayınızı ya da yanıtınızı bir dakika beklediğinde veya bir istek başarısız olduğunda arar. Canlı aramada sesli yanıt verebilirsiniz."</string>
+    <string name="l_059ed1baedcd" formatted="false">"Bağlanmak için yardım mı gerekiyor?"</string>
     <string name="l_0613864d89d5" formatted="false">"Bağlam penceresi"</string>
     <string name="l_0619c08b1201" formatted="false">"%s bekleniyor"</string>
     <string name="l_06372ff7166c" formatted="false">"Devam ediyor · Yap %s"</string>

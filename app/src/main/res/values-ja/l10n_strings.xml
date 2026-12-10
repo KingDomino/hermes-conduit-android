@@ -50,6 +50,7 @@
     <string name="l_055fbd4270b8" formatted="false">"グループルーター"</string>
     <string name="l_056755b49740" formatted="false">"%2$s件中%1$s件完了"</string>
     <string name="l_058bf7d29973" formatted="false">"承認や回答を1分待っても返事がないとき、またはリクエストが失敗したときにHermesが電話します。ライブ通話では声で答えられます。"</string>
+    <string name="l_059ed1baedcd" formatted="false">"接続でお困りですか？"</string>
     <string name="l_0613864d89d5" formatted="false">"コンテキストウィンドウ"</string>
     <string name="l_0619c08b1201" formatted="false">"%sを待っています"</string>
     <string name="l_06372ff7166c" formatted="false">"進行中 · 実行 %s"</string>

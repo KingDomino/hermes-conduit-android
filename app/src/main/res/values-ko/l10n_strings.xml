@@ -50,6 +50,7 @@
     <string name="l_055fbd4270b8" formatted="false">"그룹 라우터"</string>
     <string name="l_056755b49740" formatted="false">"%2$s개 중 %1$s개 완료"</string>
     <string name="l_058bf7d29973" formatted="false">"승인이나 답변을 1분 동안 기다렸거나 요청이 실패하면 Hermes가 전화해요. 라이브 통화에서는 말로 답할 수 있어요."</string>
+    <string name="l_059ed1baedcd" formatted="false">"연결에 도움이 필요한가요?"</string>
     <string name="l_0613864d89d5" formatted="false">"컨텍스트 창"</string>
     <string name="l_0619c08b1201" formatted="false">"%s 대기 중"</string>
     <string name="l_06372ff7166c" formatted="false">"진행 중 · 실행 %s"</string>

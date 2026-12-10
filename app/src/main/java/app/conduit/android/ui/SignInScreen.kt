@@ -48,16 +48,28 @@ fun SignInScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmForget by remember { mutableStateOf(false) }
+    var showSetup by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.signedIn) {
         if (state.signedIn) onSignedIn()
+    }
+
+    // First-run onboarding (iOS login screen's "Need help connecting?"): the
+    // guided Connection Setup assistant, handing back to the address field.
+    if (showSetup) {
+        ConnectionSetupAssistant(
+            onChangeConnection = { showSetup = false },
+            onClose = { showSetup = false },
+            fromSignIn = true,
+        )
+        return
     }
 
     if (confirmForget) {
         AlertDialog(
             onDismissRequest = { confirmForget = false },
             title = { Text(tr("Remove Dashboard?")) },
-            text = { Text("This dashboard's saved sign-in and cookies will be deleted from this device.") },
+            text = { Text(tr("This dashboard's saved sign-in and cookies will be deleted from this device.")) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -84,15 +96,15 @@ fun SignInScreen(
             verticalArrangement = Arrangement.Center,
         ) {
             Text(tr("Conduit"), style = MaterialTheme.typography.headlineMedium, color = ConduitColors.TextPrimary)
-            Text("Sign in to your Hermes dashboard", style = MaterialTheme.typography.bodyMedium, color = ConduitColors.TextSecondary)
+            Text(tr("Sign in to your Hermes dashboard"), style = MaterialTheme.typography.bodyMedium, color = ConduitColors.TextSecondary)
             Spacer(Modifier.height(24.dp))
 
             // dashboard URL
             OutlinedTextField(
                 value = state.url,
                 onValueChange = viewModel::onUrlChange,
-                label = { Text("Dashboard URL") },
-                placeholder = { Text("http://100.x.x.x:9119 or https://…") },
+                label = { Text(tr("Dashboard URL")) },
+                placeholder = { Text(tr("http://100.x.x.x:9119 or https://…")) },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                 modifier = Modifier.fillMaxWidth(),
@@ -108,7 +120,7 @@ fun SignInScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = if (state.username.isNotBlank()) "Saved dashboard · ${state.username}" else tr("Saved dashboard"),
+                        text = if (state.username.isNotBlank()) trf("Saved dashboard · %s", state.username) else tr("Saved dashboard"),
                         color = ConduitColors.TextSecondary,
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f),
@@ -122,7 +134,7 @@ fun SignInScreen(
             if (state.insecureWarning) {
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    text = "Insecure connection: this http:// address isn't on a private or Tailscale network.",
+                    text = tr("Insecure connection: this http:// address isn't on a private or Tailscale network."),
                     color = MaterialTheme.colorScheme.error,
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.fillMaxWidth(),
@@ -151,6 +163,16 @@ fun SignInScreen(
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = viewModel::checkUrl, enabled = state.url.isNotBlank() && !state.busy, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Connect"))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    // iOS login screen's help link (LoginHelpLink): the guided
+                    // Connection Setup assistant, for a first sign-in that
+                    // doesn't know an address yet.
+                    TextButton(
+                        onClick = { showSetup = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(tr("Need help connecting?"), color = ConduitColors.Accent)
                     }
                 }
 

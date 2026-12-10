@@ -39,7 +39,7 @@ import app.conduit.android.ui.theme.ConduitColors
  * connection test, review, repair mode, Cloudflare Access and TLS pages.
  */
 @Composable
-fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit) {
+fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit, fromSignIn: Boolean = false) {
     var flow by remember { mutableStateOf(SetupFlow()) }
     var notSure by remember { mutableStateOf(false) }
     val onBack = { if (flow.canGoBack) flow = flow.back() else onClose() }
@@ -96,8 +96,8 @@ fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit
                 tr("Tailscale gives you secure access from anywhere, including the recommended Tailscale Serve path:"),
                 flow,
                 numbered = listOf(
-                    "Tailscale is installed on the Hermes machine.",
-                    "Tailscale is installed on this phone.",
+                    tr("Tailscale is installed on the Hermes machine."),
+                    tr("Tailscale is installed on this phone."),
                     tr("Both are signed in to the same tailnet."),
                     tr("The Hermes dashboard is running."),
                     tr("Hermes configures Tailscale Serve for the dashboard."),
@@ -121,9 +121,16 @@ fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit
                 onReady = { flow = flow.confirmDetailsReady() },
             )
             SetupStep.DONE -> InfoSection(tr("You have what you need")) {
-                Footnote("Next, enter the address Hermes gave you on the sign-in screen. Change Connection signs out of this dashboard so you can enter it.")
-                ActionButton(tr("Change Connection"), ConduitColors.Accent, onClick = onChangeConnection)
-                ActionButton(tr("Done"), ConduitColors.Aura, onClick = onClose)
+                if (fromSignIn) {
+                    // First run (iOS login screen entry): the hand-off is back
+                    // to the address field, not a Change Connection sign-out.
+                    Footnote(tr("Next, enter the address Hermes gave you on the sign-in screen."))
+                    ActionButton(tr("Enter the address"), ConduitColors.Accent, onClick = onClose)
+                } else {
+                    Footnote(tr("Next, enter the address Hermes gave you on the sign-in screen. Change Connection signs out of this dashboard so you can enter it."))
+                    ActionButton(tr("Change Connection"), ConduitColors.Accent, onClick = onChangeConnection)
+                    ActionButton(tr("Done"), ConduitColors.Aura, onClick = onClose)
+                }
             }
         }
     }

@@ -50,6 +50,7 @@
     <string name="l_055fbd4270b8" formatted="false">"Roteador de grupo"</string>
     <string name="l_056755b49740" formatted="false">"%1$s de %2$s concluídas"</string>
     <string name="l_058bf7d29973" formatted="false">"O Hermes liga quando já esperou um minuto pela sua aprovação ou resposta, ou quando um pedido falha. Em uma chamada ao vivo, você pode responder em voz alta."</string>
+    <string name="l_059ed1baedcd" formatted="false">"Precisa de ajuda para conectar?"</string>
     <string name="l_0613864d89d5" formatted="false">"Janela de contexto"</string>
     <string name="l_0619c08b1201" formatted="false">"Aguardando %s"</string>
     <string name="l_06372ff7166c" formatted="false">"Em andamento · Fazer %s"</string>
