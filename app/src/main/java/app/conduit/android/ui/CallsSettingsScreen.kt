@@ -220,7 +220,7 @@ fun CallsSettingsScreen(connection: ConduitConnection, onBack: () -> Unit) {
                         Footnote(tr("Past a limit, a finished job sends its usual notification instead of calling. These settings are this profile's, kept on your Hermes host."))
                     }
                     if (state.saveFailed) {
-                        Text("Hermes didn't take that change. The settings are back as the host keeps them.", color = ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp)
+                        Text(tr("Hermes didn't take that change. The settings are back as the host keeps them."), color = ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp)
                     }
                 }
                 state.loadFailed -> {

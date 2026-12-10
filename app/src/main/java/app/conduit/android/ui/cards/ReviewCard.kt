@@ -897,7 +897,7 @@ private fun SheetBar(title: String, state: ReviewSheetState, onClose: () -> Unit
                     MenuLabel(tr("Round"))
                     (state.review.round downTo 1).forEach { number ->
                         DropdownMenuItem(
-                            text = { Text("Round $number") },
+                            text = { Text(trf("Round %s", number)) },
                             trailingIcon = {
                                 if (number == state.roundNumber) {
                                     Icon(ConduitIcons.Checkmark, contentDescription = null, modifier = Modifier.size(16.dp))

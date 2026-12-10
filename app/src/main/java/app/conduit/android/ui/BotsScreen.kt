@@ -234,7 +234,7 @@ fun BotsScreen(
             onDismissRequest = { deleteFor = null },
             title = { Text(trf("Delete %s?", bot.displayLabel)) },
             text = {
-                Text("This permanently deletes the bot's Hermes profile, with its chats, memory and skills. This can't be undone.")
+                Text(tr("This permanently deletes the bot's Hermes profile, with its chats, memory and skills. This can't be undone."))
             },
             confirmButton = {
                 TextButton(onClick = { deleteFor = null; viewModel.delete(bot) }) {

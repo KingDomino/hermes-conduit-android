@@ -508,7 +508,7 @@ private fun GroupRoomScreen(
                         )
                     }
                     androidx.compose.material3.DropdownMenuItem(
-                        text = { Text("Disband group chat", color = ConduitColors.Attention) },
+                        text = { Text(tr("Disband group chat"), color = ConduitColors.Attention) },
                         onClick = { menuOpen = false; confirmDisband = true },
                     )
                 }
@@ -676,7 +676,7 @@ private fun GroupRoomScreen(
         AlertDialog(
             onDismissRequest = { confirmDisband = false },
             title = { Text(tr("Disband this group chat?")) },
-            text = { Text("It stops the room's work and can't be reopened.") },
+            text = { Text(tr("It stops the room's work and can't be reopened.")) },
             confirmButton = {
                 TextButton(onClick = { confirmDisband = false; scope.launch { session.disband() } }) {
                     Text(tr("Disband"), color = ConduitColors.Attention)
@@ -829,12 +829,12 @@ private fun ApprovalRow(approval: GroupPendingApproval, who: String, enabled: Bo
         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp)
             .clip(RoundedCornerShape(14.dp)).background(ConduitColors.Surface).padding(12.dp),
     ) {
-        Text("$who needs approval", color = ConduitColors.Attention, style = MaterialTheme.typography.labelLarge)
+        Text(trf("%s needs approval", who), color = ConduitColors.Attention, style = MaterialTheme.typography.labelLarge)
         if (approval.description.isNotBlank()) Text(tr(approval.description), color = ConduitColors.TextPrimary, style = MaterialTheme.typography.bodySmall)
         if (approval.command.isNotBlank()) Text(approval.command, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.bodySmall, maxLines = 4, overflow = TextOverflow.Ellipsis)
         if (enabled) {
             Row(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (approval.allows("once")) TextButton(onClick = { onAnswer("once") }) { Text("Allow once") }
+                if (approval.allows("once")) TextButton(onClick = { onAnswer("once") }) { Text(tr("Allow once")) }
                 if (approval.allows("deny")) TextButton(onClick = { onAnswer("deny") }) { Text(tr("Deny"), color = ConduitColors.Attention) }
             }
         }

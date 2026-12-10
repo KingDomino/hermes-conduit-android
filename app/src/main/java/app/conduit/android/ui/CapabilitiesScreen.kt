@@ -229,7 +229,7 @@ private fun SearchBar(query: String, onQuery: (String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.weight(1f)) {
-            if (query.isEmpty()) Text("Search skills, tools", color = ConduitColors.TextSecondary, fontSize = 15.sp)
+            if (query.isEmpty()) Text(tr("Search skills, tools"), color = ConduitColors.TextSecondary, fontSize = 15.sp)
             BasicTextField(
                 value = query,
                 onValueChange = onQuery,
