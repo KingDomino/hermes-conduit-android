@@ -97,6 +97,7 @@ import okhttp3.OkHttpClient
 @Composable
 fun ChatScreen(
     viewModel: ChatViewModel,
+    connection: ConduitConnection,
     title: String = tr("Chat"),
     onBack: () -> Unit,
     /** Open another chat (a Branch): its STORED session id and the profile it lives in. */
@@ -177,6 +178,7 @@ fun ChatScreen(
     var renameOpen by remember { mutableStateOf(false) }
     var deleteOpen by remember { mutableStateOf(false) }
     var contextSheetOpen by remember { mutableStateOf(false) }
+    var botScreenOpen by remember { mutableStateOf(false) }
 
     // Archived or deleted: the chat is gone, back to the list.
     LaunchedEffect(closed) { if (closed) onBack() }
@@ -190,6 +192,13 @@ fun ChatScreen(
     val chatBot = remember(botRoster, profileName) {
         botRoster.firstOrNull { it.name.equals(profileName, ignoreCase = true) }
     }
+    // "Bot's Screen" in the ⋯ menu, only where the bot's host can have one:
+    // asked while the menu is shut, as iOS asks it (`BotScreenSupport`).
+    val botScreenSupported = rememberChatBotScreenSupport(
+        connection,
+        chatBot,
+        connected = socketState == SocketState.Open,
+    )
     // The composer and the voice sheet name the agent whose chat is open
     // (iOS `composerPlaceholder`).
     val agentName = remember(botRoster, profileName) {
@@ -524,6 +533,7 @@ fun ChatScreen(
                         chatFolder,
                     )
                 },
+                onBotScreen = if (botScreenSupported && chatBot != null) ({ botScreenOpen = true }) else null,
             )
 
             ComingSoonHost()
@@ -563,6 +573,12 @@ fun ChatScreen(
 
     if (contextSheetOpen) {
         ContextSheet(viewModel = viewModel, onDismiss = { contextSheetOpen = false })
+    }
+
+    if (botScreenOpen) {
+        chatBot?.let { bot ->
+            ChatBotScreenDialog(connection, bot, onDismiss = { botScreenOpen = false })
+        }
     }
 
     // The voice conversation covers the chat; the chat keeps what was said.
@@ -617,6 +633,7 @@ private fun ChatHeader(
     onArchive: () -> Unit,
     onDelete: () -> Unit,
     onArtifacts: () -> Unit,
+    onBotScreen: (() -> Unit)?,
 ) {
     Box(
         modifier = Modifier
@@ -698,14 +715,13 @@ private fun ChatHeader(
                     text = { Text(tr("Artifacts")) },
                     onClick = { onMenuOpenChange(false); onArtifacts() },
                 )
-                DropdownMenuItem(
-                    text = { Text(tr("Change Folder…")) },
-                    onClick = { onMenuOpenChange(false); comingSoon() },
-                )
-                DropdownMenuItem(
-                    text = { Text(tr("Bot's Screen")) },
-                    onClick = { onMenuOpenChange(false); comingSoon() },
-                )
+                if (onBotScreen != null) {
+                    DropdownMenuItem(
+                        text = { Text(tr("Bot's Screen")) },
+                        enabled = status.connected,
+                        onClick = { onMenuOpenChange(false); onBotScreen() },
+                    )
+                }
                 HorizontalDivider()
                 DropdownMenuItem(
                     text = { Text(tr("Rename…")) },

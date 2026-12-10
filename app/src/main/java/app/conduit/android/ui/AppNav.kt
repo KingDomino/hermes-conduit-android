@@ -238,7 +238,7 @@ fun AppNav(
                     initializer { ChatViewModel.forNew(connection, cwd = cwd, profile = folderProfile) }
                 },
             )
-            ChatRoute(viewModel = vm, nav = nav, profile = profile)
+            ChatRoute(viewModel = vm, connection = connection, nav = nav, profile = profile)
         }
 
         // --- Chat: new chat "chat/new"; VM factory calls createSession() ---
@@ -249,7 +249,7 @@ fun AppNav(
                     initializer { ChatViewModel.forNew(connection) }
                 },
             )
-            ChatRoute(viewModel = vm, nav = nav, profile = profile, takesShare = true)
+            ChatRoute(viewModel = vm, connection = connection, nav = nav, profile = profile, takesShare = true)
         }
 
         // --- Chat: existing chat "chat/{stored}?profile={profile}" ---
@@ -270,7 +270,7 @@ fun AppNav(
                     initializer { ChatViewModel.forStored(connection, stored, app.chatCache, profile = chatProfile) }
                 },
             )
-            ChatRoute(viewModel = vm, nav = nav, profile = profile, stored = stored)
+            ChatRoute(viewModel = vm, connection = connection, nav = nav, profile = profile, stored = stored)
         }
 
         // --- Folder: the chat's (or a project's) host files (iOS ⋯ › Artifacts › Folder) ---
@@ -323,6 +323,7 @@ fun AppNav(
 @Composable
 private fun ChatRoute(
     viewModel: ChatViewModel,
+    connection: ConduitConnection,
     nav: NavHostController,
     profile: String?,
     stored: String? = null,
@@ -370,6 +371,7 @@ private fun ChatRoute(
     } else {
         ChatScreen(
             viewModel = viewModel,
+            connection = connection,
             onBack = { nav.popBackStack() },
             onOpenChat = { stored, chatProfile ->
                 nav.navigate(ChatStoredRoute.build(stored, chatProfile))
