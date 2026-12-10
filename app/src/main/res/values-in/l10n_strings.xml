@@ -173,6 +173,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"Ini menghapus %s dari Hermes sehingga tidak akan berjalan lagi. Obrolan dari jalannya sebelumnya tetap disimpan."</string>
     <string name="l_1759be7d1ee5" formatted="false">"Tidak disetujui"</string>
     <string name="l_17657ca0c0d4" formatted="false">"Nama atau warna tidak disimpan."</string>
+    <string name="l_1789df4982dd" formatted="false">"Pemberitahuan sistem"</string>
     <string name="l_179359b39edb" formatted="false">"Simpan perubahan"</string>
     <string name="l_1794891dfb9f" formatted="false">"Ketuk untuk berbicara dengan %s."</string>
     <string name="l_17b2b838c5ce" formatted="false">"Tugas baru"</string>
@@ -521,6 +522,7 @@
     <string name="l_468011883f77" formatted="false">"Dihapus dari kalender Anda"</string>
     <string name="l_4692078ca087" formatted="false">"Beranda Bot menampilkan bot di bawah judul ini."</string>
     <string name="l_46a6668888b8" formatted="false">"Baris yang lebih panjang dipotong sampai jumlah karakter ini."</string>
+    <string name="l_46abe2961fed" formatted="false">"Pekerjaan agen latar selesai"</string>
     <string name="l_46b885d1d712" formatted="false">"Cerdas"</string>
     <string name="l_46cae64062c8" formatted="false">"Penanganan data"</string>
     <string name="l_476489cf57c7" formatted="false">"Riwayat eksekusi"</string>
@@ -568,6 +570,7 @@
     <string name="l_4d064726954a" formatted="false">"Lanjutan"</string>
     <string name="l_4d2148b4405b" formatted="false">"Tindakan ini menghapus percakapan secara permanen dan tidak dapat diurungkan."</string>
     <string name="l_4d7da83167f0" formatted="false">"Tidak ada layar di host ini"</string>
+    <string name="l_4da1edb79b22" formatted="false">"Respons terputus oleh koreksi pengguna."</string>
     <string name="l_4da9c9af9631" formatted="false">"Kamera"</string>
     <string name="l_4e04d804c274" formatted="false">"Hentikan timer"</string>
     <string name="l_4e149bb6c820" formatted="false">"Login tersimpan"</string>
@@ -810,6 +813,7 @@
     <string name="l_70991670b674" formatted="false">"Sembunyikan pengingat pribadi di Layar Kunci"</string>
     <string name="l_709a23220f2c" formatted="false">"Nama"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermes tidak menerima permintaan ini. Memperbarui Hermes dan Conduit biasanya dapat mengatasinya."</string>
+    <string name="l_70c0f5ac7a14" formatted="false">"Giliran yang terinterupsi dilanjutkan"</string>
     <string name="l_70dc41d7bc7c" formatted="false">"Uang dan keuangan"</string>
     <string name="l_70f6df62148b" formatted="false">"Gambar tidak dihapus."</string>
     <string name="l_70f8bb9a8a53" formatted="false">"Rumah"</string>
@@ -828,6 +832,7 @@
     <string name="l_72f93a51a47e" formatted="false">"Jendela bot yang terbuka akan ditutup. Layar mulai lagi saat dibutuhkan berikutnya."</string>
     <string name="l_73798216544f" formatted="false">"Bungkus Baris"</string>
     <string name="l_73989d9c5926" formatted="false">"Berjalan"</string>
+    <string name="l_73adb0275495" formatted="false">"Model diubah"</string>
     <string name="l_741721b878ea" formatted="false">"Tampilkan file yang hilang"</string>
     <string name="l_74318eb2624e" formatted="false">"Segera, dengan notifikasi"</string>
     <string name="l_747bfac4990a" formatted="false">"Yang Anda lakukan pada kartu serupa membuatnya disisihkan"</string>
@@ -1021,6 +1026,7 @@
     <string name="l_9283bfdfbd11" formatted="false">"Skill hub sudah terbaru."</string>
     <string name="l_92d4154323b2" formatted="false">"Memberi nama obrolan baru."</string>
     <string name="l_92e8c1f1f3d4" formatted="false">"Izinkan URL pribadi"</string>
+    <string name="l_92fa2a3c6878" formatted="false">"Kepribadian diubah"</string>
     <string name="l_92fed52b3ad8" formatted="false">"Beri bot nama dengan setidaknya satu huruf atau angka."</string>
     <string name="l_930194a4548e" formatted="false">"Belum menjadi jadwal."</string>
     <string name="l_93039e609d94" formatted="false">"Belum diatur"</string>
@@ -1096,6 +1102,7 @@
     <string name="l_9ba752d20175" formatted="false">"Gaya respons default untuk percakapan baru."</string>
     <string name="l_9bbaa51af891" formatted="false">"Keduanya masuk ke tailnet yang sama."</string>
     <string name="l_9bc2575c3930" formatted="false">"Kirim"</string>
+    <string name="l_9beb7cfc042c" formatted="false">"Peristiwa sistem tersembunyi"</string>
     <string name="l_9bef81456832" formatted="false">"Sudah ada proyek bernama %s."</string>
     <string name="l_9bf263ee132c" formatted="false">"Meninjau cara skill dipakai dan menyarankan perbaikan."</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"Di %s"</string>
@@ -1260,6 +1267,7 @@
     <string name="l_afdcfb174d89" formatted="false">"Segarkan percakapan"</string>
     <string name="l_afdf69bbd327" formatted="false">"Periksa janji lebih cepat"</string>
     <string name="l_afe36da67645" formatted="false">"1 tahun"</string>
+    <string name="l_afea59a3523b" formatted="false">"Proses latar selesai"</string>
     <string name="l_b013d0796330_other" formatted="false">"%s agen berjalan"</string>
     <string name="l_b0555bc229ec" formatted="false">"Inilah yang Anda perlukan untuk menghubungkan Conduit melalui jaringan lokal Anda:"</string>
     <string name="l_b06792894d44" formatted="false">"Alamat server"</string>

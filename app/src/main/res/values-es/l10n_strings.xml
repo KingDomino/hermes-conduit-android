@@ -175,6 +175,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"Esto elimina %s de Hermes, así que no volverá a ejecutarse. Los chats de sus ejecuciones anteriores se conservan."</string>
     <string name="l_1759be7d1ee5" formatted="false">"No aprobado"</string>
     <string name="l_17657ca0c0d4" formatted="false">"El nombre o el color no se guardaron."</string>
+    <string name="l_1789df4982dd" formatted="false">"Notificación del sistema"</string>
     <string name="l_179359b39edb" formatted="false">"Guardar cambios"</string>
     <string name="l_1794891dfb9f" formatted="false">"Toca para hablar con %s."</string>
     <string name="l_17b2b838c5ce" formatted="false">"Nueva tarea"</string>
@@ -535,6 +536,7 @@
     <string name="l_468011883f77" formatted="false">"Quitado de tu calendario"</string>
     <string name="l_4692078ca087" formatted="false">"Inicio de bots muestra el bot bajo este encabezado."</string>
     <string name="l_46a6668888b8" formatted="false">"Las líneas más largas se cortan a esta cantidad de caracteres."</string>
+    <string name="l_46abe2961fed" formatted="false">"El trabajo del agente en segundo plano terminó"</string>
     <string name="l_46b885d1d712" formatted="false">"Inteligente"</string>
     <string name="l_46cae64062c8" formatted="false">"Tratamiento de datos"</string>
     <string name="l_476489cf57c7" formatted="false">"Historial de ejecuciones"</string>
@@ -584,6 +586,7 @@
     <string name="l_4d064726954a" formatted="false">"Avanzado"</string>
     <string name="l_4d2148b4405b" formatted="false">"Esto elimina la conversación permanentemente y no se puede deshacer."</string>
     <string name="l_4d7da83167f0" formatted="false">"No hay pantalla en este host"</string>
+    <string name="l_4da1edb79b22" formatted="false">"Respuesta interrumpida por una corrección del usuario."</string>
     <string name="l_4da9c9af9631" formatted="false">"Cámara"</string>
     <string name="l_4e04d804c274" formatted="false">"Detener temporizador"</string>
     <string name="l_4e149bb6c820" formatted="false">"Inicio de sesión guardado"</string>
@@ -832,6 +835,7 @@
     <string name="l_70991670b674" formatted="false">"Ocultar recordatorios privados en la pantalla de bloqueo"</string>
     <string name="l_709a23220f2c" formatted="false">"Nombre"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermes no aceptó esta solicitud. Normalmente se soluciona actualizando Hermes y Conduit."</string>
+    <string name="l_70c0f5ac7a14" formatted="false">"Se reanudó el turno interrumpido"</string>
     <string name="l_70dc41d7bc7c" formatted="false">"Dinero y finanzas"</string>
     <string name="l_70f6df62148b" formatted="false">"La imagen no se quitó."</string>
     <string name="l_70f8bb9a8a53" formatted="false">"Casa"</string>
@@ -850,6 +854,7 @@
     <string name="l_72f93a51a47e" formatted="false">"Se cierran las ventanas abiertas del bot. Vuelve a iniciarse la próxima vez que haga falta."</string>
     <string name="l_73798216544f" formatted="false">"Ajustar líneas"</string>
     <string name="l_73989d9c5926" formatted="false">"En ejecución"</string>
+    <string name="l_73adb0275495" formatted="false">"Modelo cambiado"</string>
     <string name="l_741721b878ea" formatted="false">"Mostrar archivos que faltan"</string>
     <string name="l_74318eb2624e" formatted="false">"Al momento, con notificación"</string>
     <string name="l_747bfac4990a" formatted="false">"Lo que hiciste con tarjetas como esta lo dejó fuera"</string>
@@ -1053,6 +1058,7 @@
     <string name="l_9283bfdfbd11" formatted="false">"Las habilidades del hub están actualizadas."</string>
     <string name="l_92d4154323b2" formatted="false">"Pone nombre a los chats nuevos."</string>
     <string name="l_92e8c1f1f3d4" formatted="false">"Permitir URL privadas"</string>
+    <string name="l_92fa2a3c6878" formatted="false">"Personalidad cambiada"</string>
     <string name="l_92fed52b3ad8" formatted="false">"Ponle al bot un nombre con al menos una letra o un número."</string>
     <string name="l_930194a4548e" formatted="false">"Todavía no es una programación."</string>
     <string name="l_93039e609d94" formatted="false">"Sin definir"</string>
@@ -1128,6 +1134,7 @@
     <string name="l_9ba752d20175" formatted="false">"Estilo de respuesta predeterminado para conversaciones nuevas."</string>
     <string name="l_9bbaa51af891" formatted="false">"Ambos tienen la sesión iniciada en la misma tailnet."</string>
     <string name="l_9bc2575c3930" formatted="false">"Enviar"</string>
+    <string name="l_9beb7cfc042c" formatted="false">"Evento del sistema oculto"</string>
     <string name="l_9bef81456832" formatted="false">"Ya hay un proyecto llamado %s."</string>
     <string name="l_9bf263ee132c" formatted="false">"Revisa cómo se usan las skills y sugiere mejoras."</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"En %s"</string>
@@ -1296,6 +1303,7 @@
     <string name="l_afdcfb174d89" formatted="false">"Actualizar conversación"</string>
     <string name="l_afdf69bbd327" formatted="false">"Revisar las promesas antes"</string>
     <string name="l_afe36da67645" formatted="false">"1 año"</string>
+    <string name="l_afea59a3523b" formatted="false">"El proceso en segundo plano terminó"</string>
     <string name="l_b013d0796330_many" formatted="false">"%s de agentes en curso"</string>
     <string name="l_b013d0796330_one" formatted="false">"%s agente en curso"</string>
     <string name="l_b013d0796330_other" formatted="false">"%s agentes en curso"</string>

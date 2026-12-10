@@ -173,6 +173,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"Hermes에서 %s을(를) 삭제하므로 다시 실행되지 않습니다. 이전 실행의 채팅은 유지됩니다."</string>
     <string name="l_1759be7d1ee5" formatted="false">"승인되지 않음"</string>
     <string name="l_17657ca0c0d4" formatted="false">"이름이나 색상이 저장되지 않았어요."</string>
+    <string name="l_1789df4982dd" formatted="false">"시스템 알림"</string>
     <string name="l_179359b39edb" formatted="false">"변경 사항 저장"</string>
     <string name="l_1794891dfb9f" formatted="false">"탭하여 %s와(과) 대화하세요."</string>
     <string name="l_17b2b838c5ce" formatted="false">"새 태스크"</string>
@@ -521,6 +522,7 @@
     <string name="l_468011883f77" formatted="false">"캘린더에서 제거됨"</string>
     <string name="l_4692078ca087" formatted="false">"봇 홈에서 이 제목 아래에 표시됩니다."</string>
     <string name="l_46a6668888b8" formatted="false">"더 긴 줄은 이 글자 수로 잘립니다."</string>
+    <string name="l_46abe2961fed" formatted="false">"백그라운드 에이전트 완료됨"</string>
     <string name="l_46b885d1d712" formatted="false">"스마트"</string>
     <string name="l_46cae64062c8" formatted="false">"데이터 처리"</string>
     <string name="l_476489cf57c7" formatted="false">"실행 기록"</string>
@@ -568,6 +570,7 @@
     <string name="l_4d064726954a" formatted="false">"고급"</string>
     <string name="l_4d2148b4405b" formatted="false">"대화가 영구적으로 삭제되며 되돌릴 수 없어요."</string>
     <string name="l_4d7da83167f0" formatted="false">"이 호스트에는 화면이 없음"</string>
+    <string name="l_4da1edb79b22" formatted="false">"사용자 수정으로 응답이 중단됐어요."</string>
     <string name="l_4da9c9af9631" formatted="false">"카메라"</string>
     <string name="l_4e04d804c274" formatted="false">"타이머 중지"</string>
     <string name="l_4e149bb6c820" formatted="false">"저장된 로그인"</string>
@@ -810,6 +813,7 @@
     <string name="l_70991670b674" formatted="false">"잠금 화면에서 개인적인 알림 숨기기"</string>
     <string name="l_709a23220f2c" formatted="false">"이름"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermes가 이 요청을 받아들이지 않았어요. 보통 Hermes와 Conduit을 업데이트하면 해결돼요."</string>
+    <string name="l_70c0f5ac7a14" formatted="false">"중단된 턴을 재개함"</string>
     <string name="l_70dc41d7bc7c" formatted="false">"돈과 재정"</string>
     <string name="l_70f6df62148b" formatted="false">"사진이 제거되지 않았어요."</string>
     <string name="l_70f8bb9a8a53" formatted="false">"집"</string>
@@ -828,6 +832,7 @@
     <string name="l_72f93a51a47e" formatted="false">"봇의 열린 창이 닫힙니다. 다음에 필요할 때 다시 시작됩니다."</string>
     <string name="l_73798216544f" formatted="false">"줄 바꿈"</string>
     <string name="l_73989d9c5926" formatted="false">"실행 중"</string>
+    <string name="l_73adb0275495" formatted="false">"모델 변경됨"</string>
     <string name="l_741721b878ea" formatted="false">"없는 파일 표시"</string>
     <string name="l_74318eb2624e" formatted="false">"바로 알림으로"</string>
     <string name="l_747bfac4990a" formatted="false">"비슷한 카드를 처리한 방식 때문에 제외됨"</string>
@@ -1021,6 +1026,7 @@
     <string name="l_9283bfdfbd11" formatted="false">"허브 스킬이 최신 상태입니다."</string>
     <string name="l_92d4154323b2" formatted="false">"새 채팅의 이름을 짓습니다."</string>
     <string name="l_92e8c1f1f3d4" formatted="false">"사설 URL 허용"</string>
+    <string name="l_92fa2a3c6878" formatted="false">"성격 변경됨"</string>
     <string name="l_92fed52b3ad8" formatted="false">"봇 이름에는 문자나 숫자가 하나 이상 있어야 해요."</string>
     <string name="l_930194a4548e" formatted="false">"아직 일정이 아닙니다."</string>
     <string name="l_93039e609d94" formatted="false">"설정 안 됨"</string>
@@ -1096,6 +1102,7 @@
     <string name="l_9ba752d20175" formatted="false">"새 대화의 기본 응답 스타일."</string>
     <string name="l_9bbaa51af891" formatted="false">"두 기기 모두 같은 tailnet에 로그인되어 있어요."</string>
     <string name="l_9bc2575c3930" formatted="false">"보내기"</string>
+    <string name="l_9beb7cfc042c" formatted="false">"숨겨진 시스템 이벤트"</string>
     <string name="l_9bef81456832" formatted="false">"이미 %s(이)라는 프로젝트가 있어요."</string>
     <string name="l_9bf263ee132c" formatted="false">"스킬 사용 방식을 검토하고 개선점을 제안합니다."</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"%s에"</string>
@@ -1260,6 +1267,7 @@
     <string name="l_afdcfb174d89" formatted="false">"대화 새로 고침"</string>
     <string name="l_afdf69bbd327" formatted="false">"약속을 더 빨리 확인"</string>
     <string name="l_afe36da67645" formatted="false">"1년"</string>
+    <string name="l_afea59a3523b" formatted="false">"백그라운드 프로세스 완료됨"</string>
     <string name="l_b013d0796330_other" formatted="false">"에이전트 %s개 실행 중"</string>
     <string name="l_b0555bc229ec" formatted="false">"로컬 네트워크로 Conduit을 연결하려면 다음이 필요해요:"</string>
     <string name="l_b06792894d44" formatted="false">"서버 주소"</string>

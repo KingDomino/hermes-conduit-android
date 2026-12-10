@@ -176,6 +176,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"To usuwa %s z Hermes, więc nie uruchomi się ponownie. Czaty z poprzednich uruchomień zostają zachowane."</string>
     <string name="l_1759be7d1ee5" formatted="false">"Nie zatwierdzono"</string>
     <string name="l_17657ca0c0d4" formatted="false">"Nazwa lub kolor nie zostały zapisane."</string>
+    <string name="l_1789df4982dd" formatted="false">"Powiadomienie systemowe"</string>
     <string name="l_179359b39edb" formatted="false">"Zapisz zmiany"</string>
     <string name="l_1794891dfb9f" formatted="false">"Stuknij, aby porozmawiać: %s."</string>
     <string name="l_17b2b838c5ce" formatted="false">"Nowe zadanie"</string>
@@ -542,6 +543,7 @@
     <string name="l_468011883f77" formatted="false">"Usunięto z kalendarza"</string>
     <string name="l_4692078ca087" formatted="false">"Ekran botów pokazuje bota pod tym nagłówkiem."</string>
     <string name="l_46a6668888b8" formatted="false">"Dłuższe wiersze są przycinane do tylu znaków."</string>
+    <string name="l_46abe2961fed" formatted="false">"Agent w tle zakończył pracę"</string>
     <string name="l_46b885d1d712" formatted="false">"Inteligentny"</string>
     <string name="l_46cae64062c8" formatted="false">"Przetwarzanie danych"</string>
     <string name="l_476489cf57c7" formatted="false">"Historia uruchomień"</string>
@@ -592,6 +594,7 @@
     <string name="l_4d064726954a" formatted="false">"Zaawansowane"</string>
     <string name="l_4d2148b4405b" formatted="false">"Spowoduje to trwałe usunięcie rozmowy. Tej operacji nie można cofnąć."</string>
     <string name="l_4d7da83167f0" formatted="false">"Brak ekranu na tym hoście"</string>
+    <string name="l_4da1edb79b22" formatted="false">"Odpowiedź przerwana przez poprawkę użytkownika."</string>
     <string name="l_4da9c9af9631" formatted="false">"Aparat"</string>
     <string name="l_4e04d804c274" formatted="false">"Zatrzymaj minutnik"</string>
     <string name="l_4e149bb6c820" formatted="false">"Zapisane logowanie"</string>
@@ -843,6 +846,7 @@
     <string name="l_70991670b674" formatted="false">"Ukrywaj prywatne przypomnienia na ekranie blokady"</string>
     <string name="l_709a23220f2c" formatted="false">"Nazwa"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermes nie zaakceptował tego żądania. Zwykle pomaga aktualizacja Hermesa i Conduit."</string>
+    <string name="l_70c0f5ac7a14" formatted="false">"Wznowiono przerwaną odpowiedź"</string>
     <string name="l_70dc41d7bc7c" formatted="false">"Pieniądze i finanse"</string>
     <string name="l_70f6df62148b" formatted="false">"Obraz nie został usunięty."</string>
     <string name="l_70f8bb9a8a53" formatted="false">"Dom"</string>
@@ -861,6 +865,7 @@
     <string name="l_72f93a51a47e" formatted="false">"Otwarte okna bota zostaną zamknięte. Uruchomi się ponownie, gdy będzie potrzebny."</string>
     <string name="l_73798216544f" formatted="false">"Zawijaj wiersze"</string>
     <string name="l_73989d9c5926" formatted="false">"W toku"</string>
+    <string name="l_73adb0275495" formatted="false">"Zmieniono model"</string>
     <string name="l_741721b878ea" formatted="false">"Pokaż brakujące pliki"</string>
     <string name="l_74318eb2624e" formatted="false">"Od razu, z powiadomieniem"</string>
     <string name="l_747bfac4990a" formatted="false">"Pominięte przez to, co robisz z podobnymi kartami"</string>
@@ -1069,6 +1074,7 @@
     <string name="l_9283bfdfbd11" formatted="false">"Umiejętności z huba są aktualne."</string>
     <string name="l_92d4154323b2" formatted="false">"Nadaje nazwy nowym czatom."</string>
     <string name="l_92e8c1f1f3d4" formatted="false">"Zezwalaj na prywatne adresy URL"</string>
+    <string name="l_92fa2a3c6878" formatted="false">"Zmieniono osobowość"</string>
     <string name="l_92fed52b3ad8" formatted="false">"Nadaj botowi nazwę zawierającą co najmniej jedną literę lub cyfrę."</string>
     <string name="l_930194a4548e" formatted="false">"To jeszcze nie jest harmonogram."</string>
     <string name="l_93039e609d94" formatted="false">"Nie ustawiono"</string>
@@ -1144,6 +1150,7 @@
     <string name="l_9ba752d20175" formatted="false">"Domyślny styl odpowiedzi w nowych rozmowach."</string>
     <string name="l_9bbaa51af891" formatted="false">"Oba urządzenia są zalogowane do tej samej sieci tailnet."</string>
     <string name="l_9bc2575c3930" formatted="false">"Wyślij"</string>
+    <string name="l_9beb7cfc042c" formatted="false">"Ukryte zdarzenie systemowe"</string>
     <string name="l_9bef81456832" formatted="false">"Projekt o nazwie %s już istnieje."</string>
     <string name="l_9bf263ee132c" formatted="false">"Sprawdza, jak używane są umiejętności, i proponuje ulepszenia."</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"W: %s"</string>
@@ -1314,6 +1321,7 @@
     <string name="l_afdcfb174d89" formatted="false">"Odśwież rozmowę"</string>
     <string name="l_afdf69bbd327" formatted="false">"Sprawdzać obietnice wcześniej"</string>
     <string name="l_afe36da67645" formatted="false">"1 rok"</string>
+    <string name="l_afea59a3523b" formatted="false">"Proces w tle zakończył działanie"</string>
     <string name="l_b013d0796330_few" formatted="false">"%s agenty działają"</string>
     <string name="l_b013d0796330_many" formatted="false">"%s agentów działa"</string>
     <string name="l_b013d0796330_one" formatted="false">"%s agent działa"</string>

@@ -11,6 +11,8 @@ import app.conduit.android.data.AttachmentText
 import app.conduit.android.data.SplitPrompt
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
+import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 
 /** Pure parsers from Hermes wire JSON into protocol models. */
 object Parse {
@@ -197,21 +199,63 @@ object Parse {
                 return@forEachIndexed
             }
 
-            val role = when (rawRole) {
+            val baseRole = when (rawRole) {
                 "user" -> Role.User
                 "assistant" -> Role.Assistant
                 "system" -> Role.System
                 else -> return@forEachIndexed
             }
 
-            val rawText = stringOf(obj["text"]) ?: stringOf(obj["content"]) ?: ""
+            // Hermes' display projection is resolved before any content
+            // work (iOS MessageNormalizer, HermesClient.swift:6605-6737):
+            // a known synthetic kind reroutes to a system notice, an
+            // explicit display_content replaces the physical carrier and
+            // is never re-judged, compaction bookkeeping is removed, and
+            // steer/refused rows keep the user's words under their tag.
+            // Unknown kinds keep ordinary normalization, deliberately: a
+            // future kind can never delete an ordinary visible row.
+            val kindName = stringOf(obj["display_kind"])?.trim()
+            var kind = kindName?.takeIf { it in DISPLAY_KINDS }
+            val isSteerRow = baseRole == Role.User && kindName == STEER_KIND
+            val isRefusedRow = baseRole == Role.User && kindName == CONTENT_REFUSED_KIND
+            val metadata = displayMetadata(obj["display_metadata"])
+            val projected: String? = if (obj.containsKey("display_content")) {
+                displayTextOf(obj["display_content"])
+            } else {
+                null
+            }
+            var rawContent = projected ?: displayTextOf(obj["content"] ?: obj["text"] ?: JsonNull)
+            if (projected == null) {
+                rawContent = visibleContentRemovingCompaction(obj, rawContent) ?: run {
+                    if (rawRole == "user") turnBreak = true
+                    return@forEachIndexed
+                }
+            }
             // A Pulse ask that lost its hidden kind to compaction (see
             // isPulseSyntheticAsk): prompt scaffolding, never a user bubble.
-            // The reply it prompted is its own row and stays.
-            if (role == Role.User && isPulseSyntheticAsk(rawText)) {
+            // The reply it prompted is its own row and stays. An explicit
+            // projection is never re-judged, as on iOS.
+            if (baseRole == Role.User && !isSteerRow && projected == null && isPulseSyntheticAsk(rawContent)) {
                 turnBreak = true
                 return@forEachIndexed
             }
+            if (isSteerRow) rawContent = steerText(rawContent)
+            // A note Hermes wrote between turns whose kind compaction
+            // stripped: completion metadata, or a cron report's first
+            // line, still says what it is (iOS untyped-note fallback).
+            if (kind == null && rawRole == "user" && !isSteerRow && !isRefusedRow && projected == null &&
+                isUntypedNote(metadata, rawContent)
+            ) {
+                kind = "internal_notification"
+                rawContent = rawContent.trim()
+            }
+            if (baseRole == Role.Assistant && kind == null) {
+                rawContent = SilenceMarkers.shown(rawContent)
+            }
+            val modelChange = if (isRefusedRow) null else modelChangeActivity(rawContent)
+            val systemNotice = if (isRefusedRow) null else systemNoticeText(rawContent)
+            val role = if (modelChange != null || systemNotice != null || kind != null) Role.System else baseRole
+
             val id = nonBlank(stringOf(obj["row_id"]))
                 ?: nonBlank(stringOf(obj["id"]))
                 ?: nonBlank(stringOf(obj["message_id"]))
@@ -222,20 +266,50 @@ object Parse {
             // context footer) are not the user's words (iOS
             // `splitUserAttachmentReferences`, HermesClient.swift:7473-7505,
             // 7749-7890).
-            val prompt = if (role == Role.User) {
-                AttachmentText.splitUserAttachmentReferences(rawText, id, stored = rowId != null)
+            val contentText: String
+            val attachments: List<app.conduit.android.data.Attachment>
+            if (kind != null) {
+                contentText = timelineNoticeContent(kind, projected, metadata, modelChange, systemNotice, rawContent)
+                attachments = emptyList()
+            } else if (modelChange != null) {
+                contentText = "[Model has been changed to ${modelChange.second}/${modelChange.first}]"
+                attachments = emptyList()
+            } else if (systemNotice != null) {
+                contentText = systemNotice
+                attachments = emptyList()
+            } else if (role == Role.User) {
+                val prompt = AttachmentText.splitUserAttachmentReferences(rawContent, id, stored = rowId != null)
+                contentText = prompt.text
+                attachments = prompt.attachments
             } else {
-                SplitPrompt(rawText, emptyList())
+                contentText = rawContent
+                attachments = emptyList()
+            }
+            // Presence of display_reasoning is authoritative, empty
+            // included (iOS HermesClient.swift:6759). Its display_commentary
+            // rows are a follow-up: Android draws one bubble per turn.
+            val reasoning = if (role == Role.Assistant) {
+                if (obj.containsKey("display_reasoning")) {
+                    stringOf(obj["display_reasoning"]) ?: ""
+                } else {
+                    stringOf(obj["reasoning"]) ?: stringOf(obj["reasoning_content"])
+                }
+            } else {
+                null
             }
             val incoming = ChatMessage(
                 id = id,
                 role = role,
-                text = prompt.text,
-                reasoning = stringOf(obj["reasoning"]) ?: stringOf(obj["reasoning_content"]),
+                text = contentText,
+                reasoning = reasoning,
                 timestamp = numberOf(obj["timestamp"]),
                 rowId = rowId,
-                reactions = messageReactions(displayMetadata(obj["display_metadata"])?.get("reactions")),
-                attachments = prompt.attachments,
+                reactions = messageReactions(metadata?.get("reactions")),
+                attachments = attachments,
+                displayKind = kind
+                    ?: if (isSteerRow && role == Role.User) STEER_KIND
+                    else if (isRefusedRow && role == Role.User) CONTENT_REFUSED_KIND
+                    else null,
             )
 
             // Hermes stores a turn's steps as several assistant rows with the
@@ -258,6 +332,212 @@ object Parse {
             }
         }
         return out
+    }
+
+    // ------------------------------------------------------------------
+    // transcript display kinds (iOS MessageNormalizer)
+    // ------------------------------------------------------------------
+
+    /** Hermes' synthetic display kinds (iOS `HermesDisplayKind`). */
+    private val DISPLAY_KINDS = setOf(
+        "hidden", "model_switch", "personality_switch", "auto_continue",
+        "async_delegation_complete", "process_complete", "internal_notification",
+    )
+
+    /** A delivered steer stays the user's row, tagged (iOS `ChatMessage.steerDisplayKind`). */
+    private const val STEER_KIND = "steer"
+
+    /** A turn the safety filter refused stays the user's row, tagged (iOS `contentRefusedDisplayKind`). */
+    private const val CONTENT_REFUSED_KIND = "content_refused"
+
+    /**
+     * Visible text of a wire payload (iOS `extractContent`): a string stands,
+     * an array joins its parts, an object reads `text` then `content`. Odd
+     * scalars are nothing. (iOS also pretty-prints other objects and marks
+     * inline pictures; Android drops those to empty here — a picture part in
+     * a projection is a follow-up, never scaffold text.)
+     */
+    private fun displayTextOf(value: JsonElement?): String = when (value) {
+        null, JsonNull -> ""
+        is JsonPrimitive -> if (value.isString) value.contentOrNull ?: "" else ""
+        is JsonArray -> value.joinToString("") { displayTextOf(it) }
+        is JsonObject -> value["text"]?.let { displayTextOf(it) }
+            ?: value["content"]?.let { displayTextOf(it) }
+            ?: ""
+    }
+
+    private const val COMPACTION_DELIMITER = "[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]"
+    private const val PRIOR_CONTEXT_WRAPPER = "[PRIOR CONTEXT — for reference only; not a new message]"
+    private val CONTEXT_ENGINE_SUMMARY_HEADER =
+        Regex("""^\[(recent|session arc|durable|depth-\d+) summary \(d\d+, node \d+\)\]""")
+
+    /**
+     * [content] with compaction bookkeeping removed, or null when the whole
+     * row is a summary and must produce no message (iOS
+     * `visibleContentRemovingCompaction`): a standalone summary drops, a
+     * merged row keeps its genuine prefix (minus the wrapper header), and a
+     * `_compressed_summary`-flagged carrier drops. Tool rows never reach
+     * here, as on iOS.
+     */
+    private fun visibleContentRemovingCompaction(obj: JsonObject, content: String): String? {
+        if (hasCompactionSummaryPrefix(content)) return null
+        val range = content.indexOf(COMPACTION_DELIMITER)
+        if (range >= 0) {
+            var visible = content.substring(0, range)
+            if (visible.trim().startsWith(PRIOR_CONTEXT_WRAPPER)) {
+                visible = visible.replaceFirst(PRIOR_CONTEXT_WRAPPER, "")
+            }
+            val trimmed = visible.trim()
+            if (trimmed.isEmpty() || hasCompactionSummaryPrefix(trimmed)) return null
+            return trimmed
+        }
+        val flagged = (obj["_compressed_summary"] as? JsonPrimitive)?.booleanOrNull == true ||
+            ((obj["metadata"] as? JsonObject)?.get("_compressed_summary") as? JsonPrimitive)?.booleanOrNull == true
+        return if (flagged) null else content
+    }
+
+    /**
+     * Whether [content] opens as a compaction summary (iOS
+     * `hasCompactionSummaryPrefix`): only a bounded head is read, so a
+     * multi-megabyte summary is never tail-scanned to classify it.
+     */
+    private fun hasCompactionSummaryPrefix(content: String): Boolean {
+        val head = content.trimStart().take(48).lowercase()
+        return head.startsWith("[context compaction") ||
+            head.startsWith("[context summary]:") ||
+            CONTEXT_ENGINE_SUMMARY_HEADER.containsMatchIn(head)
+    }
+
+    private val MODEL_CHANGE_PATTERN = Regex(
+        """^\s*\[?System:\s*The active model for this chat has changed to\s+(\S+)\s+via provider\s+(.+?)(?:\.\s+From this point forward\b|\.?\]\s*$|$)""",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /** `(model, provider)` when [text] is Hermes' model-change marker (iOS `modelChangeActivity`). */
+    private fun modelChangeActivity(text: String): Pair<String, String>? {
+        var head = text.trimStart()
+        if (head.startsWith("[")) head = head.substring(1)
+        if (!head.take(7).equals("system:", ignoreCase = true)) return null
+        val match = MODEL_CHANGE_PATTERN.find(text) ?: return null
+        val model = match.groupValues[1].trim()
+        val provider = match.groupValues[2].trim()
+        if (model.isEmpty() || provider.isEmpty()) return null
+        return model to provider
+    }
+
+    /**
+     * A runtime-instruction notice's visible body (iOS `systemNoticeText`):
+     * a `[System: …]` row stripped of its frame, or the canned words for a
+     * user-correction interruption. Null for ordinary text.
+     */
+    private fun systemNoticeText(text: String): String? {
+        val trimmed = text.trim()
+        val prefix = "[System:"
+        if (trimmed.lowercase().startsWith(prefix.lowercase())) {
+            var body = trimmed.substring(prefix.length).trim()
+            if (body.endsWith("]")) body = body.dropLast(1).trim()
+            return body.takeIf { it.isNotEmpty() }
+        }
+        if (trimmed.equals("[This response was interrupted by a user correction.]", ignoreCase = true)) {
+            return tr("Response interrupted by a user correction.")
+        }
+        return null
+    }
+
+    /**
+     * A steer's own words (iOS `steerText`): Hermes wraps a delivered steer
+     * in `[OUT-OF-BAND USER MESSAGE …]` markers so the model trusts it; the
+     * header ends at its own `]` on the first line.
+     */
+    private fun steerText(text: String): String {
+        var body = text.trim()
+        val opener = "[OUT-OF-BAND USER MESSAGE"
+        val closer = "[/OUT-OF-BAND USER MESSAGE]"
+        val headerLine = body.substringBefore("\n")
+        val headerEnd = headerLine.indexOf(']')
+        if (body.startsWith(opener) && headerEnd >= 0) {
+            body = headerLine.substring(headerEnd + 1) + body.substring(headerLine.length)
+        }
+        if (body.endsWith(closer)) body = body.dropLast(closer.length)
+        return body.trim()
+    }
+
+    /**
+     * Whether an untyped user row is a note Hermes wrote between turns (iOS
+     * `isUntypedNote`): completion metadata, or a cron report's first line.
+     */
+    private fun isUntypedNote(metadata: JsonObject?, text: String): Boolean {
+        if (metadata != null) {
+            if (metadata["completion_note"] is JsonArray) return true
+            val admission = (metadata["completion_admission"] as? JsonPrimitive)?.contentOrNull
+            if (!admission.isNullOrEmpty()) return true
+        }
+        return isCronReport(text.trim())
+    }
+
+    private val CRON_TURN_WRAPPER = Regex("""^\[Cronjob "(.*?)" output(?: [—-].*)?\]""")
+
+    /** Whether [text] opens as the plugin's cron report header or wrapper (iOS `CronBotChatReport.parse`). */
+    private fun isCronReport(text: String): Boolean {
+        val normalized = text.replace("\r\n", "\n")
+        val firstLine = normalized.substringBefore("\n")
+        if (firstLine.startsWith("[Cronjob \"")) {
+            val job = CRON_TURN_WRAPPER.find(firstLine)?.groupValues?.get(1)?.trim().orEmpty()
+            return job.isNotEmpty()
+        }
+        val prefix = "[Cron job \""
+        val suffix = "\" report: shown in the chat, no reply asked for]"
+        return firstLine.endsWith(suffix) && firstLine.length > prefix.length + suffix.length
+    }
+
+    /** Hermes' one-line title on a row's `display_metadata.display_text` (iOS `timelineDisplayText`). */
+    private fun timelineDisplayText(metadata: JsonObject?): String? =
+        (metadata?.get("display_text") as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf { it.isNotEmpty() }
+
+    /** A delegation completion's agent count, when upstream stamped a usable one (iOS `delegationTaskCount`). */
+    private fun delegationTaskCount(metadata: JsonObject?): Int? {
+        val count = (metadata?.get("task_count") as? JsonPrimitive)?.doubleOrNull ?: return null
+        val asInt = count.toInt()
+        return if (count == asInt.toDouble() && asInt > 0) asInt else null
+    }
+
+    /**
+     * Final visible text for a row tagged with a known synthetic kind (iOS
+     * `timelineNoticeContent`): an explicit projection is authoritative,
+     * else Desktop's canned labels — the physical scaffold never shows.
+     */
+    private fun timelineNoticeContent(
+        kind: String,
+        projected: String?,
+        metadata: JsonObject?,
+        modelChange: Pair<String, String>?,
+        systemNotice: String?,
+        rawVisible: String,
+    ): String = when (kind) {
+        "hidden" -> tr("Hidden system event")
+        "model_switch" -> projected
+            ?: modelChange?.let { "[Model has been changed to ${it.second}/${it.first}]" }
+            ?: tr("Model changed")
+        "personality_switch" -> projected ?: tr("Personality changed")
+        "auto_continue" -> projected ?: tr("Resumed interrupted turn")
+        "async_delegation_complete" -> projected ?: run {
+            val count = delegationTaskCount(metadata)
+            val title = timelineDisplayText(metadata)
+            if (count == null && title != null) {
+                title
+            } else if (count != null) {
+                trf("%d background agents finished", count)
+            } else {
+                tr("Background agent work finished")
+            }
+        }
+        "process_complete" -> projected
+            ?: timelineDisplayText(metadata)
+            ?: tr("Background process finished")
+        "internal_notification" -> projected
+            ?: (systemNotice ?: rawVisible).takeIf { it.isNotEmpty() }
+            ?: tr("System notification")
+        else -> rawVisible
     }
 
     /** One turn's assistant segments as one reply: its words, its trace, its newest row. */

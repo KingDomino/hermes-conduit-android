@@ -110,6 +110,12 @@ data class ChatMessage(
      * words (`UserAttachmentPreviews`, ChatView.swift:2330-2375).
      */
     val attachments: List<Attachment> = emptyList(),
+    /**
+     * Hermes' synthetic display kind when one rerouted or tagged this row
+     * (iOS `ChatMessage.displayKind`, HermesClient.swift:6890): a known
+     * synthetic kind, `steer`, or `content_refused`; null for ordinary rows.
+     */
+    val displayKind: String? = null,
 )
 
 /** Where a reaction is addressed: a durable row, else the newest row of a role. */

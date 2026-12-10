@@ -174,6 +174,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"This removes %s from Hermes, so it won't run again. Chats from its past runs are kept."</string>
     <string name="l_1759be7d1ee5" formatted="false">"Not approved"</string>
     <string name="l_17657ca0c0d4" formatted="false">"The name or color was not saved."</string>
+    <string name="l_1789df4982dd" formatted="false">"System notification"</string>
     <string name="l_179359b39edb" formatted="false">"Save changes"</string>
     <string name="l_1794891dfb9f" formatted="false">"Tap to talk to %s."</string>
     <string name="l_17b2b838c5ce" formatted="false">"New task"</string>
@@ -528,6 +529,7 @@
     <string name="l_468011883f77" formatted="false">"Removed from your calendar"</string>
     <string name="l_4692078ca087" formatted="false">"Bots Home shows the bot under this heading."</string>
     <string name="l_46a6668888b8" formatted="false">"Longer lines are cut to this many characters."</string>
+    <string name="l_46abe2961fed" formatted="false">"Background agent work finished"</string>
     <string name="l_46b885d1d712" formatted="false">"Smart"</string>
     <string name="l_46cae64062c8" formatted="false">"Data handling"</string>
     <string name="l_476489cf57c7" formatted="false">"Run history"</string>
@@ -576,6 +578,7 @@
     <string name="l_4d064726954a" formatted="false">"Advanced"</string>
     <string name="l_4d2148b4405b" formatted="false">"This permanently deletes the conversation and cannot be undone."</string>
     <string name="l_4d7da83167f0" formatted="false">"No screen on this host"</string>
+    <string name="l_4da1edb79b22" formatted="false">"Response interrupted by a user correction."</string>
     <string name="l_4da9c9af9631" formatted="false">"Camera"</string>
     <string name="l_4e04d804c274" formatted="false">"Stop timer"</string>
     <string name="l_4e149bb6c820" formatted="false">"Saved sign-in"</string>
@@ -821,6 +824,7 @@
     <string name="l_70991670b674" formatted="false">"Hide private reminders on the Lock Screen"</string>
     <string name="l_709a23220f2c" formatted="false">"Name"</string>
     <string name="l_70a1dc490cac" formatted="false">"Hermes didn't accept this request. Updating Hermes and Conduit usually fixes this."</string>
+    <string name="l_70c0f5ac7a14" formatted="false">"Resumed interrupted turn"</string>
     <string name="l_70dc41d7bc7c" formatted="false">"Money and finances"</string>
     <string name="l_70f6df62148b" formatted="false">"The picture was not removed."</string>
     <string name="l_70f8bb9a8a53" formatted="false">"Home"</string>
@@ -839,6 +843,7 @@
     <string name="l_72f93a51a47e" formatted="false">"The bot's open windows close. It starts again the next time it's needed."</string>
     <string name="l_73798216544f" formatted="false">"Wrap Lines"</string>
     <string name="l_73989d9c5926" formatted="false">"Running"</string>
+    <string name="l_73adb0275495" formatted="false">"Model changed"</string>
     <string name="l_741721b878ea" formatted="false">"Show Missing Files"</string>
     <string name="l_74318eb2624e" formatted="false">"Right away, with a notification"</string>
     <string name="l_747bfac4990a" formatted="false">"What you did with cards like this kept it out"</string>
@@ -1037,6 +1042,7 @@
     <string name="l_9283bfdfbd11" formatted="false">"Hub skills are up to date."</string>
     <string name="l_92d4154323b2" formatted="false">"Names new chats."</string>
     <string name="l_92e8c1f1f3d4" formatted="false">"Allow private URLs"</string>
+    <string name="l_92fa2a3c6878" formatted="false">"Personality changed"</string>
     <string name="l_92fed52b3ad8" formatted="false">"Give the bot a name with at least one letter or number."</string>
     <string name="l_930194a4548e" formatted="false">"Not a schedule yet."</string>
     <string name="l_93039e609d94" formatted="false">"Not set"</string>
@@ -1112,6 +1118,7 @@
     <string name="l_9ba752d20175" formatted="false">"Default response style for new conversations."</string>
     <string name="l_9bbaa51af891" formatted="false">"Both are signed in to the same tailnet."</string>
     <string name="l_9bc2575c3930" formatted="false">"Send"</string>
+    <string name="l_9beb7cfc042c" formatted="false">"Hidden system event"</string>
     <string name="l_9bef81456832" formatted="false">"There’s already a project named %s."</string>
     <string name="l_9bf263ee132c" formatted="false">"Reviews how skills are used and suggests improvements."</string>
     <string name="l_9c2a37b4cbb1" formatted="false">"In %s"</string>
@@ -1278,6 +1285,7 @@
     <string name="l_afdcfb174d89" formatted="false">"Refresh conversation"</string>
     <string name="l_afdf69bbd327" formatted="false">"Check on promises sooner"</string>
     <string name="l_afe36da67645" formatted="false">"1 year"</string>
+    <string name="l_afea59a3523b" formatted="false">"Background process finished"</string>
     <string name="l_b013d0796330_one" formatted="false">"%s agent running"</string>
     <string name="l_b013d0796330_other" formatted="false">"%s agents running"</string>
     <string name="l_b0555bc229ec" formatted="false">"Here is what you will need to connect Conduit over your local network:"</string>

@@ -166,6 +166,137 @@ class ParseTest {
     }
 
     @Test
+    fun transcriptReroutesKnownSyntheticKindsToSystemNotices() {
+        // iOS MessageNormalizer: a known synthetic kind never renders as a
+        // human turn — canned labels, scaffold text never shown.
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"assistant","display_kind":"personality_switch","text":"[PERSONA PROMPT] full persona secret","row_id":1},
+                {"role":"user","display_kind":"model_switch","text":"[System: The active model for this chat has changed to gpt-x via provider openai.]","row_id":2},
+                {"role":"user","display_kind":"auto_continue","text":"scaffold","row_id":3},
+                {"role":"user","display_kind":"process_complete","text":"[IMPORTANT: whole output wall]","display_metadata":{"display_text":"Backup done"},"row_id":4},
+                {"role":"user","display_kind":"internal_notification","text":"Wake event happened","row_id":5},
+                {"role":"user","display_kind":"async_delegation_complete","text":"scaffold","display_metadata":{"task_count":3},"row_id":6},
+                {"role":"user","display_kind":"future_kind","text":"ordinary words","row_id":7}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        assertEquals(
+            listOf(
+                "Personality changed",
+                "[Model has been changed to openai/gpt-x]",
+                "Resumed interrupted turn",
+                "Backup done",
+                "Wake event happened",
+                "3 background agents finished",
+                "ordinary words",
+            ),
+            messages.map { it.text },
+        )
+        assertEquals(Role.System, messages[0].role)
+        assertEquals("personality_switch", messages[0].displayKind)
+        assertEquals(Role.User, messages.last().role)
+        assertNull(messages.last().displayKind)
+    }
+
+    @Test
+    fun transcriptDisplayContentProjectionIsAuthoritative() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","content":"scaffold secret","display_content":"Shown words","row_id":1},
+                {"role":"assistant","content":"physical reply","display_content":"","row_id":2},
+                {"role":"user","content":"another secret","display_content":null,"row_id":3}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        // The empty projection's assistant row shows nothing; the null
+        // projection's user row shows empty, never the physical carrier.
+        assertEquals(listOf("Shown words", ""), messages.map { it.text })
+    }
+
+    @Test
+    fun transcriptRemovesCompactionSummariesButKeepsTheGenuinePrompt() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","text":"[context compaction] old summary","row_id":1},
+                {"role":"user","text":"[PRIOR CONTEXT — for reference only; not a new message]\nreal prompt\n[END OF PRIOR CONTEXT — COMPACTION SUMMARY BELOW]\nsummary junk","row_id":2},
+                {"role":"assistant","text":"flagged summary","_compressed_summary":true,"row_id":3},
+                {"role":"assistant","text":"kept reply","row_id":4}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        assertEquals(listOf("real prompt", "kept reply"), messages.map { it.text })
+    }
+
+    @Test
+    fun transcriptTurnsUntypedNotesAndSystemNoticesIntoSystemRows() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","text":"[Cron job \"Nightly\" report: shown in the chat, no reply asked for]\nBody of the report","row_id":1},
+                {"role":"user","text":"completion body","display_metadata":{"completion_admission":"adm-1"},"row_id":2},
+                {"role":"user","text":"[System: The active model for this chat has changed to gpt-x via provider openai. From this point forward, use it.]","row_id":3},
+                {"role":"user","text":"[System: Cron job finished.]","row_id":4}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        assertTrue(messages.all { it.role == Role.System })
+        assertEquals("internal_notification", messages[0].displayKind)
+        assertEquals(
+            "[Cron job \"Nightly\" report: shown in the chat, no reply asked for]\nBody of the report",
+            messages[0].text,
+        )
+        assertEquals("internal_notification", messages[1].displayKind)
+        assertEquals("[Model has been changed to openai/gpt-x]", messages[2].text)
+        assertEquals("Cron job finished.", messages[3].text)
+    }
+
+    @Test
+    fun transcriptKeepsSteerAndRefusedRowsAsTheUsersWords() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","display_kind":"steer","text":"[OUT-OF-BAND USER MESSAGE — delivered while waiting]\nactually do X\n[/OUT-OF-BAND USER MESSAGE]","row_id":1},
+                {"role":"assistant","text":"Doing X.","row_id":2},
+                {"role":"user","display_kind":"content_refused","text":"[System: not a notice, my words]","row_id":3}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        assertEquals(Role.User, messages[0].role)
+        assertEquals("actually do X", messages[0].text)
+        assertEquals("steer", messages[0].displayKind)
+        assertEquals(Role.User, messages[2].role)
+        assertEquals("[System: not a notice, my words]", messages[2].text)
+        assertEquals("content_refused", messages[2].displayKind)
+    }
+
+    @Test
+    fun transcriptHidesSilenceMarkersOnlyInAssistantRows() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","text":"[SILENT]","row_id":1},
+                {"role":"assistant","text":"*[SILENT]*","row_id":2},
+                {"role":"assistant","text":"Real reply\n[SILENT]","row_id":3}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        assertEquals(listOf("[SILENT]", "Real reply"), messages.map { it.text })
+        assertEquals(Role.User, messages[0].role)
+    }
+
+    @Test
+    fun transcriptDisplayReasoningPresenceIsAuthoritative() {
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"assistant","text":"hi","reasoning":"secret reasoning","display_reasoning":null,"row_id":1},
+                {"role":"user","text":"q","row_id":2},
+                {"role":"assistant","text":"again","reasoning":"raw","display_reasoning":"shown reasoning","row_id":3}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        assertEquals("", messages[0].reasoning)
+        assertEquals("shown reasoning", messages[2].reasoning)
+    }
+
+    @Test
     fun transcriptSkipsToolRowsAndFoldsOutputIntoPrecedingAssistantTools() {
         val resume = json.parseToJsonElement(
             """{"messages":[
