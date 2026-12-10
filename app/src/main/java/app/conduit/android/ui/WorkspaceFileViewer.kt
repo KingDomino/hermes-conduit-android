@@ -46,11 +46,10 @@ import app.conduit.android.data.WorkspaceFileKind
 import app.conduit.android.data.WorkspaceFilePreview
 import app.conduit.android.data.WorkspacePaths
 import app.conduit.android.data.tr
-import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.proto.WorkspaceEntry
 import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
-import java.io.IOException
 
 /**
  * A text file from the Folder (iOS `WorkspaceFileSheet`'s reader): Markdown
@@ -83,11 +82,7 @@ internal fun WorkspaceFileViewer(
         } catch (t: CancellationException) {
             throw t
         } catch (t: Throwable) {
-            error = when (t) {
-                is DashboardHttpException -> t.userMessage
-                is IOException -> t.message ?: DashboardHttpException.NETWORK_MESSAGE
-                else -> t.message ?: t.toString()
-            }
+            error = dashboardErrorMessage(t)
         } finally {
             loading = false
         }

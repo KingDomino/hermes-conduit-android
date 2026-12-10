@@ -1,0 +1,83 @@
+package app.conduit.android.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import app.conduit.android.data.BotScreenSupport
+import app.conduit.android.proto.BotProfile
+import app.conduit.android.ui.theme.ConduitColors
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+
+/**
+ * The chat menu's "Bot's Screen" (iOS `V2ConversationMenu`,
+ * V2ConversationScreen.swift:1339-1358): shown only once the chat's bot's
+ * host said it can have a screen, and opening that screen full-screen.
+ */
+@Composable
+internal fun rememberChatBotScreenSupport(
+    connection: ConduitConnection,
+    bot: BotProfile?,
+    connected: Boolean,
+): Boolean {
+    val api = remember(connection) { connection.botScreenApi() }
+    var supported by remember(api, bot?.name) { mutableStateOf(false) }
+    LaunchedEffect(api, bot?.name, connected) {
+        val profile = bot?.name ?: return@LaunchedEffect
+        if (api == null || !connected || supported) return@LaunchedEffect
+        // iOS `BotScreenSupport.check`: a failed read is tried again a few
+        // times, 15 seconds apart, while still on this server.
+        var retries = 0
+        while (true) {
+            val outcome = try {
+                BotScreenSupport.of(api.status(profile))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                BotScreenSupport.of(e)
+            }
+            when (outcome) {
+                is BotScreenSupport.Outcome.Answered -> {
+                    supported = outcome.supported
+                    return@LaunchedEffect
+                }
+                BotScreenSupport.Outcome.Unreadable -> return@LaunchedEffect
+                BotScreenSupport.Outcome.Retryable -> {
+                    if (retries >= MAX_RETRIES) return@LaunchedEffect
+                    retries++
+                    delay(RETRY_DELAY_MS)
+                }
+            }
+        }
+    }
+    return supported
+}
+
+/** The bot's screen full-screen, as the Bots tab opens it (`SessionsScreen`). */
+@Composable
+internal fun ChatBotScreenDialog(
+    connection: ConduitConnection,
+    bot: BotProfile,
+    onDismiss: () -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        Box(Modifier.fillMaxSize().background(ConduitColors.Background)) {
+            BotScreenScreen(connection, bot, onBack = onDismiss)
+        }
+    }
+}
+
+private const val MAX_RETRIES = 3
+private const val RETRY_DELAY_MS = 15_000L

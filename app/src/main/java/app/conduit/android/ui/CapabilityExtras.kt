@@ -66,15 +66,14 @@ import app.conduit.android.data.SkillHubScan
 import app.conduit.android.data.SkillHubSnapshot
 import app.conduit.android.data.tr
 import app.conduit.android.data.trf
+import app.conduit.android.net.dashboardErrorMessage
+import app.conduit.android.net.runCatchingDashboard
 import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-private fun failure(e: Exception): String = when (e) {
-    is app.conduit.android.net.DashboardHttpException -> e.userMessage
-    else -> e.message.orEmpty()
-}
+private fun failure(e: Exception): String = dashboardErrorMessage(e)
 
 /** Check for Updates' answer under the installed skills (iOS `HubSkillUpdatesState`). */
 sealed class HubUpdatesState {
@@ -544,7 +543,7 @@ internal fun ConnectorsTab(connection: ConduitConnection, query: String) {
         try {
             val list = connection.connectorServers()
             servers = list
-            catalog = runCatching { connection.connectorCatalog() }.getOrDefault(catalog)
+            catalog = runCatchingDashboard { connection.connectorCatalog() }.getOrDefault(catalog)
             // Each test starts the server on the host: one at a time.
             list.filter { it.enabled && !it.isFromPlugin && probes[it.name] == null }.forEach { probe(it.name) }
         } catch (e: CancellationException) {
@@ -876,7 +875,12 @@ internal fun PluginsTab(connection: ConduitConnection, query: String) {
                     )
                 }
                 if (catalog == null && !catalogFailed) item { Centered { CircularProgressIndicator(color = ConduitColors.Accent, strokeWidth = 2.dp) } }
-                if (catalogFailed) item { Footnote(tr("Couldn't load the plugin catalog.")) }
+                if (catalogFailed) item {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Footnote(tr("Couldn't load the plugin catalog."))
+                        ActionButton(tr("Try Again"), ConduitColors.Accent) { reload += 1 }
+                    }
+                }
                 if (installed.isEmpty() && available.isEmpty() && (catalog != null || catalogFailed)) {
                     item {
                         Text(

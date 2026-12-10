@@ -54,6 +54,8 @@ class DashboardHttpException(val status: Int, val detail: String) : IOException(
                     tr("Hermes is busy right now. Wait a moment, then try again.")
                 status == 429 ->
                     if (meaningful) trimmed else tr("Hermes is busy right now. Wait a moment, then try again.")
+                status == 502 ->
+                    tr("The Hermes dashboard isn't reachable (HTTP 502). Check that it is running.")
                 status in 500..599 ->
                     if (meaningful) trf("Hermes ran into a problem: %s. Check the Hermes logs, then try again.", trimmed)
                     else tr("Hermes ran into a problem on the server. Check the Hermes logs, then try again.")
@@ -145,7 +147,15 @@ class DashboardHttp(
             }.build()
         }
         val builder = Request.Builder().url(url)
-        authHeader()?.let { (name, value) -> builder.header(name, value) }
+        // A refused sign-in (the dashboard down, its login answering 502)
+        // reads as a refused route here, so callers catching IOException
+        // show it instead of dying on the raw AuthError.
+        val header = try {
+            authHeader()
+        } catch (e: AuthError) {
+            throw e.toDashboardHttpException()
+        }
+        header?.let { (name, value) -> builder.header(name, value) }
         when (method.uppercase()) {
             "GET" -> builder.get()
             "DELETE" -> builder.delete()

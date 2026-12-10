@@ -61,12 +61,11 @@ import app.conduit.android.data.ArtifactsApi
 import app.conduit.android.data.DataURLLimits
 import app.conduit.android.data.HtmlPreviewDocument
 import app.conduit.android.data.tr
-import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.proto.WorkspaceEntry
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
 import coil3.ImageLoader
-import java.io.IOException
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -546,11 +545,7 @@ private class ArtifactsController(
         }
     }
 
-    private fun message(t: Throwable): String = when (t) {
-        is DashboardHttpException -> t.userMessage
-        is IOException -> t.message ?: DashboardHttpException.NETWORK_MESSAGE
-        else -> t.message ?: t.toString()
-    }
+    private fun message(t: Throwable): String = dashboardErrorMessage(t)
 }
 
 @Composable

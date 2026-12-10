@@ -25,6 +25,7 @@
     <string name="l_023726754e0b" formatted="false">"Konuşma sunucunuza bağlanıldı."</string>
     <string name="l_02375ffd52f6" formatted="false">"Zamanlanmış iş çalıştırılamadı: %s"</string>
     <string name="l_027cc15a004b" formatted="false">"Bu grup sohbeti yüklenemedi: %s"</string>
+    <string name="l_029d918e8922" formatted="false">"Varsayılan (%s)"</string>
     <string name="l_02ad59e77cd2" formatted="false">"Yeni profil"</string>
     <string name="l_02bfeddd3e4d" formatted="false">"Anahtarları ve hesapları paylaş"</string>
     <string name="l_02f4a3c6aac9" formatted="false">"Yönlendir"</string>
@@ -122,6 +123,7 @@
     <string name="l_1090fce74261" formatted="false">"Beğenmemenizden sonra beklemede"</string>
     <string name="l_10e0ab4c7b68" formatted="false">"· onay gerekiyor"</string>
     <string name="l_10eeedd1ae22" formatted="false">"Bu benim “%1$s” sohbetimde geçti (oturum %2$s). Konuşulanlardan daha fazlası gerekirse oraya bak."</string>
+    <string name="l_114f63780c16" formatted="false">"Beklemede (çalışmaz)"</string>
     <string name="l_117df3eb57c3" formatted="false">"%s için mesaj…"</string>
     <string name="l_11817d484e51" formatted="false">"Hermes eklentileri ana makinenin varsayılan profiline yükler. Değiştirmek için o profile geçin."</string>
     <string name="l_119524ae47dc" formatted="false">"MCP sunucularını yapılandırmadan yeniden yükle"</string>
@@ -164,6 +166,7 @@
     <string name="l_1634b451af31" formatted="false">"Güvenlik taraması"</string>
     <string name="l_16477ebada73" formatted="false">"Bu sorular başka bir yerde yanıtlandı."</string>
     <string name="l_1661c15cfcdd" formatted="false">"Pano Ayarları…"</string>
+    <string name="l_168bebddecbb" formatted="false">"Geçici"</string>
     <string name="l_16999f25a5e7" formatted="false">"Avatar şekli"</string>
     <string name="l_16e1587fcf0f" formatted="false">"%s için geçerli bir sayı girin."</string>
     <string name="l_16eaeb159d05" formatted="false">"Hermes'in görüntüleri bir modele nasıl sağlayacağı."</string>
@@ -171,6 +174,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"Bu, %s işini Hermes'ten kaldırır; bir daha çalışmaz. Geçmiş çalıştırmaların sohbetleri korunur."</string>
     <string name="l_1759be7d1ee5" formatted="false">"Onaylanmadı"</string>
     <string name="l_17657ca0c0d4" formatted="false">"Ad veya renk kaydedilmedi."</string>
+    <string name="l_179359b39edb" formatted="false">"Değişiklikleri kaydet"</string>
     <string name="l_1794891dfb9f" formatted="false">"%s ile konuşmak için dokunun."</string>
     <string name="l_17b2b838c5ce" formatted="false">"Yeni görev"</string>
     <string name="l_17daa74b4ef9" formatted="false">"Sörfçü"</string>
@@ -182,6 +186,7 @@
     <string name="l_1899c7acbb4b" formatted="false">"Onay zaman aşımı"</string>
     <string name="l_189f8fd84e16" formatted="false">"Profil kimliği: %s"</string>
     <string name="l_18a8d250ce97" formatted="false">"%s için zil sesi"</string>
+    <string name="l_19005b6b9320" formatted="false">"İsteğe bağlı yol geçersiz kılma"</string>
     <string name="l_19088f7b55e0" formatted="false">"Dikte şu anda kullanılamıyor."</string>
     <string name="l_191cf102e73e" formatted="false">"Bu konuşma arşivlenemedi: %s"</string>
     <string name="l_19221935e180" formatted="false">"Katılınamadı: %s"</string>
@@ -207,6 +212,7 @@
     <string name="l_1b6d8c99db2b" formatted="false">"Önizleme yükleniyor…"</string>
     <string name="l_1b9ff9e171d4" formatted="false">"Yedek modeller kaydedilemedi: %s"</string>
     <string name="l_1bacbeaae242" formatted="false">"Hangi ajanlarınızın katılacağını seçin ya da reddedin."</string>
+    <string name="l_1bb9e148807f" formatted="false">"Sabitle"</string>
     <string name="l_1bdc3a27f8ae" formatted="false">"Farklı bir arama deneyin."</string>
     <string name="l_1bf459356ce0" formatted="false">"%1$s, %2$s konumuna taşındığını söyledi"</string>
     <string name="l_1c1ac13ed072" formatted="false">"Sorun bulunamadı"</string>
@@ -226,6 +232,7 @@
     <string name="l_1efd10416af7_one" formatted="false">"Değişmeyen %s satır"</string>
     <string name="l_1efd10416af7_other" formatted="false">"Değişmeyen %s satır"</string>
     <string name="l_1f1ce8bd27ba" formatted="false">"Konuşma devam etti."</string>
+    <string name="l_1f3a4677e26e" formatted="false">"Çalışma alanı yolu yalnızca Worktree ve Dizin görevleri için ayarlanabilir. Hermes'in geçici görevleri kendi dizinlerini belirler."</string>
     <string name="l_1f402a6dd5a1" formatted="false">"Otomatik seçecek şekilde ayarlanan grup sohbetlerinde, kimseyi anmayan bir mesajı kimin yanıtlayacağını seçer. Hermes, bu Hermes'teki her grup sohbeti için bu profilin seçimini kullanır."</string>
     <string name="l_1f54945ce622" formatted="false">"Vücut Ölçüleri"</string>
     <string name="l_1f6bc9bd4f17" formatted="false">"Dosya sayfa sınırı"</string>
@@ -245,6 +252,7 @@
     <string name="l_2067ad74d3e0" formatted="false">"Kısa ad 1-64 küçük harf veya rakamdan oluşmalıdır; ilk karakterden sonra kısa çizgi veya alt çizgi kullanılabilir."</string>
     <string name="l_207330c5b99d" formatted="false">"Duraklatıldı: bu panoya tekrar giriş yap. Conduit'i açtığında konum yeniden gönderilir."</string>
     <string name="l_207f8ed67257" formatted="false">"Bir aramayı reddeder ya da kaçırırsanız, o sohbete bir sonraki yazışınızda Hermes bunu öğrenir."</string>
+    <string name="l_2091dcc48d04" formatted="false">"Pulse (beta)"</string>
     <string name="l_20c0143ac2ee" formatted="false">"Grok Live bu Hermes sunucusunda kullanılamıyor."</string>
     <string name="l_20c7c5522fc2" formatted="false">"Hazır"</string>
     <string name="l_20ccbc66c1be" formatted="false">"Yaratıcı"</string>
@@ -257,6 +265,7 @@
     <string name="l_2210cbe5913b" formatted="false">"Her gün saat %s"</string>
     <string name="l_221ca63005ea" formatted="false">"Eşzamanlanıyor…"</string>
     <string name="l_225757371be8" formatted="false">"Sabitlenmiş yanıtlar"</string>
+    <string name="l_225b22f606f5" formatted="false">"Hermes'in kendiliğinden gündeme getireceği şeyler"</string>
     <string name="l_227e5ccc0528" formatted="false">"Devredilen ajanlar komutları onaylar"</string>
     <string name="l_22a08365ccc9" formatted="false">"Yeni anahtar oluşturulamadı: %s"</string>
     <string name="l_22c733428b79" formatted="false">"Güncelleme tamamlanmadı."</string>
@@ -512,6 +521,7 @@
     <string name="l_45c956871393" formatted="false">"Paylaşımı aç"</string>
     <string name="l_45ddf4aabf44_one" formatted="false">"%s dosya daha dışarıda bırakıldı."</string>
     <string name="l_45ddf4aabf44_other" formatted="false">"%s dosya daha dışarıda bırakıldı."</string>
+    <string name="l_45e118d0563e" formatted="false">"Normal"</string>
     <string name="l_45e36dd93e0f" formatted="false">"Yardımsever"</string>
     <string name="l_468011883f77" formatted="false">"Takviminizden kaldırıldı"</string>
     <string name="l_4692078ca087" formatted="false">"Botlar ana ekranı botu bu başlığın altında gösterir."</string>
@@ -520,6 +530,7 @@
     <string name="l_46cae64062c8" formatted="false">"Veri işleme"</string>
     <string name="l_476489cf57c7" formatted="false">"Çalıştırma geçmişi"</string>
     <string name="l_4778a2e5249d" formatted="false">"Korsan"</string>
+    <string name="l_4780c862458e" formatted="false">"Pulse raporlarını çalıştığı profildeki (%s) kendine ait bir sohbette tutar. Bu sohbet, sohbetlerin arasında görünmez."</string>
     <string name="l_47965f5e1b6b" formatted="false">"Bulabilenler: %s"</string>
     <string name="l_47b272ad976d" formatted="false">"Bağlayıcı yeniden yüklemesini onayla"</string>
     <string name="l_47c02b9fe19b" formatted="false">"“%s” sona erdi."</string>
@@ -546,6 +557,7 @@
     <string name="l_4b27b5ba416f" formatted="false">"Görevi düzenle"</string>
     <string name="l_4b70ecba5015" formatted="false">"Hiçbir kart türüne uymadı"</string>
     <string name="l_4b857b1dfe4d" formatted="false">"Sistem Varsayılanı"</string>
+    <string name="l_4b892fe0c040" formatted="false">"Dizin"</string>
     <string name="l_4bab2d8fe13f" formatted="false">"Daha Fazla"</string>
     <string name="l_4bed336194a9" formatted="false">"Çıktı"</string>
     <string name="l_4bf18e376494" formatted="false">"YANIT GÖNDERİLİYOR"</string>
@@ -692,6 +704,7 @@
     <string name="l_6038b4424882" formatted="false">"Ses modu, kim dinler ve konuşur, Sesli Oku, aramalar"</string>
     <string name="l_6054acb94d06" formatted="false">"Sıkıştırılacak bir şey yok."</string>
     <string name="l_6085227ed009" formatted="false">"Pulse'un dışarıda bıraktıkları"</string>
+    <string name="l_60b8cd047274" formatted="false">"Panonun proje dizinini devralmak için boş bırakın: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"Adlarda ve sohbetlerde ara"</string>
     <string name="l_612e12d29278" formatted="false">"Sonuçlar"</string>
     <string name="l_614171f9c3dd" formatted="false">"Hermes'in her seferinde yapacağı şey"</string>
@@ -772,6 +785,7 @@
     <string name="l_6ced045aa03f" formatted="false">"Qwen Live"</string>
     <string name="l_6d11dfed5050" formatted="false">"Uyandırma ifadesini dinle"</string>
     <string name="l_6d1704748e0c" formatted="false">"Genişletildi"</string>
+    <string name="l_6d525b71568c" formatted="false">"Yürütme"</string>
     <string name="l_6d5e2a4aa7ad" formatted="false">"%s ekranı"</string>
     <string name="l_6d80c1036e80" formatted="false">"Gerçek tarayıcı profilimi kullan"</string>
     <string name="l_6d8ec2c4fdbc" formatted="false">"Henüz Yapıt Yok"</string>
@@ -950,6 +964,7 @@
     <string name="l_87e1c08a6190" formatted="false">"%s bunu %s adlı üyeye verdi."</string>
     <string name="l_8807c2b3fd0f" formatted="false">"Kapat"</string>
     <string name="l_885e8d9c749d" formatted="false">"%s, bir odanın kabul ettiği %s MB sınırından büyük."</string>
+    <string name="l_886cbff9d9df" formatted="false">"Öncelik"</string>
     <string name="l_88952ce6d956_one" formatted="false">"%s mesaj sıkıştırıldı."</string>
     <string name="l_88952ce6d956_other" formatted="false">"%s mesaj sıkıştırıldı."</string>
     <string name="l_88b829cb1087" formatted="false">"Bir gün içinde süresi dolmayanlar"</string>
@@ -1297,6 +1312,7 @@
     <string name="l_b4a1b782d619" formatted="false">"İş ve kariyer"</string>
     <string name="l_b4ddc39ce36d" formatted="false">"Ekran akışı koptu."</string>
     <string name="l_b4f57cd0cd5c" formatted="false">"Yukarı taşı"</string>
+    <string name="l_b5083f8551a8" formatted="false">"Varsayılan, Hermes'in çözümlediği varsayılan atananı (%s) kullanır. Beklemede, görevi atanmamış bırakır; böylece hiçbir çalışan onu üstlenmez."</string>
     <string name="l_b52b36b7269f" formatted="false">"Geri"</string>
     <string name="l_b568d47f2e24" formatted="false">"Girdi"</string>
     <string name="l_b57d40f347db" formatted="false">"Gök gürültülü fırtına"</string>
@@ -1347,6 +1363,7 @@
     <string name="l_bae15ef895e9" formatted="false">"Sis"</string>
     <string name="l_bae7d5be7082" formatted="false">"Durum"</string>
     <string name="l_bb1413d2e3d2" formatted="false">"Paylaşılan notlar çok uzun. 4 KB’nin altında tut."</string>
+    <string name="l_bb2279f04dbd" formatted="false">"Atanan"</string>
     <string name="l_bb3b71cda2d8" formatted="false">"YANITINIZ"</string>
     <string name="l_bbf6a7415f87" formatted="false">"Kimseyi anmayan bir mesajda her üye sırayla yanıt verir."</string>
     <string name="l_bbfa773e5a63" formatted="false">"Kapat"</string>
@@ -1370,6 +1387,7 @@
     <string name="l_bf6eb89957f0" formatted="false">"Grok Live"</string>
     <string name="l_bfd58ee3a270" formatted="false">"Topluluk"</string>
     <string name="l_bfd5ef2267c1" formatted="false">"Sesli Okuma"</string>
+    <string name="l_bff29efeb91f" formatted="false">"Pulse'u kur"</string>
     <string name="l_c0508fdb76b2" formatted="false">"YANITLANDI"</string>
     <string name="l_c078223b5c36" formatted="false">"Bu uygulama"</string>
     <string name="l_c07ba259a5fd" formatted="false">"Hiçbir zaman gösterme"</string>
@@ -1511,6 +1529,7 @@
     <string name="l_d2b94c63703e" formatted="false">"Kişilere Ekle"</string>
     <string name="l_d2e031a5a2fe" formatted="false">"Varsayılan Çalışma Alanı"</string>
     <string name="l_d2ed5250da0f" formatted="false">"Bas konuş"</string>
+    <string name="l_d2fc73ff49a6" formatted="false">"Panonun proje dizinini devralmak için boş bırakın."</string>
     <string name="l_d323c9b6ca37" formatted="false">"Telefon araması gibi çalsın"</string>
     <string name="l_d325fcd91938" formatted="false">"Sıraya al"</string>
     <string name="l_d32f82b5edf7" formatted="false">"Conduit'in bakım güncellemelerini Hermes'e göre mi göstereceğini, her zaman mı göstereceğini yoksa hiç mi göstermeyeceğini seçin."</string>
@@ -1582,6 +1601,7 @@
     <string name="l_dae54daeec43" formatted="false">"Pulse sessizde"</string>
     <string name="l_daf5fb272b33" formatted="false">"Ad (ör. Sabah özeti)"</string>
     <string name="l_db0d1b69446c" formatted="false">"Önceki mesajınız hâlâ bekliyor. Odadan yeniden deneyin veya teslim edilmesini bekleyin."</string>
+    <string name="l_db274b368e21" formatted="false">"Hedef sütun"</string>
     <string name="l_db2c45d55793" formatted="false">"Başlamadı"</string>
     <string name="l_db62f1e4e22d" formatted="false">"Sohbet seçenekleri"</string>
     <string name="l_db6e7e410412" formatted="false">"Güvenlik"</string>
@@ -1591,7 +1611,6 @@
     <string name="l_dbd727e75a44" formatted="false">"Bu türü kapattınız"</string>
     <string name="l_dc3431be059f" formatted="false">"Yolu Kopyala"</string>
     <string name="l_dc353487021a" formatted="false">"Dinliyor"</string>
-    <string name="l_dc3decbb9384" formatted="false">"Ayrıntılar"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Sağlık ve iyi oluş"</string>
     <string name="l_dc78e355bd36" formatted="false">"Mikrofonu duraklat"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Yanıtlanan"</string>
@@ -1599,7 +1618,6 @@
     <string name="l_dd12f30b1d90" formatted="false">"Dosya kontrol noktalarını listele veya geri yükle"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Yeni Grup Sohbeti"</string>
     <string name="l_dd396f235460" formatted="false">"Pencere dolmaya başladığında eski bağlamı sıkıştır."</string>
-    <string name="l_dd6551b1b900" formatted="false">"Klasörü Değiştir…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"“%s” kartlarının bildirim zamanı"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Dikte ile aynı"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Geçersiz Qwen Live kimlik bilgisi."</string>
@@ -1653,7 +1671,9 @@
     <string name="l_e4e7bf3058f3" formatted="false">"Kaydedilemedi. Tekrar dene."</string>
     <string name="l_e5202ede128f" formatted="false">"Bir neden Pulse'un davranışını hemen değiştirir ve bunu Pulse'un öğrendikleri bölümünden geri alabilirsiniz. “Sadece beğenmedim” yalnızca Pulse'a öğretir."</string>
     <string name="l_e53c1be43323" formatted="false">"Kod yürütme modu"</string>
+    <string name="l_e55df441e895" formatted="false">"Atama"</string>
     <string name="l_e56b7ba7357f" formatted="false">"Eklenti eşlemeyi onaylamadı."</string>
+    <string name="l_e57016edceec" formatted="false">"Atanmamış"</string>
     <string name="l_e570e93cd19f" formatted="false">"Hermes'in kendiliğinden araması için “Ne zaman arayacağına Hermes karar verir” seçeneğini açın ve neyin aramaya değer olduğunu yazın. Hermes, kendi karar verdiği her aramadan önce notunuzu kontrol eder."</string>
     <string name="l_e57af2b7accb" formatted="false">"Yanıt davranışı, görünürlük ve saat dilimi"</string>
     <string name="l_e5ad1c6b966b" formatted="false">"Yeniden adlandırıldı"</string>
@@ -1668,6 +1688,7 @@
     <string name="l_e7ebc3c2bdf8" formatted="false">"İşitme"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"Lütfen mevcut ters proxy'm üzerinden Hermes paneline erişmek için kullanmam gereken HTTPS URL'sini, varsa özel bağlantı noktası veya yol öneki dahil olmak üzere doğrula. Panel kimlik doğrulamasının etkin kaldığını da doğrula."</string>
     <string name="l_e810f0276586" formatted="false">"Anımsatıcılarınıza eklendi"</string>
+    <string name="l_e81c69a19459" formatted="false">"%s dizinini devralmak için boş bırakın"</string>
     <string name="l_e879b0be0190" formatted="false">"Pano"</string>
     <string name="l_e890c80134fb" formatted="false">"Açık kalan veya vadesi yaklaşan şeyler için haber: günde üç hatırlatma."</string>
     <string name="l_e9209008860e" formatted="false">"Sen tekrar açana kadar duraklatıldı."</string>
@@ -1701,6 +1722,7 @@
     <string name="l_ec7012cc15db" formatted="false">"Ekranı Durdur"</string>
     <string name="l_ec7b59833520" formatted="false">"Tur"</string>
     <string name="l_ec9640d5a3fe" formatted="false">"Yanıtı okumayı duraklat"</string>
+    <string name="l_ecb26f46e394" formatted="false">"Acil"</string>
     <string name="l_ed3dc45ada47" formatted="false">"Kategori adı"</string>
     <string name="l_ed577018a6e0" formatted="false">"Yardımcı olanlar"</string>
     <string name="l_ed89630c4cb5" formatted="false">"Conduit, seçtiğiniz sağlık verilerini uçtan uca şifreli olarak %2$s üzerindeki %1$s profiline gönderir. Veriler hiçbir zaman Conduit'in bildirim aktarıcısından geçmez ve Conduit'in geliştiricisi bunları göremez."</string>
@@ -1787,6 +1809,7 @@
     <string name="l_fa8544e6f135" formatted="false">"Bir kez, %s"</string>
     <string name="l_fab0fa47f103" formatted="false">"Yanıtı kopyala"</string>
     <string name="l_fabcacd2a76a" formatted="false">"Tablet"</string>
+    <string name="l_fad0554cb2ea" formatted="false">"Worktree"</string>
     <string name="l_fb06270f7c21" formatted="false">"Sayfa"</string>
     <string name="l_fb28ea16c3e3" formatted="false">"Zamanlanmış İş Yok"</string>
     <string name="l_fb729055b3fe" formatted="false">"Beceriler ve araçlar"</string>

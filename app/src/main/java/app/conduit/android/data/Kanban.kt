@@ -50,11 +50,18 @@ data class KanbanBoardInfo(
     val description: String? = null,
     val defaultWorkdir: String? = null,
     val projectId: String? = null,
+    val defaultWorkspaceKind: String? = null,
 ) {
     val displayName: String get() = name?.takeIf { it.isNotBlank() } ?: slug
 }
 
 data class KanbanBoards(val boards: List<KanbanBoardInfo>, val current: String)
+
+/** One profile on the Kanban plugin's roster (`GET /profiles`, iOS `KanbanProfile`); the composer only needs the name. */
+data class KanbanProfile(
+    val name: String,
+    val isDefault: Boolean = false,
+)
 
 data class KanbanComment(
     val id: String,
@@ -211,8 +218,17 @@ object KanbanParse {
             description = text(o["description"]),
             defaultWorkdir = text(o["default_workdir"]),
             projectId = text(o["project_id"]),
+            defaultWorkspaceKind = text(o["default_workspace_kind"]),
         )
     }
+
+    /** `GET /profiles`: the roster the composer's Assignment section picks from; rows without a name are dropped. */
+    fun profiles(root: JsonObject): List<KanbanProfile> =
+        (root["profiles"] as? JsonArray).orEmpty().mapNotNull { element ->
+            val o = element as? JsonObject ?: return@mapNotNull null
+            val name = text(o["name"])?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            KanbanProfile(name, (o["is_default"] as? JsonPrimitive)?.booleanOrNull ?: false)
+        }
 
     /** `GET /projects`: the roster a board's project scope picks from. */
     fun projects(root: JsonObject): List<KanbanProject> =
@@ -272,12 +288,23 @@ object KanbanRequests {
      * run, so never a silent null); `triage` is set for a task made in
      * Triage and every other lane is reached by a follow-up move.
      */
-    fun createTask(title: String, body: String?, priority: Int, triage: Boolean, assignee: String?): JsonObject = buildJsonObject {
+    fun createTask(
+        title: String,
+        body: String?,
+        priority: Int,
+        triage: Boolean,
+        assignee: String?,
+        workspaceKind: String = "scratch",
+        workspacePath: String? = null,
+    ): JsonObject = buildJsonObject {
         put("title", title.trim())
         assignee?.let { put("assignee", it) }
         body?.trim()?.takeIf { it.isNotEmpty() }?.let { put("body", it) }
         put("priority", priority)
-        put("workspace_kind", "scratch")
+        put("workspace_kind", workspaceKind)
+        // A path rides only worktree/dir tasks (iOS `allowsPathOverride`); the
+        // composer validator refuses the scratch combination before this.
+        workspacePath?.trim()?.takeIf { it.isNotEmpty() && workspaceKind != "scratch" }?.let { put("workspace_path", it) }
         put("parents", JsonArray(emptyList()))
         put("triage", triage)
         put("goal_mode", false)
@@ -285,6 +312,31 @@ object KanbanRequests {
 
     /** `PATCH /tasks/{id}` for a manual status move. */
     fun move(status: String): JsonObject = buildJsonObject { put("status", status) }
+
+    /**
+     * `PATCH /tasks/{id}` for the edit form (iOS detail `saveChanges`): only
+     * the fields that differ from [baseline] are sent, so an untouched field
+     * can never overwrite a concurrent server edit. An empty result means
+     * there is nothing to save. A missing baseline priority reads as 0.
+     */
+    fun taskPatch(baseline: KanbanTask, title: String, body: String, priority: Int, status: String): JsonObject =
+        buildJsonObject {
+            val trimmedTitle = title.trim()
+            if (trimmedTitle != baseline.title) put("title", trimmedTitle)
+            if (body != (baseline.body ?: "")) put("body", body)
+            if (priority != (baseline.priority ?: 0)) put("priority", priority)
+            if (status != baseline.status) put("status", status)
+        }
+
+    /**
+     * `POST /tasks/{id}/reassign` (iOS `KanbanReassignRequest`): reclaim-first,
+     * so switching profiles releases a running worker claim. No [profile]
+     * unassigns the task (parked — it won't run).
+     */
+    fun reassign(profile: String?): JsonObject = buildJsonObject {
+        profile?.let { put("profile", it) }
+        put("reclaim_first", true)
+    }
 
     /** `POST /tasks/{id}/comments`. */
     fun comment(body: String, author: String): JsonObject = buildJsonObject {

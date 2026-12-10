@@ -43,7 +43,7 @@ import app.conduit.android.data.WorkspaceFileKind
 import app.conduit.android.data.WorkspacePaths
 import app.conduit.android.data.WorkspaceRootOption
 import app.conduit.android.data.tr
-import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.proto.ProjectSummary
 import app.conduit.android.proto.WorkspaceEntry
 import app.conduit.android.ui.theme.ConduitBackdrop
@@ -51,7 +51,6 @@ import app.conduit.android.ui.theme.ConduitColors
 import coil3.ImageLoader
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /**
  * The Folder screen: the open chat's working folder, or a project's, as a
@@ -126,7 +125,10 @@ fun WorkspaceScreen(
             when {
                 controller.root == null -> WorkspaceUnavailable(
                     title = tr("No Folder Yet"),
-                    detail = tr("Your projects' folders show here."),
+                    detail = controller.error ?: tr("Your projects' folders show here."),
+                    onRetry = controller.error?.let {
+                        { scope.launch { controller.start(initialPath) } }
+                    },
                 )
                 controller.error != null && controller.root?.let { controller.entries[it] } == null ->
                     WorkspaceUnavailable(
@@ -279,7 +281,9 @@ private class WorkspaceController(
             connection.projects(profile)
         } catch (t: CancellationException) {
             throw t
-        } catch (_: Throwable) {
+        } catch (t: Throwable) {
+            // With no chat folder to open, this failure is the screen's to show.
+            if (options.isEmpty()) error = message(t)
             emptyList()
         }
         projects.forEach { project ->
@@ -386,11 +390,7 @@ private class WorkspaceController(
         if (root == scope) recent = found
     }
 
-    private fun message(t: Throwable): String = when (t) {
-        is DashboardHttpException -> t.userMessage
-        is IOException -> t.message ?: DashboardHttpException.NETWORK_MESSAGE
-        else -> t.message ?: t.toString()
-    }
+    private fun message(t: Throwable): String = dashboardErrorMessage(t)
 }
 
 @Composable

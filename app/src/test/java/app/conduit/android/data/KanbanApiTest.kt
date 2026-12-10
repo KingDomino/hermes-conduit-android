@@ -8,6 +8,7 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -184,5 +185,33 @@ class KanbanApiTest {
         val projects = api().projects()
         assertEquals("/api/plugins/kanban/projects", server.takeRequest().path)
         assertEquals("/repos/shop", projects.single().primaryPath)
+    }
+
+    @Test
+    fun `a parked task is made without an assignee or the orchestration read`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"task":{"id":"n3","title":"New","status":"todo"}}"""))
+        server.enqueue(MockResponse().setBody("{}")) // dispatch nudge
+
+        api().createTask(null, "New", null, 0, "todo", assigneeSelection = KanbanAssigneeSelection.Parked)
+
+        val create = server.takeRequest()
+        assertEquals("POST", create.method)
+        assertEquals("/api/plugins/kanban/tasks", create.path)
+        assertFalse(create.body.readUtf8().contains(""""assignee""""))
+        assertEquals("POST", server.takeRequest().method)
+        assertEquals(2, server.requestCount)
+    }
+
+    @Test
+    fun `a profile task names its assignee without the orchestration read`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"task":{"id":"n4","title":"New","status":"todo"}}"""))
+        server.enqueue(MockResponse().setBody("{}")) // dispatch nudge
+
+        api().createTask(null, "New", null, 0, "todo", assigneeSelection = KanbanAssigneeSelection.Profile("bo"))
+
+        val create = server.takeRequest()
+        assertEquals("/api/plugins/kanban/tasks", create.path)
+        assertTrue(create.body.readUtf8().contains(""""assignee":"bo""""))
+        assertEquals(2, server.requestCount)
     }
 }

@@ -25,6 +25,7 @@
     <string name="l_023726754e0b" formatted="false">"음성 서버에 연결되었어요."</string>
     <string name="l_02375ffd52f6" formatted="false">"예약 작업을 실행할 수 없어요: %s"</string>
     <string name="l_027cc15a004b" formatted="false">"이 그룹 채팅을 불러올 수 없어요: %s"</string>
+    <string name="l_029d918e8922" formatted="false">"기본(%s)"</string>
     <string name="l_02ad59e77cd2" formatted="false">"새 프로필"</string>
     <string name="l_02bfeddd3e4d" formatted="false">"키와 계정 공유"</string>
     <string name="l_02f4a3c6aac9" formatted="false">"방향 조정"</string>
@@ -122,6 +123,7 @@
     <string name="l_1090fce74261" formatted="false">"싫어요 후 쉬는 중"</string>
     <string name="l_10e0ab4c7b68" formatted="false">"· 승인 필요"</string>
     <string name="l_10eeedd1ae22" formatted="false">"이건 제 채팅 “%1$s”에서 나온 거예요 (세션 %2$s). 오간 이야기가 더 필요하면 그쪽을 찾아보세요."</string>
+    <string name="l_114f63780c16" formatted="false">"보류(실행 안 함)"</string>
     <string name="l_117df3eb57c3" formatted="false">"%s에게 메시지…"</string>
     <string name="l_11817d484e51" formatted="false">"Hermes는 호스트의 기본 프로필에 플러그인을 설치합니다. 변경하려면 기본 프로필로 전환하세요."</string>
     <string name="l_119524ae47dc" formatted="false">"설정에서 MCP 서버 다시 불러오기"</string>
@@ -163,6 +165,7 @@
     <string name="l_1634b451af31" formatted="false">"보안 검사"</string>
     <string name="l_16477ebada73" formatted="false">"이 질문들은 다른 곳에서 이미 답했습니다."</string>
     <string name="l_1661c15cfcdd" formatted="false">"보드 설정…"</string>
+    <string name="l_168bebddecbb" formatted="false">"임시"</string>
     <string name="l_16999f25a5e7" formatted="false">"아바타 모양"</string>
     <string name="l_16e1587fcf0f" formatted="false">"%s에 유효한 숫자를 입력하세요."</string>
     <string name="l_16eaeb159d05" formatted="false">"Hermes가 모델에 이미지를 전달하는 방법."</string>
@@ -170,6 +173,7 @@
     <string name="l_173b2eaf25c7" formatted="false">"Hermes에서 %s을(를) 삭제하므로 다시 실행되지 않습니다. 이전 실행의 채팅은 유지됩니다."</string>
     <string name="l_1759be7d1ee5" formatted="false">"승인되지 않음"</string>
     <string name="l_17657ca0c0d4" formatted="false">"이름이나 색상이 저장되지 않았어요."</string>
+    <string name="l_179359b39edb" formatted="false">"변경 사항 저장"</string>
     <string name="l_1794891dfb9f" formatted="false">"탭하여 %s와(과) 대화하세요."</string>
     <string name="l_17b2b838c5ce" formatted="false">"새 태스크"</string>
     <string name="l_17daa74b4ef9" formatted="false">"서퍼"</string>
@@ -181,6 +185,7 @@
     <string name="l_1899c7acbb4b" formatted="false">"승인 시간 제한"</string>
     <string name="l_189f8fd84e16" formatted="false">"프로필 ID: %s"</string>
     <string name="l_18a8d250ce97" formatted="false">"%s 벨소리"</string>
+    <string name="l_19005b6b9320" formatted="false">"경로 재정의(선택 사항)"</string>
     <string name="l_19088f7b55e0" formatted="false">"지금은 받아쓰기를 사용할 수 없어요."</string>
     <string name="l_191cf102e73e" formatted="false">"이 대화를 보관할 수 없어요: %s"</string>
     <string name="l_19221935e180" formatted="false">"참여할 수 없어요: %s"</string>
@@ -206,6 +211,7 @@
     <string name="l_1b6d8c99db2b" formatted="false">"미리보기 불러오는 중…"</string>
     <string name="l_1b9ff9e171d4" formatted="false">"대체 모델을 저장할 수 없습니다: %s"</string>
     <string name="l_1bacbeaae242" formatted="false">"참여할 에이전트를 고르거나 거절하세요."</string>
+    <string name="l_1bb9e148807f" formatted="false">"고정하기"</string>
     <string name="l_1bdc3a27f8ae" formatted="false">"다른 검색어를 사용해 보세요."</string>
     <string name="l_1bf459356ce0" formatted="false">"%1$s: %2$s(으)로 옮겨졌다고 함"</string>
     <string name="l_1c1ac13ed072" formatted="false">"문제가 발견되지 않았습니다"</string>
@@ -224,6 +230,7 @@
     <string name="l_1ebb58147e38" formatted="false">"작업 완료"</string>
     <string name="l_1efd10416af7_other" formatted="false">"변경 없는 %s줄"</string>
     <string name="l_1f1ce8bd27ba" formatted="false">"대화가 이어졌어요."</string>
+    <string name="l_1f3a4677e26e" formatted="false">"작업 공간 경로는 워크트리 및 디렉터리 태스크에만 설정할 수 있어요. Hermes 임시 태스크는 디렉터리를 자체적으로 정해요."</string>
     <string name="l_1f402a6dd5a1" formatted="false">"아무도 지목하지 않은 메시지에 누가 답할지, 자동으로 고르도록 설정된 그룹 채팅에서 고릅니다. Hermes는 이 Hermes의 모든 그룹 채팅에 이 프로필의 선택을 사용합니다."</string>
     <string name="l_1f54945ce622" formatted="false">"신체 측정치"</string>
     <string name="l_1f6bc9bd4f17" formatted="false">"파일 페이지 한도"</string>
@@ -242,6 +249,7 @@
     <string name="l_2067ad74d3e0" formatted="false">"슬러그는 소문자나 숫자 1~64자여야 하며, 첫 글자 다음부터 하이픈이나 밑줄을 사용할 수 있어요."</string>
     <string name="l_207330c5b99d" formatted="false">"일시 정지됨: 이 대시보드에 다시 로그인하세요. Conduit를 열면 위치 전송이 다시 시작됩니다."</string>
     <string name="l_207f8ed67257" formatted="false">"전화를 거절하거나 놓치면, 다음에 그 채팅에 글을 쓸 때 Hermes가 알게 돼요."</string>
+    <string name="l_2091dcc48d04" formatted="false">"Pulse(베타)"</string>
     <string name="l_20c0143ac2ee" formatted="false">"이 Hermes 서버에서는 Grok Live를 사용할 수 없어요."</string>
     <string name="l_20c7c5522fc2" formatted="false">"준비됨"</string>
     <string name="l_20ccbc66c1be" formatted="false">"창의적"</string>
@@ -254,6 +262,7 @@
     <string name="l_2210cbe5913b" formatted="false">"매일 %s"</string>
     <string name="l_221ca63005ea" formatted="false">"동기화 중…"</string>
     <string name="l_225757371be8" formatted="false">"고정된 답장"</string>
+    <string name="l_225b22f606f5" formatted="false">"Hermes가 스스로 꺼낼 만한 일"</string>
     <string name="l_227e5ccc0528" formatted="false">"위임 에이전트가 명령 승인"</string>
     <string name="l_22a08365ccc9" formatted="false">"새 키를 만들 수 없습니다: %s"</string>
     <string name="l_22c733428b79" formatted="false">"업데이트가 완료되지 않았습니다."</string>
@@ -505,6 +514,7 @@
     <string name="l_4591f52ed735" formatted="false">"대시보드가 이전 버전의 Pulse를 실행 중입니다. 업데이트를 사용하려면 다시 시작하세요."</string>
     <string name="l_45c956871393" formatted="false">"공유 켜기"</string>
     <string name="l_45ddf4aabf44_other" formatted="false">"파일 %s개가 추가로 제외되었습니다."</string>
+    <string name="l_45e118d0563e" formatted="false">"보통"</string>
     <string name="l_45e36dd93e0f" formatted="false">"친절"</string>
     <string name="l_468011883f77" formatted="false">"캘린더에서 제거됨"</string>
     <string name="l_4692078ca087" formatted="false">"봇 홈에서 이 제목 아래에 표시됩니다."</string>
@@ -513,6 +523,7 @@
     <string name="l_46cae64062c8" formatted="false">"데이터 처리"</string>
     <string name="l_476489cf57c7" formatted="false">"실행 기록"</string>
     <string name="l_4778a2e5249d" formatted="false">"해적"</string>
+    <string name="l_4780c862458e" formatted="false">"Pulse는 실행 중인 프로필(%s)의 전용 채팅에 보고서를 보관합니다. 이 채팅은 채팅 목록에 나타나지 않습니다."</string>
     <string name="l_47965f5e1b6b" formatted="false">"찾을 수 있음: %s"</string>
     <string name="l_47b272ad976d" formatted="false">"커넥터 다시 불러오기 확인"</string>
     <string name="l_47c02b9fe19b" formatted="false">"“%s” 작업이 종료됐어요."</string>
@@ -538,6 +549,7 @@
     <string name="l_4b27b5ba416f" formatted="false">"작업 편집"</string>
     <string name="l_4b70ecba5015" formatted="false">"맞는 카드 유형이 없음"</string>
     <string name="l_4b857b1dfe4d" formatted="false">"시스템 기본값"</string>
+    <string name="l_4b892fe0c040" formatted="false">"디렉터리"</string>
     <string name="l_4bab2d8fe13f" formatted="false">"더 보기"</string>
     <string name="l_4bed336194a9" formatted="false">"출력"</string>
     <string name="l_4bf18e376494" formatted="false">"답변 보내는 중"</string>
@@ -681,6 +693,7 @@
     <string name="l_6038b4424882" formatted="false">"음성 모드, 듣고 말하는 쪽, 소리 내어 읽기, 통화"</string>
     <string name="l_6054acb94d06" formatted="false">"압축할 내용이 없어요."</string>
     <string name="l_6085227ed009" formatted="false">"Pulse가 제외한 것"</string>
+    <string name="l_60b8cd047274" formatted="false">"비워 두면 보드의 프로젝트 디렉터리를 상속해요: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"이름 및 채팅 검색"</string>
     <string name="l_612e12d29278" formatted="false">"결과"</string>
     <string name="l_614171f9c3dd" formatted="false">"Hermes가 매번 할 일"</string>
@@ -761,6 +774,7 @@
     <string name="l_6ced045aa03f" formatted="false">"Qwen Live"</string>
     <string name="l_6d11dfed5050" formatted="false">"호출어 듣기"</string>
     <string name="l_6d1704748e0c" formatted="false">"펼쳐짐"</string>
+    <string name="l_6d525b71568c" formatted="false">"실행"</string>
     <string name="l_6d5e2a4aa7ad" formatted="false">"%s의 화면"</string>
     <string name="l_6d80c1036e80" formatted="false">"실제 브라우저 프로필 사용"</string>
     <string name="l_6d8ec2c4fdbc" formatted="false">"아직 아티팩트 없음"</string>
@@ -937,6 +951,7 @@
     <string name="l_87e1c08a6190" formatted="false">"%s 님이 이 메시지를 %s 님에게 맡겼어요."</string>
     <string name="l_8807c2b3fd0f" formatted="false">"끄기"</string>
     <string name="l_885e8d9c749d" formatted="false">"%s 파일이 방에서 받을 수 있는 %sMB보다 커요."</string>
+    <string name="l_886cbff9d9df" formatted="false">"우선순위"</string>
     <string name="l_88952ce6d956_other" formatted="false">"메시지 %s개를 압축했어요."</string>
     <string name="l_88b829cb1087" formatted="false">"하루 안에 기한이 아닌 일"</string>
     <string name="l_88bc3fe3dadd" formatted="false">"보고서"</string>
@@ -1278,6 +1293,7 @@
     <string name="l_b4a1b782d619" formatted="false">"일과 커리어"</string>
     <string name="l_b4ddc39ce36d" formatted="false">"화면 스트림이 끊겼습니다."</string>
     <string name="l_b4f57cd0cd5c" formatted="false">"위로 이동"</string>
+    <string name="l_b5083f8551a8" formatted="false">"‘기본’은 Hermes가 정한 기본 담당자(%s)를 사용해요. ‘보류’는 태스크를 미할당 상태로 두어 어떤 워커도 가져가지 않게 해요."</string>
     <string name="l_b52b36b7269f" formatted="false">"뒤로"</string>
     <string name="l_b568d47f2e24" formatted="false">"입력"</string>
     <string name="l_b57d40f347db" formatted="false">"뇌우"</string>
@@ -1328,6 +1344,7 @@
     <string name="l_bae15ef895e9" formatted="false">"안개"</string>
     <string name="l_bae7d5be7082" formatted="false">"상태"</string>
     <string name="l_bb1413d2e3d2" formatted="false">"공유 메모가 너무 길어요. 4KB 이내로 적어 주세요."</string>
+    <string name="l_bb2279f04dbd" formatted="false">"할당 대상"</string>
     <string name="l_bb3b71cda2d8" formatted="false">"내 답변"</string>
     <string name="l_bbf6a7415f87" formatted="false">"아무도 지정하지 않은 메시지에는 모든 멤버가 차례로 답해요."</string>
     <string name="l_bbfa773e5a63" formatted="false">"닫기"</string>
@@ -1350,6 +1367,7 @@
     <string name="l_bf6eb89957f0" formatted="false">"Grok Live"</string>
     <string name="l_bfd58ee3a270" formatted="false">"커뮤니티"</string>
     <string name="l_bfd5ef2267c1" formatted="false">"소리 내어 읽기"</string>
+    <string name="l_bff29efeb91f" formatted="false">"Pulse 설정"</string>
     <string name="l_c0508fdb76b2" formatted="false">"답변함"</string>
     <string name="l_c078223b5c36" formatted="false">"이 앱"</string>
     <string name="l_c07ba259a5fd" formatted="false">"표시 안 함"</string>
@@ -1491,6 +1509,7 @@
     <string name="l_d2b94c63703e" formatted="false">"연락처에 추가"</string>
     <string name="l_d2e031a5a2fe" formatted="false">"기본 작업 공간"</string>
     <string name="l_d2ed5250da0f" formatted="false">"눌러서 말하기"</string>
+    <string name="l_d2fc73ff49a6" formatted="false">"비워 두면 보드의 프로젝트 디렉터리를 상속해요."</string>
     <string name="l_d323c9b6ca37" formatted="false">"일반 전화처럼 울리기"</string>
     <string name="l_d325fcd91938" formatted="false">"대기열"</string>
     <string name="l_d32f82b5edf7" formatted="false">"Conduit이 유지 관리 업데이트를 Hermes 설정에 따라 표시할지, 항상 표시할지, 표시하지 않을지 선택하세요."</string>
@@ -1561,6 +1580,7 @@
     <string name="l_dae54daeec43" formatted="false">"Pulse는 지금 조용합니다"</string>
     <string name="l_daf5fb272b33" formatted="false">"이름(예: 아침 브리핑)"</string>
     <string name="l_db0d1b69446c" formatted="false">"이전 메시지가 아직 대기 중이에요. 방에서 다시 시도하거나 전송될 때까지 기다리세요."</string>
+    <string name="l_db274b368e21" formatted="false">"추가될 위치"</string>
     <string name="l_db2c45d55793" formatted="false">"시작 전"</string>
     <string name="l_db62f1e4e22d" formatted="false">"대화 옵션"</string>
     <string name="l_db6e7e410412" formatted="false">"안전"</string>
@@ -1570,7 +1590,6 @@
     <string name="l_dbd727e75a44" formatted="false">"이 종류를 끄셨습니다"</string>
     <string name="l_dc3431be059f" formatted="false">"경로 복사"</string>
     <string name="l_dc353487021a" formatted="false">"듣는 중"</string>
-    <string name="l_dc3decbb9384" formatted="false">"세부 정보"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"건강과 웰빙"</string>
     <string name="l_dc78e355bd36" formatted="false">"마이크 일시 정지"</string>
     <string name="l_dc7ded472d3f" formatted="false">"답장 대상"</string>
@@ -1578,7 +1597,6 @@
     <string name="l_dd12f30b1d90" formatted="false">"파일 체크포인트 보기 또는 복원"</string>
     <string name="l_dd1966fadfe0" formatted="false">"새 그룹 채팅"</string>
     <string name="l_dd396f235460" formatted="false">"컨텍스트 창이 가득 차면 오래된 컨텍스트를 압축해요."</string>
-    <string name="l_dd6551b1b900" formatted="false">"폴더 변경…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"“%s” 카드 알림 시간"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"받아쓰기와 동일"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Qwen Live 인증 정보가 올바르지 않습니다."</string>
@@ -1631,7 +1649,9 @@
     <string name="l_e4e7bf3058f3" formatted="false">"저장하지 못했습니다. 다시 시도하세요."</string>
     <string name="l_e5202ede128f" formatted="false">"이유를 고르면 Pulse가 바로 동작을 바꾸며, 'Pulse가 배운 것'에서 되돌릴 수 있습니다. '싫어요만'은 Pulse에게 배우게만 합니다."</string>
     <string name="l_e53c1be43323" formatted="false">"코드 실행 모드"</string>
+    <string name="l_e55df441e895" formatted="false">"할당"</string>
     <string name="l_e56b7ba7357f" formatted="false">"플러그인이 페어링을 확인하지 않았습니다."</string>
+    <string name="l_e57016edceec" formatted="false">"미할당"</string>
     <string name="l_e570e93cd19f" formatted="false">"Hermes가 스스로 전화하게 하려면 ‘전화할 때를 Hermes가 결정’을 켜고 전화할 만한 일을 적어 두세요. Hermes는 스스로 전화하기 전에 매번 메모를 확인해요."</string>
     <string name="l_e57af2b7accb" formatted="false">"응답 동작, 표시, 시간대"</string>
     <string name="l_e5ad1c6b966b" formatted="false">"이름 변경됨"</string>
@@ -1646,6 +1666,7 @@
     <string name="l_e7ebc3c2bdf8" formatted="false">"청각"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"기존 리버스 프록시를 통해 Hermes 대시보드에 접근할 때 사용할 HTTPS URL을 사용자 지정 포트나 경로 접두사를 포함해 확인해 주세요. 대시보드 인증이 계속 켜져 있는지도 확인해 주세요."</string>
     <string name="l_e810f0276586" formatted="false">"미리 알림에 추가됨"</string>
+    <string name="l_e81c69a19459" formatted="false">"비워 두면 %s 상속"</string>
     <string name="l_e879b0be0190" formatted="false">"보드"</string>
     <string name="l_e890c80134fb" formatted="false">"미완료이거나 곧 기한인 일을 알려 줍니다: 하루 3개의 리마인더."</string>
     <string name="l_e9209008860e" formatted="false">"다시 켤 때까지 일시 정지됨."</string>
@@ -1679,6 +1700,7 @@
     <string name="l_ec7012cc15db" formatted="false">"화면 중지"</string>
     <string name="l_ec7b59833520" formatted="false">"라운드"</string>
     <string name="l_ec9640d5a3fe" formatted="false">"응답 읽기 일시 정지"</string>
+    <string name="l_ecb26f46e394" formatted="false">"긴급"</string>
     <string name="l_ed3dc45ada47" formatted="false">"카테고리 이름"</string>
     <string name="l_ed577018a6e0" formatted="false">"도움이 되는 내용"</string>
     <string name="l_ed89630c4cb5" formatted="false">"Conduit은 선택한 건강 데이터를 종단 간 암호화하여 %2$s의 %1$s 프로필로 보내요. Conduit의 알림 릴레이를 거치지 않으며, Conduit 개발자는 이 데이터를 볼 수 없어요."</string>
@@ -1764,6 +1786,7 @@
     <string name="l_fa8544e6f135" formatted="false">"한 번, %s"</string>
     <string name="l_fab0fa47f103" formatted="false">"응답 복사"</string>
     <string name="l_fabcacd2a76a" formatted="false">"태블릿"</string>
+    <string name="l_fad0554cb2ea" formatted="false">"워크트리"</string>
     <string name="l_fb06270f7c21" formatted="false">"페이지"</string>
     <string name="l_fb28ea16c3e3" formatted="false">"예약 작업 없음"</string>
     <string name="l_fb729055b3fe" formatted="false">"스킬 및 도구"</string>

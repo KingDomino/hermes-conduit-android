@@ -29,6 +29,10 @@ class KanbanApi(private val http: DashboardHttp) {
     suspend fun projects(): List<KanbanProject> =
         KanbanParse.projects(http.json("GET", "$NAMESPACE/projects"))
 
+    /** `GET /profiles`: the roster the task composer's Assignment section picks from (iOS `KanbanService.fetchProfiles`). */
+    suspend fun profiles(): List<KanbanProfile> =
+        KanbanParse.profiles(http.json("GET", "$NAMESPACE/profiles"))
+
     /**
      * `POST /boards` (iOS `KanbanStore.createBoard`). The upstream contract is
      * idempotent on a slug collision and validates the slug. `switch` is
@@ -99,12 +103,28 @@ class KanbanApi(private val http: DashboardHttp) {
         body: String?,
         priority: Int,
         lane: String,
+        assigneeSelection: KanbanAssigneeSelection = KanbanAssigneeSelection.InheritDefault,
+        workspaceKind: KanbanWorkspaceKind = KanbanWorkspaceKind.Scratch,
+        workspacePath: String? = null,
     ): KanbanTask? {
         require(KanbanStatusPresentation.canCreateTask(lane)) { trf("Hermes does not allow %s as a manual Kanban destination.", lane) }
-        val assignee = resolvedAssignee(defaultAssignee())
+        // Only the inherit-default choice reads the orchestration roster; a
+        // pinned profile or a parked task never waits on it.
+        val resolvedDefault = if (assigneeSelection == KanbanAssigneeSelection.InheritDefault) {
+            resolvedAssignee(defaultAssignee())
+        } else {
+            ""
+        }
+        val assignee = assigneeSelection.requestValue(resolvedDefault)
         val response = http.json(
             "POST", "$NAMESPACE/tasks", boardQuery(board),
-            KanbanRequests.createTask(title, body, priority, triage = lane == "triage", assignee = assignee),
+            KanbanRequests.createTask(
+                title, body, priority,
+                triage = lane == "triage",
+                assignee = assignee,
+                workspaceKind = workspaceKind.rawValue,
+                workspacePath = workspacePath,
+            ),
         )
         var task = KanbanParse.task(response["task"])
         if (lane != "todo" && lane != "triage" && task?.status != lane) {
@@ -132,6 +152,25 @@ class KanbanApi(private val http: DashboardHttp) {
         val response = http.json("PATCH", "$NAMESPACE/tasks/${pathId(id)}", boardQuery(board), KanbanRequests.move(status))
         nudge(board)
         return KanbanParse.task(response["task"])
+    }
+
+    /**
+     * `PATCH /tasks/{id}` with a diff-only patch (iOS `KanbanService.updateTask`):
+     * the caller sends only the fields the edit form changed, never a whole task.
+     */
+    suspend fun updateTask(id: String, board: String?, patch: JsonObject): KanbanTask? {
+        val response = http.json("PATCH", "$NAMESPACE/tasks/${pathId(id)}", boardQuery(board), patch)
+        nudge(board)
+        return KanbanParse.task(response["task"])
+    }
+
+    /**
+     * `POST /tasks/{id}/reassign` (iOS `KanbanService.reassignTask`): the
+     * dedicated endpoint, never an assignee patch. A null [profile] unassigns.
+     */
+    suspend fun reassignTask(id: String, board: String?, profile: String?) {
+        http.json("POST", "$NAMESPACE/tasks/${pathId(id)}/reassign", boardQuery(board), KanbanRequests.reassign(profile))
+        nudge(board)
     }
 
     suspend fun deleteTask(id: String, board: String?) {

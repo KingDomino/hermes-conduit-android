@@ -250,14 +250,11 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - Insecure connection: this http:// address isn't on a private or Tailscale network.
 
 ### `ui/TasksScreen.kt`
-- No board to show.
-- No tasks yet. Create one with New task.
 - Move to…
 - Add a comment
 - Delete task
 - Delete task?
 - This permanently deletes “%s” and cannot be undone.
-- Lane: %s
 
 ### `ui/VoiceSettingsScreen.kt`
 - MMM d, h:mm a

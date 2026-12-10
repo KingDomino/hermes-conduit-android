@@ -9,8 +9,9 @@ import app.conduit.android.data.ProjectAcrossProfiles
 import app.conduit.android.data.ProjectOrder
 import app.conduit.android.data.ProjectSort
 import app.conduit.android.data.SessionManagement
-import app.conduit.android.net.DashboardHttpException
 import app.conduit.android.net.RpcError
+import app.conduit.android.net.dashboardErrorMessage
+import app.conduit.android.net.runCatchingDashboard
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.data.ProjectsManagement
 import app.conduit.android.proto.ProjectProfileLanes
@@ -112,7 +113,7 @@ class ProjectsViewModel(
             _state.update { it.copy(loading = true, loadFailed = false) }
             try {
                 val projects = connection.projects()
-                val profiles = runCatching { connection.profiles() }.getOrDefault(emptyList())
+                val profiles = runCatchingDashboard { connection.profiles() }.getOrDefault(emptyList())
                 _state.update {
                     it.copy(
                         projects = projects,
@@ -125,9 +126,16 @@ class ProjectsViewModel(
                 }
             } catch (t: CancellationException) {
                 throw t
-            } catch (_: Throwable) {
+            } catch (t: Throwable) {
                 // A failed read keeps what the list showed; the page offers Try Again.
-                _state.update { it.copy(loading = false, loadFailed = true) }
+                // With a list already on screen, its failure is the banner's to show.
+                _state.update { s ->
+                    s.copy(
+                        loading = false,
+                        loadFailed = true,
+                        error = if (s.projects.isEmpty()) s.error else dashboardErrorMessage(t),
+                    )
+                }
             }
         }
     }
@@ -292,21 +300,20 @@ class ProjectsViewModel(
         } catch (t: CancellationException) {
             throw t
         } catch (t: Throwable) {
-            ProjectCreateOutcome.Failed(t.message)
+            ProjectCreateOutcome.Failed(dashboardErrorMessage(t))
         }
     }
 
     /** Hermes' folders from [path], for the folder picker. */
-    suspend fun folders(path: String): WorkspaceFolders = connection.workspaceFolders(path, currentProfile)
+    suspend fun folders(path: String): WorkspaceFolders =
+        runCatchingDashboard { connection.workspaceFolders(path, currentProfile) }
+            .getOrElse { WorkspaceFolders(error = dashboardErrorMessage(it)) }
 
     /** A new folder in [folder], then its path (iOS `makeProjectFolder`). */
     suspend fun makeFolder(folder: String, name: String): String? =
-        connection.makeFolder(folder, folder, name, currentProfile)
+        runCatchingDashboard { connection.makeFolder(folder, folder, name, currentProfile) }.getOrNull()
 
-    private fun reason(t: Throwable): String = when (t) {
-        is DashboardHttpException -> t.userMessage
-        else -> t.message ?: "Hermes didn't answer."
-    }
+    private fun reason(t: Throwable): String = dashboardErrorMessage(t)
 
     private companion object {
         /** JSON-RPC "method not found". */

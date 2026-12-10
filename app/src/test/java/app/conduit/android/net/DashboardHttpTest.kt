@@ -114,4 +114,21 @@ class DashboardHttpTest {
             )
         }
     }
+
+    @Test
+    fun `a sign-in refused with 502 reads as the dashboard being unreachable`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(502).setBody("Bad Gateway"))
+        val http = DashboardHttp(baseUrl(), AuthMode.Password("user", "pass"), client)
+
+        try {
+            http.json("GET", "/api/plugins/conduit_push/chats/done")
+            fail("expected a refusal")
+        } catch (e: DashboardHttpException) {
+            assertEquals(502, e.status)
+            assertEquals(
+                "The Hermes dashboard isn't reachable (HTTP 502). Check that it is running.",
+                e.userMessage,
+            )
+        }
+    }
 }

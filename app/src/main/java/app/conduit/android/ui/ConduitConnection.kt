@@ -141,7 +141,10 @@ interface ConduitConnection {
 
     // --- chat management (plan 2, task 2.2) ---
 
-    /** `session.title {session_id, title}` -> the title kept. */
+    /**
+     * `session.title {session_id, title}` -> the title kept; on a
+     * session-authority host, the `session.mutate` rename instead.
+     */
     suspend fun renameSession(sessionId: String, title: String): String
 
     /** `PATCH /api/sessions/{id} {pinned}`. */
