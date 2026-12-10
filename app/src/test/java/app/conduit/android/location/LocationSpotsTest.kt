@@ -39,7 +39,7 @@ class LocationSpotsTest {
         assertEquals(50.0, watches[0].walkRadius, 0.0)
         assertEquals(5_000.0, watches[0].driveRadius, 0.0)
         assertEquals(5_000.0, watches[0].radius(driving = true), 0.0)
-        assertEquals(750.0, watches[0].radius(driving = false), 50.0)
+        assertEquals(50.0, watches[0].radius(driving = false), 0.0)
         assertEquals("errand", watches[0].intent)
         // An intent the app doesn't know (or none) is an opportunity; fractions parse too.
         assertEquals("opportunity", watches[1].intent)
