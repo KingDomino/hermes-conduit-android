@@ -135,6 +135,13 @@ class MainActivity : FragmentActivity() {
             ConnectLink.parse(uri)?.let { ConnectLinkBus.set(it) }
             // The widget, a launcher shortcut or a link: open, resume, New Chat, Talk.
             WidgetLaunchLink.parse(uri)?.let { WidgetLaunchBus.set(it) }
+            // The plain new-chat link (conduit://new), held until signed in like the widget's.
+            runCatching { java.net.URI(uri) }.getOrNull()
+                ?.takeIf { it.scheme.equals("conduit", true) && it.host.equals("new", true) }
+                ?.let {
+                    WidgetLaunchLink.create(app.conduit.android.launch.WidgetLaunchAction.NewChat)
+                        ?.let { link -> WidgetLaunchBus.set(link) }
+                }
         }
         // The share sheet: the files are copied now, while the sender's read permission lasts.
         if (ShareIntentReader.isShare(intent)) {
