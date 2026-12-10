@@ -119,6 +119,27 @@ object Parse {
     // session.resume transcript
     // ------------------------------------------------------------------
 
+    /**
+     * A Pulse ask (morning brief, delivery probe, follow-up, reminder, watch,
+     * report) whose stamped first line gives it away (`Pulse morning brief
+     * p…-1.`, …). Pulse submits these as hidden turns; when host compaction
+     * strips `display_kind` (the plugin's `carried_display.py` repairs most,
+     * iOS drops synthetic asks in `MessageNormalizer`) the row arrives as a
+     * plain user row and would paint prompt scaffolding as a user bubble.
+     * The tagless asks (`Pulse report list.`, `Pulse look ahead.`) match by
+     * their first line alone.
+     */
+    private val pulseAskHeader = Regex(
+        """^Pulse (morning brief|delivery check|follow-up|reminder|watch|report) p[\w-]+-\d+\."""
+    )
+
+    private fun isPulseSyntheticAsk(text: String): Boolean {
+        val first = text.trimStart()
+        return pulseAskHeader.containsMatchIn(first) ||
+            first.startsWith("Pulse report list.") ||
+            first.startsWith("Pulse look ahead.")
+    }
+
     fun transcript(resumeResult: JsonElement): List<ChatMessage> {
         val rows = when (resumeResult) {
             is JsonArray -> resumeResult
@@ -126,13 +147,18 @@ object Parse {
             else -> return emptyList()
         }
         val out = mutableListOf<ChatMessage>()
+        // A dropped user turn (typed hidden, or a Pulse ask below) still ends
+        // the previous reply: without this, the next reply folds into it.
+        var turnBreak = false
         rows.forEachIndexed { index, raw ->
             val obj = raw as? JsonObject ?: return@forEachIndexed
-            // Hidden rows are model-facing scaffolding, never shown.
-            if (stringOf(obj["display_kind"])?.trim() == "hidden") return@forEachIndexed
-
             val rawRole = (stringOf(obj["role"]) ?: stringOf(obj["type"]) ?: "")
                 .trim().lowercase()
+            // Hidden rows are model-facing scaffolding, never shown.
+            if (stringOf(obj["display_kind"])?.trim() == "hidden") {
+                if (rawRole == "user") turnBreak = true
+                return@forEachIndexed
+            }
 
             // Tool result rows are folded into the preceding assistant message
             // (Android draws a turn's steps inside its reply); a step with no
@@ -152,10 +178,11 @@ object Parse {
                         timestamp = numberOf(obj["timestamp"]),
                         clarify = clarify,
                     )
+                    turnBreak = false
                     return@forEachIndexed
                 }
                 val last = out.lastOrNull()
-                if (last != null && last.role == Role.Assistant) {
+                if (last != null && last.role == Role.Assistant && !turnBreak) {
                     out[out.lastIndex] = last.copy(tools = last.tools + step)
                 } else {
                     out += ChatMessage(
@@ -165,6 +192,7 @@ object Parse {
                         timestamp = numberOf(obj["timestamp"]),
                         tools = listOf(step),
                     )
+                    turnBreak = false
                 }
                 return@forEachIndexed
             }
@@ -177,6 +205,13 @@ object Parse {
             }
 
             val rawText = stringOf(obj["text"]) ?: stringOf(obj["content"]) ?: ""
+            // A Pulse ask that lost its hidden kind to compaction (see
+            // isPulseSyntheticAsk): prompt scaffolding, never a user bubble.
+            // The reply it prompted is its own row and stays.
+            if (role == Role.User && isPulseSyntheticAsk(rawText)) {
+                turnBreak = true
+                return@forEachIndexed
+            }
             val id = nonBlank(stringOf(obj["row_id"]))
                 ?: nonBlank(stringOf(obj["id"]))
                 ?: nonBlank(stringOf(obj["message_id"]))
@@ -215,10 +250,11 @@ object Parse {
             }
 
             val last = out.lastOrNull()
-            if (role == Role.Assistant && last?.role == Role.Assistant) {
+            if (role == Role.Assistant && last?.role == Role.Assistant && !turnBreak) {
                 out[out.lastIndex] = mergeAssistantSegments(last, incoming)
             } else {
                 out += incoming
+                turnBreak = false
             }
         }
         return out
