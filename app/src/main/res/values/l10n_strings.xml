@@ -10,6 +10,7 @@
     <string name="l_007c43e9eea7" formatted="false">"Nothing rang: no device is paired with this profile, and no computer running Conduit is asking for its calls."</string>
     <string name="l_0084e8faecb6" formatted="false">"Collapsed"</string>
     <string name="l_008afff0dc58" formatted="false">"Someone else took control of the screen."</string>
+    <string name="l_0095209b225e" formatted="false">"Hermes rings you, ringtones, answer automatically"</string>
     <string name="l_009bf6b90cde" formatted="false">"New chat"</string>
     <string name="l_00b463b5016f" formatted="false">"No connectors yet"</string>
     <string name="l_00fa4519c9b6" formatted="false">"Before Pulse writes to you, it can check your calendar, reminders, contacts and alarms, look up places in Maps, and search the web when it follows up on a promise. It never changes anything on your phone."</string>
@@ -1807,6 +1808,7 @@
     <string name="l_dbd02580d357" formatted="false">"No updates about “%s”"</string>
     <string name="l_dbd727e75a44" formatted="false">"You turned this kind off"</string>
     <string name="l_dc1649a16c14" formatted="false">"Sign out"</string>
+    <string name="l_dc30e07d0fed" formatted="false">"Who can find what your bots hold"</string>
     <string name="l_dc3431be059f" formatted="false">"Copy Path"</string>
     <string name="l_dc353487021a" formatted="false">"Listening"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Health and wellbeing"</string>
