@@ -240,6 +240,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"Limite de página de arquivo"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Esc"</string>
     <string name="l_1f880bb1d3af" formatted="false">"Mobilidade"</string>
+    <string name="l_1f96dedfe106" formatted="false">"O Pulse pode lembrar você do que disse que faria em um dos seus lugares salvos quando chegar ou sair, trazer algo que guardou para esse momento e usar sua localização quando pesquisa algo. Ele só lê sua localização enquanto isto está ativado e o Conduit a compartilha em segundo plano. Cada leitura aparece em Quando o Hermes leu sua localização."</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"Destaques"</string>
     <string name="l_1fcc332528ef" formatted="false">"O Hermes agora está esperando outro comando. Toque para revisá-lo."</string>
     <string name="l_1fd266c217d7" formatted="false">"Todas as categorias"</string>
@@ -381,6 +382,7 @@
     <string name="l_2fe298772d26" formatted="false">"Nenhuma ferramenta correspondente"</string>
     <string name="l_3023052e77fe" formatted="false">"Diretório de bots"</string>
     <string name="l_30744b88fd55" formatted="false">"a web"</string>
+    <string name="l_3082bbc66d17" formatted="false">"O Pulse ainda não consegue ler sua localização: em Ajustes &gt; Localização, ative Compartilhar em segundo plano ou toque em Retomar se estiver pausado."</string>
     <string name="l_308cdd8c5967" formatted="false">"Este Hermes não consegue colocar mensagens na fila. Atualize o Hermes ou toque e segure o botão de enviar para orientar ou interromper."</string>
     <string name="l_309028a9e012" formatted="false">"Citar"</string>
     <string name="l_3091c8446f8d" formatted="false">"Voz"</string>
@@ -1510,6 +1512,7 @@
     <string name="l_ccd4e9566265" formatted="false">"Sair Deste Painel"</string>
     <string name="l_cce83f0d9a93" formatted="false">"Copiar comando %s"</string>
     <string name="l_ccf66f074649" formatted="false">"Testar conexão"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"Onde você está"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"Avisar a conversa quando um comando em segundo plano de um delegado terminar ou corresponder ao que observa."</string>
     <string name="l_cd9ed58faf5f" formatted="false">"Lê o que os fluxos de trabalho de um bot relatam enquanto trabalham e avisa o Bot Chat dele quando um pode afetar outro."</string>
     <string name="l_cdbbe5147945" formatted="false">"%1$s é maior que os %2$s MB que uma sala com agentes de outras pessoas pode compartilhar com elas."</string>
@@ -1632,6 +1635,7 @@
     <string name="l_dbd727e75a44" formatted="false">"Você desativou este tipo"</string>
     <string name="l_dc3431be059f" formatted="false">"Copiar caminho"</string>
     <string name="l_dc353487021a" formatted="false">"Ouvindo"</string>
+    <string name="l_dc3decbb9384" formatted="false">"Detalhes"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Saúde e bem-estar"</string>
     <string name="l_dc78e355bd36" formatted="false">"Pausar microfone"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Respondendo a"</string>
@@ -1639,6 +1643,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"Listar ou restaurar checkpoints de arquivos"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Novo Chat em Grupo"</string>
     <string name="l_dd396f235460" formatted="false">"Comprimir o contexto mais antigo quando a janela ficar cheia."</string>
+    <string name="l_dd6551b1b900" formatted="false">"Alterar pasta…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"Quando os cartões “%s” notificam você"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Igual ao ditado"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Credencial do Qwen Live inválida."</string>
@@ -1706,6 +1711,7 @@
     <string name="l_e740ad6263f3" formatted="false">"A conexão com o gateway não está disponível."</string>
     <string name="l_e74b56a3e782" formatted="false">"Usar mesmo assim"</string>
     <string name="l_e7b0965614f7" formatted="false">"Escolher Foto"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"Ao passar perto"</string>
     <string name="l_e7d230489808" formatted="false">"Salvar retransmissão"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"Audição"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"Confirme a URL HTTPS que devo usar para acessar o painel do Hermes pelo meu proxy reverso existente, incluindo qualquer porta personalizada ou prefixo de caminho. Confirme também que a autenticação do painel continua ativada."</string>

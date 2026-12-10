@@ -242,6 +242,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"Лимит страницы файла"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Esc"</string>
     <string name="l_1f880bb1d3af" formatted="false">"Мобильность"</string>
+    <string name="l_1f96dedfe106" formatted="false">"Pulse может напомнить вам о том, что вы собирались сделать в одном из сохранённых мест, когда вы туда придёте или уйдёте оттуда, рассказать о том, что приберёг для этого момента, и учитывать вашу геопозицию, когда что-то проверяет. Он читает вашу геопозицию, только пока это включено и Conduit передаёт её в фоне. Каждое чтение отображается в разделе «Когда Hermes читал вашу геопозицию»."</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"Акценты"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes теперь ждёт другую команду. Нажмите, чтобы проверить её."</string>
     <string name="l_1fd266c217d7" formatted="false">"Все категории"</string>
@@ -385,6 +386,7 @@
     <string name="l_2fe298772d26" formatted="false">"Нет подходящих инструментов"</string>
     <string name="l_3023052e77fe" formatted="false">"Справочник ботов"</string>
     <string name="l_30744b88fd55" formatted="false">"интернет"</string>
+    <string name="l_3082bbc66d17" formatted="false">"Pulse пока не может читать вашу геопозицию: в разделе Настройки &gt; Геопозиция включите «Передавать в фоне» или нажмите «Возобновить передачу», если она приостановлена."</string>
     <string name="l_308cdd8c5967" formatted="false">"Этот Hermes не умеет ставить сообщения в очередь. Обновите Hermes или нажмите и удерживайте кнопку отправки, чтобы скорректировать или прервать ответ."</string>
     <string name="l_309028a9e012" formatted="false">"Цитировать"</string>
     <string name="l_3091c8446f8d" formatted="false">"Голос"</string>
@@ -1530,6 +1532,7 @@
     <string name="l_ccd4e9566265" formatted="false">"Выйти из этого дашборда"</string>
     <string name="l_cce83f0d9a93" formatted="false">"Скопировать команду %s"</string>
     <string name="l_ccf66f074649" formatted="false">"Проверить подключение"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"Где вы"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"Сообщать в чат, когда фоновая команда делегата завершится или найдёт то, что отслеживает."</string>
     <string name="l_cd9ed58faf5f" formatted="false">"Читает, что сообщают рабочие потоки бота во время работы, и говорит его Bot Chat, когда один может повлиять на другой."</string>
     <string name="l_cdbbe5147945" formatted="false">"%1$s больше %2$s МБ, которыми комната с агентами других людей может с ними поделиться."</string>
@@ -1653,6 +1656,7 @@
     <string name="l_dbd727e75a44" formatted="false">"Вы отключили этот тип"</string>
     <string name="l_dc3431be059f" formatted="false">"Скопировать путь"</string>
     <string name="l_dc353487021a" formatted="false">"Слушает"</string>
+    <string name="l_dc3decbb9384" formatted="false">"Подробности"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Здоровье и самочувствие"</string>
     <string name="l_dc78e355bd36" formatted="false">"Пауза микрофона"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Ответ на"</string>
@@ -1660,6 +1664,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"Показать или восстановить контрольные точки файлов"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Новый групповой чат"</string>
     <string name="l_dd396f235460" formatted="false">"Сжимать старый контекст, когда окно переполняется."</string>
+    <string name="l_dd6551b1b900" formatted="false">"Сменить папку…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"Когда карточки «%s» присылают уведомления"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Как у диктовки"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Недействительные учётные данные Qwen Live."</string>
@@ -1728,6 +1733,7 @@
     <string name="l_e740ad6263f3" formatted="false">"Подключение к шлюзу недоступно."</string>
     <string name="l_e74b56a3e782" formatted="false">"Всё равно использовать"</string>
     <string name="l_e7b0965614f7" formatted="false">"Выбрать фото"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"По пути"</string>
     <string name="l_e7d230489808" formatted="false">"Сохранить ретранслятор"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"Слух"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"Подтверди, пожалуйста, HTTPS-URL, по которому мне открывать дашборд Hermes через мой существующий обратный прокси, включая нестандартный порт или префикс пути. Также подтверди, что аутентификация дашборда остаётся включённой."</string>

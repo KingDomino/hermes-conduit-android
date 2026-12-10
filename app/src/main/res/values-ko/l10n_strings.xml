@@ -236,6 +236,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"파일 페이지 한도"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Esc"</string>
     <string name="l_1f880bb1d3af" formatted="false">"이동성"</string>
+    <string name="l_1f96dedfe106" formatted="false">"Pulse는 저장된 장소에 도착하거나 떠날 때 거기서 하겠다고 한 일을 알려 주고, 그 순간을 위해 아껴 둔 이야기를 꺼내고, 무언가를 찾아볼 때 현재 위치를 활용할 수 있어요. 이 설정이 켜져 있고 Conduit가 백그라운드에서 위치를 공유할 때만 위치를 읽어요. 읽은 기록은 모두 ‘Hermes가 위치를 읽은 시간’에 표시돼요."</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"강조 표시"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes가 이제 다른 명령을 기다리고 있습니다. 탭하여 검토합니다."</string>
     <string name="l_1fd266c217d7" formatted="false">"모든 카테고리"</string>
@@ -373,6 +374,7 @@
     <string name="l_2fe298772d26" formatted="false">"일치하는 도구가 없습니다"</string>
     <string name="l_3023052e77fe" formatted="false">"봇 디렉터리"</string>
     <string name="l_30744b88fd55" formatted="false">"웹"</string>
+    <string name="l_3082bbc66d17" formatted="false">"Pulse가 아직 현재 위치를 읽을 수 없어요. 설정 &gt; 위치에서 ‘백그라운드에서 공유’를 켜거나, 일시 정지 중이면 ‘공유 재개’를 탭하세요."</string>
     <string name="l_308cdd8c5967" formatted="false">"이 Hermes는 메시지를 대기열에 넣을 수 없어요. Hermes를 업데이트하거나, 보내기 버튼을 길게 눌러 방향 조정 또는 중단을 선택하세요."</string>
     <string name="l_309028a9e012" formatted="false">"인용"</string>
     <string name="l_3091c8446f8d" formatted="false">"음성"</string>
@@ -1470,6 +1472,7 @@
     <string name="l_ccd4e9566265" formatted="false">"이 대시보드에서 로그아웃"</string>
     <string name="l_cce83f0d9a93" formatted="false">"%s 명령 복사"</string>
     <string name="l_ccf66f074649" formatted="false">"연결 테스트"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"현재 위치"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"위임 에이전트의 백그라운드 명령이 끝나거나 감시하는 내용과 일치하면 채팅에 알립니다."</string>
     <string name="l_cd9ed58faf5f" formatted="false">"봇의 워크스트림이 작업 중에 보고하는 내용을 읽고, 하나가 다른 워크스트림에 영향을 줄 수 있으면 그 봇의 Bot Chat에 알립니다."</string>
     <string name="l_cdbbe5147945" formatted="false">"%1$s은(는) 다른 사람의 에이전트가 있는 방에서 공유할 수 있는 %2$sMB보다 커요."</string>
@@ -1590,6 +1593,7 @@
     <string name="l_dbd727e75a44" formatted="false">"이 종류를 끄셨습니다"</string>
     <string name="l_dc3431be059f" formatted="false">"경로 복사"</string>
     <string name="l_dc353487021a" formatted="false">"듣는 중"</string>
+    <string name="l_dc3decbb9384" formatted="false">"세부 정보"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"건강과 웰빙"</string>
     <string name="l_dc78e355bd36" formatted="false">"마이크 일시 정지"</string>
     <string name="l_dc7ded472d3f" formatted="false">"답장 대상"</string>
@@ -1597,6 +1601,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"파일 체크포인트 보기 또는 복원"</string>
     <string name="l_dd1966fadfe0" formatted="false">"새 그룹 채팅"</string>
     <string name="l_dd396f235460" formatted="false">"컨텍스트 창이 가득 차면 오래된 컨텍스트를 압축해요."</string>
+    <string name="l_dd6551b1b900" formatted="false">"폴더 변경…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"“%s” 카드 알림 시간"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"받아쓰기와 동일"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Qwen Live 인증 정보가 올바르지 않습니다."</string>
@@ -1662,6 +1667,7 @@
     <string name="l_e740ad6263f3" formatted="false">"게이트웨이에 연결할 수 없어요."</string>
     <string name="l_e74b56a3e782" formatted="false">"그래도 사용"</string>
     <string name="l_e7b0965614f7" formatted="false">"사진 선택"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"지나갈 때"</string>
     <string name="l_e7d230489808" formatted="false">"릴레이 저장"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"청각"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"기존 리버스 프록시를 통해 Hermes 대시보드에 접근할 때 사용할 HTTPS URL을 사용자 지정 포트나 경로 접두사를 포함해 확인해 주세요. 대시보드 인증이 계속 켜져 있는지도 확인해 주세요."</string>

@@ -236,6 +236,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"ファイル1ページの上限"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Esc"</string>
     <string name="l_1f880bb1d3af" formatted="false">"移動"</string>
+    <string name="l_1f96dedfe106" formatted="false">"Pulseは、保存した場所に着いたときや出るときに、そこでやると言っていたことを知らせたり、そのときのために取っておいたことを伝えたり、調べものに現在地を使ったりできます。位置情報を読み取るのは、この設定がオンで、Conduitがバックグラウンドで共有しているときだけです。読み取りはすべて「Hermesが位置情報を読み取った日時」に表示されます。"</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"ハイライト"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermesは今、別のコマンドを待っています。タップして確認します。"</string>
     <string name="l_1fd266c217d7" formatted="false">"すべてのカテゴリ"</string>
@@ -373,6 +374,7 @@
     <string name="l_2fe298772d26" formatted="false">"一致するツールはありません"</string>
     <string name="l_3023052e77fe" formatted="false">"ボットディレクトリ"</string>
     <string name="l_30744b88fd55" formatted="false">"ウェブ"</string>
+    <string name="l_3082bbc66d17" formatted="false">"Pulseはまだ現在地を読み取れません。「設定」&gt;「位置情報」で「バックグラウンドで共有」をオンにするか、一時停止中なら「共有を再開」をタップしてください。"</string>
     <string name="l_308cdd8c5967" formatted="false">"このHermesはメッセージをキューに追加できません。Hermesをアップデートするか、送信ボタンを長押しして軌道修正または中断を選んでください。"</string>
     <string name="l_309028a9e012" formatted="false">"引用"</string>
     <string name="l_3091c8446f8d" formatted="false">"音声"</string>
@@ -1470,6 +1472,7 @@
     <string name="l_ccd4e9566265" formatted="false">"このダッシュボードからサインアウト"</string>
     <string name="l_cce83f0d9a93" formatted="false">"%sコマンドをコピー"</string>
     <string name="l_ccf66f074649" formatted="false">"接続をテスト"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"現在地"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"委任エージェントのバックグラウンドコマンドが終了したとき、または監視対象に一致したときにチャットへ知らせます。"</string>
     <string name="l_cd9ed58faf5f" formatted="false">"ボットのワークストリームが作業中に報告する内容を読み、別のワークストリームに影響しそうなときにそのBot Chatに知らせます。"</string>
     <string name="l_cdbbe5147945" formatted="false">"%1$sは、ほかの人のエージェントがいるグループで共有できる%2$s MBを超えています。"</string>
@@ -1590,6 +1593,7 @@
     <string name="l_dbd727e75a44" formatted="false">"この種類はオフにされています"</string>
     <string name="l_dc3431be059f" formatted="false">"パスをコピー"</string>
     <string name="l_dc353487021a" formatted="false">"聞き取り中"</string>
+    <string name="l_dc3decbb9384" formatted="false">"詳細"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"健康とウェルビーイング"</string>
     <string name="l_dc78e355bd36" formatted="false">"マイクを一時停止"</string>
     <string name="l_dc7ded472d3f" formatted="false">"返信先"</string>
@@ -1597,6 +1601,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"ファイルのチェックポイントを一覧・復元"</string>
     <string name="l_dd1966fadfe0" formatted="false">"新規グループチャット"</string>
     <string name="l_dd396f235460" formatted="false">"コンテキストウィンドウが逼迫したら、古いコンテキストを圧縮します。"</string>
+    <string name="l_dd6551b1b900" formatted="false">"フォルダを変更…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"「%s」カードを通知するタイミング"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"音声入力と同じ"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Qwen Live の認証情報が無効です。"</string>
@@ -1662,6 +1667,7 @@
     <string name="l_e740ad6263f3" formatted="false">"ゲートウェイに接続できません。"</string>
     <string name="l_e74b56a3e782" formatted="false">"それでも使う"</string>
     <string name="l_e7b0965614f7" formatted="false">"写真を選択"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"通りがかり"</string>
     <string name="l_e7d230489808" formatted="false">"リレーを保存"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"聴覚"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"既存のリバースプロキシ経由でHermesダッシュボードにアクセスする際に使用するHTTPSのURLを、カスタムポートやパスのプレフィックスも含めて確認してください。また、ダッシュボードの認証が有効なままであることも確認してください。"</string>

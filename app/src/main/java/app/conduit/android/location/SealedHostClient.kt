@@ -86,6 +86,10 @@ class SealedHostClient(
     var lastGeneration: String? = null
         private set
 
+    /** The key the last [postSealed] sent under, so its caller can open a sealed reply to that batch. */
+    var lastKey: SealingScheme.SessionKey? = null
+        private set
+
     suspend fun request(method: String, subPath: String, body: JsonObject? = null, query: List<Pair<String, String>> = emptyList()): JsonObject =
         host.call(method, "$base$subPath", query, body)
 
@@ -119,6 +123,7 @@ class SealedHostClient(
     fun clearKey() {
         keys.clear()
         unsavedKey = null
+        lastKey = null
         keyAgreements++
     }
 
@@ -131,6 +136,7 @@ class SealedHostClient(
         plaintext: (rekeyed: Boolean) -> ByteArray,
     ): JsonObject {
         var key = ensureKey(deviceId)
+        lastKey = key
         return try {
             request("POST", subPath, scheme.envelope(plaintext(false), key, batchId))
         } catch (e: DashboardHttpException) {
@@ -138,6 +144,7 @@ class SealedHostClient(
             // unknown_key or bad_seal: the host forgot or replaced this phone's key. Agree a new one, once.
             clearKey()
             key = ensureKey(deviceId)
+            lastKey = key
             request("POST", subPath, scheme.envelope(plaintext(true), key, batchId))
         }
     }

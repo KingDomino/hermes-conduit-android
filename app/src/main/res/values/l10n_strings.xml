@@ -238,6 +238,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"File page limit"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Esc"</string>
     <string name="l_1f880bb1d3af" formatted="false">"Mobility"</string>
+    <string name="l_1f96dedfe106" formatted="false">"Pulse can remind you of what you said you'd do at one of your saved places as you get there or leave, bring up something it saved for that moment, and use where you are when it looks things up. It reads your location only while this is on and Conduit shares it in the background. Each read is listed under When Hermes read your location."</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"Highlights"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes is waiting on another command now. Tap to review it."</string>
     <string name="l_1fd266c217d7" formatted="false">"All Categories"</string>
@@ -377,6 +378,7 @@
     <string name="l_2fe298772d26" formatted="false">"No matching tools"</string>
     <string name="l_3023052e77fe" formatted="false">"Bot directory"</string>
     <string name="l_30744b88fd55" formatted="false">"the web"</string>
+    <string name="l_3082bbc66d17" formatted="false">"Pulse can't read where you are yet: in Settings &gt; Location, turn on Share in the background, or Resume sharing if it's paused."</string>
     <string name="l_308cdd8c5967" formatted="false">"This Hermes can't queue messages. Update Hermes, or touch and hold send to steer or interrupt instead."</string>
     <string name="l_309028a9e012" formatted="false">"Quote"</string>
     <string name="l_3091c8446f8d" formatted="false">"Voice"</string>
@@ -1490,6 +1492,7 @@
     <string name="l_ccd4e9566265" formatted="false">"Sign Out of This Dashboard"</string>
     <string name="l_cce83f0d9a93" formatted="false">"Copy %s command"</string>
     <string name="l_ccf66f074649" formatted="false">"Test connection"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"Where you are"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"Tell the chat when a delegate's background command finishes or matches what it watches for."</string>
     <string name="l_cd9ed58faf5f" formatted="false">"Reads what a bot’s workstreams report while they work and tells its Bot Chat when one may affect another."</string>
     <string name="l_cdbbe5147945" formatted="false">"%s is larger than the %s MB a room with other people's agents can share with them."</string>
@@ -1611,6 +1614,7 @@
     <string name="l_dbd727e75a44" formatted="false">"You turned this kind off"</string>
     <string name="l_dc3431be059f" formatted="false">"Copy Path"</string>
     <string name="l_dc353487021a" formatted="false">"Listening"</string>
+    <string name="l_dc3decbb9384" formatted="false">"Details"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Health and wellbeing"</string>
     <string name="l_dc78e355bd36" formatted="false">"Pause mic"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Replying to"</string>
@@ -1618,6 +1622,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"List or restore file checkpoints"</string>
     <string name="l_dd1966fadfe0" formatted="false">"New Group Chat"</string>
     <string name="l_dd396f235460" formatted="false">"Compress older context when the window becomes crowded."</string>
+    <string name="l_dd6551b1b900" formatted="false">"Change Folder…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"When “%s” cards notify you"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Same as dictation"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Invalid Qwen Live credential."</string>
@@ -1684,6 +1689,7 @@
     <string name="l_e740ad6263f3" formatted="false">"Gateway connection is unavailable."</string>
     <string name="l_e74b56a3e782" formatted="false">"Use It Anyway"</string>
     <string name="l_e7b0965614f7" formatted="false">"Choose Photo"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"Walking past"</string>
     <string name="l_e7d230489808" formatted="false">"Save relay"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"Hearing"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"Please confirm the HTTPS URL I should use to access the Hermes dashboard through my existing reverse proxy, including any custom port or path prefix. Also confirm that dashboard authentication remains enabled."</string>

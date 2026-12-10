@@ -240,6 +240,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"Limite de page de fichier"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Échap"</string>
     <string name="l_1f880bb1d3af" formatted="false">"Mobilité"</string>
+    <string name="l_1f96dedfe106" formatted="false">"Pulse peut vous rappeler ce que vous avez dit vouloir faire dans l’un de vos lieux enregistrés quand vous y arrivez ou en partez, évoquer quelque chose qu’il a gardé pour ce moment et utiliser votre position quand il vérifie des informations. Il ne lit votre position que lorsque cette option est activée et que Conduit la partage en arrière-plan. Chaque lecture figure sous « Quand Hermes a lu votre position »."</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"Mises en avant"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes attend maintenant une autre commande. Touchez pour la vérifier."</string>
     <string name="l_1fd266c217d7" formatted="false">"Toutes les catégories"</string>
@@ -381,6 +382,7 @@
     <string name="l_2fe298772d26" formatted="false">"Aucun outil correspondant"</string>
     <string name="l_3023052e77fe" formatted="false">"Annuaire des bots"</string>
     <string name="l_30744b88fd55" formatted="false">"le Web"</string>
+    <string name="l_3082bbc66d17" formatted="false">"Pulse ne peut pas encore lire votre position : dans Réglages &gt; Position, activez « Partager en arrière-plan », ou touchez « Reprendre le partage » s'il est en pause."</string>
     <string name="l_308cdd8c5967" formatted="false">"Ce Hermes ne peut pas mettre de messages en file d'attente. Mettez Hermes à jour, ou maintenez le bouton d'envoi pour réorienter ou interrompre."</string>
     <string name="l_309028a9e012" formatted="false">"Citer"</string>
     <string name="l_3091c8446f8d" formatted="false">"Voix"</string>
@@ -1510,6 +1512,7 @@
     <string name="l_ccd4e9566265" formatted="false">"Se déconnecter de ce tableau de bord"</string>
     <string name="l_cce83f0d9a93" formatted="false">"Copier la commande %s"</string>
     <string name="l_ccf66f074649" formatted="false">"Tester la connexion"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"Où vous êtes"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"Prévenir la discussion quand une commande en arrière-plan d'un délégué se termine ou correspond à ce qu'elle surveille."</string>
     <string name="l_cd9ed58faf5f" formatted="false">"Lit ce que les tâches de fond d’un bot signalent pendant leur travail et prévient son Bot Chat quand l’une peut en affecter une autre."</string>
     <string name="l_cdbbe5147945" formatted="false">"%1$s dépasse les %2$s Mo qu'un salon avec les agents d'autres personnes peut partager avec elles."</string>
@@ -1632,6 +1635,7 @@
     <string name="l_dbd727e75a44" formatted="false">"Vous avez désactivé ce type"</string>
     <string name="l_dc3431be059f" formatted="false">"Copier le chemin"</string>
     <string name="l_dc353487021a" formatted="false">"À l'écoute"</string>
+    <string name="l_dc3decbb9384" formatted="false">"Détails"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Santé et bien-être"</string>
     <string name="l_dc78e355bd36" formatted="false">"Mettre le micro en pause"</string>
     <string name="l_dc7ded472d3f" formatted="false">"En réponse à"</string>
@@ -1639,6 +1643,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"Lister ou restaurer les points de contrôle de fichiers"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Nouvelle discussion de groupe"</string>
     <string name="l_dd396f235460" formatted="false">"Compresse le contexte plus ancien quand la fenêtre se remplit."</string>
+    <string name="l_dd6551b1b900" formatted="false">"Changer de dossier…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"Quand les cartes « %s » vous notifient"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Comme la dictée"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Identifiant Qwen Live non valide."</string>
@@ -1706,6 +1711,7 @@
     <string name="l_e740ad6263f3" formatted="false">"La connexion à la passerelle n'est pas disponible."</string>
     <string name="l_e74b56a3e782" formatted="false">"L’utiliser quand même"</string>
     <string name="l_e7b0965614f7" formatted="false">"Choisir une photo"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"En passant"</string>
     <string name="l_e7d230489808" formatted="false">"Enregistrer le relais"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"Audition"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"Veuillez confirmer l'URL HTTPS à utiliser pour accéder au tableau de bord Hermes via mon proxy inverse existant, y compris le port personnalisé ou le préfixe de chemin éventuels. Confirmez aussi que l'authentification du tableau de bord reste activée."</string>

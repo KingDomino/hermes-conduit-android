@@ -62,7 +62,11 @@ class SealingScheme(
     }
 
     fun aad(kid: String, deviceId: String, batchId: String): ByteArray =
-        listOf(aadTag, "ingest", "kid=$kid", "dev=$deviceId", "batch=$batchId").joinToString("\n").toByteArray()
+        taggedAad("ingest", kid, deviceId, batchId)
+
+    /** Associated data for a sealed reply in one direction ([tag] is "spots" for Walking past). */
+    fun taggedAad(tag: String, kid: String, deviceId: String, batchId: String): ByteArray =
+        listOf(aadTag, tag, "kid=$kid", "dev=$deviceId", "batch=$batchId").joinToString("\n").toByteArray()
 
     /** The `…/ingest` body for a batch's JSON. */
     fun envelope(plaintext: ByteArray, key: SessionKey, batchId: String, deviceId: String = key.deviceId): JsonObject {
@@ -82,6 +86,27 @@ class SealingScheme(
                 "ct" to JsonPrimitive(NotificationE2E.base64Url(ct)),
             ),
         )
+
+    /**
+     * Opens a host's sealed reply (`{nonce, ct}`, base64url) under [tag]'s
+     * associated data; null when there is none, it doesn't open, or it is
+     * malformed (iOS `openSpotsPlaintext`, with the tag left to the caller).
+     */
+    fun openReply(tag: String, reply: JsonElement?, key: SessionKey, batchId: String): ByteArray? {
+        val obj = reply as? JsonObject ?: return null
+        val nonce = (obj["nonce"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?.let { NotificationE2E.base64UrlDecoded(it) } ?: return null
+        val ct = (obj["ct"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?.let { NotificationE2E.base64UrlDecoded(it) } ?: return null
+        if (nonce.size != NONCE_BYTES || ct.size < 16) return null
+        return try {
+            ChaCha20Poly1305(key.key).decrypt(nonce + ct, taggedAad(tag, key.kid, key.deviceId, batchId))
+        } catch (e: java.security.GeneralSecurityException) {
+            null
+        } catch (e: IllegalArgumentException) {
+            null
+        }
+    }
 
     /** Opens an envelope this scheme sealed: a test, and nothing else, needs it on the phone. */
     fun open(envelope: JsonObject, key: SessionKey): ByteArray? {
@@ -114,6 +139,14 @@ object LocationCrypto {
             "mapsAnswer" to "conduit-location-v1 maps device-to-host",
         ),
     )
+
+    /**
+     * The reply to a batch that carried `spot_entries`, sealed by the host
+     * with the ingest key under its own associated data (iOS `spotsAAD` /
+     * `openSpotsPlaintext`); nil when there's none or it doesn't open.
+     */
+    fun openSpotsReply(reply: JsonElement?, key: SealingScheme.SessionKey, batchId: String): ByteArray? =
+        scheme.openReply("spots", reply, key, batchId)
 }
 
 object HealthCrypto {

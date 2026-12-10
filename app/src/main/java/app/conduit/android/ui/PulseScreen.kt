@@ -38,6 +38,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,11 +48,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.conduit.android.ConduitApp
 import app.conduit.android.data.PulseCard
 import app.conduit.android.data.PulseCardKind
 import app.conduit.android.data.PulseDownReason
@@ -125,6 +128,11 @@ fun PulseScreen(
     BackHandler(onBack = onBack)
     val api = remember(connection) { connection.pulseApi() }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    val locationController = remember(context) {
+        (context.applicationContext as ConduitApp).locationController
+    }
+    val locationUi by locationController.state.collectAsState()
 
     var page by remember { mutableStateOf<PulseFeedPage?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
@@ -146,6 +154,25 @@ fun PulseScreen(
     var showsLeftOut by remember { mutableStateOf(false) }
 
     fun messageOf(e: Throwable): String = dashboardErrorMessage(e)
+
+    /** Whether location sharing is bound to the dashboard this screen shows. */
+    fun locationBoundHere(): Boolean {
+        val s = locationController.state.value
+        val bound = s.config.binding ?: return false
+        val here = s.destination ?: return false
+        return bound.dashboardId == here.dashboardId
+    }
+
+    fun applyPulseState(next: PulseState) {
+        pulseState = next
+        // Pulse, Where you are or Walking past off, here or elsewhere: this
+        // phone stops watching shops for this dashboard now (iOS `apply`).
+        if (locationBoundHere() &&
+            (!next.enabled || next.walkingPast == false || next.whereYouAre == false)
+        ) {
+            locationController.forgetSpots()
+        }
+    }
 
     suspend fun loadFeed() {
         val client = api ?: run {
@@ -173,7 +200,7 @@ fun PulseScreen(
     suspend fun loadExtras() {
         val client = api ?: return
         runCatchingDashboard { client.state() }
-            .onSuccess { pulseState = it }
+            .onSuccess { applyPulseState(it) }
             .onFailure { errorMessage = dashboardErrorMessage(it) }
         runCatchingDashboard { client.learned() }
             .onSuccess { learned = it }
@@ -225,13 +252,24 @@ fun PulseScreen(
         scope.launch { runCatchingDashboard { client.acted(card.id) } }
     }
 
-    fun changeSettings(changes: JsonObject) {
+    fun changeSettings(changes: JsonObject, watchingChange: Boolean = false) {
         val client = api ?: return
         if (settingsBusy) return
         settingsBusy = true
         scope.launch {
             try {
-                pulseState = client.update(changes)
+                val next = client.update(changes)
+                applyPulseState(next)
+                // A change to Pulse, Where you are or Walking past (iOS
+                // `changeWatching`): once the host has all on, a settings-only
+                // location send brings back the shops to watch (`applyPulseState`
+                // above stops watching when one is off).
+                if (watchingChange && locationBoundHere() && next.enabled &&
+                    next.walkingPast == true && next.whereYouAre == true &&
+                    locationController.watchesSpots
+                ) {
+                    locationController.flushSettingsOnly()
+                }
                 loadFeed()
             } catch (e: CancellationException) {
                 throw e
@@ -714,9 +752,14 @@ fun PulseScreen(
                                     PulseSettingsSection(
                                         state = state,
                                         busy = settingsBusy,
+                                        watchesSpots = locationUi.watchesSpots,
+                                        spotRoomFull = locationUi.spotRoomFull,
                                         onChange = { changes -> changeSettings(changes) },
                                         onSetupPulse = { setupPulseHome() },
                                         onPinHomeChat = { pinPulseHome() },
+                                        onChangeWatching = { changes ->
+                                            changeSettings(changes, watchingChange = true)
+                                        },
                                     )
                                 }
                             }
@@ -1466,9 +1509,12 @@ private fun PulseLearnedSection(
 private fun PulseSettingsSection(
     state: PulseState,
     busy: Boolean,
+    watchesSpots: Boolean = false,
+    spotRoomFull: Boolean = false,
     onChange: (JsonObject) -> Unit,
     onSetupPulse: () -> Unit,
     onPinHomeChat: () -> Unit,
+    onChangeWatching: (JsonObject) -> Unit = onChange,
 ) {
     Column(
         Modifier
@@ -1596,6 +1642,53 @@ private fun PulseSettingsSection(
                 fontSize = 12.sp,
                 lineHeight = 16.sp,
             )
+        }
+        state.whereYouAre?.let { whereOn ->
+            SharingSwitchRow(tr("Where you are"), whereOn, enabled = !busy) { on ->
+                onChangeWatching(buildJsonObject { put("where", on) })
+            }
+            Text(
+                tr("Pulse can remind you of what you said you'd do at one of your saved places as you get there or leave, bring up something it saved for that moment, and use where you are when it looks things up. It reads your location only while this is on and Conduit shares it in the background. Each read is listed under When Hermes read your location."),
+                color = ConduitColors.TextSecondary,
+                fontSize = 12.sp,
+                lineHeight = 16.sp,
+            )
+            if (whereOn && !state.whereReady) {
+                Text(
+                    tr("Pulse can't read where you are yet: in Settings > Location, turn on Share in the background, or Resume sharing if it's paused."),
+                    color = ConduitColors.Attention,
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                )
+            }
+            if (whereOn) {
+                state.walkingPast?.let { walking ->
+                    SharingSwitchRow(tr("Walking past"), walking, enabled = !busy) { on ->
+                        onChangeWatching(buildJsonObject { put("spots", on) })
+                    }
+                    Text(
+                        tr("Pulse can ask Conduit to watch for a few kinds of shop near you, like a florist before an anniversary or a shop you said you'd stop at. Conduit searches Maps on this phone and tells your gateway the shop's name, when you came near it, how close, how accurate that was and how fast you were moving, never where the shop is. Only while Conduit shares your precise location in the background. Turning this off deletes the shops your gateway kept."),
+                        color = ConduitColors.TextSecondary,
+                        fontSize = 12.sp,
+                        lineHeight = 16.sp,
+                    )
+                    if (walking && state.whereReady && !watchesSpots) {
+                        Text(
+                            tr("This phone isn't watching shops: in Settings > Location, share in the background at Precise, and allow Conduit's location all the time, with Precise location on."),
+                            color = ConduitColors.Attention,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                        )
+                    } else if (walking && state.whereReady && spotRoomFull) {
+                        Text(
+                            tr("This phone isn't watching shops: your saved places use all the places Android lets Conduit watch. Remove one in Settings > Location to make room."),
+                            color = ConduitColors.Attention,
+                            fontSize = 12.sp,
+                            lineHeight = 16.sp,
+                        )
+                    }
+                }
+            }
         }
     }
 }

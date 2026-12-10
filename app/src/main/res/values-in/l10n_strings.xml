@@ -236,6 +236,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"Batas halaman file"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Esc"</string>
     <string name="l_1f880bb1d3af" formatted="false">"Mobilitas"</string>
+    <string name="l_1f96dedfe106" formatted="false">"Pulse dapat mengingatkan Anda tentang hal yang Anda katakan akan dilakukan di salah satu tempat tersimpan saat Anda tiba atau pergi, menyampaikan sesuatu yang disimpannya untuk saat itu, dan memakai lokasi Anda saat mencari informasi. Pulse hanya membaca lokasi Anda selama ini aktif dan Conduit membagikannya di latar belakang. Setiap pembacaan dicantumkan di Kapan Hermes membaca lokasimu."</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"Sorotan"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes kini menunggu perintah lain. Ketuk untuk meninjaunya."</string>
     <string name="l_1fd266c217d7" formatted="false">"Semua kategori"</string>
@@ -373,6 +374,7 @@
     <string name="l_2fe298772d26" formatted="false">"Tidak ada alat yang cocok"</string>
     <string name="l_3023052e77fe" formatted="false">"Direktori bot"</string>
     <string name="l_30744b88fd55" formatted="false">"web"</string>
+    <string name="l_3082bbc66d17" formatted="false">"Pulse belum dapat membaca lokasi Anda: di Pengaturan &gt; Lokasi, aktifkan Bagikan di latar belakang, atau ketuk Lanjutkan berbagi jika sedang dijeda."</string>
     <string name="l_308cdd8c5967" formatted="false">"Hermes ini tidak bisa mengantrekan pesan. Perbarui Hermes, atau tekan lama tombol kirim untuk mengarahkan atau menginterupsi."</string>
     <string name="l_309028a9e012" formatted="false">"Kutip"</string>
     <string name="l_3091c8446f8d" formatted="false">"Suara"</string>
@@ -1470,6 +1472,7 @@
     <string name="l_ccd4e9566265" formatted="false">"Keluar dari Dasbor Ini"</string>
     <string name="l_cce83f0d9a93" formatted="false">"Salin perintah %s"</string>
     <string name="l_ccf66f074649" formatted="false">"Uji koneksi"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"Lokasi Anda"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"Beri tahu obrolan saat perintah latar belakang delegasi selesai atau cocok dengan yang dipantaunya."</string>
     <string name="l_cd9ed58faf5f" formatted="false">"Membaca laporan workstream sebuah bot selama bekerja dan memberi tahu Bot Chat-nya jika satu workstream bisa memengaruhi yang lain."</string>
     <string name="l_cdbbe5147945" formatted="false">"%1$s lebih besar dari %2$s MB yang bisa dibagikan ruang berisi agen orang lain kepada mereka."</string>
@@ -1590,6 +1593,7 @@
     <string name="l_dbd727e75a44" formatted="false">"Anda menonaktifkan jenis ini"</string>
     <string name="l_dc3431be059f" formatted="false">"Salin Jalur"</string>
     <string name="l_dc353487021a" formatted="false">"Mendengarkan"</string>
+    <string name="l_dc3decbb9384" formatted="false">"Detail"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Kesehatan dan kebugaran"</string>
     <string name="l_dc78e355bd36" formatted="false">"Jeda mikrofon"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Membalas"</string>
@@ -1597,6 +1601,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"Lihat atau pulihkan checkpoint file"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Obrolan Grup Baru"</string>
     <string name="l_dd396f235460" formatted="false">"Padatkan konteks lama saat jendela mulai penuh."</string>
+    <string name="l_dd6551b1b900" formatted="false">"Ganti Folder…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"Kapan kartu “%s” memberi notifikasi"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Sama seperti dikte"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Kredensial Qwen Live tidak valid."</string>
@@ -1662,6 +1667,7 @@
     <string name="l_e740ad6263f3" formatted="false">"Koneksi gateway tidak tersedia."</string>
     <string name="l_e74b56a3e782" formatted="false">"Tetap gunakan"</string>
     <string name="l_e7b0965614f7" formatted="false">"Pilih Foto"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"Saat lewat"</string>
     <string name="l_e7d230489808" formatted="false">"Simpan relai"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"Pendengaran"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"Tolong konfirmasi URL HTTPS yang harus saya gunakan untuk mengakses dasbor Hermes melalui reverse proxy saya yang sudah ada, termasuk port khusus atau awalan jalur apa pun. Pastikan juga autentikasi dasbor tetap aktif."</string>

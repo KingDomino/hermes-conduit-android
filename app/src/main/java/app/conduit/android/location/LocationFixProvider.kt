@@ -38,6 +38,18 @@ class LocationFixProvider(private val context: Context) {
 
     private fun granted(permission: String) = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * Whether Android lets this app use location in the background ("all
+     * the time"), which geofences and Walking past need. Before API 29 the
+     * fine permission implied it, so fine granted counts as granted there.
+     */
+    fun backgroundGranted(): Boolean =
+        if (Build.VERSION.SDK_INT < 29) {
+            access() == Access.PRECISE
+        } else {
+            granted(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+        }
+
     /** A fresh position, or the last one the phone knows when none comes in [timeoutMs]; null when there is none or no permission. */
     @SuppressLint("MissingPermission")
     suspend fun currentFix(timeoutMs: Long = 12_000): LocationRawFix? {

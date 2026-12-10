@@ -238,6 +238,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"Dosya sayfa sınırı"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Esc"</string>
     <string name="l_1f880bb1d3af" formatted="false">"Hareketlilik"</string>
+    <string name="l_1f96dedfe106" formatted="false">"Pulse, kayıtlı yerlerinizden birine vardığınızda ya da oradan ayrıldığınızda orada yapacağınızı söylediğiniz şeyi hatırlatabilir, o an için sakladığı bir şeyi açabilir ve bir şeye bakarken konumunuzu kullanabilir. Konumunuzu yalnızca bu açıkken ve Conduit onu arka planda paylaşırken okur. Her okuma, Hermes konumunu ne zaman okudu bölümünde listelenir."</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"Vurgular"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes şimdi başka bir komutu bekliyor. İncelemek için dokunun."</string>
     <string name="l_1fd266c217d7" formatted="false">"Tüm kategoriler"</string>
@@ -377,6 +378,7 @@
     <string name="l_2fe298772d26" formatted="false">"Eşleşen araç yok"</string>
     <string name="l_3023052e77fe" formatted="false">"Bot dizini"</string>
     <string name="l_30744b88fd55" formatted="false">"web"</string>
+    <string name="l_3082bbc66d17" formatted="false">"Pulse henüz konumunuzu okuyamıyor: Ayarlar &gt; Konum'da Arka planda paylaş'ı açın ya da duraklatıldıysa Paylaşımı sürdür'e dokunun."</string>
     <string name="l_308cdd8c5967" formatted="false">"Bu Hermes mesajları sıraya alamıyor. Hermes'i güncelle ya da yönlendirmek veya yarıda kesmek için gönder düğmesine basılı tut."</string>
     <string name="l_309028a9e012" formatted="false">"Alıntıla"</string>
     <string name="l_3091c8446f8d" formatted="false">"Ses"</string>
@@ -1490,6 +1492,7 @@
     <string name="l_ccd4e9566265" formatted="false">"Bu Panelden Çıkış Yap"</string>
     <string name="l_cce83f0d9a93" formatted="false">"%s komutunu kopyala"</string>
     <string name="l_ccf66f074649" formatted="false">"Bağlantıyı test et"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"Konumunuz"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"Devredilen bir ajanın arka plan komutu bittiğinde veya izlediği şeyle eşleştiğinde sohbete bildir."</string>
     <string name="l_cd9ed58faf5f" formatted="false">"Bir botun iş akışlarının çalışırken bildirdiklerini okur ve biri diğerini etkileyebilecekse botun Bot Chat'ine söyler."</string>
     <string name="l_cdbbe5147945" formatted="false">"%1$s, başka kişilerin ajanlarının olduğu bir odanın onlarla paylaşabileceği %2$s MB'tan büyük."</string>
@@ -1611,6 +1614,7 @@
     <string name="l_dbd727e75a44" formatted="false">"Bu türü kapattınız"</string>
     <string name="l_dc3431be059f" formatted="false">"Yolu Kopyala"</string>
     <string name="l_dc353487021a" formatted="false">"Dinliyor"</string>
+    <string name="l_dc3decbb9384" formatted="false">"Ayrıntılar"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Sağlık ve iyi oluş"</string>
     <string name="l_dc78e355bd36" formatted="false">"Mikrofonu duraklat"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Yanıtlanan"</string>
@@ -1618,6 +1622,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"Dosya kontrol noktalarını listele veya geri yükle"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Yeni Grup Sohbeti"</string>
     <string name="l_dd396f235460" formatted="false">"Pencere dolmaya başladığında eski bağlamı sıkıştır."</string>
+    <string name="l_dd6551b1b900" formatted="false">"Klasörü Değiştir…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"“%s” kartlarının bildirim zamanı"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Dikte ile aynı"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Geçersiz Qwen Live kimlik bilgisi."</string>
@@ -1684,6 +1689,7 @@
     <string name="l_e740ad6263f3" formatted="false">"Ağ geçidi bağlantısı kullanılamıyor."</string>
     <string name="l_e74b56a3e782" formatted="false">"Yine de kullan"</string>
     <string name="l_e7b0965614f7" formatted="false">"Fotoğraf Seç"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"Yakından geçerken"</string>
     <string name="l_e7d230489808" formatted="false">"Aktarıcıyı kaydet"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"İşitme"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"Lütfen mevcut ters proxy'm üzerinden Hermes paneline erişmek için kullanmam gereken HTTPS URL'sini, varsa özel bağlantı noktası veya yol öneki dahil olmak üzere doğrula. Panel kimlik doğrulamasının etkin kaldığını da doğrula."</string>

@@ -238,6 +238,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"Seitenlimit für Dateien"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Esc"</string>
     <string name="l_1f880bb1d3af" formatted="false">"Mobilität"</string>
+    <string name="l_1f96dedfe106" formatted="false">"Pulse kann dich an das erinnern, was du an einem deiner gespeicherten Orte tun wolltest, wenn du dort ankommst oder ihn verlässt, etwas ansprechen, das es für diesen Moment aufgehoben hat, und beim Nachsehen deinen Standort nutzen. Es liest deinen Standort nur, solange dies eingeschaltet ist und Conduit ihn im Hintergrund teilt. Jeder Zugriff steht unter „Wann Hermes deinen Standort gelesen hat“."</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"Hervorhebungen"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes wartet jetzt auf einen anderen Befehl. Tippe, um ihn zu prüfen."</string>
     <string name="l_1fd266c217d7" formatted="false">"Alle Kategorien"</string>
@@ -377,6 +378,7 @@
     <string name="l_2fe298772d26" formatted="false">"Keine passenden Tools"</string>
     <string name="l_3023052e77fe" formatted="false">"Bot-Verzeichnis"</string>
     <string name="l_30744b88fd55" formatted="false">"das Web"</string>
+    <string name="l_3082bbc66d17" formatted="false">"Pulse kann deinen Standort noch nicht lesen: Schalte unter Einstellungen &gt; Standort „Im Hintergrund teilen“ ein oder tippe auf „Freigabe fortsetzen“, falls die Freigabe pausiert ist."</string>
     <string name="l_308cdd8c5967" formatted="false">"Dieses Hermes kann keine Nachrichten einreihen. Aktualisiere Hermes oder halte die Senden-Taste gedrückt, um stattdessen nachzusteuern oder zu unterbrechen."</string>
     <string name="l_309028a9e012" formatted="false">"Zitieren"</string>
     <string name="l_3091c8446f8d" formatted="false">"Sprachmodus"</string>
@@ -1490,6 +1492,7 @@
     <string name="l_ccd4e9566265" formatted="false">"Von diesem Dashboard abmelden"</string>
     <string name="l_cce83f0d9a93" formatted="false">"Befehl „%s“ kopieren"</string>
     <string name="l_ccf66f074649" formatted="false">"Verbindung testen"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"Wo du bist"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"Den Chat benachrichtigen, wenn ein Hintergrundbefehl eines Delegierten fertig ist oder auf das Beobachtete trifft."</string>
     <string name="l_cd9ed58faf5f" formatted="false">"Liest, was die Workstreams eines Bots während der Arbeit melden, und sagt seinem Bot Chat, wenn einer einen anderen betreffen könnte."</string>
     <string name="l_cdbbe5147945" formatted="false">"%1$s ist größer als die %2$s MB, die ein Raum mit Agenten anderer Personen mit ihnen teilen kann."</string>
@@ -1611,6 +1614,7 @@
     <string name="l_dbd727e75a44" formatted="false">"Du hast diese Art ausgeschaltet"</string>
     <string name="l_dc3431be059f" formatted="false">"Pfad kopieren"</string>
     <string name="l_dc353487021a" formatted="false">"Hört zu"</string>
+    <string name="l_dc3decbb9384" formatted="false">"Details"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Gesundheit und Wohlbefinden"</string>
     <string name="l_dc78e355bd36" formatted="false">"Mikrofon pausieren"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Antwort auf"</string>
@@ -1618,6 +1622,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"Datei-Checkpoints anzeigen oder wiederherstellen"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Neuer Gruppenchat"</string>
     <string name="l_dd396f235460" formatted="false">"Älteren Kontext komprimieren, wenn das Fenster voll wird."</string>
+    <string name="l_dd6551b1b900" formatted="false">"Ordner ändern…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"Wann „%s“-Karten dich benachrichtigen"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Wie Diktat"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Ungültige Qwen Live-Zugangsdaten."</string>
@@ -1684,6 +1689,7 @@
     <string name="l_e740ad6263f3" formatted="false">"Gateway-Verbindung nicht verfügbar."</string>
     <string name="l_e74b56a3e782" formatted="false">"Trotzdem verwenden"</string>
     <string name="l_e7b0965614f7" formatted="false">"Foto auswählen"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"Im Vorbeigehen"</string>
     <string name="l_e7d230489808" formatted="false">"Relay sichern"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"Hören"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"Bitte bestätige die HTTPS-URL, über die ich das Hermes-Dashboard über meinen vorhandenen Reverse-Proxy erreiche, einschließlich eines eigenen Ports oder Pfadpräfixes. Bestätige außerdem, dass die Dashboard-Authentifizierung aktiviert bleibt."</string>
