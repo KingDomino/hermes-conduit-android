@@ -89,11 +89,14 @@ class LocalLiveConversationController(
         override suspend fun resolveChat(): LocalLiveChat =
             LocalLiveChat(runtimeId().ifEmpty { FALLBACK_CHAT_RUNTIME_ID }, null)
 
-        override suspend fun isBusy(chat: LocalLiveChat): Boolean = chat.updates.first().second
+        override suspend fun isBusy(chat: LocalLiveChat): Boolean =
+            this@LocalLiveConversationController.chat.updates.first().second
 
         override suspend fun submit(chat: LocalLiveChat, text: String): LocalLiveSubmission {
+            // The controller's chat port, not the [LocalLiveChat] this override receives.
+            val port = this@LocalLiveConversationController.chat
             // The rows at the moment of sending: the answer is what comes after them.
-            val first = chat.updates.first()
+            val first = port.updates.first()
             // A typed turn got there between the runner's check and this send.
             if (first.second) throw LocalLiveTurnBusyException()
             val before = first.first.size
@@ -102,12 +105,12 @@ class LocalLiveConversationController(
             var watcher: VoiceTurnWatcher? = null
             observeJob?.cancel()
             observeJob = scope.launch {
-                chat.updates.collect { (messages, busy) ->
+                port.updates.collect { (messages, busy) ->
                     val watching = watcher
                     if (watching == null) {
                         // Its events are this turn's from the send on.
                         watcher = VoiceTurnWatcher(before)
-                        chat.send(text)
+                        port.send(text)
                         return@collect
                     }
                     val current = VoiceTurnWatcher.replyAfter(messages, before)
