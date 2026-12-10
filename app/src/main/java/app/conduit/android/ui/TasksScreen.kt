@@ -49,6 +49,7 @@ import app.conduit.android.data.KanbanBoard
 import app.conduit.android.data.KanbanBoardInfo
 import app.conduit.android.data.KanbanColumn
 import app.conduit.android.data.KanbanDraft
+import app.conduit.android.data.KanbanRequests
 import app.conduit.android.data.KanbanStatusPresentation
 import app.conduit.android.data.KanbanTask
 import app.conduit.android.data.KanbanTaskDetail
@@ -174,8 +175,8 @@ fun TasksScreen(connection: ConduitConnection) {
         val board = controller.board
         when {
             board == null && controller.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-            board == null -> EmptyState("No board to show.")
-            board.columns.all { it.tasks.isEmpty() } -> EmptyState("No tasks yet. Create one with New task.")
+            board == null -> EmptyState(tr("No board to show."))
+            board.columns.all { it.tasks.isEmpty() } -> EmptyState(tr("No tasks yet. Create one with New task."))
             else -> BoardColumns(board, onOpen = { openTask = it })
         }
     }
@@ -189,13 +190,37 @@ fun TasksScreen(connection: ConduitConnection) {
         )
     }
     newTaskLane?.let { lane ->
-        NewTaskDialog(
+        // The chip row is this board's creatable lanes, in workflow order; a
+        // board that omits the landing lane still offers it first.
+        val boardLanes = controller.board?.let { b ->
+            KanbanStatusPresentation.orderedColumns(b.columns)
+                .map { KanbanStatusPresentation.forStatus(it.name) }
+                .filter { KanbanStatusPresentation.canCreateTask(it.rawValue) }
+        }.orEmpty()
+        val lanes = if (boardLanes.none { it.rawValue == lane }) {
+            listOf(KanbanStatusPresentation.forStatus(lane)) + boardLanes
+        } else {
+            boardLanes
+        }
+        val boardInfo = controller.boards.firstOrNull { it.slug == controller.boardSlug }
+        TaskComposerSheet(
+            api = api,
+            editingTask = null,
             initialLane = lane,
+            lanes = lanes,
+            boardDefaultWorkspaceKind = boardInfo?.defaultWorkspaceKind,
+            boardDefaultWorkdir = boardInfo?.defaultWorkdir,
+            busy = controller.busy,
+            errorText = controller.error,
             onDismiss = { newTaskLane = null },
-            onCreate = { title, body, chosen ->
-                newTaskLane = null
-                scope.launch {
-                    controller.mutate { a, slug -> a.createTask(slug, title, body, 0, chosen) }
+            onSubmit = { draft ->
+                controller.mutate { a, slug ->
+                    a.createTask(
+                        slug, draft.title, draft.body, draft.priority, draft.lane,
+                        assigneeSelection = draft.assignee,
+                        workspaceKind = draft.workspaceKind,
+                        workspacePath = draft.workspacePath,
+                    )
                 }
             },
         )
@@ -324,6 +349,7 @@ private fun TaskDetailSheet(
     var detail by remember(task.id) { mutableStateOf<KanbanTaskDetail?>(null) }
     var comment by remember(task.id) { mutableStateOf("") }
     var confirmDelete by remember { mutableStateOf(false) }
+    var editOpen by remember { mutableStateOf(false) }
     var moveOpen by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<String?>(null) }
 
@@ -374,6 +400,7 @@ private fun TaskDetailSheet(
                             }
                     }
                 }
+                TextButton(enabled = !controller.busy, onClick = { editOpen = true }) { Text(tr("Edit task")) }
             }
             shown.body?.takeIf { it.isNotBlank() }?.let {
                 Text(it, color = ConduitColors.TextPrimary, style = MaterialTheme.typography.bodyMedium)
@@ -420,6 +447,43 @@ private fun TaskDetailSheet(
             Spacer(Modifier.height(16.dp))
         }
     }
+    if (editOpen) {
+        // The same form as New task, seeded from this task: a lane Hermes sets
+        // itself stays listed (unpickable) while the task is in it.
+        val lanes = KanbanStatusPresentation.manuallySelectableStatuses.toMutableList().apply {
+            if (none { it.rawValue == shown.status }) add(0, KanbanStatusPresentation.forStatus(shown.status))
+        }
+        TaskComposerSheet(
+            api = api,
+            editingTask = shown,
+            initialLane = shown.status,
+            lanes = lanes,
+            boardDefaultWorkspaceKind = null,
+            boardDefaultWorkdir = null,
+            busy = controller.busy,
+            errorText = controller.error,
+            onDismiss = { editOpen = false },
+            onSubmit = { draft ->
+                val patch = KanbanRequests.taskPatch(shown, draft.title, draft.body, draft.priority, draft.lane)
+                var ok = true
+                if (patch.isNotEmpty()) {
+                    ok = controller.mutate { a, slug -> a.updateTask(task.id, slug, patch) }
+                }
+                if (ok) {
+                    // Reassignment goes through its dedicated endpoint, never the
+                    // patch (iOS parity): in edit the choices are profiles or
+                    // unassigned, so Parked reads as no profile either way.
+                    val newAssignee = draft.assignee.requestValue("")
+                    val oldAssignee = shown.assignee?.trim()?.takeIf { it.isNotEmpty() }
+                    if (newAssignee != oldAssignee) {
+                        ok = controller.mutate { a, slug -> a.reassignTask(task.id, slug, newAssignee) }
+                    }
+                }
+                if (ok) reload()
+                ok
+            },
+        )
+    }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -441,55 +505,4 @@ private fun TaskDetailSheet(
 @Composable
 private fun SectionLabel(text: String) {
     Text(text, color = ConduitColors.TextSecondary, style = MaterialTheme.typography.labelMedium)
-}
-
-@Composable
-private fun NewTaskDialog(
-    initialLane: String,
-    onDismiss: () -> Unit,
-    onCreate: (title: String, body: String, lane: String) -> Unit,
-) {
-    var title by remember { mutableStateOf("") }
-    var body by remember { mutableStateOf("") }
-    var lane by remember { mutableStateOf(initialLane) }
-    var laneOpen by remember { mutableStateOf(false) }
-    val problem = KanbanDraft.validate(title)
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(tr("New task")) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(
-                    value = title,
-                    onValueChange = { title = it },
-                    placeholder = { Text(tr("Title")) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                OutlinedTextField(
-                    value = body,
-                    onValueChange = { body = it },
-                    placeholder = { Text(tr("Details")) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Box {
-                    TextButton(onClick = { laneOpen = true }) {
-                        Text("Lane: ${KanbanStatusPresentation.forStatus(lane).displayName}")
-                    }
-                    DropdownMenu(expanded = laneOpen, onDismissRequest = { laneOpen = false }) {
-                        KanbanStatusPresentation.taskCreatableStatuses.forEach { s ->
-                            DropdownMenuItem(
-                                text = { Text(tr(s.displayName)) },
-                                onClick = { lane = s.rawValue; laneOpen = false },
-                            )
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = problem == null, onClick = { onCreate(title, body, lane) }) { Text(tr("Create")) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Cancel")) } },
-    )
 }

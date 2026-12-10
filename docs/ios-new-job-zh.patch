@@ -1,0 +1,20 @@
+diff --git Conduit/Strings/Tasks.xcstrings Conduit/Strings/Tasks.xcstrings
+index 5d10fca..55b739c 100644
+--- Conduit/Strings/Tasks.xcstrings
++++ Conduit/Strings/Tasks.xcstrings
+@@ -15536,13 +15536,13 @@
+         "zh-Hans" : {
+           "stringUnit" : {
+             "state" : "translated",
+-            "value" : "新建任务"
++            "value" : "新建排程"
+           }
+         },
+         "zh-Hant" : {
+           "stringUnit" : {
+             "state" : "translated",
+-            "value" : "新增任務"
++            "value" : "新增排程"
+           }
+         }
+       }
