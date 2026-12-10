@@ -96,6 +96,8 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="conduit" android:host="widget" />
+                <!-- The plain new-chat link: conduit://new. -->
+                <data android:scheme="conduit" android:host="new" />
             </intent-filter>
             <!-- Health Connect asks why Conduit reads health data (Android 13 and older). -->
             <intent-filter>
