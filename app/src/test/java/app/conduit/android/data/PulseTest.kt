@@ -161,7 +161,8 @@ class PulseTest {
                   "profile": "default",
                   "daily_report": true, "report_times": ["17:30", "junk"],
                   "brief_time": "07:00", "memory": true, "inbox_deadlines": true,
-                  "look_first": false, "private_pushes": true, "followups": true,
+                  "look_first": false, "where": true, "where_ready": true, "spots": false,
+                  "private_pushes": true, "followups": true,
                   "nudge": "eager", "memory_counts": {"promise": 3},
                   "quiet_days": [6, 0, 0, 9], "night": ["22:00", "07:00"]
                 }
@@ -180,6 +181,9 @@ class PulseTest {
         assertEquals("eager", state.nudge)
         assertEquals(true, state.inboxDeadlines)
         assertEquals(false, state.lookFirst)
+        assertEquals(true, state.whereYouAre)
+        assertTrue(state.whereReady)
+        assertEquals(false, state.walkingPast)
         assertEquals(true, state.followups)
         assertEquals(mapOf("promise" to 3), state.memoryCounts)
         assertEquals(listOf(0, 6), state.quietDays)
@@ -193,6 +197,10 @@ class PulseTest {
         assertFalse(changed.enabled)
         // A plugin that names no home title: Set up Pulse titles the chat "Pulse".
         assertEquals("Pulse", changed.homeTitle)
+        // An older plugin says none of where/spots: they stay unknown, not off.
+        assertNull(changed.whereYouAre)
+        assertFalse(changed.whereReady)
+        assertNull(changed.walkingPast)
     }
 
     @Test

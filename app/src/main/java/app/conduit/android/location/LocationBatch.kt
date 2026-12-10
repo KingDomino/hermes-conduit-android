@@ -165,6 +165,13 @@ data class LocationBatch(
     val features: List<String> = PHONE_FEATURES,
     /** The live voice modes the user lets read the shared location; every batch carries it, an empty list takes it back. */
     val voiceReaders: List<String> = emptyList(),
+    /**
+     * Walking past (LocationSpots): the shops this phone came near, and how
+     * many it can watch. Set (even empty) when it watches shops for Pulse, so
+     * the host's answer carries a sealed list of what to watch.
+     */
+    val spotEntries: List<LocationSpotEntry>? = null,
+    val spotsRoom: Int? = null,
 ) {
     fun toJson(): JsonObject {
         val sharing = LinkedHashMap(settings.toWire(sentAtMillis, zone))
@@ -180,6 +187,8 @@ data class LocationBatch(
         }
         if (events.isNotEmpty()) out["events"] = JsonArray(events.map { it.toWire(zone) })
         locateId?.let { out["locate_id"] = JsonPrimitive(it) }
+        spotEntries?.let { entries -> out["spot_entries"] = JsonArray(entries.map { it.toJson(zone) }) }
+        spotsRoom?.let { out["spots_room"] = JsonPrimitive(it) }
         return JsonObject(out)
     }
 

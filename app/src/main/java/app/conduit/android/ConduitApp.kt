@@ -323,6 +323,10 @@ class ConduitApp : Application() {
         // Location and health send what the user turned on when Conduit comes to the front, and
         // a sent message takes a location fix (both do nothing until sharing is on).
         app.conduit.android.location.LocationHooks.messageSent = { locationController.onMessageSent() }
+        // Walking past geofences wake SpotGeofenceReceiver, which calls this (or the controller itself in a cold process).
+        app.conduit.android.location.LocationHooks.spotTransition = { id, entered, atMillis ->
+            locationController.spotTransition(id, entered, atMillis)
+        }
         registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
             override fun onActivityStarted(activity: android.app.Activity) {
                 if (credentialStore.load() == null) return

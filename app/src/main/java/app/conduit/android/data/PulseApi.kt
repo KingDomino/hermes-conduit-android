@@ -209,6 +209,12 @@ data class PulseState(
     val inboxDeadlines: Boolean? = null,
     /** Pulse's turns look things up before they write; null from an older plugin. */
     val lookFirst: Boolean? = null,
+    /** Pulse reads where the user is; off until the user turns it on; null from an older plugin. */
+    val whereYouAre: Boolean? = null,
+    /** This phone shares its location in the background now, which Where you are reads. */
+    val whereReady: Boolean = false,
+    /** Walking past: with Where you are, the phone watches a few kinds of shop; on by default; null from an older plugin. */
+    val walkingPast: Boolean? = null,
     /** A private Pulse push says only that Pulse has something; null from an older plugin. */
     val privatePushes: Boolean? = null,
     /** Follow-ups on promises and to-dos are on. */
@@ -342,6 +348,9 @@ object PulseStateParse {
             memory = PulseParse.bool(root["memory"]) ?: false,
             inboxDeadlines = PulseParse.bool(root["inbox_deadlines"]),
             lookFirst = PulseParse.bool(root["look_first"]),
+            whereYouAre = PulseParse.bool(root["where"]),
+            whereReady = PulseParse.bool(root["where_ready"]) ?: false,
+            walkingPast = PulseParse.bool(root["spots"]),
             privatePushes = PulseParse.bool(root["private_pushes"]),
             followups = PulseParse.bool(root["followups"]) ?: false,
             nudge = nudge,

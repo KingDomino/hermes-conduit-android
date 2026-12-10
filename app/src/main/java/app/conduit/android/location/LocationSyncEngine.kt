@@ -1,6 +1,7 @@
 package app.conduit.android.location
 
 import app.conduit.android.net.DashboardHttpException
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -135,6 +136,13 @@ class LocationSyncEngine(
 ) {
     private val client = SealedHostClient(BASE, LocationCrypto.scheme, keys, host, deviceName)
 
+    /**
+     * The shops Pulse wants watched (LocationSpots), from the sealed reply
+     * to a batch that carried `spot_entries`. Not called when the host sent
+     * none (an older plugin) or it didn't open.
+     */
+    var onSpotsReply: ((List<LocationSpotWatch>) -> Unit)? = null
+
     var state: LocationSyncState = initial
         private set
 
@@ -163,6 +171,20 @@ class LocationSyncEngine(
                 out.plaintext()
             }
             acknowledge(out, answer)
+            if (out.spotEntries != null && answer["reply"] != null) {
+                val key = client.lastKey
+                val opened = key?.let { LocationCrypto.openSpotsReply(answer["reply"], it, out.batchId) }
+                if (opened != null) {
+                    val reply = runCatching {
+                        Json.parseToJsonElement(opened.toString(Charsets.UTF_8)) as? JsonObject
+                    }.getOrNull()
+                    if (reply != null) {
+                        val watches = LocationSpotWatch.parse(reply, LocationHostDates::parse)
+                        // The reply says only search words; nothing about it is logged.
+                        runCatching { onSpotsReply?.invoke(watches) }
+                    }
+                }
+            }
             SendOutcome.SENT
         } catch (e: SealedRouteMissing) {
             // POST /location/key answered 404: the plugin has no location sync.

@@ -97,6 +97,8 @@ dependencies {
     implementation(libs.coil.network.okhttp)
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.messaging)
+    // Walking past: Play services geofences for the shops Pulse asks this phone to watch.
+    implementation(libs.play.services.location)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

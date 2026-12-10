@@ -1,6 +1,7 @@
 package app.conduit.android.ui
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -30,6 +32,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.unit.sp
 import app.conduit.android.ConduitApp
 import app.conduit.android.data.tr
@@ -107,6 +112,16 @@ fun LocationSettingsScreen(onBack: () -> Unit) {
         controller.refreshHost()
     }
 
+    // Coming back from this app's Settings page (the all-the-time permission lives there): permissions may have changed.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) controller.refreshEnvironment()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     var consentFor by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf<LocationSavedPlace?>(null) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -126,6 +141,19 @@ fun LocationSettingsScreen(onBack: () -> Unit) {
     fun requestLayer(layer: String) {
         wantedLayer = layer
         consentFor = layer
+    }
+
+    // "All the time" location: Android 10 shows a dialog for it; from Android 11 the
+    // system won't, so the row below sends the person to this app's Settings page.
+    val backgroundPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+        controller.refreshEnvironment()
+    }
+    fun openAppSettings() {
+        context.startActivity(
+            android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                .setData(android.net.Uri.fromParts("package", context.packageName, null))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
     }
 
     val destination = config.binding ?: ui.destination
@@ -184,7 +212,20 @@ fun LocationSettingsScreen(onBack: () -> Unit) {
             if (settings.background) {
                 PrecisionPicker(settings.backgroundPrecision) { controller.setPrecision(background = it) }
             }
-            Footnote(tr("On Android this sends a position when you open Conduit. Following you in the background, and arriving at or leaving a saved place, isn't built yet."))
+            if (settings.background && settings.backgroundPrecision == LocationPrecision.PRECISE && !ui.backgroundGranted) {
+                Text(
+                    tr("Walking past notices shops near you only when Android lets Conduit use your location all the time. On the next screen, choose “Allow all the time” for location."),
+                    color = ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp,
+                )
+                ActionButton(tr("Allow location all the time"), ConduitColors.Accent) {
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        openAppSettings()
+                    } else {
+                        backgroundPermission.launch(Manifest.permission.ACCESS_BACKGROUND_LOCATION)
+                    }
+                }
+            }
+            Footnote(tr("On Android this sends a position when you open Conduit. It doesn't follow you in the background or notice saved places yet; with location allowed all the time, Walking past can notice shops near you."))
         }
 
         InfoSection(tr("Saved places")) {

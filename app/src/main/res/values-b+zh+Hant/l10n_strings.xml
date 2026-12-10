@@ -236,6 +236,7 @@
     <string name="l_1f6bc9bd4f17" formatted="false">"檔案分頁上限"</string>
     <string name="l_1f7a4f9e2f70" formatted="false">"Esc"</string>
     <string name="l_1f880bb1d3af" formatted="false">"行動能力"</string>
+    <string name="l_1f96dedfe106" formatted="false">"Pulse 可以在你到達或離開某個已儲存的地點時，提醒你說過要在那裡做的事，提起它為那個時刻留下的內容，並在查詢資訊時使用你的位置。只有在此項開啟且 Conduit 在背景分享你的位置時，它才會讀取你的位置。每次讀取都會列在「Hermes 何時讀取了你的位置」中。"</string>
     <string name="l_1f9c9c4e9b69" formatted="false">"重點標示"</string>
     <string name="l_1fcc332528ef" formatted="false">"Hermes 現在在等待另一個指令。點一下以檢視。"</string>
     <string name="l_1fd266c217d7" formatted="false">"所有類別"</string>
@@ -373,6 +374,7 @@
     <string name="l_2fe298772d26" formatted="false">"沒有符合的工具"</string>
     <string name="l_3023052e77fe" formatted="false">"機器人目錄"</string>
     <string name="l_30744b88fd55" formatted="false">"網路"</string>
+    <string name="l_3082bbc66d17" formatted="false">"Pulse 還無法讀取你的位置：請在「設定 &gt; 位置」中開啟「在背景分享」，如果已暫停，請點一下「恢復分享」。"</string>
     <string name="l_308cdd8c5967" formatted="false">"此 Hermes 無法將訊息排隊。請更新 Hermes，或長按傳送按鈕改為引導或中斷。"</string>
     <string name="l_309028a9e012" formatted="false">"引用"</string>
     <string name="l_3091c8446f8d" formatted="false">"語音"</string>
@@ -1470,6 +1472,7 @@
     <string name="l_ccd4e9566265" formatted="false">"登出此儀表板"</string>
     <string name="l_cce83f0d9a93" formatted="false">"拷貝 %s 指令"</string>
     <string name="l_ccf66f074649" formatted="false">"測試連線"</string>
+    <string name="l_cd3e9b3e4476" formatted="false">"你在哪裡"</string>
     <string name="l_cd79df1a2ee0" formatted="false">"當委派代理程式的背景命令完成或符合監看內容時通知聊天。"</string>
     <string name="l_cd9ed58faf5f" formatted="false">"讀取機器人的工作流在工作時的報告，並在某個工作流可能影響另一個時告訴它的 Bot Chat。"</string>
     <string name="l_cdbbe5147945" formatted="false">"%1$s 超過了有其他人代理程式的群組可與他們分享的 %2$s MB。"</string>
@@ -1590,6 +1593,7 @@
     <string name="l_dbd727e75a44" formatted="false">"你關閉了這一類"</string>
     <string name="l_dc3431be059f" formatted="false">"拷貝路徑"</string>
     <string name="l_dc353487021a" formatted="false">"正在聆聽"</string>
+    <string name="l_dc3decbb9384" formatted="false">"詳細資訊"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"健康與身心"</string>
     <string name="l_dc78e355bd36" formatted="false">"暫停麥克風"</string>
     <string name="l_dc7ded472d3f" formatted="false">"正在回覆"</string>
@@ -1597,6 +1601,7 @@
     <string name="l_dd12f30b1d90" formatted="false">"列出或還原檔案檢查點"</string>
     <string name="l_dd1966fadfe0" formatted="false">"新增群組聊天"</string>
     <string name="l_dd396f235460" formatted="false">"上下文視窗變擁擠時，壓縮較早的上下文。"</string>
+    <string name="l_dd6551b1b900" formatted="false">"更改資料夾…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"「%s」卡片何時通知你"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"與聽寫相同"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Qwen Live 憑證無效。"</string>
@@ -1662,6 +1667,7 @@
     <string name="l_e740ad6263f3" formatted="false">"無法使用閘道連線。"</string>
     <string name="l_e74b56a3e782" formatted="false">"仍然使用"</string>
     <string name="l_e7b0965614f7" formatted="false">"選擇照片"</string>
+    <string name="l_e7b23e4d26c4" formatted="false">"路過時"</string>
     <string name="l_e7d230489808" formatted="false">"儲存中繼"</string>
     <string name="l_e7ebc3c2bdf8" formatted="false">"聽力"</string>
     <string name="l_e7f55c9bbc25" formatted="false">"請確認我透過現有反向代理伺服器存取 Hermes 儀表板時應該使用的 HTTPS URL，包括任何自訂連接埠或路徑前綴。同時請確認儀表板的身分驗證保持啟用。"</string>
