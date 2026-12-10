@@ -1,12 +1,14 @@
 package app.conduit.android.ui
 
 import android.graphics.BitmapFactory
+import android.util.Log
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
@@ -27,7 +29,13 @@ import app.conduit.android.proto.BotProfile
 import app.conduit.android.ui.theme.ConduitColors
 import app.conduit.android.ui.theme.botFaceShape
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -42,30 +50,63 @@ class BotPictureCache internal constructor(private val read: suspend (String) ->
     /** Pictures by profile name; one with no picture, or not read yet, has no entry. */
     var pictures by mutableStateOf<Map<String, ImageBitmap>>(emptyMap())
         private set
-    private val asked = mutableSetOf<String>()
-    private val reading = mutableSetOf<String>()
 
-    /** Reads [name]'s picture once; a host without the asset route leaves the face's fallback showing. */
-    suspend fun load(name: String) {
-        if (name.isBlank() || name in asked || name in reading) return
-        reading += name
-        try {
-            val bitmap = read(name)?.let { bytes ->
-                withContext(Dispatchers.IO) {
-                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
-                }
-            }
-            if (bitmap != null) {
-                pictures = pictures + (name to bitmap)
-                asked += name
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // Read again the next time this screen is composed.
-        } finally {
-            reading -= name
+    // Reads run in the cache's own scope, not the caller's effect: a row that
+    // is disposed mid-read (the profile picker's NamedFace rows are replaced
+    // by BotPictureFace rows when the roster lands) must not cancel the read
+    // it started, or the replacement row's load() would find the name still
+    // marked reading and never re-issue it — the face stayed a starter face
+    // until the sheet reopened.
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val lock = Any()
+    private val inFlight = mutableMapOf<String, Deferred<ImageBitmap?>>()
+    private val done = mutableSetOf<String>()
+
+    /** Reads [name]'s picture once (sharing an in-flight read); a host without the asset route leaves the face's fallback showing. */
+    fun load(name: String) {
+        if (name.isBlank()) return
+        synchronized(lock) {
+            if (name in done || name in inFlight) return
+            inFlight[name] = scope.async { readWithRetry(name) }
         }
+    }
+
+    private suspend fun readWithRetry(name: String): ImageBitmap? {
+        try {
+            var lastError: Throwable? = null
+            repeat(MAX_ATTEMPTS) { attempt ->
+                try {
+                    val bitmap = read(name)?.let { bytes ->
+                        withContext(Dispatchers.IO) {
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)?.asImageBitmap()
+                        }
+                    }
+                    if (bitmap != null) {
+                        pictures = pictures + (name to bitmap)
+                        synchronized(lock) { done += name }
+                        return bitmap
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    lastError = e
+                }
+                if (attempt + 1 < MAX_ATTEMPTS) delay(RETRY_DELAY_MS * (attempt + 1))
+            }
+            Log.w(TAG, "No picture for $name after $MAX_ATTEMPTS attempts", lastError)
+            return null
+        } finally {
+            synchronized(lock) { inFlight -= name }
+        }
+    }
+
+    /** Cancels every read still running; the screen that remembered this cache calls it on dispose. */
+    fun close() = scope.cancel()
+
+    private companion object {
+        const val TAG = "BotPictures"
+        const val MAX_ATTEMPTS = 3
+        const val RETRY_DELAY_MS = 300L
     }
 }
 
@@ -73,7 +114,9 @@ class BotPictureCache internal constructor(private val read: suspend (String) ->
 @Composable
 internal fun rememberBotPictures(read: suspend (String) -> ByteArray?): BotPictureCache {
     val latest = rememberUpdatedState(read)
-    return remember { BotPictureCache { name -> latest.value(name) } }
+    val cache = remember { BotPictureCache { name -> latest.value(name) } }
+    DisposableEffect(cache) { onDispose { cache.close() } }
+    return cache
 }
 
 /** A roster bot's face where the roster is known: its picture when read, else [BotFace]'s starter face or initials. */
