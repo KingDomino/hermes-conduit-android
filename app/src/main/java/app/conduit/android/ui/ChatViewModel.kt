@@ -23,6 +23,7 @@ import app.conduit.android.data.ReplySpeedSetting
 import app.conduit.android.data.Resumed
 import app.conduit.android.data.SessionManagement
 import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.net.RpcError
 import app.conduit.android.net.RpcSocketClosedException
 import app.conduit.android.net.SocketState
@@ -445,7 +446,7 @@ class ChatViewModel(
             opened = true
         } catch (t: Throwable) {
             if (!isSocketDown(t)) {
-                applyImmediate { it.copy(error = t.message ?: "Couldn't open chat.") }
+                applyImmediate { it.copy(error = dashboardErrorMessage(t)) }
             }
         } finally {
             opening = false
@@ -1071,12 +1072,11 @@ class ChatViewModel(
         ) {
             return QUEUE_UNSUPPORTED
         }
-        return t.message ?: when (mode) {
-            HeldSendMode.Queue -> "Couldn't queue message."
-            HeldSendMode.Steer -> "Couldn't steer."
-            HeldSendMode.Interrupt -> "Couldn't interrupt."
-            HeldSendMode.Send -> "Couldn't send message."
-        }
+        // iOS: "Failed to send: <the words for the failure>"
+        // (AppState+SendMessage showSendFailure); a bare refusal token
+        // ("not_found") reads through dashboardErrorMessage's RpcError
+        // words, never the token alone.
+        return trf("Failed to send: %s", dashboardErrorMessage(t))
     }
 
     /**
@@ -1734,16 +1734,13 @@ class ChatViewModel(
                 restoreHeldRows()
             } catch (t: Throwable) {
                 if (!isSocketDown(t)) {
-                    applyImmediate { it.copy(error = t.message ?: "Couldn't refresh the conversation.") }
+                    applyImmediate { it.copy(error = dashboardErrorMessage(t)) }
                 }
             }
         }
     }
 
-    private fun reason(t: Throwable): String = when (t) {
-        is DashboardHttpException -> t.userMessage
-        else -> t.message ?: "Hermes didn't answer."
-    }
+    private fun reason(t: Throwable): String = dashboardErrorMessage(t)
 
     // --- internals ---
 
@@ -1869,7 +1866,7 @@ class ChatViewModel(
                 loadBusyInputMode()
             } catch (t: Throwable) {
                 if (!isSocketDown(t)) {
-                    applyImmediate { it.copy(error = t.message ?: "Couldn't reconnect.") }
+                    applyImmediate { it.copy(error = dashboardErrorMessage(t)) }
                 }
             }
         }

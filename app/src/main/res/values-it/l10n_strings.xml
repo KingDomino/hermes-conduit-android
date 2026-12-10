@@ -805,6 +805,7 @@
     <string name="l_6da0f9eafd47" formatted="false">"Non fissare questa risposta"</string>
     <string name="l_6da744e70b08" formatted="false">"Tu o Hermes ci state già lavorando"</string>
     <string name="l_6e157c5da441" formatted="false">"Crea"</string>
+    <string name="l_6e35c134b76e" formatted="false">"Hermes ha rifiutato %s (%s)"</string>
     <string name="l_6e3d91710cfa" formatted="false">"Il tuo job è terminato."</string>
     <string name="l_6e548edadbfc" formatted="false">"Non scelto per il resoconto"</string>
     <string name="l_6e6a6f2086bb" formatted="false">"Altro"</string>
@@ -1163,6 +1164,7 @@
     <string name="l_9f8703c9c859" formatted="false">"Chiamate da Hermes"</string>
     <string name="l_9f95be10e354" formatted="false">"Modalità vocale"</string>
     <string name="l_9fbffbe87246" formatted="false">"%s ti ha invitato a %s"</string>
+    <string name="l_9fd4c6e4bc77" formatted="false">"Invio non riuscito: %s"</string>
     <string name="l_a0cd77418402" formatted="false">"Limite di output del terminale"</string>
     <string name="l_a0fb821bdaf9" formatted="false">"Scopo"</string>
     <string name="l_a108153b5fe2" formatted="false">"Pioggia forte"</string>
@@ -1635,7 +1637,6 @@
     <string name="l_dbd727e75a44" formatted="false">"Hai disattivato questo tipo"</string>
     <string name="l_dc3431be059f" formatted="false">"Copia percorso"</string>
     <string name="l_dc353487021a" formatted="false">"In ascolto"</string>
-    <string name="l_dc3decbb9384" formatted="false">"Dettagli"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Salute e benessere"</string>
     <string name="l_dc78e355bd36" formatted="false">"Pausa microfono"</string>
     <string name="l_dc7ded472d3f" formatted="false">"In risposta a"</string>
@@ -1643,7 +1644,6 @@
     <string name="l_dd12f30b1d90" formatted="false">"Elenca o ripristina i checkpoint dei file"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Nuova chat di gruppo"</string>
     <string name="l_dd396f235460" formatted="false">"Comprimi il contesto meno recente quando la finestra si riempie."</string>
-    <string name="l_dd6551b1b900" formatted="false">"Cambia cartella…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"Quando le schede “%s” ti avvisano"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Come la dettatura"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Credenziali Qwen Live non valide."</string>

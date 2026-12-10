@@ -114,7 +114,12 @@ class RpcSocket(
      */
     var serverRequestHandler: ((id: String, method: String, params: JsonObject) -> Boolean)? = null
 
-    private val pending = ConcurrentHashMap<Int, CompletableDeferred<JsonElement>>()
+    private class PendingCall(
+        val method: String,
+        val deferred: CompletableDeferred<JsonElement>,
+    )
+
+    private val pending = ConcurrentHashMap<Int, PendingCall>()
     private val nextId = AtomicInteger(0)
 
     @Volatile private var webSocket: WebSocket? = null
@@ -205,7 +210,7 @@ class RpcSocket(
 
         val id = nextId.incrementAndGet()
         val deferred = CompletableDeferred<JsonElement>()
-        pending[id] = deferred
+        pending[id] = PendingCall(method, deferred)
 
         val frame = buildJsonObject {
             put("jsonrpc", JSONRPC_VERSION)
@@ -292,7 +297,7 @@ class RpcSocket(
         webSocket = null
 
         if (pending.isNotEmpty()) {
-            val snapshot = pending.values.toList()
+            val snapshot = pending.values.map { it.deferred }
             pending.clear()
             val failure = socketClosedException(cause)
             for (deferred in snapshot) deferred.completeExceptionally(failure)
@@ -405,7 +410,8 @@ class RpcSocket(
 
             // response
             val id = (idElement as? JsonPrimitive)?.intOrNull ?: return
-            val deferred = pending.remove(id) ?: return
+            val pendingCall = pending.remove(id) ?: return
+            val deferred = pendingCall.deferred
             val error = obj["error"] as? JsonObject
             if (error != null) {
                 deferred.completeExceptionally(
@@ -413,6 +419,7 @@ class RpcSocket(
                         code = error["code"]?.jsonPrimitive?.intOrNull ?: -1,
                         message = error["message"]?.jsonPrimitive?.contentOrNull ?: "",
                         data = error["data"]?.takeIf { it !is JsonNull },
+                        method = pendingCall.method,
                     ),
                 )
             } else {

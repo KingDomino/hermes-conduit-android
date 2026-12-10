@@ -2,6 +2,7 @@ package app.conduit.android.net
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -61,6 +62,34 @@ class DashboardErrorsTest {
         assertEquals(DashboardHttpException.NETWORK_MESSAGE, dashboardErrorMessage(IOException()))
         assertEquals("nope", dashboardErrorMessage(IllegalStateException("nope")))
         assertEquals("Hermes didn't answer.", dashboardErrorMessage(IllegalStateException()))
+    }
+
+    @Test
+    fun aBareRefusalTokenNamesTheRefusedRequest() {
+        // iOS RpcError.errorDescription: a bare token tells nobody what
+        // failed, so the words name the request (and Hermes' named fields).
+        assertEquals(
+            "Hermes refused prompt.submit (not_found)",
+            dashboardErrorMessage(RpcError(4090, "not_found", null, method = "prompt.submit")),
+        )
+        assertEquals(
+            "Hermes refused prompt.submit (invalid_params, cols, source)",
+            dashboardErrorMessage(
+                RpcError(
+                    4001,
+                    "invalid_params",
+                    Json.parseToJsonElement("""{"fields":["cols","source"]}"""),
+                    method = "prompt.submit",
+                )
+            ),
+        )
+        // Hermes' own sentences stand as they are; without a method the
+        // token stands too, as iOS has it.
+        assertEquals(
+            "session not found",
+            dashboardErrorMessage(RpcError(4001, "session not found", null, method = "session.resume")),
+        )
+        assertEquals("not_found", dashboardErrorMessage(RpcError(4090, "not_found", null)))
     }
 
     @Test

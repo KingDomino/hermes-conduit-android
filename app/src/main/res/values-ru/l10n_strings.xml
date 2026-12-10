@@ -816,6 +816,7 @@
     <string name="l_6da0f9eafd47" formatted="false">"Открепить этот ответ"</string>
     <string name="l_6da744e70b08" formatted="false">"Вы или Hermes уже этим занимаетесь"</string>
     <string name="l_6e157c5da441" formatted="false">"Создать"</string>
+    <string name="l_6e35c134b76e" formatted="false">"Hermes отклонил %s (%s)"</string>
     <string name="l_6e3d91710cfa" formatted="false">"Ваше задание выполнено."</string>
     <string name="l_6e548edadbfc" formatted="false">"Не выбрано для отчёта"</string>
     <string name="l_6e6a6f2086bb" formatted="false">"Другое"</string>
@@ -1179,6 +1180,7 @@
     <string name="l_9f8703c9c859" formatted="false">"Звонки от Hermes"</string>
     <string name="l_9f95be10e354" formatted="false">"Голосовой режим"</string>
     <string name="l_9fbffbe87246" formatted="false">"%s пригласил(а) вас в «%s»"</string>
+    <string name="l_9fd4c6e4bc77" formatted="false">"Не удалось отправить: %s"</string>
     <string name="l_a0cd77418402" formatted="false">"Лимит вывода терминала"</string>
     <string name="l_a0fb821bdaf9" formatted="false">"Цель"</string>
     <string name="l_a108153b5fe2" formatted="false">"Сильный дождь"</string>
@@ -1656,7 +1658,6 @@
     <string name="l_dbd727e75a44" formatted="false">"Вы отключили этот тип"</string>
     <string name="l_dc3431be059f" formatted="false">"Скопировать путь"</string>
     <string name="l_dc353487021a" formatted="false">"Слушает"</string>
-    <string name="l_dc3decbb9384" formatted="false">"Подробности"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Здоровье и самочувствие"</string>
     <string name="l_dc78e355bd36" formatted="false">"Пауза микрофона"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Ответ на"</string>
@@ -1664,7 +1665,6 @@
     <string name="l_dd12f30b1d90" formatted="false">"Показать или восстановить контрольные точки файлов"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Новый групповой чат"</string>
     <string name="l_dd396f235460" formatted="false">"Сжимать старый контекст, когда окно переполняется."</string>
-    <string name="l_dd6551b1b900" formatted="false">"Сменить папку…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"Когда карточки «%s» присылают уведомления"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Как у диктовки"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Недействительные учётные данные Qwen Live."</string>

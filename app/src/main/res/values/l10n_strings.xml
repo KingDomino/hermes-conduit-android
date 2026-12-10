@@ -794,6 +794,7 @@
     <string name="l_6da0f9eafd47" formatted="false">"Unpin reply"</string>
     <string name="l_6da744e70b08" formatted="false">"You or Hermes are already on it"</string>
     <string name="l_6e157c5da441" formatted="false">"Create"</string>
+    <string name="l_6e35c134b76e" formatted="false">"Hermes refused %s (%s)"</string>
     <string name="l_6e3d91710cfa" formatted="false">"Your job finished."</string>
     <string name="l_6e548edadbfc" formatted="false">"Not picked for the report"</string>
     <string name="l_6e6a6f2086bb" formatted="false">"Other"</string>
@@ -1147,6 +1148,7 @@
     <string name="l_9f8703c9c859" formatted="false">"Calls from Hermes"</string>
     <string name="l_9f95be10e354" formatted="false">"Voice mode"</string>
     <string name="l_9fbffbe87246" formatted="false">"%s invited you to %s"</string>
+    <string name="l_9fd4c6e4bc77" formatted="false">"Failed to send: %s"</string>
     <string name="l_a0cd77418402" formatted="false">"Terminal output limit"</string>
     <string name="l_a0fb821bdaf9" formatted="false">"Purpose"</string>
     <string name="l_a108153b5fe2" formatted="false">"Heavy rain"</string>
@@ -1614,7 +1616,6 @@
     <string name="l_dbd727e75a44" formatted="false">"You turned this kind off"</string>
     <string name="l_dc3431be059f" formatted="false">"Copy Path"</string>
     <string name="l_dc353487021a" formatted="false">"Listening"</string>
-    <string name="l_dc3decbb9384" formatted="false">"Details"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Health and wellbeing"</string>
     <string name="l_dc78e355bd36" formatted="false">"Pause mic"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Replying to"</string>
@@ -1622,7 +1623,6 @@
     <string name="l_dd12f30b1d90" formatted="false">"List or restore file checkpoints"</string>
     <string name="l_dd1966fadfe0" formatted="false">"New Group Chat"</string>
     <string name="l_dd396f235460" formatted="false">"Compress older context when the window becomes crowded."</string>
-    <string name="l_dd6551b1b900" formatted="false">"Change Folder…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"When “%s” cards notify you"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Same as dictation"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Invalid Qwen Live credential."</string>

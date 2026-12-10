@@ -106,6 +106,10 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `proto/Bots.kt`
 - This bot's chat could not be confirmed. Try again.
 
+### `proto/Parse.kt`
+- Pulse report list.
+- Pulse look ahead.
+
 ### `push/NotificationE2E.kt`
 - HmacSHA256
 

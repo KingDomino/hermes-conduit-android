@@ -783,6 +783,7 @@
     <string name="l_6da0f9eafd47" formatted="false">"Lepas sematan balasan ini"</string>
     <string name="l_6da744e70b08" formatted="false">"Anda atau Hermes sudah mengerjakannya"</string>
     <string name="l_6e157c5da441" formatted="false">"Buat"</string>
+    <string name="l_6e35c134b76e" formatted="false">"Hermes menolak %s (%s)"</string>
     <string name="l_6e3d91710cfa" formatted="false">"Pekerjaan Anda selesai."</string>
     <string name="l_6e548edadbfc" formatted="false">"Tidak dipilih untuk laporan"</string>
     <string name="l_6e6a6f2086bb" formatted="false">"Lainnya"</string>
@@ -1131,6 +1132,7 @@
     <string name="l_9f8703c9c859" formatted="false">"Panggilan dari Hermes"</string>
     <string name="l_9f95be10e354" formatted="false">"Mode suara"</string>
     <string name="l_9fbffbe87246" formatted="false">"%s mengundang Anda ke %s"</string>
+    <string name="l_9fd4c6e4bc77" formatted="false">"Gagal mengirim: %s"</string>
     <string name="l_a0cd77418402" formatted="false">"Batas keluaran terminal"</string>
     <string name="l_a0fb821bdaf9" formatted="false">"Tujuan"</string>
     <string name="l_a108153b5fe2" formatted="false">"Hujan lebat"</string>
@@ -1593,7 +1595,6 @@
     <string name="l_dbd727e75a44" formatted="false">"Anda menonaktifkan jenis ini"</string>
     <string name="l_dc3431be059f" formatted="false">"Salin Jalur"</string>
     <string name="l_dc353487021a" formatted="false">"Mendengarkan"</string>
-    <string name="l_dc3decbb9384" formatted="false">"Detail"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Kesehatan dan kebugaran"</string>
     <string name="l_dc78e355bd36" formatted="false">"Jeda mikrofon"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Membalas"</string>
@@ -1601,7 +1602,6 @@
     <string name="l_dd12f30b1d90" formatted="false">"Lihat atau pulihkan checkpoint file"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Obrolan Grup Baru"</string>
     <string name="l_dd396f235460" formatted="false">"Padatkan konteks lama saat jendela mulai penuh."</string>
-    <string name="l_dd6551b1b900" formatted="false">"Ganti Folder…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"Kapan kartu “%s” memberi notifikasi"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Sama seperti dikte"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Kredensial Qwen Live tidak valid."</string>
