@@ -287,6 +287,7 @@
     <string name="l_24345a14377f" formatted="false">"Dzisiaj"</string>
     <string name="l_24544bebed36" formatted="false">"Przypięta odpowiedź"</string>
     <string name="l_2479bc911dc3" formatted="false">"Sprawy dotyczące „%s”"</string>
+    <string name="l_2480707b3818" formatted="false">"Ten kod nie jest adresem panelu."</string>
     <string name="l_24e60d9e7c31" formatted="false">"Poproś Hermesa o skonfigurowanie Tailscale Serve"</string>
     <string name="l_24f096b221f9" formatted="false">"Enter"</string>
     <string name="l_252c2cefded7" formatted="false">"Zmień kolejność przypiętych czatów"</string>
@@ -733,6 +734,7 @@
     <string name="l_6038b4424882" formatted="false">"Tryb głosowy, kto słucha i mówi, Czytanie na głos, połączenia"</string>
     <string name="l_6054acb94d06" formatted="false">"Nie ma czego kompresować."</string>
     <string name="l_6085227ed009" formatted="false">"Co pominął Pulse"</string>
+    <string name="l_60907e38f7ac" formatted="false">"Zeskanuj kod"</string>
     <string name="l_60b8cd047274" formatted="false">"Pozostaw puste, aby dziedziczyć katalog projektu tablicy: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"Szukaj nazw i czatów"</string>
     <string name="l_612e12d29278" formatted="false">"Wyniki"</string>
@@ -1428,6 +1430,7 @@
     <string name="l_bc7e56279678" formatted="false">"Ekran nie jest jeszcze skonfigurowany na tym hoście"</string>
     <string name="l_bc857db07872" formatted="false">"Hermes poda Ci adres, który należy wpisać w Conduit."</string>
     <string name="l_bce06414177f" formatted="false">"Szukaj"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Skieruj aparat na kod pokazany przez Hermesa. Adres pokazany jako tekst stuknij."</string>
     <string name="l_bd8848972081" formatted="false">"Jak często"</string>
     <string name="l_bd9471e442fa" formatted="false">"Instalacja czeka na skan bezpieczeństwa Hermesa."</string>
     <string name="l_bdc2b229e5ee" formatted="false">"Pokój wystartował z Twoimi agentami"</string>
@@ -1834,6 +1837,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"Dom i gospodarstwo domowe"</string>
     <string name="l_f45519743c5b" formatted="false">"Pomiń wszystkie"</string>
     <string name="l_f465b9d52f33" formatted="false">"Zła pora"</string>
+    <string name="l_f48b22222c23" formatted="false">"To urządzenie nie może skanować kodów. Wpisz lub wklej adres."</string>
     <string name="l_f4c61aa67290" formatted="false">"Dyktowanie wymaga dostępu do mikrofonu i rozpoznawania mowy. Możesz na to zezwolić w Ustawieniach."</string>
     <string name="l_f4e2c47048f1" formatted="false">"Test, rozwiązywanie problemów i zmiana połączenia"</string>
     <string name="l_f50ef880a65e" formatted="false">"Obraz używany, gdy backendem terminala jest Singularity."</string>

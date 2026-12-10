@@ -281,6 +281,7 @@
     <string name="l_24345a14377f" formatted="false">"Heute"</string>
     <string name="l_24544bebed36" formatted="false">"Angeheftete Antwort"</string>
     <string name="l_2479bc911dc3" formatted="false">"Dinge zu „%s“"</string>
+    <string name="l_2480707b3818" formatted="false">"Dieser Code ist keine Dashboard-Adresse."</string>
     <string name="l_24e60d9e7c31" formatted="false">"Hermes Tailscale Serve konfigurieren lassen"</string>
     <string name="l_24f096b221f9" formatted="false">"Eingabe"</string>
     <string name="l_252c2cefded7" formatted="false">"Angeheftete Chats neu anordnen"</string>
@@ -711,6 +712,7 @@
     <string name="l_6038b4424882" formatted="false">"Sprachmodus, wer zuhört und spricht, Vorlesen, Anrufe"</string>
     <string name="l_6054acb94d06" formatted="false">"Nichts zu komprimieren."</string>
     <string name="l_6085227ed009" formatted="false">"Was Pulse ausgelassen hat"</string>
+    <string name="l_60907e38f7ac" formatted="false">"Code scannen"</string>
     <string name="l_60b8cd047274" formatted="false">"Leer lassen, um das Projektverzeichnis des Boards zu übernehmen: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"Namen und Chats durchsuchen"</string>
     <string name="l_612e12d29278" formatted="false">"Ergebnisse"</string>
@@ -1390,6 +1392,7 @@
     <string name="l_bc7e56279678" formatted="false">"Der Bildschirm ist auf diesem Host noch nicht eingerichtet"</string>
     <string name="l_bc857db07872" formatted="false">"Hermes nennt dir die Adresse, die du in Conduit eingibst."</string>
     <string name="l_bce06414177f" formatted="false">"Suchen"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Richte die Kamera auf den Code, den Hermes anzeigt. Eine als Text angezeigte Adresse tippst du an."</string>
     <string name="l_bd8848972081" formatted="false">"Wie oft"</string>
     <string name="l_bd9471e442fa" formatted="false">"Die Installation wartet auf die Sicherheitsprüfung von Hermes."</string>
     <string name="l_bdc2b229e5ee" formatted="false">"Gestartet, mit deinen Agenten"</string>
@@ -1788,6 +1791,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"Zuhause und Haushalt"</string>
     <string name="l_f45519743c5b" formatted="false">"Alle überspringen"</string>
     <string name="l_f465b9d52f33" formatted="false">"Falscher Zeitpunkt"</string>
+    <string name="l_f48b22222c23" formatted="false">"Dieses Gerät kann keine Codes scannen. Gib die Adresse stattdessen ein oder füge sie ein."</string>
     <string name="l_f4c61aa67290" formatted="false">"Diktieren benötigt Zugriff auf Mikrofon und Spracherkennung. Du kannst ihn in den Einstellungen erlauben."</string>
     <string name="l_f4e2c47048f1" formatted="false">"Verbindung testen, Fehler beheben oder ändern"</string>
     <string name="l_f50ef880a65e" formatted="false">"Image für das Terminal-Backend Singularity."</string>

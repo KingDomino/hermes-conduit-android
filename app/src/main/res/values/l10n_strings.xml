@@ -310,6 +310,7 @@
     <string name="l_24544bebed36" formatted="false">"Pinned reply"</string>
     <string name="l_247604bba4ba" formatted="false">"The plugin didn't say which pairing it made."</string>
     <string name="l_2479bc911dc3" formatted="false">"Things about “%s”"</string>
+    <string name="l_2480707b3818" formatted="false">"That code isn't a dashboard address."</string>
     <string name="l_24e60d9e7c31" formatted="false">"Ask Hermes to configure Tailscale Serve"</string>
     <string name="l_24f096b221f9" formatted="false">"Return"</string>
     <string name="l_252c2cefded7" formatted="false">"Reorder pinned chats"</string>
@@ -802,6 +803,7 @@
     <string name="l_603d059b095c" formatted="false">"session.branch returned no session"</string>
     <string name="l_6054acb94d06" formatted="false">"Nothing to compress."</string>
     <string name="l_6085227ed009" formatted="false">"What Pulse left out"</string>
+    <string name="l_60907e38f7ac" formatted="false">"Scan Code"</string>
     <string name="l_60b8cd047274" formatted="false">"Leave empty to inherit the board's project directory: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"Search names and chats"</string>
     <string name="l_612e12d29278" formatted="false">"Results"</string>
@@ -1542,6 +1544,7 @@
     <string name="l_bc7e56279678" formatted="false">"The screen isn't set up on this host yet"</string>
     <string name="l_bc857db07872" formatted="false">"Hermes tells you the address to enter into Conduit."</string>
     <string name="l_bce06414177f" formatted="false">"Search"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Point the camera at the code Hermes shows. For an address shown as text, tap it."</string>
     <string name="l_bd8848972081" formatted="false">"How often"</string>
     <string name="l_bd9471e442fa" formatted="false">"Install waits for Hermes' security scan."</string>
     <string name="l_bdb3012720f6" formatted="false">"A chat you pin next goes on top."</string>
@@ -1983,6 +1986,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"Home and household"</string>
     <string name="l_f45519743c5b" formatted="false">"Skip all"</string>
     <string name="l_f465b9d52f33" formatted="false">"Wrong time"</string>
+    <string name="l_f48b22222c23" formatted="false">"This device can't scan codes. Type or paste the address instead."</string>
     <string name="l_f4c61aa67290" formatted="false">"Dictation needs microphone and speech recognition access. You can allow them in Settings."</string>
     <string name="l_f4e2c47048f1" formatted="false">"Test, troubleshoot, or change your connection"</string>
     <string name="l_f50ef880a65e" formatted="false">"Image used when the terminal backend is Singularity."</string>

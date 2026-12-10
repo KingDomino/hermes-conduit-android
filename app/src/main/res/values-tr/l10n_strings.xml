@@ -281,6 +281,7 @@
     <string name="l_24345a14377f" formatted="false">"Bugün"</string>
     <string name="l_24544bebed36" formatted="false">"Sabitlenmiş yanıt"</string>
     <string name="l_2479bc911dc3" formatted="false">"“%s” ile ilgili şeyler"</string>
+    <string name="l_2480707b3818" formatted="false">"Bu kod bir panel adresi değil."</string>
     <string name="l_24e60d9e7c31" formatted="false">"Hermes'ten Tailscale Serve'ü yapılandırmasını isteyin"</string>
     <string name="l_24f096b221f9" formatted="false">"Return"</string>
     <string name="l_252c2cefded7" formatted="false">"Sabitlenen sohbetleri yeniden sırala"</string>
@@ -711,6 +712,7 @@
     <string name="l_6038b4424882" formatted="false">"Ses modu, kim dinler ve konuşur, Sesli Oku, aramalar"</string>
     <string name="l_6054acb94d06" formatted="false">"Sıkıştırılacak bir şey yok."</string>
     <string name="l_6085227ed009" formatted="false">"Pulse'un dışarıda bıraktıkları"</string>
+    <string name="l_60907e38f7ac" formatted="false">"Kodu tara"</string>
     <string name="l_60b8cd047274" formatted="false">"Panonun proje dizinini devralmak için boş bırakın: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"Adlarda ve sohbetlerde ara"</string>
     <string name="l_612e12d29278" formatted="false">"Sonuçlar"</string>
@@ -1390,6 +1392,7 @@
     <string name="l_bc7e56279678" formatted="false">"Ekran bu sunucuda henüz kurulmadı"</string>
     <string name="l_bc857db07872" formatted="false">"Conduit'e girilecek adresi Hermes size söyler."</string>
     <string name="l_bce06414177f" formatted="false">"Ara"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Kamerayı Hermes'in gösterdiği koda doğrultun. Metin olarak gösterilen bir adrese dokunun."</string>
     <string name="l_bd8848972081" formatted="false">"Ne sıklıkta"</string>
     <string name="l_bd9471e442fa" formatted="false">"Yükleme, Hermes'in güvenlik taramasını bekliyor."</string>
     <string name="l_bdc2b229e5ee" formatted="false">"Ajanlarınızla başladı"</string>
@@ -1788,6 +1791,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"Ev ve ev işleri"</string>
     <string name="l_f45519743c5b" formatted="false">"Tümünü atla"</string>
     <string name="l_f465b9d52f33" formatted="false">"Yanlış zaman"</string>
+    <string name="l_f48b22222c23" formatted="false">"Bu cihaz kod tarayamıyor. Bunun yerine adresi yazın veya yapıştırın."</string>
     <string name="l_f4c61aa67290" formatted="false">"Dikte için mikrofon ve konuşma tanıma erişimi gerekir. Bunlara Ayarlar'dan izin verebilirsiniz."</string>
     <string name="l_f4e2c47048f1" formatted="false">"Bağlantınızı test edin, sorunlarını giderin veya değiştirin"</string>
     <string name="l_f50ef880a65e" formatted="false">"Terminal arka ucu Singularity olduğunda kullanılan imaj."</string>

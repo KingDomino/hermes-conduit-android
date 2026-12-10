@@ -301,6 +301,7 @@
     <string name="l_24544bebed36" formatted="false">"已釘選的回覆"</string>
     <string name="l_247604bba4ba" formatted="false">"外掛沒有說明建立了哪一組配對。"</string>
     <string name="l_2479bc911dc3" formatted="false">"關於「%s」的事"</string>
+    <string name="l_2480707b3818" formatted="false">"那個代碼不是主控台位址。"</string>
     <string name="l_24e60d9e7c31" formatted="false">"請 Hermes 設定 Tailscale Serve"</string>
     <string name="l_24f096b221f9" formatted="false">"Return"</string>
     <string name="l_252c2cefded7" formatted="false">"重新排序釘選的聊天"</string>
@@ -769,6 +770,7 @@
     <string name="l_603d059b095c" formatted="false">"session.branch 沒有回傳工作階段"</string>
     <string name="l_6054acb94d06" formatted="false">"沒有可壓縮的內容。"</string>
     <string name="l_6085227ed009" formatted="false">"Pulse 略過的"</string>
+    <string name="l_60907e38f7ac" formatted="false">"掃描代碼"</string>
     <string name="l_60b8cd047274" formatted="false">"留空即可沿用看板的專案目錄：%s"</string>
     <string name="l_60c6319ba596" formatted="false">"搜尋名稱和聊天"</string>
     <string name="l_612e12d29278" formatted="false">"結果"</string>
@@ -1485,6 +1487,7 @@
     <string name="l_bc7e56279678" formatted="false">"此主機尚未設定螢幕"</string>
     <string name="l_bc857db07872" formatted="false">"Hermes 會告訴你要在 Conduit 中輸入的位址。"</string>
     <string name="l_bce06414177f" formatted="false">"搜尋"</string>
+    <string name="l_bd7e5281a806" formatted="false">"將相機對準 Hermes 顯示的代碼。若顯示的是文字位址，請點它。"</string>
     <string name="l_bd8848972081" formatted="false">"頻率"</string>
     <string name="l_bd9471e442fa" formatted="false">"安裝需等待 Hermes 的安全掃描。"</string>
     <string name="l_bdb3012720f6" formatted="false">"你釘選的下一個聊天室會移到最上方。"</string>
@@ -1914,6 +1917,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"家居與家務"</string>
     <string name="l_f45519743c5b" formatted="false">"全部略過"</string>
     <string name="l_f465b9d52f33" formatted="false">"時間不對"</string>
+    <string name="l_f48b22222c23" formatted="false">"這台裝置無法掃描代碼，請改為輸入或貼上位址。"</string>
     <string name="l_f4c61aa67290" formatted="false">"聽寫需要麥克風和語音辨識的取用權限。你可以在「設定」中允許。"</string>
     <string name="l_f4e2c47048f1" formatted="false">"測試、排解或更改你的連線"</string>
     <string name="l_f50ef880a65e" formatted="false">"終端機後端為 Singularity 時使用的映像檔。"</string>

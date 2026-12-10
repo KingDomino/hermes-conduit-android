@@ -284,6 +284,7 @@
     <string name="l_24345a14377f" formatted="false">"Oggi"</string>
     <string name="l_24544bebed36" formatted="false">"Risposta fissata"</string>
     <string name="l_2479bc911dc3" formatted="false">"Cose su «%s»"</string>
+    <string name="l_2480707b3818" formatted="false">"Quel codice non è l'indirizzo di una dashboard."</string>
     <string name="l_24e60d9e7c31" formatted="false">"Chiedi a Hermes di configurare Tailscale Serve"</string>
     <string name="l_24f096b221f9" formatted="false">"Invio"</string>
     <string name="l_252c2cefded7" formatted="false">"Riordina chat fissate"</string>
@@ -722,6 +723,7 @@
     <string name="l_6038b4424882" formatted="false">"Modalità vocale, chi ascolta e parla, Leggi ad alta voce, chiamate"</string>
     <string name="l_6054acb94d06" formatted="false">"Niente da comprimere."</string>
     <string name="l_6085227ed009" formatted="false">"Cosa ha escluso Pulse"</string>
+    <string name="l_60907e38f7ac" formatted="false">"Scansiona codice"</string>
     <string name="l_60b8cd047274" formatted="false">"Lascia vuoto per ereditare la directory del progetto della bacheca: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"Cerca nomi e chat"</string>
     <string name="l_612e12d29278" formatted="false">"Risultati"</string>
@@ -1409,6 +1411,7 @@
     <string name="l_bc7e56279678" formatted="false">"Lo schermo non è ancora configurato su questo host"</string>
     <string name="l_bc857db07872" formatted="false">"Hermes ti dice l'indirizzo da inserire in Conduit."</string>
     <string name="l_bce06414177f" formatted="false">"Cerca"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Inquadra con la fotocamera il codice mostrato da Hermes. Se l'indirizzo è mostrato come testo, toccalo."</string>
     <string name="l_bd8848972081" formatted="false">"Ogni quanto"</string>
     <string name="l_bd9471e442fa" formatted="false">"L'installazione attende la scansione di sicurezza di Hermes."</string>
     <string name="l_bdc2b229e5ee" formatted="false">"Partita con i tuoi agenti"</string>
@@ -1811,6 +1814,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"Casa e gestione domestica"</string>
     <string name="l_f45519743c5b" formatted="false">"Salta tutte"</string>
     <string name="l_f465b9d52f33" formatted="false">"Momento sbagliato"</string>
+    <string name="l_f48b22222c23" formatted="false">"Questo dispositivo non può scansionare codici. Scrivi o incolla l'indirizzo."</string>
     <string name="l_f4c61aa67290" formatted="false">"La dettatura richiede l'accesso al microfono e al riconoscimento vocale. Puoi consentirli in Impostazioni."</string>
     <string name="l_f4e2c47048f1" formatted="false">"Verifica, risolvi problemi o cambia la tua connessione"</string>
     <string name="l_f50ef880a65e" formatted="false">"Immagine usata quando il backend del terminale è Singularity."</string>

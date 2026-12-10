@@ -36,6 +36,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import app.conduit.android.ui.theme.ConduitColors
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * Sign-in screen. URL → `GET /api/status` → three modes:
@@ -49,6 +50,7 @@ fun SignInScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     var confirmForget by remember { mutableStateOf(false) }
     var showSetup by remember { mutableStateOf(false) }
+    var showScanner by remember { mutableStateOf(false) }
 
     LaunchedEffect(state.signedIn) {
         if (state.signedIn) onSignedIn()
@@ -61,6 +63,33 @@ fun SignInScreen(
             onChangeConnection = { showSetup = false },
             onClose = { showSetup = false },
             fromSignIn = true,
+        )
+        return
+    }
+
+    // A scanned sign-in code (iOS `DashboardCodeScanner`): a connect link
+    // applies like a deep link; a plain address fills the field and checks
+    // it, as the address step's Connect does.
+    if (showScanner) {
+        CodeScannerSheet(
+            onCode = { text ->
+                val link = ConnectLink.parse(text)
+                when {
+                    link != null -> {
+                        viewModel.applyConnectLink(link)
+                        showScanner = false
+                        true
+                    }
+                    text.toHttpUrlOrNull() != null -> {
+                        viewModel.onUrlChange(text)
+                        viewModel.checkUrl()
+                        showScanner = false
+                        true
+                    }
+                    else -> false
+                }
+            },
+            onClose = { showScanner = false },
         )
         return
     }
@@ -163,6 +192,10 @@ fun SignInScreen(
                     Spacer(Modifier.height(16.dp))
                     Button(onClick = viewModel::checkUrl, enabled = state.url.isNotBlank() && !state.busy, modifier = Modifier.fillMaxWidth()) {
                         Text(tr("Connect"))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    OutlinedButton(onClick = { showScanner = true }, modifier = Modifier.fillMaxWidth()) {
+                        Text(tr("Scan Code"))
                     }
                     Spacer(Modifier.height(8.dp))
                     // iOS login screen's help link (LoginHelpLink): the guided
