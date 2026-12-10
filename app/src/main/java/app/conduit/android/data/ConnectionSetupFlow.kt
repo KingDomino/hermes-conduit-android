@@ -3,11 +3,11 @@ package app.conduit.android.data
 /** The answer offered on a readiness question (iOS `ConnectionSetupAnswer`). */
 enum class SetupAnswer { YES, NO, UNKNOWN }
 
-/** The supported ways to reach a self-hosted Hermes dashboard (iOS `ConnectionAccessMethod`): a closed set, no public-port path. */
-enum class AccessMethod { LAN, TAILSCALE, REVERSE_PROXY }
+/** The supported ways to reach a self-hosted Hermes dashboard (iOS `ConnectionAccessMethod` plus the free Cloudflare Tunnel): a closed set, no public-port path. */
+enum class AccessMethod { LAN, TAILSCALE, CLOUDFLARE, REVERSE_PROXY }
 
 /** One screen of the guided Connection Setup (iOS `ConnectionSetupStep`, the first-run part). */
-enum class SetupStep { DASHBOARD, ACCESS_METHOD, LAN, TAILSCALE, REVERSE_PROXY, DONE }
+enum class SetupStep { DASHBOARD, ACCESS_METHOD, LAN, TAILSCALE, CLOUDFLARE, REVERSE_PROXY, DONE }
 
 /**
  * The copyable "Ask Hermes" prompts (iOS `ConnectionSetupPrompt`, copied word
@@ -33,6 +33,10 @@ enum class SetupPrompt(val title: String, val text: String) {
     REVERSE_PROXY_DETAILS(
         "Ask Hermes to confirm your HTTPS address",
         "Please confirm the HTTPS URL I should use to access the Hermes dashboard through my existing reverse proxy, including any custom port or path prefix. Also confirm that dashboard authentication remains enabled.",
+    ),
+    CLOUDFLARE_TUNNEL(
+        "Ask Hermes to set up a Cloudflare Tunnel",
+        "Please put my Hermes dashboard behind a free Cloudflare Tunnel so I can reach Conduit from anywhere without Tailscale: a quick tunnel is fine to start (cloudflared tunnel --url http://localhost:<dashboard port>), or a named tunnel on a domain I own if I have one. Keep dashboard authentication enabled, and tell me the exact HTTPS address to enter in Conduit.",
     ),
 }
 
@@ -78,6 +82,7 @@ data class SetupFlow(
         val to = when (method) {
             AccessMethod.LAN -> SetupStep.LAN
             AccessMethod.TAILSCALE -> SetupStep.TAILSCALE
+            AccessMethod.CLOUDFLARE -> SetupStep.CLOUDFLARE
             AccessMethod.REVERSE_PROXY -> SetupStep.REVERSE_PROXY
         }
         return copy(method = method).advance(to)
@@ -97,11 +102,12 @@ data class SetupFlow(
             }
             SetupStep.LAN -> SetupPrompt.LAN_DETAILS
             SetupStep.TAILSCALE -> SetupPrompt.TAILSCALE_SERVE
+            SetupStep.CLOUDFLARE -> SetupPrompt.CLOUDFLARE_TUNNEL
             SetupStep.REVERSE_PROXY -> SetupPrompt.REVERSE_PROXY_DETAILS
             else -> null
         }
 
     private companion object {
-        val BRANCHES = setOf(SetupStep.LAN, SetupStep.TAILSCALE, SetupStep.REVERSE_PROXY)
+        val BRANCHES = setOf(SetupStep.LAN, SetupStep.TAILSCALE, SetupStep.CLOUDFLARE, SetupStep.REVERSE_PROXY)
     }
 }

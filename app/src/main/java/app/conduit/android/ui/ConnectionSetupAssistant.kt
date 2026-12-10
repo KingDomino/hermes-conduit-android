@@ -67,6 +67,9 @@ fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit
                     MethodRow("Tailscale", tr("Use Tailscale when you want to reach Hermes securely while away from home."), tr("Recommended for remote access")) {
                         flow = flow.selectMethod(AccessMethod.TAILSCALE)
                     }
+                    MethodRow(tr("Cloudflare Tunnel (free)"), tr("No Tailscale needed: Cloudflare gives the dashboard a public HTTPS address you enter in Conduit."), tr("Free")) {
+                        flow = flow.selectMethod(AccessMethod.CLOUDFLARE)
+                    }
                     MethodRow(tr("I already have a domain or reverse proxy"), tr("Use this if you already access Hermes through an HTTPS hostname you manage.")) {
                         flow = flow.selectMethod(AccessMethod.REVERSE_PROXY)
                     }
@@ -74,6 +77,7 @@ fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit
                     if (notSure) {
                         Bullet(tr("Using Conduit at home, on the same network as the Hermes machine? Choose “I’m on the same network as Hermes”."))
                         Bullet(tr("Need access away from home without existing remote access? Choose Tailscale — the simplest secure option."))
+                        Bullet(tr("Want a free public address without Tailscale's install? Choose Cloudflare Tunnel."))
                         Bullet(tr("Already operating an HTTPS domain or reverse proxy for Hermes? Choose “I already have a domain or reverse proxy”."))
                     }
                 }
@@ -104,6 +108,19 @@ fun ConnectionSetupAssistant(onChangeConnection: () -> Unit, onClose: () -> Unit
                     tr("Hermes tells you the address to enter into Conduit."),
                 ),
                 note = tr("Conduit never installs or configures Tailscale, and it doesn’t assume an address or port — Hermes tells you what to use."),
+                onReady = { flow = flow.confirmDetailsReady() },
+            )
+            SetupStep.CLOUDFLARE -> Branch(
+                tr("Reach Hermes with a Cloudflare Tunnel"),
+                tr("A free Cloudflare Tunnel gives Conduit a public HTTPS address for your dashboard — no Tailscale needed:"),
+                flow,
+                numbered = listOf(
+                    tr("cloudflared is installed on the Hermes machine."),
+                    tr("The Hermes dashboard is running."),
+                    tr("Hermes starts a quick tunnel for the dashboard (cloudflared tunnel --url http://localhost:9119, with your dashboard port), or a named tunnel on your own domain."),
+                    tr("Hermes tells you the address to enter into Conduit."),
+                ),
+                note = tr("A quick tunnel's address changes when it restarts, and anyone who finds it can try to sign in — keep your dashboard password strong. A named tunnel on your own domain (optionally behind Cloudflare Access) is steadier. Conduit itself never exposes your machine; the tunnel runs on the Hermes machine."),
                 onReady = { flow = flow.confirmDetailsReady() },
             )
             SetupStep.REVERSE_PROXY -> Branch(

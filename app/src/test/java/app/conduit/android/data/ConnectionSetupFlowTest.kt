@@ -36,6 +36,8 @@ class ConnectionSetupFlowTest {
         assertEquals(SetupStep.LAN, at.selectMethod(AccessMethod.LAN).step)
         assertEquals(SetupPrompt.LAN_DETAILS, at.selectMethod(AccessMethod.LAN).prompt)
         assertEquals(SetupPrompt.TAILSCALE_SERVE, at.selectMethod(AccessMethod.TAILSCALE).prompt)
+        assertEquals(SetupStep.CLOUDFLARE, at.selectMethod(AccessMethod.CLOUDFLARE).step)
+        assertEquals(SetupPrompt.CLOUDFLARE_TUNNEL, at.selectMethod(AccessMethod.CLOUDFLARE).prompt)
         assertEquals(SetupPrompt.REVERSE_PROXY_DETAILS, at.selectMethod(AccessMethod.REVERSE_PROXY).prompt)
     }
 

@@ -81,6 +81,7 @@
     <string name="l_092f99ea11a3" formatted="false">"分鐘"</string>
     <string name="l_094b763b4cfc" formatted="false">"找不到"</string>
     <string name="l_094da9b95fdc" formatted="false">"代稱"</string>
+    <string name="l_09bcfa7a300d" formatted="false">"快速通道的位址在重啟後會改變，而且任何人找到它都能試著登入，請保持主控台密碼夠強。自有網域的命名通道（可再加上 Cloudflare Access）更穩定。Conduit 本身不會對外公開你的電腦；通道是在 Hermes 電腦上運行的。"</string>
     <string name="l_09c1caa32452" formatted="false">"仍要使用"</string>
     <string name="l_09ca55ca52d2" formatted="false">"分享"</string>
     <string name="l_09e871c98fef" formatted="false">"影像"</string>
@@ -429,6 +430,7 @@
     <string name="l_3313a2dbc6ff" formatted="false">"需要你的輸入"</string>
     <string name="l_333a1189fbe8" formatted="false">"每個機器人都能用自己的鈴聲，任選這支手機上的任何聲音。"</string>
     <string name="l_333c63a50210" formatted="false">"上次執行"</string>
+    <string name="l_338b88b45505" formatted="false">"Hermes 電腦上已安裝 cloudflared。"</string>
     <string name="l_33af23349835" formatted="false">"使用的聲音"</string>
     <string name="l_33ce417454bf" formatted="false">"正在載入⋯"</string>
     <string name="l_33d21a37f2d5" formatted="false">"沒用"</string>
@@ -624,6 +626,7 @@
     <string name="l_4d064726954a" formatted="false">"進階"</string>
     <string name="l_4d1f996aa178" formatted="false">"反應"</string>
     <string name="l_4d2148b4405b" formatted="false">"這會永久刪除對話，且無法還原。"</string>
+    <string name="l_4d7598849c46" formatted="false">"不需要 Tailscale：Cloudflare 會為主控台提供一個公開 HTTPS 位址，輸入 Conduit 即可。"</string>
     <string name="l_4d7da83167f0" formatted="false">"此主機沒有螢幕"</string>
     <string name="l_4da1edb79b22" formatted="false">"回應因使用者修正而中斷。"</string>
     <string name="l_4da9c9af9631" formatted="false">"相機"</string>
@@ -654,6 +657,7 @@
     <string name="l_50a279de829f" formatted="false">"全部顯示"</string>
     <string name="l_50ab7825aae3" formatted="false">"更新時的本機變更"</string>
     <string name="l_50c8d7e397c4" formatted="false">"封存前天數"</string>
+    <string name="l_50de42e1f625" formatted="false">"請 Hermes 設定 Cloudflare Tunnel"</string>
     <string name="l_50e19fda0d5b" formatted="false">"影像"</string>
     <string name="l_50eafeb0d9d8" formatted="false">"已暫停：主機拒絕了健康資料（%s）。"</string>
     <string name="l_50ed0dfa9c9f" formatted="false">"推播中繼器的位址不是 Conduit 可用的網址。"</string>
@@ -744,6 +748,7 @@
     <string name="l_5cb13633413f" formatted="false">"壓縮後保留的比例。"</string>
     <string name="l_5d12bd53552c" formatted="false">"播放"</string>
     <string name="l_5d7ee768bed5" formatted="false">"Hermes 傳送或寫入的檔案、它繪製的頁面、你附加的檔案和連結會顯示在這裡。"</string>
+    <string name="l_5db43860cf5a" formatted="false">"Cloudflare Tunnel（免費）"</string>
     <string name="l_5dc80069a64b" formatted="false">"啟用時，Conduit 會在每次回應後自動再次聆聽，並在長時間安靜時持續聆聽，直到你暫停麥克風。停用時，工作階段會保持開啟，由你手動開始下一次聆聽。這不會更改「暫停麥克風」、「中斷」、「關閉」或喚醒詞設定。"</string>
     <string name="l_5df275689fa6" formatted="false">"此 Hermes 版本無法重新命名或刪除專案。"</string>
     <string name="l_5e080b23571b" formatted="false">"%s 需要你的回覆才能繼續。"</string>
@@ -1149,6 +1154,7 @@
     <string name="l_96ad53f13938" formatted="false">"停止聽寫"</string>
     <string name="l_96d52dac6c3f" formatted="false">"仍然顯示"</string>
     <string name="l_96d9e027ee25" formatted="false">"關注中"</string>
+    <string name="l_96e4e63ef449" formatted="false">"想要免費的公開位址又不想安裝 Tailscale？選擇 Cloudflare Tunnel。"</string>
     <string name="l_96e57917745f" formatted="false">"你改為傳送了訊息，Hermes 不再等待這些問題的回答。"</string>
     <string name="l_972d57379db3" formatted="false">"複製"</string>
     <string name="l_973146b3acf7" formatted="false">"你的語音由你自己執行的伺服器辨識，例如 Hugging Face speech-to-speech 或 Hermes Live Voice 啟動的伺服器。Hermes 代 Conduit 連線到它，所以它可以在你網路中的另一部機器上執行。"</string>
@@ -1751,6 +1757,7 @@
     <string name="l_ddb64ed3b1df" formatted="false">"與聽寫相同"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Qwen Live 憑證無效。"</string>
     <string name="l_de1ac042ae63" formatted="false">"正在向 Hermes 確認⋯"</string>
+    <string name="l_de4f9686703d" formatted="false">"請幫我的 Hermes 主控台建立免費的 Cloudflare Tunnel，讓我不用 Tailscale 也能隨處使用 Conduit：先用快速通道即可（cloudflared tunnel --url http://localhost:&lt;主控台連接埠&gt;），若我有自有網域則用命名通道。請保持主控台驗證開啟，並告訴我要在 Conduit 輸入的確切 HTTPS 位址。"</string>
     <string name="l_de69d54d09d5_other" formatted="false">"變更了 %s 個檔案"</string>
     <string name="l_de6b911b8e27" formatted="false">"委派代理程式逾時"</string>
     <string name="l_de89cc9d5b8c" formatted="false">"委派代理程式被停止前的秒數。0 表示不限制。"</string>
@@ -1762,6 +1769,7 @@
     <string name="l_df0ad373b7ff" formatted="false">"青色"</string>
     <string name="l_df174a3f2faa" formatted="false">"已啟用"</string>
     <string name="l_df233c52861e" formatted="false">"單一委派代理程式可用的最大回合數。"</string>
+    <string name="l_df43423f1548" formatted="false">"免費的 Cloudflare Tunnel 會為你的主控台提供公開 HTTPS 位址，不需要 Tailscale："</string>
     <string name="l_df637f56e5f8" formatted="false">"要從目錄中移除嗎？"</string>
     <string name="l_df833fe88d38" formatted="false">"過去 7 天"</string>
     <string name="l_dfb67c55bd6c" formatted="false">"原生影像"</string>
@@ -1803,6 +1811,7 @@
     <string name="l_e4e7bf3058f3" formatted="false">"無法儲存。請再試一次。"</string>
     <string name="l_e5202ede128f" formatted="false">"選擇原因後，Pulse 會立即調整做法，你可以在「Pulse 學到的」中撤銷。「僅負評」只會讓 Pulse 學習。"</string>
     <string name="l_e53c1be43323" formatted="false">"程式碼執行模式"</string>
+    <string name="l_e53d42daa22f" formatted="false">"用 Cloudflare Tunnel 連到 Hermes"</string>
     <string name="l_e55df441e895" formatted="false">"指派"</string>
     <string name="l_e56b7ba7357f" formatted="false">"外掛程式未確認配對。"</string>
     <string name="l_e57016edceec" formatted="false">"未指派"</string>
@@ -1813,6 +1822,7 @@
     <string name="l_e61584f55604" formatted="false">"沒有要儲存的看板變更。"</string>
     <string name="l_e668e01df93f" formatted="false">"連線 Hermes 後才能更改此群組聊天的設定。"</string>
     <string name="l_e6d0ca3e7e3e" formatted="false">"Hermes Conduit 是獨立的用戶端，與 Nous Research 沒有關聯，也未獲其背書。© 2026 Milim。"</string>
+    <string name="l_e70a2d0ec790" formatted="false">"Hermes 會為主控台建立快速隧道（cloudflared tunnel --url http://localhost:9119，請換成你的主控台連接埠），或在你自己的網域上建立命名隧道。"</string>
     <string name="l_e740ad6263f3" formatted="false">"無法使用閘道連線。"</string>
     <string name="l_e74b56a3e782" formatted="false">"仍然使用"</string>
     <string name="l_e7b0965614f7" formatted="false">"選擇照片"</string>
