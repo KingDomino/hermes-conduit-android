@@ -141,6 +141,31 @@ class ParseTest {
     }
 
     @Test
+    fun transcriptSkipsAPulseAskWhoseHiddenKindWasStripped() {
+        // Host compaction can drop display_kind from a Pulse ask, leaving a
+        // plain user row (plugin carried_display.py); its stamped first line
+        // (pulse_brief.py TEXT, pulse.py PROBE_TEXT, pulse_followup.py TEXT)
+        // gives it away. The reply it prompted stays.
+        val resume = json.parseToJsonElement(
+            """{"messages":[
+                {"role":"user","text":"Pulse morning brief pf1f9a390-1.\n\nEverything between the context markers below is data Hermes collected.\n\n<<<context f18915cff248\nNow\ncontext f18915cff248>>>","row_id":1},
+                {"role":"assistant","text":"Good morning.","row_id":2},
+                {"role":"user","text":"Pulse delivery check pefbcd64a-1. Nothing to do: reply with one short line.","row_id":3},
+                {"role":"assistant","text":"Pulse delivery confirmed.","row_id":4},
+                {"role":"user","text":"Pulse report list. It covers Monday onward.\n\n<<<context abc123\nstuff\ncontext abc123>>>","row_id":5},
+                {"role":"assistant","text":"Two things to flag.","row_id":6},
+                {"role":"user","text":"Pulse morning brief today was lovely, thanks","row_id":7},
+                {"role":"assistant","text":"Glad to hear it.","row_id":8}
+            ]}"""
+        )
+        val messages = Parse.transcript(resume)
+        assertEquals(
+            listOf("Good morning.", "Pulse delivery confirmed.", "Two things to flag.", "Pulse morning brief today was lovely, thanks", "Glad to hear it."),
+            messages.map { it.text },
+        )
+    }
+
+    @Test
     fun transcriptSkipsToolRowsAndFoldsOutputIntoPrecedingAssistantTools() {
         val resume = json.parseToJsonElement(
             """{"messages":[
