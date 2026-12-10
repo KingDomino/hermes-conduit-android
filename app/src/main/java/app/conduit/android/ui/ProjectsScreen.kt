@@ -69,6 +69,7 @@ import app.conduit.android.data.ProjectSort
 import app.conduit.android.proto.ProjectSessionLane
 import app.conduit.android.proto.SessionSummary
 import app.conduit.android.proto.ProjectSummary
+import app.conduit.android.net.runCatchingDashboard
 import app.conduit.android.ui.theme.ConduitBackdrop
 import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.launch
@@ -105,9 +106,11 @@ fun ProjectsScreen(
         opened = project
         pageLoading = true
         scope.launch {
-            val loaded = viewModel.loadPage(project)
+            // A failed read lands on the page's unavailable state (with Try
+            // Again), never a page stuck loading or blank (iOS V2ProjectPage).
+            val result = runCatchingDashboard { viewModel.loadPage(project) }
             if (opened?.id == project.id) {
-                page = loaded
+                page = result.getOrElse { ProjectPageState(project = project, failed = true) }
                 pageLoading = false
             }
         }
@@ -763,7 +766,7 @@ private fun ProjectPageScreen(
                             }
                         }
                     }
-                    page?.failed == true && lanes.isEmpty() -> item {
+                    (page == null || page.failed) && lanes.isEmpty() -> item {
                         Column(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,

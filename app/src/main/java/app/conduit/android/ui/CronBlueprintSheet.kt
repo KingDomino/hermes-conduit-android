@@ -46,11 +46,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /**
  * Hermes' ready-made jobs (iOS `CronBlueprintGallerySheet`,
@@ -80,7 +79,7 @@ internal fun CronBlueprintSheet(
             controller.loadTargets()
         } catch (e: CancellationException) {
             throw e
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             failure = describe(e)
         } finally {
             loading = false
@@ -316,7 +315,7 @@ private fun BlueprintForm(
                                 onCreated(job)
                             } catch (e: CancellationException) {
                                 throw e
-                            } catch (e: IOException) {
+                            } catch (e: Exception) {
                                 failure = describe(e)
                             } finally {
                                 saving = false
@@ -513,7 +512,6 @@ private fun blueprintOptionTitle(option: String, field: CronBlueprint.Field, tar
 }
 
 /** Hermes' reason for a failed read or write, as iOS `UserFacingError.message`. */
-private fun describe(e: IOException): String =
-    (e as? DashboardHttpException)?.userMessage ?: e.message ?: DashboardHttpException.NETWORK_MESSAGE
+private fun describe(e: Throwable): String = dashboardErrorMessage(e)
 
 private val BlueprintDestructive = Color(0xFFFF453A)

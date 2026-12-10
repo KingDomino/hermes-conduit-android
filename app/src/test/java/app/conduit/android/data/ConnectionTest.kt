@@ -774,6 +774,134 @@ class ConnectionTest {
         assertEquals("Plan2TestChat", kept)
     }
 
+    @Test
+    fun `rename falls back to session mutate when session title is an unknown method`() = runBlocking {
+        val listener = FakeServer { frame ->
+            val id = frame["id"] ?: return@FakeServer null
+            when (frame["method"]?.jsonPrimitive?.contentOrNull) {
+                "session.title" ->
+                    """{"jsonrpc":"2.0","id":$id,"error":{"code":-32601,"message":"unknown method: session.title - not available on this Hermes backend"}}"""
+                "session.mutate" ->
+                    """{"jsonrpc":"2.0","id":$id,"result":{"title":"Plan2TestChat","revision":11}}"""
+                else -> """{"jsonrpc":"2.0","id":$id,"result":{}}"""
+            }
+        }
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val kept = conn.renameSession("20261201_144719_e8aa35", "Plan2TestChat")
+        // The mutate answer's revision fences the next rename of this chat.
+        conn.renameSession("20261201_144719_e8aa35", "Plan2TestChat")
+
+        assertEquals("Plan2TestChat", kept)
+        val mutates = listener.jsonFrames.filter {
+            it["method"]?.jsonPrimitive?.contentOrNull == "session.mutate"
+        }
+        assertEquals(2, mutates.size)
+        val first = mutates[0]["params"]!!.jsonObject
+        assertEquals("20261201_144719_e8aa35", first["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("rename", first["operation"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(
+            "Plan2TestChat",
+            first["payload"]!!.jsonObject["title"]?.jsonPrimitive?.contentOrNull,
+        )
+        assertEquals(0, first["expected_revision"]?.jsonPrimitive?.int)
+        val requestId = first["request_id"]?.jsonPrimitive?.contentOrNull
+        assertNotNull(requestId)
+        assertEquals(requestId!!.lowercase(), requestId)
+        val second = mutates[1]["params"]!!.jsonObject
+        assertEquals(11, second["expected_revision"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun `rename on a session authority socket goes straight to session mutate`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"title":"AuthorityTitle","revision":3}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        listener.socket!!.send(
+            """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready","payload":{"session_authority":true}}}""",
+        )
+        withTimeout(5_000) { while (!conn.speaksSessionAuthority) delay(10) }
+
+        val kept = conn.renameSession("20261201_144719_e8aa35", "AuthorityTitle")
+
+        assertEquals("AuthorityTitle", kept)
+        assertTrue(
+            listener.jsonFrames.none { it["method"]?.jsonPrimitive?.contentOrNull == "session.title" },
+        )
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "session.mutate" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("rename", params["operation"]?.jsonPrimitive?.contentOrNull)
+        assertEquals(0, params["expected_revision"]?.jsonPrimitive?.int)
+    }
+
+    @Test
+    fun `a revision conflict on the mutate goes again once with the carried revision`() = runBlocking {
+        val mutateCalls = java.util.concurrent.atomic.AtomicInteger(0)
+        val listener = FakeServer { frame ->
+            val id = frame["id"] ?: return@FakeServer null
+            when (frame["method"]?.jsonPrimitive?.contentOrNull) {
+                "session.title" ->
+                    """{"jsonrpc":"2.0","id":$id,"error":{"code":-32601,"message":"unknown method: session.title"}}"""
+                "session.mutate" -> {
+                    if (mutateCalls.incrementAndGet() == 1) {
+                        """{"jsonrpc":"2.0","id":$id,"error":{"code":4090,"message":"revision_conflict","data":{"reason":"revision_conflict","revision":7}}}"""
+                    } else {
+                        """{"jsonrpc":"2.0","id":$id,"result":{"title":"RetriedTitle","revision":8}}"""
+                    }
+                }
+                else -> """{"jsonrpc":"2.0","id":$id,"result":{}}"""
+            }
+        }
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        val kept = conn.renameSession("20261201_144719_e8aa35", "RetriedTitle")
+
+        assertEquals("RetriedTitle", kept)
+        assertEquals(2, mutateCalls.get())
+        val mutates = listener.jsonFrames.filter {
+            it["method"]?.jsonPrimitive?.contentOrNull == "session.mutate"
+        }
+        assertEquals(2, mutates.size)
+        assertEquals(0, mutates[0]["params"]!!.jsonObject["expected_revision"]?.jsonPrimitive?.int)
+        assertEquals(7, mutates[1]["params"]!!.jsonObject["expected_revision"]?.jsonPrimitive?.int)
+        val firstId = mutates[0]["params"]!!.jsonObject["request_id"]!!.jsonPrimitive.content
+        val secondId = mutates[1]["params"]!!.jsonObject["request_id"]!!.jsonPrimitive.content
+        assertFalse(firstId == secondId)
+    }
+
+    @Test
+    fun `a rename refused for another reason does not fall back to the mutate`() = runBlocking {
+        val listener = FakeServer { frame ->
+            val id = frame["id"] ?: return@FakeServer null
+            if (frame["method"]?.jsonPrimitive?.contentOrNull == "session.title") {
+                """{"jsonrpc":"2.0","id":$id,"error":{"code":-32000,"message":"session not found"}}"""
+            } else {
+                """{"jsonrpc":"2.0","id":$id,"result":{}}"""
+            }
+        }
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        var failed = false
+        try {
+            conn.renameSession("missing", "Title")
+        } catch (e: app.conduit.android.net.RpcError) {
+            failed = true
+        }
+
+        assertTrue(failed)
+        assertTrue(
+            listener.jsonFrames.none { it["method"]?.jsonPrimitive?.contentOrNull == "session.mutate" },
+        )
+    }
+
     // --- clarify (plan 2, task 2.4) ---
 
     @Test

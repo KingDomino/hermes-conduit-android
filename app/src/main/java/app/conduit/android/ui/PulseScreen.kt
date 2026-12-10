@@ -77,7 +77,8 @@ import app.conduit.android.data.tr
 import app.conduit.android.data.trf
 import app.conduit.android.launch.ShareDraft
 import app.conduit.android.launch.ShareDraftBus
-import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.dashboardErrorMessage
+import app.conduit.android.net.runCatchingDashboard
 import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -144,8 +145,7 @@ fun PulseScreen(
     var leftOut by remember { mutableStateOf<List<PulseLeftOut>>(emptyList()) }
     var showsLeftOut by remember { mutableStateOf(false) }
 
-    fun messageOf(e: Throwable): String =
-        (e as? DashboardHttpException)?.userMessage ?: e.message ?: tr("Couldn't read Pulse")
+    fun messageOf(e: Throwable): String = dashboardErrorMessage(e)
 
     suspend fun loadFeed() {
         val client = api ?: run {
@@ -162,7 +162,7 @@ fun PulseScreen(
             errorMessage = null
             // learnedNote stays: a rating just made set it, and this reload follows it.
             // Shown, so seen — as iOS marks the feed it just showed.
-            if (loaded.unseen > 0) runCatching { client.markSeen(proposals = true) }
+            if (loaded.unseen > 0) runCatchingDashboard { client.markSeen(proposals = true) }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -172,8 +172,12 @@ fun PulseScreen(
 
     suspend fun loadExtras() {
         val client = api ?: return
-        runCatching { client.state() }.onSuccess { pulseState = it }
-        runCatching { client.learned() }.onSuccess { learned = it }
+        runCatchingDashboard { client.state() }
+            .onSuccess { pulseState = it }
+            .onFailure { errorMessage = dashboardErrorMessage(it) }
+        runCatchingDashboard { client.learned() }
+            .onSuccess { learned = it }
+            .onFailure { errorMessage = dashboardErrorMessage(it) }
         refreshing = false
     }
 
@@ -218,7 +222,7 @@ fun PulseScreen(
             onNewChat()
         }
         val client = api ?: return
-        scope.launch { runCatching { client.acted(card.id) } }
+        scope.launch { runCatchingDashboard { client.acted(card.id) } }
     }
 
     fun changeSettings(changes: JsonObject) {
@@ -250,7 +254,7 @@ fun PulseScreen(
                 val created = connection.createSession()
                 connection.renameSession(created.live ?: created.stored, state.homeTitle)
                 // As iOS, the pin is best-effort here: a chat Hermes doesn't pin stays made, and Pin it is offered after the reload.
-                runCatching {
+                runCatchingDashboard {
                     val target = created.stored.takeIf { it.isNotBlank() } ?: created.live
                     if (target != null) connection.setPinned(target, true, profile)
                 }
@@ -530,7 +534,18 @@ fun PulseScreen(
                             }
                             errorMessage?.let { message ->
                                 item {
-                                    Text(message, color = ConduitColors.Attention, fontSize = 13.sp, lineHeight = 17.sp)
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Text(
+                                            message,
+                                            color = ConduitColors.Attention,
+                                            fontSize = 13.sp,
+                                            lineHeight = 17.sp,
+                                            modifier = Modifier.weight(1f),
+                                        )
+                                        TextButton(onClick = { reload() }) {
+                                            Text(tr("Try again"), color = ConduitColors.Accent, fontSize = 13.sp)
+                                        }
+                                    }
                                 }
                             }
 
@@ -563,7 +578,7 @@ fun PulseScreen(
                                         Spacer(Modifier.height(18.dp))
                                         TextButton(onClick = {
                                             scope.launch {
-                                                runCatching { api?.leftOut() }
+                                                runCatchingDashboard { api?.leftOut() }
                                                     .onSuccess { leftOut = it ?: leftOut }
                                                     .onFailure { errorMessage = messageOf(it) }
                                                 showsLeftOut = true
@@ -676,14 +691,14 @@ fun PulseScreen(
                                         learned = what,
                                         onUndoLesson = { lesson ->
                                             scope.launch {
-                                                runCatching { api?.undoLesson(lesson.id) }
+                                                runCatchingDashboard { api?.undoLesson(lesson.id) }
                                                     .onSuccess { learned = it; learnedNote = null }
                                                     .onFailure { errorMessage = messageOf(it) }
                                             }
                                         },
                                         onReset = { preference ->
                                             scope.launch {
-                                                runCatching { api?.resetPreference(preference) }
+                                                runCatchingDashboard { api?.resetPreference(preference) }
                                                     .onSuccess { learned = it }
                                                     .onFailure { errorMessage = messageOf(it) }
                                             }
@@ -859,7 +874,7 @@ fun PulseScreen(
                             if (entry.cardId == null) {
                                 TextButton(onClick = {
                                     scope.launch {
-                                        runCatching { api?.bringUp(entry.id) }
+                                        runCatchingDashboard { api?.bringUp(entry.id) }
                                             .onSuccess { brought ->
                                                 leftOut = leftOut.map {
                                                     if (it.id == entry.id) it.copy(cardId = brought?.id) else it

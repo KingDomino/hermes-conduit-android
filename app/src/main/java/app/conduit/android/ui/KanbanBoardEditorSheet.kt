@@ -48,10 +48,10 @@ import app.conduit.android.data.KanbanBoardSlugPolicy
 import app.conduit.android.data.KanbanBoardWorkspacePresentation
 import app.conduit.android.data.KanbanDefaultWorkspace
 import app.conduit.android.data.KanbanProject
-import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.ui.theme.ConduitColors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 /** What the board editor opens on (iOS `KanbanBoardEditorMode`): a new board, or the loaded one's settings. */
 sealed interface KanbanBoardEditorTarget {
@@ -137,7 +137,9 @@ fun KanbanBoardEditorSheet(
     LaunchedEffect(target) {
         val loaded: List<KanbanProject> = try {
             api?.projects().orEmpty()
-        } catch (e: IOException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             emptyList()
         }
         projects = loaded
@@ -201,12 +203,14 @@ fun KanbanBoardEditorSheet(
                     saving = false
                     // The caller switches to the new board; that IS the feedback.
                     onSaved(created.slug)
-                } catch (e: IOException) {
-                    saving = false
-                    errorMessage = boardAdminError(e)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: IllegalArgumentException) {
                     saving = false
                     errorMessage = e.message
+                } catch (e: Exception) {
+                    saving = false
+                    errorMessage = boardAdminError(e)
                 }
             }
         } else {
@@ -228,12 +232,14 @@ fun KanbanBoardEditorSheet(
                     seedDraft = currentDraft()
                     notice = tr("Board settings saved.")
                     onSaved(null)
-                } catch (e: IOException) {
-                    saving = false
-                    errorMessage = boardAdminError(e)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: IllegalArgumentException) {
                     saving = false
                     errorMessage = e.message
+                } catch (e: Exception) {
+                    saving = false
+                    errorMessage = boardAdminError(e)
                 }
             }
         }
@@ -436,10 +442,7 @@ fun KanbanBoardEditorSheet(
 }
 
 /** A board write's failure, worded for people (iOS `UserFacingError.message`). */
-private fun boardAdminError(e: IOException): String = when (e) {
-    is DashboardHttpException -> e.userMessage
-    else -> e.message ?: DashboardHttpException.NETWORK_MESSAGE
-}
+private fun boardAdminError(e: Throwable): String = dashboardErrorMessage(e)
 
 /**
  * The board actions menu (iOS `KanbanView.standardBoardHeader`'s ellipsis):

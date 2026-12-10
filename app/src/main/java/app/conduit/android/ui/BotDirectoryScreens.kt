@@ -55,6 +55,8 @@ import app.conduit.android.data.BotHold
 import app.conduit.android.data.BotHolds
 import app.conduit.android.data.tr
 import app.conduit.android.data.trf
+import app.conduit.android.net.dashboardErrorMessage
+import app.conduit.android.net.dashboardStatusCode
 import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -62,6 +64,10 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+
+/** A dashboard that's down says so in its own words; other failures keep the short line. */
+private fun botDirectoryFailure(e: Throwable, generic: String): String =
+    if (dashboardStatusCode(e) == 502) dashboardErrorMessage(e) else generic
 
 private fun whenLabel(seconds: Long): String =
     DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
@@ -95,7 +101,7 @@ fun BotDirectorySettingsScreen(connection: ConduitConnection, onBack: () -> Unit
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            failure = tr("Couldn't read the bot directory.")
+            failure = botDirectoryFailure(e, tr("Couldn't read the bot directory."))
         }
     }
 
@@ -110,7 +116,7 @@ fun BotDirectorySettingsScreen(connection: ConduitConnection, onBack: () -> Unit
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                failure = tr("Couldn't save that. Try again.")
+                failure = botDirectoryFailure(e, tr("Couldn't save that. Try again."))
             } finally {
                 saving = null
             }
@@ -252,7 +258,9 @@ fun BotHoldsSheet(connection: ConduitConnection, profile: String, botName: Strin
         } catch (e: CancellationException) {
             throw e
         } catch (e: Throwable) {
-            if (changes == started) failure = tr("Couldn't read the bot directory.")
+            if (changes == started) {
+                failure = botDirectoryFailure(e, tr("Couldn't read the bot directory."))
+            }
         }
     }
 
@@ -268,7 +276,7 @@ fun BotHoldsSheet(connection: ConduitConnection, profile: String, botName: Strin
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
-                failure = tr("Couldn't change who can find it. Try again.")
+                failure = botDirectoryFailure(e, tr("Couldn't change who can find it. Try again."))
             } finally {
                 busy = busy - hold.id
             }
@@ -363,7 +371,7 @@ fun BotHoldsSheet(connection: ConduitConnection, profile: String, botName: Strin
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Throwable) {
-                            failure = tr("Couldn't remove it. Try again.")
+                            failure = botDirectoryFailure(e, tr("Couldn't remove it. Try again."))
                         } finally {
                             busy = busy - hold.id
                         }
