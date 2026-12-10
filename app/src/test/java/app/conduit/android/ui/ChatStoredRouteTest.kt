@@ -13,12 +13,20 @@ class ChatStoredRouteTest {
     private val stored = "20261201_102828_12a6b6"
 
     @Test
-    fun `a chat in the dashboard's profile needs no profile argument`() {
+    fun `a chat with no profile named needs no profile argument`() {
         assertEquals("chat/$stored", ChatStoredRoute.build(stored))
         assertEquals("chat/$stored", ChatStoredRoute.build(stored, null))
         assertEquals("chat/$stored", ChatStoredRoute.build(stored, ""))
         assertEquals("chat/$stored", ChatStoredRoute.build(stored, "  "))
-        assertEquals("chat/$stored", ChatStoredRoute.build(stored, "default"))
+    }
+
+    @Test
+    fun `an explicit default profile carries too`() {
+        // When the dashboard's sign-in profile is another one (saved as
+        // conduit-chan), dropping an explicit default would resume a
+        // default-profile chat (Pulse's home chat) in the wrong store.
+        assertEquals("chat/$stored?profile=default", ChatStoredRoute.build(stored, "default"))
+        assertEquals("default", ChatStoredRoute.profile("default"))
     }
 
     @Test
@@ -45,7 +53,6 @@ class ChatStoredRouteTest {
         assertEquals("mira", ChatStoredRoute.profile(" mira "))
         assertNull(ChatStoredRoute.profile(null))
         assertNull(ChatStoredRoute.profile(""))
-        assertNull(ChatStoredRoute.profile("default"))
     }
 
     @Test
