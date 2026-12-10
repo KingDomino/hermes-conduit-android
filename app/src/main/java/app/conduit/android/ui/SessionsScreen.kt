@@ -557,8 +557,7 @@ private fun ChatsHeader(
                 // folder button shows Projects, where it lists every project's chats.
                 // Pulse is its own tab on iOS (V2TabLayout); here the Chats bar's capsule carries it.
                 HeaderIconButton(ConduitIcons.Waveform, tr("Pulse"), onClick = onPulse)
-                HeaderIconButton(ConduitIcons.Folder, tr("Folders"), onClick = onProjects)
-                HeaderIconButton(ConduitIcons.Grid, tr("Projects"), onClick = onProjects)
+                HeaderIconButton(ConduitIcons.Folder, tr("Browse projects"), onClick = onProjects)
                 HeaderFilterButton(filter = filter, onFilter = onFilter)
                 HeaderIconButton(ConduitIcons.Compose, tr("New chat"), onClick = onNewChat)
             }
