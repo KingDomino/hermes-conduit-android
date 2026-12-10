@@ -10,6 +10,10 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - Rings like a phone call when Hermes calls you.
 - Calls from Hermes you didn't answer.
 
+### `data/Artifacts.kt`
+- EEEE, MMMM d
+- MMMM d, y
+
 ### `data/Attachments.kt`
 - [Image attached at:
 
@@ -52,6 +56,21 @@ Shown in English in every language until iOS has a translation to copy (port, do
 
 ### `data/ProfileConfigApi.kt`
 - The dashboard returned no config.
+
+### `data/Pulse.kt`
+- EEE MMM d
+
+### `data/PulseApi.kt`
+- Hermes answered the Pulse feed without a cards list.
+- Hermes answered Pulse's settings without saying whether Pulse is on.
+- Hermes answered what Pulse learned without a lessons list.
+- Hermes answered what Pulse left out without its list.
+- Hermes brought the item up without its card.
+- Hermes answered the suggestion without the suggestion.
+
+### `data/WorkspacePaths.kt`
+- MMM d
+- MMM d, y
 
 ### `location/LocationCrypto.kt`
 - malformed host key
@@ -205,9 +224,6 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `ui/ProfileSettingsScreen.kt`
 - Use this phone's time zone (%s)
 
-### `ui/ProjectsScreen.kt`
-- Sort Projects, %s
-
 ### `ui/ScheduledJobsScreen.kt`
 - yyyy-MM-dd HH:mm
 - Hour
@@ -234,14 +250,11 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - Insecure connection: this http:// address isn't on a private or Tailscale network.
 
 ### `ui/TasksScreen.kt`
-- No board to show.
-- No tasks yet. Create one with New task.
 - Move to…
 - Add a comment
 - Delete task
 - Delete task?
 - This permanently deletes “%s” and cannot be undone.
-- Lane: %s
 
 ### `ui/cards/BoardCardViews.kt`
 - %s. Sorts the table by this column

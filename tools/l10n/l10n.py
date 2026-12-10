@@ -268,7 +268,14 @@ def xml_text(s):
 
 def ph_count(s): return len(re.findall(r'%(?:\d+\$)?s', s))
 
+# Android-only wording where iOS reads the same for two different buttons.
+OVERRIDES = {
+    "New job": {"zh-Hant": "新增排程", "zh-Hans": "新建排程"},
+}
+
 def cmd_gen(cat):
+    for _p, _t in OVERRIDES.items():
+        if _p in cat: cat[_p][1].update(_t)
     used = {}
     for f in kt_files():
         for lit in ktlex.lex(open(f).read()):

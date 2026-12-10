@@ -157,6 +157,7 @@ class PulseTest {
                 {
                   "enabled": true, "running": true, "stale_build": false,
                   "home_chat": {"id": "pulse-home", "title": "Pulse", "pinned": true},
+                  "home_title": "Reports",
                   "profile": "default",
                   "daily_report": true, "report_times": ["17:30", "junk"],
                   "brief_time": "07:00", "memory": true, "inbox_deadlines": true,
@@ -174,6 +175,7 @@ class PulseTest {
         assertFalse(state.hermesTooOld)
         assertEquals("pulse-home", state.homeChat?.id)
         assertTrue(state.homeChat?.pinned == true)
+        assertEquals("Reports", state.homeTitle)
         assertEquals(listOf("17:30"), state.reportTimes)
         assertEquals("eager", state.nudge)
         assertEquals(true, state.inboxDeadlines)
@@ -189,6 +191,8 @@ class PulseTest {
         assertEquals("/api/plugins/conduit_push/pulse", put.path)
         assertEquals("""{"enabled":false}""", put.body.readUtf8())
         assertFalse(changed.enabled)
+        // A plugin that names no home title: Set up Pulse titles the chat "Pulse".
+        assertEquals("Pulse", changed.homeTitle)
     }
 
     @Test

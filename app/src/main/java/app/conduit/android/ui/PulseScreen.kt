@@ -239,6 +239,52 @@ fun PulseScreen(
         }
     }
 
+    /** Set up Pulse (iOS `createPulseHomeChat`): a new chat titled as Pulse looks for it, pinned so pruning never removes it. */
+    fun setupPulseHome() {
+        val state = pulseState ?: return
+        if (settingsBusy) return
+        settingsBusy = true
+        scope.launch {
+            try {
+                val profile = state.profile ?: "default"
+                val created = connection.createSession()
+                connection.renameSession(created.live ?: created.stored, state.homeTitle)
+                // As iOS, the pin is best-effort here: a chat Hermes doesn't pin stays made, and Pin it is offered after the reload.
+                runCatching {
+                    val target = created.stored.takeIf { it.isNotBlank() } ?: created.live
+                    if (target != null) connection.setPinned(target, true, profile)
+                }
+                loadExtras()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errorMessage = messageOf(e)
+            } finally {
+                settingsBusy = false
+            }
+        }
+    }
+
+    /** Pins Pulse's chat (iOS `pinPulseHomeChat`): PATCH pinned true, then reloads the settings. */
+    fun pinPulseHome() {
+        val state = pulseState ?: return
+        val chat = state.homeChat ?: return
+        if (settingsBusy) return
+        settingsBusy = true
+        scope.launch {
+            try {
+                connection.setPinned(chat.id, pinned = true, profile = state.profile ?: "default")
+                loadExtras()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errorMessage = messageOf(e)
+            } finally {
+                settingsBusy = false
+            }
+        }
+    }
+
     val actions = PulseCardActions(
         busy = busyCards,
         expandedWhy = expandedWhy,
@@ -654,6 +700,8 @@ fun PulseScreen(
                                         state = state,
                                         busy = settingsBusy,
                                         onChange = { changes -> changeSettings(changes) },
+                                        onSetupPulse = { setupPulseHome() },
+                                        onPinHomeChat = { pinPulseHome() },
                                     )
                                 }
                             }
@@ -1404,6 +1452,8 @@ private fun PulseSettingsSection(
     state: PulseState,
     busy: Boolean,
     onChange: (JsonObject) -> Unit,
+    onSetupPulse: () -> Unit,
+    onPinHomeChat: () -> Unit,
 ) {
     Column(
         Modifier
@@ -1452,8 +1502,34 @@ private fun PulseSettingsSection(
                 lineHeight = 16.sp,
             )
         }
-        if (state.homeProblem.isNotEmpty()) {
+        if (state.homeChat != null && state.homeProblem.isNotEmpty()) {
+            // Something wrong with Pulse's hidden chat, in the plugin's own words (English).
             Text(state.homeProblem, color = ConduitColors.Attention, fontSize = 12.sp, lineHeight = 16.sp)
+        }
+        state.homeChat?.let { chat ->
+            if (!chat.pinned) {
+                // The chats list doesn't show it, so it's pinned from here.
+                TextButton(onClick = onPinHomeChat, enabled = !busy) {
+                    Text(tr("Pin it"), color = ConduitColors.Accent, fontSize = 15.sp)
+                }
+            }
+        }
+        if (state.homeChat == null) {
+            PulseSectionHeading(tr("Set up Pulse"))
+            Text(
+                trf(
+                    "Pulse keeps its reports in a chat of its own in the profile it runs in, %s. It stays out of your chats.",
+                    profileDisplayName(state.profile ?: "default"),
+                ),
+                color = ConduitColors.TextSecondary,
+                fontSize = 13.sp,
+                lineHeight = 17.sp,
+            )
+            ActionButton(tr("Set up Pulse"), ConduitColors.Accent, enabled = !busy) { onSetupPulse() }
+            if (state.homeProblem.isNotEmpty()) {
+                // The plugin's own words, in English.
+                Text(state.homeProblem, color = ConduitColors.Attention, fontSize = 12.sp, lineHeight = 16.sp)
+            }
         }
 
         PulseSectionHeading(tr("When Pulse speaks up"))

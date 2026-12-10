@@ -197,6 +197,8 @@ data class PulseState(
     val homeProblem: String = "",
     /** The profile Pulse runs in; null from an older plugin. */
     val profile: String? = null,
+    /** The title Pulse looks for its chat by; "Pulse" when the plugin names none. */
+    val homeTitle: String = "Pulse",
     val dailyReport: Boolean = false,
     /** "HH:MM" times, as the plugin sends them. */
     val reportTimes: List<String> = emptyList(),
@@ -332,6 +334,7 @@ object PulseStateParse {
             homeChat = homeChat,
             homeProblem = PulseParse.text(root["home_problem"]).orEmpty(),
             profile = PulseParse.text(root["profile"])?.trim()?.takeIf { it.isNotEmpty() },
+            homeTitle = PulseParse.text(root["home_title"])?.takeIf { it.isNotEmpty() } ?: "Pulse",
             dailyReport = PulseParse.bool(root["daily_report"]) ?: false,
             reportTimes = PulseParse.strings(root["report_times"])
                 .filter { PulseReportTime.minutes(it) != null },
