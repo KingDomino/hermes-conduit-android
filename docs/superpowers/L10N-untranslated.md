@@ -10,6 +10,10 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - Rings like a phone call when Hermes calls you.
 - Calls from Hermes you didn't answer.
 
+### `data/Artifacts.kt`
+- EEEE, MMMM d
+- MMMM d, y
+
 ### `data/Attachments.kt`
 - [Image attached at:
 
@@ -52,6 +56,21 @@ Shown in English in every language until iOS has a translation to copy (port, do
 
 ### `data/ProfileConfigApi.kt`
 - The dashboard returned no config.
+
+### `data/Pulse.kt`
+- EEE MMM d
+
+### `data/PulseApi.kt`
+- Hermes answered the Pulse feed without a cards list.
+- Hermes answered Pulse's settings without saying whether Pulse is on.
+- Hermes answered what Pulse learned without a lessons list.
+- Hermes answered what Pulse left out without its list.
+- Hermes brought the item up without its card.
+- Hermes answered the suggestion without the suggestion.
+
+### `data/WorkspacePaths.kt`
+- MMM d
+- MMM d, y
 
 ### `location/LocationCrypto.kt`
 - malformed host key
@@ -205,9 +224,6 @@ Shown in English in every language until iOS has a translation to copy (port, do
 ### `ui/ProfileSettingsScreen.kt`
 - Use this phone's time zone (%s)
 
-### `ui/ProjectsScreen.kt`
-- Sort Projects, %s
-
 ### `ui/ScheduledJobsScreen.kt`
 - yyyy-MM-dd HH:mm
 - Hour
@@ -242,6 +258,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - Delete task?
 - This permanently deletes “%s” and cannot be undone.
 - Lane: %s
+
+### `ui/VoiceSettingsScreen.kt`
+- MMM d, h:mm a
 
 ### `ui/cards/BoardCardViews.kt`
 - %s. Sorts the table by this column
@@ -281,6 +300,10 @@ Shown in English in every language until iOS has a translation to copy (port, do
 
 ### `voice/live/LiveAudio.kt`
 - MissingPermission
+
+### `voice/live/LocalLiveProtocol.kt`
+- Please point my Hugging Face speech-to-speech server at Conduit, so Hermes writes every reply it speaks.
+- Set its language model to Conduit's model address (OpenAI-compatible chat completions, streamed):
 
 ## Translated in the catalogs but built once at launch
 
