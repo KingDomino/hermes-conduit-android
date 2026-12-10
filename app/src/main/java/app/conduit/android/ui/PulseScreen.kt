@@ -518,7 +518,7 @@ fun PulseScreen(
                                         TextButton(onClick = {
                                             scope.launch {
                                                 runCatching { api?.leftOut() }
-                                                    .onSuccess { leftOut = it }
+                                                    .onSuccess { leftOut = it ?: leftOut }
                                                     .onFailure { errorMessage = messageOf(it) }
                                                 showsLeftOut = true
                                             }
@@ -814,7 +814,7 @@ fun PulseScreen(
                                         runCatching { api?.bringUp(entry.id) }
                                             .onSuccess { brought ->
                                                 leftOut = leftOut.map {
-                                                    if (it.id == entry.id) it.copy(cardId = brought.id) else it
+                                                    if (it.id == entry.id) it.copy(cardId = brought?.id) else it
                                                 }
                                                 loadFeed()
                                             }
