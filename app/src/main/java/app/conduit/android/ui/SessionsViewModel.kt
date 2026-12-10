@@ -377,19 +377,19 @@ class SessionsViewModel(
         else -> t.message ?: "Hermes didn't answer."
     }
 
-    /** Switch profile: save `Credentials.copy(profile=…)` and sign in again. */
+    /** Switch profile: sign in again first, then save `Credentials.copy(profile=…)` — a refused sign-in must not persist the new profile over the working one. */
     fun switchProfile(profile: String) {
         if (profile == _state.value.currentProfile) return
         viewModelScope.launch {
             val current = connection.savedCredentials() ?: credentialStore.load() ?: return@launch
             val updated = current.copy(profile = profile)
-            credentialStore.save(updated)          // save Credentials.copy(profile=…)
             try {
                 connection.signIn(updated)         // sign in again
             } catch (t: Throwable) {
                 _state.update { it.copy(error = t.message ?: "Couldn't switch profile.") }
                 return@launch
             }
+            credentialStore.save(updated)          // save Credentials.copy(profile=…) only once it works
             _state.update { it.copy(currentProfile = profile, pinnedIds = emptyList()) }
             archivedIds.clear()
             deletedIds.clear()

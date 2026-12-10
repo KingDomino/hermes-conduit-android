@@ -841,6 +841,41 @@ class ConnectionTest {
     }
 
     @Test
+    fun `a send to a chat resumed under another profile names that profile`() = runBlocking {
+        // iOS sessionProfiles (HermesClient.swift:2682): the submit goes to
+        // the profile whose connection holds the resume, or Hermes refuses
+        // it permission_denied (field subscription).
+        val listener = FakeServer(respond = autoRespond("""{"session_id":"live1","resumed":"stored1","running":false}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        conn.resume("stored1", "conduit-chan")
+        conn.send("stored1", "hello")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "prompt.submit" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("live1", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertEquals("conduit-chan", params["profile"]?.jsonPrimitive?.contentOrNull)
+    }
+
+    @Test
+    fun `a send to a chat resumed under the sign-in profile names none`() = runBlocking {
+        val listener = FakeServer(respond = autoRespond("""{"session_id":"live1","resumed":"stored1","running":false}"""))
+        enqueueWs(listener)
+        val conn = connection()
+        conn.signIn(tokenCreds())
+
+        conn.resume("stored1", null)
+        conn.send("stored1", "hello")
+
+        val frame = listener.jsonFrames.first { it["method"]?.jsonPrimitive?.contentOrNull == "prompt.submit" }
+        val params = frame["params"]!!.jsonObject
+        assertEquals("live1", params["session_id"]?.jsonPrimitive?.contentOrNull)
+        assertNull(params["profile"])
+    }
+
+    @Test
     fun `a revision conflict on the mutate goes again once with the carried revision`() = runBlocking {
         val mutateCalls = java.util.concurrent.atomic.AtomicInteger(0)
         val listener = FakeServer { frame ->

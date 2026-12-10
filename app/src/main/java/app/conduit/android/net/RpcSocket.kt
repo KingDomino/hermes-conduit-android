@@ -114,6 +114,16 @@ class RpcSocket(
      */
     var serverRequestHandler: ((id: String, method: String, params: JsonObject) -> Boolean)? = null
 
+    /**
+     * The profile a session was opened under, when another than this
+     * socket's (iOS `sessionProfiles`): a request naming such a session and
+     * no profile goes to that profile (iOS `scopeParams`,
+     * HermesClient.swift:2682). Without it a send rides the socket's own
+     * profile connection, which never resumed the session, and Hermes
+     * refuses it (`permission_denied`, field `subscription`).
+     */
+    var sessionProfileLookup: ((String) -> String?)? = null
+
     private class PendingCall(
         val method: String,
         val deferred: CompletableDeferred<JsonElement>,
@@ -273,9 +283,19 @@ class RpcSocket(
     /** `params` + `profile`, or `null` when the result would be empty. */
     private fun scopedParams(params: JsonObject?): JsonObject? {
         val base = params ?: JsonObject(emptyMap())
-        val p = profile
-        val scoped = if (p != null && p != DEFAULT_PROFILE && !base.containsKey(PROFILE_KEY)) {
-            JsonObject(base + (PROFILE_KEY to JsonPrimitive(p)))
+        // A caller-supplied profile is explicit intent and always wins; a
+        // chat opened under another profile names that one (iOS
+        // `scopeParams`); otherwise the socket's own profile scopes, when
+        // it isn't the default (which needs no naming).
+        val owner = if (!base.containsKey(PROFILE_KEY)) {
+            (base["session_id"] as? JsonPrimitive)?.contentOrNull
+                ?.let { sessionProfileLookup?.invoke(it) }
+        } else {
+            null
+        }
+        val effective = owner ?: profile
+        val scoped = if (effective != null && effective != DEFAULT_PROFILE && !base.containsKey(PROFILE_KEY)) {
+            JsonObject(base + (PROFILE_KEY to JsonPrimitive(effective)))
         } else {
             base
         }
