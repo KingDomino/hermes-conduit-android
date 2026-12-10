@@ -72,8 +72,9 @@ Recommendation: option 1 for the first Play release, 2 later if people ask.
 - **Artwork:** MIT covers code, not necessarily the mascots (Conduit-chan,
   Mira, Piko, Riri) or the iOS app icon. The creator advised (2026-12-10)
   not to use his icon for Play ("people hate anime around here"), so the
-  Android launcher and notification icons are an original geometric mark
-  made for Android, and no crew artwork ships in the app or store assets.
+  Android launcher and notification icons show an original character made
+  for Android (generated 2026-12-10, in `docs/play/assets/`), and no crew
+  artwork ships in the app or store assets.
   Screenshots therefore show no crew artwork either. (Pictures a user sets
   for their own bots on their own Hermes are their server's data, fetched
   at runtime — never bundled.)
