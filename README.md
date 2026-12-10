@@ -1,18 +1,63 @@
 <p align="center">
-  <img src="docs/play/assets/feature-1024x500.png" alt="Conduit mascot" width="900">
+  <img src="docs/play/assets/feature-1024x500.png" alt="Conduit for Android" width="900">
 </p>
 
 # Conduit for Android
 
-A native Android client for [Hermes](https://hermes-agent.nousresearch.com) —
-the Kotlin port of [Hermes Conduit for iOS](https://github.com/kaishi00/hermes-conduit)
-by kaishi00. Chat with agents running on your own Hermes server, from your
-phone, anywhere.
+**Your self-hosted Hermes, in your pocket.**
+
+Conduit is a native Kotlin client for [Hermes](https://hermes-agent.nousresearch.com) —
+the agent server you run yourself. It's the Android port of
+[Hermes Conduit for iOS](https://github.com/kaishi00/hermes-conduit) by kaishi00.
+Your bots live on your machine; Conduit just talks to them. No Conduit cloud,
+no account, nobody else's servers.
+
+<p align="center"><em>你的 Hermes，裝進口袋裡。</em></p>
 
 <p align="center">
-  <img src="docs/play/assets/mascot-512.png" alt="Conduit mascot" width="160">
-  <img src="docs/play/assets/icon-512.png" alt="Conduit app icon" width="160">
+  <a href="https://github.com/twbluenaxela/conduit-android/releases/download/v0.1.0/conduit-launch.mp4">
+    <img src="docs/play/assets/promo-launch.png" alt="Conduit launch film" width="720">
+  </a>
 </p>
+
+<p align="center"><sub>▶ Watch the 27-second launch film</sub></p>
+
+<p align="center">
+  <img src="docs/play/assets/mascot-512.png" alt="Conduit-chan, the Conduit mascot" width="150">
+  &nbsp;&nbsp;&nbsp;
+  <img src="docs/play/assets/icon-512.png" alt="Conduit app icon" width="150">
+</p>
+
+## Why Conduit
+
+- **Self-hosted means yours.** Conduit connects to the Hermes dashboard you
+  run. Your chats, files and history stay on your machine.
+- **A bench of bots.** Every bot gets its own profile and personality — meet
+  Conduit-chan, Mira, Piko, Riri and Default in the screenshots below. Switch
+  in a tap, or put them all in one group room.
+- **Pulse keeps track.** Morning briefs, follow-ups and reports arrive as
+  cards from your own chats, and your ratings teach it what matters.
+- **Reachable anywhere, your way.** Tailscale is the recommended path; a free
+  Cloudflare Tunnel, your own domain or plain same Wi-Fi all work too. Sign
+  in by password, QR scan, or a pasted `conduit://connect` link.
+- **Phone-aware only if you say so.** Location and Health Connect are opt-in
+  and sealed to your own server.
+- **Speaks your language.** 14 languages, including a full Traditional
+  Chinese UI.
+
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/play/assets/screenshots/06-chats-demo.png" alt="Chats" width="270"><br><sub>Chats</sub></td>
+    <td align="center"><img src="docs/play/assets/screenshots/07-chat.png" alt="Conversation" width="270"><br><sub>Conversation</sub></td>
+    <td align="center"><img src="docs/play/assets/screenshots/08-pulse.png" alt="Pulse" width="270"><br><sub>Pulse</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/play/assets/screenshots/09-bots.png" alt="Bots" width="270"><br><sub>Bots</sub></td>
+    <td align="center"><img src="docs/play/assets/screenshots/01-signin.png" alt="Sign-in" width="270"><br><sub>Sign-in</sub></td>
+  </tr>
+</table>
 
 ## Features
 
@@ -39,9 +84,10 @@ phone, anywhere.
 
 ## Install
 
-Download the signed APK from
+Download the signed APK or AAB from
 [Releases](https://github.com/twbluenaxela/conduit-android/releases) and
-install it on Android 8.0+. There is no Play Store release yet.
+install it on **Android 8.0+**. There is no Play Store release yet — the Play
+listing comes later.
 
 ## Connect to your Hermes
 
@@ -58,8 +104,9 @@ rolling:
    **Cloudflare Tunnel** (`cloudflared tunnel --url http://localhost:9119`
    on the Hermes machine), or **your own domain** work too — any HTTPS (or
    private-network `http://`) dashboard address is accepted.
-3. Sign in with your dashboard username and password (or paste a
-   `conduit://connect` link from Hermes/your desktop to prefill it).
+3. Sign in with your dashboard username and password, scan the pairing QR
+   from the sign-in screen, or paste a `conduit://connect` link from
+   Hermes/your desktop to prefill it.
 
 ## Build from source
 
@@ -78,12 +125,13 @@ Signed release builds (GitHub Releases now, Play later) are documented in
 
 Pre-1.0 and moving fast: the full roadmap (plans 1–9) is largely built —
 remaining work is mostly on-device verification and a tail of features
-(GPT-Live voice, QR pairing scan, an optional self-hosted relay). See
+(GPT-Live voice, an optional self-hosted relay). See
 [ROADMAP](docs/superpowers/ROADMAP.md) and
 [TODO](docs/superpowers/TODO.md).
 
 ## Credits & license
 
-Based on **Hermes Conduit for iOS** by [kaishi00](https://github.com/kaishi00/hermes-conduit)
-(MIT — see [NOTICE.md](NOTICE.md)). Android port by twbluenaxela.
-Icons: Lucide (ISC). Not affiliated with or endorsed by Nous Research.
+Based on **Hermes Conduit for iOS** by
+[kaishi00](https://github.com/kaishi00/hermes-conduit) (MIT — see
+[NOTICE.md](NOTICE.md)). Android port by twbluenaxela. Icons: Lucide (ISC).
+Not affiliated with or endorsed by Nous Research.
