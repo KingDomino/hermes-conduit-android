@@ -1,7 +1,12 @@
 package app.conduit.android.net
 
 import app.conduit.android.data.tr
+import app.conduit.android.data.trf
 import kotlinx.coroutines.CancellationException
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import java.io.IOException
 
 /**
@@ -42,6 +47,7 @@ fun AuthError.toDashboardHttpException(): DashboardHttpException = when (this) {
  * callers rethrow it (see [runCatchingDashboard]).
  */
 fun dashboardErrorMessage(error: Throwable): String = when (error) {
+    is RpcError -> rpcErrorMessage(error)
     is DashboardHttpException ->
         if (error.status == 502) tr(DASHBOARD_UNREACHABLE_502_MESSAGE) else error.userMessage
     is AuthError -> when (error) {
@@ -55,6 +61,26 @@ fun dashboardErrorMessage(error: Throwable): String = when (error) {
     }
     is IOException -> error.message?.takeIf { it.isNotBlank() } ?: DashboardHttpException.NETWORK_MESSAGE
     else -> error.message?.takeIf { it.isNotBlank() } ?: tr("Hermes didn't answer.")
+}
+
+/**
+ * An RPC refusal as people read it (iOS `RpcError.errorDescription`,
+ * HermesClient.swift): Hermes' own sentences ("session not found") stand
+ * as they are; a bare token ("not_found", "invalid_params") tells nobody
+ * what failed, so the words name the refused request and the keys Hermes
+ * named in `data.fields` — "Hermes refused prompt.submit (not_found)".
+ */
+private fun rpcErrorMessage(error: RpcError): String {
+    val message = error.message
+    val method = error.method
+    if (method == null || message.contains(" ")) {
+        return message.takeIf { it.isNotBlank() } ?: tr("Hermes didn't answer.")
+    }
+    val fields = ((error.data as? JsonObject)?.get("fields") as? JsonArray)
+        ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        .orEmpty()
+    val named = (listOf(message) + fields).joinToString(", ")
+    return trf("Hermes refused %s (%s)", method, named)
 }
 
 /**

@@ -783,6 +783,7 @@
     <string name="l_6da0f9eafd47" formatted="false">"取消置顶此回复"</string>
     <string name="l_6da744e70b08" formatted="false">"你或 Hermes 已经在处理了"</string>
     <string name="l_6e157c5da441" formatted="false">"创建"</string>
+    <string name="l_6e35c134b76e" formatted="false">"Hermes 拒绝了 %s（%s）"</string>
     <string name="l_6e3d91710cfa" formatted="false">"你的任务已完成。"</string>
     <string name="l_6e548edadbfc" formatted="false">"没有选进报告"</string>
     <string name="l_6e6a6f2086bb" formatted="false">"其他"</string>
@@ -1131,6 +1132,7 @@
     <string name="l_9f8703c9c859" formatted="false">"Hermes 来电"</string>
     <string name="l_9f95be10e354" formatted="false">"语音模式"</string>
     <string name="l_9fbffbe87246" formatted="false">"%1$s 邀请你加入 %2$s"</string>
+    <string name="l_9fd4c6e4bc77" formatted="false">"发送失败：%s"</string>
     <string name="l_a0cd77418402" formatted="false">"终端输出上限"</string>
     <string name="l_a0fb821bdaf9" formatted="false">"目的"</string>
     <string name="l_a108153b5fe2" formatted="false">"大雨"</string>
@@ -1593,7 +1595,6 @@
     <string name="l_dbd727e75a44" formatted="false">"你关闭了这一类"</string>
     <string name="l_dc3431be059f" formatted="false">"拷贝路径"</string>
     <string name="l_dc353487021a" formatted="false">"正在聆听"</string>
-    <string name="l_dc3decbb9384" formatted="false">"详细信息"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"健康与身心"</string>
     <string name="l_dc78e355bd36" formatted="false">"暂停麦克风"</string>
     <string name="l_dc7ded472d3f" formatted="false">"回复"</string>
@@ -1601,7 +1602,6 @@
     <string name="l_dd12f30b1d90" formatted="false">"列出或恢复文件检查点"</string>
     <string name="l_dd1966fadfe0" formatted="false">"新建群聊"</string>
     <string name="l_dd396f235460" formatted="false">"上下文窗口拥挤时压缩较早的内容。"</string>
-    <string name="l_dd6551b1b900" formatted="false">"更改文件夹…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"“%s”卡片何时通知你"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"与听写相同"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Qwen Live 凭证无效。"</string>

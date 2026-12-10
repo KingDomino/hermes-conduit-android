@@ -794,6 +794,7 @@
     <string name="l_6da0f9eafd47" formatted="false">"Bu yanıtın sabitlemesini kaldır"</string>
     <string name="l_6da744e70b08" formatted="false">"Siz ya da Hermes zaten bununla ilgileniyorsunuz"</string>
     <string name="l_6e157c5da441" formatted="false">"Oluştur"</string>
+    <string name="l_6e35c134b76e" formatted="false">"Hermes %s isteğini reddetti (%s)"</string>
     <string name="l_6e3d91710cfa" formatted="false">"İşiniz tamamlandı."</string>
     <string name="l_6e548edadbfc" formatted="false">"Rapor için seçilmedi"</string>
     <string name="l_6e6a6f2086bb" formatted="false">"Diğer"</string>
@@ -1147,6 +1148,7 @@
     <string name="l_9f8703c9c859" formatted="false">"Hermes'ten aramalar"</string>
     <string name="l_9f95be10e354" formatted="false">"Ses modu"</string>
     <string name="l_9fbffbe87246" formatted="false">"%s sizi %s odasına davet etti"</string>
+    <string name="l_9fd4c6e4bc77" formatted="false">"Gönderilemedi: %s"</string>
     <string name="l_a0cd77418402" formatted="false">"Terminal çıktı sınırı"</string>
     <string name="l_a0fb821bdaf9" formatted="false">"Amaç"</string>
     <string name="l_a108153b5fe2" formatted="false">"Şiddetli yağmur"</string>
@@ -1614,7 +1616,6 @@
     <string name="l_dbd727e75a44" formatted="false">"Bu türü kapattınız"</string>
     <string name="l_dc3431be059f" formatted="false">"Yolu Kopyala"</string>
     <string name="l_dc353487021a" formatted="false">"Dinliyor"</string>
-    <string name="l_dc3decbb9384" formatted="false">"Ayrıntılar"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Sağlık ve iyi oluş"</string>
     <string name="l_dc78e355bd36" formatted="false">"Mikrofonu duraklat"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Yanıtlanan"</string>
@@ -1622,7 +1623,6 @@
     <string name="l_dd12f30b1d90" formatted="false">"Dosya kontrol noktalarını listele veya geri yükle"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Yeni Grup Sohbeti"</string>
     <string name="l_dd396f235460" formatted="false">"Pencere dolmaya başladığında eski bağlamı sıkıştır."</string>
-    <string name="l_dd6551b1b900" formatted="false">"Klasörü Değiştir…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"“%s” kartlarının bildirim zamanı"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Dikte ile aynı"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Geçersiz Qwen Live kimlik bilgisi."</string>

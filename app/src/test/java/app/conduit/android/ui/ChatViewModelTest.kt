@@ -375,7 +375,8 @@ class ChatViewModelTest {
 
         assertEquals("keep me", vm.composer.value)   // text kept in composer
         assertTrue(vm.state.value.error != null)     // state.error set
-        assertEquals("boom", vm.state.value.error)
+        // iOS words a failed send "Failed to send: <the failure>".
+        assertEquals("Failed to send: boom", vm.state.value.error)
     }
 
     @Test

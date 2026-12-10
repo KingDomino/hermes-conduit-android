@@ -794,6 +794,7 @@
     <string name="l_6da0f9eafd47" formatted="false">"Diese Antwort lösen"</string>
     <string name="l_6da744e70b08" formatted="false">"Du oder Hermes kümmert euch schon darum"</string>
     <string name="l_6e157c5da441" formatted="false">"Erstellen"</string>
+    <string name="l_6e35c134b76e" formatted="false">"Hermes hat %s abgelehnt (%s)"</string>
     <string name="l_6e3d91710cfa" formatted="false">"Dein Job ist fertig."</string>
     <string name="l_6e548edadbfc" formatted="false">"Nicht für den Bericht ausgewählt"</string>
     <string name="l_6e6a6f2086bb" formatted="false">"Andere"</string>
@@ -1147,6 +1148,7 @@
     <string name="l_9f8703c9c859" formatted="false">"Anrufe von Hermes"</string>
     <string name="l_9f95be10e354" formatted="false">"Sprachmodus"</string>
     <string name="l_9fbffbe87246" formatted="false">"%s hat dich zu %s eingeladen"</string>
+    <string name="l_9fd4c6e4bc77" formatted="false">"Senden fehlgeschlagen: %s"</string>
     <string name="l_a0cd77418402" formatted="false">"Limit für Terminalausgabe"</string>
     <string name="l_a0fb821bdaf9" formatted="false">"Zweck"</string>
     <string name="l_a108153b5fe2" formatted="false">"Starkregen"</string>
@@ -1614,7 +1616,6 @@
     <string name="l_dbd727e75a44" formatted="false">"Du hast diese Art ausgeschaltet"</string>
     <string name="l_dc3431be059f" formatted="false">"Pfad kopieren"</string>
     <string name="l_dc353487021a" formatted="false">"Hört zu"</string>
-    <string name="l_dc3decbb9384" formatted="false">"Details"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"Gesundheit und Wohlbefinden"</string>
     <string name="l_dc78e355bd36" formatted="false">"Mikrofon pausieren"</string>
     <string name="l_dc7ded472d3f" formatted="false">"Antwort auf"</string>
@@ -1622,7 +1623,6 @@
     <string name="l_dd12f30b1d90" formatted="false">"Datei-Checkpoints anzeigen oder wiederherstellen"</string>
     <string name="l_dd1966fadfe0" formatted="false">"Neuer Gruppenchat"</string>
     <string name="l_dd396f235460" formatted="false">"Älteren Kontext komprimieren, wenn das Fenster voll wird."</string>
-    <string name="l_dd6551b1b900" formatted="false">"Ordner ändern…"</string>
     <string name="l_dd8a4502f45d" formatted="false">"Wann „%s“-Karten dich benachrichtigen"</string>
     <string name="l_ddb64ed3b1df" formatted="false">"Wie Diktat"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Ungültige Qwen Live-Zugangsdaten."</string>
