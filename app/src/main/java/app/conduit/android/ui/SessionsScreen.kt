@@ -721,8 +721,10 @@ private fun ChatsTab(
                 decorationBox = { inner ->
                     Box {
                         if (searchQuery.isEmpty()) {
+                            // The bot this profile chats with (iOS `Search <bot>`):
+                            // in a bot's profile the placeholder names that bot.
                             Text(
-                                text = trf("Search %s", ChatViewModel.AGENT_NAME),
+                                text = trf("Search %s", profileDisplayName(state.currentProfile)),
                                 color = ConduitColors.TextSecondary,
                                 fontSize = 15.sp,
                                 lineHeight = 18.sp,
