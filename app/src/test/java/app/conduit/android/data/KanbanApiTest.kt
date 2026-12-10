@@ -123,7 +123,7 @@ class KanbanApiTest {
         val body = req.body.readUtf8()
         assertTrue(body, body.contains(""""slug":"beta""""))
         assertTrue(body, body.contains(""""name":"Beta""""))
-        assertTrue(body, body.contains(""""switch":false""""))
+        assertTrue(body, body.contains("\"switch\":false"))
         assertEquals("beta", created.slug)
         assertEquals("Beta", created.name)
     }
