@@ -24,7 +24,7 @@ iOS source: /tmp/hc (gone after a reboot: `git clone --depth 1 https://github.co
 
 ## Environment
 - Dashboard: `~/.local/bin/hermes-dashboard-keepalive` (running; added to Windows Startup AlwaysOn.vbs; not reboot-tested).
-- Phone XQ-EC72: wireless debugging port changes; ask the user for IP:port; Windows adb with LAN IP 192.168.1.102 works best. Else `tailscale file cp ~/conduit-apk/conduit.apk xq-ec72:` (user can tap an older file by mistake).
+- Phone XQ-EC72: wireless debugging port changes; ask the user for IP:port; Windows adb with the PC's LAN IP works best. Else `tailscale file cp ~/conduit-apk/conduit.apk xq-ec72:` (user can tap an older file by mistake).
 - PC memory nearly full: builds slow, adb interop fails, ds runs time out. One Gradle at a time (`flock /tmp/conduit-gradle.lock`).
 - ds can keep running server-side after its client dies: check `opencode session list` before relaunching.
 - Elsewhere: hiBox wake cron now `0 6-21 * * *`. Amazon Ergo on Bedrock refuses ("Operation not allowed"); provider added to opencode.json.

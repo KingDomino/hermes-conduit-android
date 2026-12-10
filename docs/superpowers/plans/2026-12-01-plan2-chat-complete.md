@@ -12,7 +12,7 @@
 
 ## Global Constraints
 - All Plan 1 Global Constraints still apply (package, SDKs, Gradle memory flags, `flock /tmp/conduit-gradle.lock`, `./gradlew --stop` after the final build, no secrets in repo or logs).
-- Live dashboard now needs login: `https://sufeipo.tail9cc8f.ts.net:9443` via `--resolve …:100.93.224.11`, or `http://127.0.0.1:9119`; username/password come from env `HERMES_USER` / `HERMES_PASS` set by the lead. Login body includes `"provider":"basic"`. Never print the password.
+- Live dashboard now needs login: `https://hermes.example.ts.net:9443` (your tailnet name here), or `http://127.0.0.1:9119`; username/password come from env `HERMES_USER` / `HERMES_PASS` set by the lead. Login body includes `"provider":"basic"`. Never print the password.
 - Fixtures: recorded, redacted (same rules as `tools/capture-fixtures.mjs`), and scrubbed of the user's real chat titles/text except the test chats the script itself creates.
 - WebView content: JavaScript only for bundled renderers; `::preview` pages get no JS→app bridge (`window.hermes.send` answers `undelivered`, as on iOS); no file or content access; external links open in the browser.
 - One task touches one area; parallel tasks never share files.
