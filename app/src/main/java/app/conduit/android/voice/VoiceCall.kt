@@ -18,6 +18,12 @@ interface VoiceCall {
     val lastReply: String
     val interruptAvailable: Boolean
 
+    /**
+     * What Hermes wrote for the call's screen: a table, code or links the reply's speech left out, so
+     * it can be read instead of heard. Empty for the modes that show nothing (Local Live fills it).
+     */
+    val visualText: String get() = ""
+
     /** A live call is still opening (or reopening) its connection. */
     val isConnecting: Boolean get() = false
 

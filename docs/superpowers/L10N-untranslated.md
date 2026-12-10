@@ -256,6 +256,9 @@ Shown in English in every language until iOS has a translation to copy (port, do
 - Delete task?
 - This permanently deletes “%s” and cannot be undone.
 
+### `ui/VoiceSettingsScreen.kt`
+- MMM d, h:mm a
+
 ### `ui/cards/BoardCardViews.kt`
 - %s. Sorts the table by this column
 
@@ -294,6 +297,10 @@ Shown in English in every language until iOS has a translation to copy (port, do
 
 ### `voice/live/LiveAudio.kt`
 - MissingPermission
+
+### `voice/live/LocalLiveProtocol.kt`
+- Please point my Hugging Face speech-to-speech server at Conduit, so Hermes writes every reply it speaks.
+- Set its language model to Conduit's model address (OpenAI-compatible chat completions, streamed):
 
 ## Translated in the catalogs but built once at launch
 

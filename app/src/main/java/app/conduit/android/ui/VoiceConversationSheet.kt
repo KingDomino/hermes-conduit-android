@@ -62,6 +62,8 @@ import app.conduit.android.voice.VoiceCall
 import app.conduit.android.voice.VoiceChatPort
 import app.conduit.android.voice.VoiceMode
 import app.conduit.android.voice.live.GeminiLiveConversationController
+import app.conduit.android.voice.live.LocalLiveConversationController
+import app.conduit.android.voice.live.LocalLiveRedirectResult
 import app.conduit.android.voice.VoiceConversationController
 import app.conduit.android.voice.VoiceState
 import app.conduit.android.voice.VoiceStatusCopy
@@ -106,8 +108,28 @@ fun VoiceConversationSheet(
     val context = LocalContext.current
     val app = context.applicationContext as ConduitApp
     val controller: VoiceCall = remember(viewModel) {
-        val liveProvider = app.voicePrefs.voiceMode.liveProvider
-        if (liveProvider != null) {
+        val mode = app.voicePrefs.voiceMode
+        val liveProvider = mode.liveProvider
+        if (mode == VoiceMode.LocalLive) {
+            // Before the provider check: Local Live has no live provider (it runs its own session).
+            LocalLiveConversationController(
+                client = app.localLiveClient,
+                chat = ChatVoicePort(viewModel),
+                openRelay = { listener -> app.openLocalLiveRelay(listener) },
+                runtimeId = { viewModel.ids.live ?: viewModel.ids.stored },
+                redirectTurn = { text ->
+                    // Words said over a reply steer the running turn, as a typed message would.
+                    // steer() sends them itself when the gateway refuses the redirect, which is the
+                    // approximation here: the call can't tell which one the chat took.
+                    if (viewModel.state.value.busy) {
+                        viewModel.steer(text)
+                        LocalLiveRedirectResult.Redirected
+                    } else {
+                        LocalLiveRedirectResult.NotRunning
+                    }
+                },
+            )
+        } else if (liveProvider != null) {
             GeminiLiveConversationController(
                 prefs = app.voicePrefs,
                 tokens = app.liveTokens(liveProvider),
@@ -155,7 +177,14 @@ fun VoiceConversationSheet(
     val paused = controller.isMicrophonePaused
     val interrupt = controller.interruptAvailable
     val connecting = controller.isConnecting
-    val title = if (connecting) "Connecting to Gemini Live…" else VoiceStatusCopy.title(state, paused, interrupt)
+    // One title while a live call opens: the sheet names the mode that is opening (iOS Local Live
+    // shows a plain "Connecting…" until its readiness check passes).
+    val connectingTitle = if (app.voicePrefs.voiceMode == VoiceMode.GeminiLive) {
+        tr("Connecting to Gemini Live…")
+    } else {
+        trf("Connecting to %s…", tr(app.voicePrefs.voiceMode.title))
+    }
+    val title = if (connecting) connectingTitle else VoiceStatusCopy.title(state, paused, interrupt)
     val detail = if (connecting) "" else VoiceStatusCopy.detail(state, paused, interrupt)
     val tint = when {
         paused -> ConduitColors.Attention
@@ -211,7 +240,7 @@ fun VoiceConversationSheet(
                         InputLevelMeter(if (state == VoiceState.Listening && !paused) controller.level else 0f)
                     }
                 }
-                if (controller.lastHeard.isNotEmpty() || controller.lastReply.isNotEmpty()) {
+                if (controller.lastHeard.isNotEmpty() || controller.lastReply.isNotEmpty() || controller.visualText.isNotEmpty()) {
                     InfoSection("Conversation") {
                         if (controller.lastHeard.isNotEmpty()) {
                             Text(tr("You"), color = ConduitColors.TextSecondary, fontSize = 12.sp)
@@ -220,6 +249,12 @@ fun VoiceConversationSheet(
                         if (controller.lastReply.isNotEmpty()) {
                             Text(tr("Hermes"), color = ConduitColors.TextSecondary, fontSize = 12.sp)
                             Text(controller.lastReply, color = ConduitColors.TextPrimary, fontSize = 15.sp, maxLines = 12)
+                        }
+                        if (controller.visualText.isNotEmpty()) {
+                            // What the reply wrote to be seen (a table, code, links): shown as the
+                            // markdown text it is. Rich rendering is not ported.
+                            Text(tr("On your screen"), color = ConduitColors.TextSecondary, fontSize = 12.sp)
+                            Text(controller.visualText, color = ConduitColors.TextPrimary, fontSize = 15.sp)
                         }
                     }
                 }

@@ -156,6 +156,39 @@ class ConduitApp : Application() {
             listener,
         )
 
+    /** Local Live's host routes: the speech server's status, and a new key for it. */
+    val localLiveClient: app.conduit.android.voice.live.LocalLiveClient by lazy {
+        app.conduit.android.voice.live.LocalLiveClient(
+            request = DashboardRequest { method, path, profile, query, body ->
+                connection.dashboardPluginRequest(method, path, profile, query, body)
+            },
+            profile = { connection.savedCredentials()?.profile ?: "default" },
+            dashboardBaseURL = { connection.savedCredentials()?.baseUrl },
+        )
+    }
+
+    /**
+     * Settings > Voice: the user's own speech server (`voice.speech_server`). Its values are saved in
+     * the profile's Hermes config, not on this phone: the host's relay is what dials the server.
+     */
+    val speechServerApi: app.conduit.android.data.SpeechServerApi by lazy {
+        app.conduit.android.data.SpeechServerApi(
+            request = DashboardRequest { method, path, profile, query, body ->
+                connection.dashboardPluginRequest(method, path, profile, query, body)
+            },
+            profile = { connection.savedCredentials()?.profile ?: "default" },
+            saveConfig = { key, value -> connection.setProfileSetting(key, value) },
+        )
+    }
+
+    /** One connection to the host's Local Live relay, signed like the speech sockets. */
+    suspend fun openLocalLiveRelay(listener: okhttp3.WebSocketListener): okhttp3.WebSocket? =
+        connection.openAudioSocket(
+            app.conduit.android.voice.live.LocalLiveProtocol.SOCKET_PATH,
+            connection.savedCredentials()?.profile ?: "default",
+            listener,
+        )
+
     /** The wake phrase listener (Settings > Voice > Wake phrase). */
     lateinit var wake: app.conduit.android.voice.WakeController
         private set
