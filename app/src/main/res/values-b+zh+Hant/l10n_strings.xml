@@ -10,6 +10,7 @@
     <string name="l_007c43e9eea7" formatted="false">"沒有響鈴：此設定檔沒有配對的裝置，也沒有執行 Conduit 的電腦在等待它的來電。"</string>
     <string name="l_0084e8faecb6" formatted="false">"已收合"</string>
     <string name="l_008afff0dc58" formatted="false">"其他人接管了螢幕控制。"</string>
+    <string name="l_0095209b225e" formatted="false">"Hermes 會打電話給你、鈴聲、自動接聽"</string>
     <string name="l_009bf6b90cde" formatted="false">"新聊天"</string>
     <string name="l_00b463b5016f" formatted="false">"尚無連接器"</string>
     <string name="l_00fa4519c9b6" formatted="false">"Pulse 在寫訊息給你之前，可以查看你的行事曆、提醒事項、聯絡人和鬧鐘，在地圖中查詢地點，並在追蹤某個承諾時搜尋網路。它從不更改你手機上的任何內容。"</string>
@@ -1744,6 +1745,7 @@
     <string name="l_dbd02580d357" formatted="false">"不再提醒「%s」"</string>
     <string name="l_dbd727e75a44" formatted="false">"你關閉了這一類"</string>
     <string name="l_dc1649a16c14" formatted="false">"登出"</string>
+    <string name="l_dc30e07d0fed" formatted="false">"誰能找到你的機器人保存的內容"</string>
     <string name="l_dc3431be059f" formatted="false">"拷貝路徑"</string>
     <string name="l_dc353487021a" formatted="false">"正在聆聽"</string>
     <string name="l_dc3fd0815aa3" formatted="false">"健康與身心"</string>

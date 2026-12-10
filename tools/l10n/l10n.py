@@ -416,6 +416,8 @@ OVERRIDES = {
     "Start timer": {"zh-Hant": "開始計時", "zh-Hans": "开始计时"},
     "Round %s": {"zh-Hant": "第 %s 輪", "zh-Hans": "第 %s 轮"},
     "system default": {"zh-Hant": "系統預設", "zh-Hans": "系统默认"},
+    "Hermes rings you, ringtones, answer automatically": {"zh-Hant": "Hermes 會打電話給你、鈴聲、自動接聽", "zh-Hans": "Hermes 会打电话给你、铃声、自动接听"},
+    "Who can find what your bots hold": {"zh-Hant": "誰能找到你的機器人保存的內容", "zh-Hans": "谁能找到你的机器人保存的内容"},
     "Cloudflare Tunnel (free)": {"zh-Hant": "Cloudflare Tunnel（免費）", "zh-Hans": "Cloudflare Tunnel（免费）"},
     "No Tailscale needed: Cloudflare gives the dashboard a public HTTPS address you enter in Conduit.": {"zh-Hant": "不需要 Tailscale：Cloudflare 會為主控台提供一個公開 HTTPS 位址，輸入 Conduit 即可。", "zh-Hans": "不需要 Tailscale：Cloudflare 会为主控台提供一个公开 HTTPS 地址，输入 Conduit 即可。"},
     "Want a free public address without Tailscale's install? Choose Cloudflare Tunnel.": {"zh-Hant": "想要免費的公開位址又不想安裝 Tailscale？選擇 Cloudflare Tunnel。", "zh-Hans": "想要免费的公开地址又不想安装 Tailscale？选择 Cloudflare Tunnel。"},
