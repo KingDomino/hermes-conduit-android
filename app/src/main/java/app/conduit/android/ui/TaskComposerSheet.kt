@@ -47,7 +47,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.conduit.android.net.dashboardErrorMessage
+import app.conduit.android.net.runCatchingDashboard
 import app.conduit.android.ui.theme.ConduitColors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /**
@@ -99,11 +102,12 @@ fun TaskComposerSheet(
     var profiles by remember { mutableStateOf<List<String>>(emptyList()) }
     var resolvedDefault by remember { mutableStateOf("default") }
     var isSaving by remember { mutableStateOf(false) }
+    var localFailure by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(api) {
         val a = api ?: return@LaunchedEffect
-        profiles = runCatching { a.profiles().map { it.name } }.getOrDefault(emptyList())
-        resolvedDefault = resolvedAssignee(runCatching { a.defaultAssignee() }.getOrNull())
+        profiles = runCatchingDashboard { a.profiles().map { it.name } }.getOrDefault(emptyList())
+        resolvedDefault = resolvedAssignee(runCatchingDashboard { a.defaultAssignee() }.getOrNull())
     }
 
     val problem = KanbanComposerValidator.validate(title, workspaceKind, workspacePath)
@@ -120,8 +124,16 @@ fun TaskComposerSheet(
         if (!canSubmit) return
         val draft = KanbanTaskDraft(title, body, priority, lane, assignee, workspaceKind, workspacePath)
         isSaving = true
+        localFailure = null
         scope.launch {
-            val saved = onSubmit(draft)
+            val saved = try {
+                onSubmit(draft)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                localFailure = dashboardErrorMessage(e)
+                false
+            }
             isSaving = false
             if (saved) onDismiss()
         }
@@ -297,7 +309,7 @@ fun TaskComposerSheet(
                 }
             }
 
-            (problem ?: errorText)?.let { text ->
+            (problem ?: localFailure ?: errorText)?.let { text ->
                 Text(text, color = ConduitColors.Attention, fontSize = 14.sp)
             }
 

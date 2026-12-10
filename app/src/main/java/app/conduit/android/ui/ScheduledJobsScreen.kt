@@ -80,7 +80,7 @@ import app.conduit.android.data.CronPins
 import app.conduit.android.data.CronRun
 import app.conduit.android.data.CronScheduleDraft
 import app.conduit.android.data.CronScheduleText
-import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -120,7 +120,7 @@ internal class ScheduledController(
             error = null
         } catch (e: CancellationException) {
             throw e
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             error = trf("Could not load scheduled jobs: %s", describe(e))
         } finally {
             loading = false
@@ -138,7 +138,7 @@ internal class ScheduledController(
             true
         } catch (e: CancellationException) {
             throw e
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             // One whole sentence per action, as iOS words them.
             val reason = describe(e)
             error = when (action) {
@@ -164,7 +164,7 @@ internal class ScheduledController(
             true
         } catch (e: CancellationException) {
             throw e
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             error = trf("Could not delete scheduled job: %s", describe(e))
             false
         } finally {
@@ -191,7 +191,7 @@ internal class ScheduledController(
                 api.update(created.id, followUp, profile)?.let { replace(it) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: IOException) {
+            } catch (e: Exception) {
                 // The job itself is saved; only its advanced settings aren't.
                 error = trf("The job is saved, but not its advanced settings: %s", describe(e))
             }
@@ -221,7 +221,13 @@ internal class ScheduledController(
     }
 
     /** Whether this Hermes keeps change monitors and continuity (0.21.6+). */
-    suspend fun supportsAdvancedRun(): Boolean = api?.supportsAdvancedRun() ?: false
+    suspend fun supportsAdvancedRun(): Boolean = try {
+        api?.supportsAdvancedRun() ?: false
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        false
+    }
 
     suspend fun update(job: CronJob, draft: CronJobDraft) {
         val api = api ?: throw IOException(tr("Connect to Hermes to check."))
@@ -237,7 +243,7 @@ internal class ScheduledController(
             api.deliveryTargets(profile)
         } catch (e: CancellationException) {
             throw e
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             emptyList()
         }
     }
@@ -255,7 +261,7 @@ internal class ScheduledController(
             runsLoaded = true
         } catch (e: CancellationException) {
             throw e
-        } catch (e: IOException) {
+        } catch (e: Exception) {
             runsFailure = trf("Could not load scheduled-job runs: %s", describe(e))
         }
     }
@@ -264,10 +270,7 @@ internal class ScheduledController(
         jobs = jobs.map { if (it.id == updated.id) updated else it }
     }
 
-    private fun describe(e: IOException): String = when (e) {
-        is DashboardHttpException -> e.userMessage
-        else -> e.message ?: DashboardHttpException.NETWORK_MESSAGE
-    }
+    private fun describe(e: Throwable): String = dashboardErrorMessage(e)
 }
 
 /**
@@ -301,13 +304,19 @@ fun ScheduledJobsScreen(connection: ConduitConnection) {
 
     Column(modifier = Modifier.fillMaxSize()) {
         controller.error?.let {
-            Text(
-                it,
-                color = ScheduledDestructive,
-                fontSize = 13.sp,
-                lineHeight = 17.sp,
+            Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    it,
+                    color = ScheduledDestructive,
+                    fontSize = 13.sp,
+                    lineHeight = 17.sp,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { scope.launch { controller.load() } }) { Text(tr("Try Again")) }
+            }
         }
         when {
             !controller.loaded && controller.loading ->
@@ -979,8 +988,12 @@ private fun JobDetailSheet(
                 }
                 ScheduledSection(tr("Run history"), Icons.Outlined.History, ConduitColors.Aura) {
                     when {
-                        controller.runsFailure != null && !controller.runsLoaded ->
+                        controller.runsFailure != null && !controller.runsLoaded -> {
                             SectionFootnote(controller.runsFailure.orEmpty())
+                            TextButton(onClick = { scope.launch { controller.loadRuns(job) } }) {
+                                Text(tr("Try Again"))
+                            }
+                        }
                         !controller.runsLoaded ->
                             CircularProgressIndicator(
                                 color = ConduitColors.TextSecondary,
@@ -1069,7 +1082,7 @@ private fun JobEditorSheet(
                 skillsFailed = false
             } catch (e: CancellationException) {
                 throw e
-            } catch (e: IOException) {
+            } catch (e: Exception) {
                 skillsFailed = true
             }
         }
@@ -1329,8 +1342,8 @@ private fun JobEditorSheet(
                                         onDismiss()
                                     } catch (e: CancellationException) {
                                         throw e
-                                    } catch (e: IOException) {
-                                        failure = (e as? DashboardHttpException)?.userMessage ?: e.message
+                                    } catch (e: Exception) {
+                                        failure = dashboardErrorMessage(e)
                                     } finally {
                                         saving = false
                                     }

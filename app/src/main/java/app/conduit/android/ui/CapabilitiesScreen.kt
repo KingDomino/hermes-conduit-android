@@ -50,6 +50,7 @@ import androidx.compose.ui.unit.sp
 import app.conduit.android.data.CapabilitiesParse
 import app.conduit.android.data.CapabilitySkill
 import app.conduit.android.data.CapabilityToolset
+import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.ui.theme.ConduitColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -98,7 +99,7 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            loadError = "Could not load skills and tools: ${e.message.orEmpty()}".trim().trimEnd(':')
+            loadError = trf("Could not load skills and tools: %s", dashboardErrorMessage(e))
         }
     }
 
@@ -114,7 +115,7 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
                 throw e
             } catch (e: Exception) {
                 skills = skills?.map { if (it.name == name) it.copy(enabled = !enabled) else it }
-                actionError = trf("Could not update skill: %s", e.message.orEmpty())
+                actionError = trf("Could not update skill: %s", dashboardErrorMessage(e))
             }
         }
     }
@@ -127,7 +128,7 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                HubUpdatesState.Failed(if (e is app.conduit.android.net.DashboardHttpException) e.userMessage else e.message.orEmpty())
+                HubUpdatesState.Failed(dashboardErrorMessage(e))
             }
         }
     }
@@ -142,7 +143,7 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                actionError = trf("Updating hub skills failed: %s", e.message.orEmpty())
+                actionError = trf("Updating hub skills failed: %s", dashboardErrorMessage(e))
             } finally {
                 updating = false
             }
@@ -159,7 +160,7 @@ fun CapabilitiesScreen(connection: ConduitConnection, onBack: () -> Unit) {
                 throw e
             } catch (e: Exception) {
                 toolsets = toolsets?.map { if (it.name == name) it.copy(enabled = !enabled) else it }
-                actionError = "Could not update tool: ${e.message.orEmpty()}"
+                actionError = trf("Could not update tool: %s", dashboardErrorMessage(e))
             }
         }
     }

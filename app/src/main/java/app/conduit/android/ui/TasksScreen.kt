@@ -53,10 +53,10 @@ import app.conduit.android.data.KanbanRequests
 import app.conduit.android.data.KanbanStatusPresentation
 import app.conduit.android.data.KanbanTask
 import app.conduit.android.data.KanbanTaskDetail
-import app.conduit.android.net.DashboardHttpException
+import app.conduit.android.net.dashboardErrorMessage
 import app.conduit.android.ui.theme.ConduitColors
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.io.IOException
 
 private val Destructive = Color(0xFFFF453A)
 
@@ -80,7 +80,9 @@ private class TasksController(private val api: KanbanApi?) {
             }
             board = api.board(boardSlug)
             error = null
-        } catch (e: IOException) {
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
             error = describe(e)
         } finally {
             loading = false
@@ -99,11 +101,13 @@ private class TasksController(private val api: KanbanApi?) {
             block(api, boardSlug)
             error = null
             return true
-        } catch (e: IOException) {
-            error = describe(e)
-            return false
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: IllegalArgumentException) {
             error = e.message
+            return false
+        } catch (e: Exception) {
+            error = describe(e)
             return false
         } finally {
             busy = false
@@ -111,10 +115,7 @@ private class TasksController(private val api: KanbanApi?) {
         }
     }
 
-    private fun describe(e: IOException): String = when (e) {
-        is DashboardHttpException -> e.userMessage
-        else -> e.message ?: DashboardHttpException.NETWORK_MESSAGE
-    }
+    private fun describe(e: Throwable): String = dashboardErrorMessage(e)
 }
 
 /**
@@ -165,12 +166,18 @@ fun TasksScreen(connection: ConduitConnection) {
             return@Column
         }
         controller.error?.let {
-            Text(
-                it,
-                color = Destructive,
-                style = MaterialTheme.typography.bodySmall,
+            Row(
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    it,
+                    color = Destructive,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.weight(1f),
+                )
+                TextButton(onClick = { scope.launch { controller.load() } }) { Text(tr("Try Again")) }
+            }
         }
         val board = controller.board
         when {
@@ -357,8 +364,10 @@ private fun TaskDetailSheet(
         try {
             detail = api?.task(task.id, controller.boardSlug)
             failure = null
-        } catch (e: IOException) {
-            failure = (e as? DashboardHttpException)?.userMessage ?: e.message
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failure = dashboardErrorMessage(e)
         }
     }
     LaunchedEffect(task.id) { reload() }
@@ -412,7 +421,10 @@ private fun TaskDetailSheet(
             shown.lastFailureError?.takeIf { it.isNotBlank() }?.let {
                 Text(it, color = Destructive, style = MaterialTheme.typography.bodySmall)
             }
-            failure?.let { Text(it, color = Destructive, style = MaterialTheme.typography.bodySmall) }
+            failure?.let {
+                Text(it, color = Destructive, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { scope.launch { reload() } }) { Text(tr("Try Again")) }
+            }
             detail?.comments?.takeIf { it.isNotEmpty() }?.let { comments ->
                 SectionLabel(tr("Comments"))
                 comments.forEach { c ->
