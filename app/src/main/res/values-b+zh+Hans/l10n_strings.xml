@@ -98,6 +98,7 @@
     <string name="l_0a8dd6adce7a" formatted="false">"7 天"</string>
     <string name="l_0aa1dddfe22c" formatted="false">"使用上次运行的输出"</string>
     <string name="l_0aa701170603" formatted="false">"使用你现有的 HTTPS 域名"</string>
+    <string name="l_0b081a8ef476" formatted="false">"免费使用"</string>
     <string name="l_0b1d6c0b1a56" formatted="false">"正在准备…"</string>
     <string name="l_0bb18642b70b" formatted="false">"用量"</string>
     <string name="l_0bb5b961acbf" formatted="false">"睡眠时间和卧床时间、睡眠阶段"</string>
@@ -119,6 +120,7 @@
     <string name="l_0e1d7d68e2e4" formatted="false">"没有可用于 %s 副本的名称。"</string>
     <string name="l_0e2140cbc363" formatted="false">"送达状态与设置"</string>
     <string name="l_0e5ae727ba97" formatted="false">"对话标题"</string>
+    <string name="l_0e8731308d72" formatted="false">"Conduit 打开时，你的指纹、面部或屏幕锁定会解锁已保存的登录。"</string>
     <string name="l_0ea5e4bc8a79" formatted="false">"终端后端为 Docker 时使用的镜像。"</string>
     <string name="l_0ec0533bc512" formatted="false">"需要输入"</string>
     <string name="l_0ed13b4eaa50" formatted="false">"配对后，请在同一个 Hermes 配置文件运行这些步骤。先确认本机中继器凭据，再发送测试。你应该会在几秒内在这部手机上收到测试通知。"</string>
@@ -482,6 +484,7 @@
     <string name="l_3a12015d49db" formatted="false">"兴趣"</string>
     <string name="l_3a1d8ec5828b" formatted="false">"跳过你已在聊天中看到的消息"</string>
     <string name="l_3a2c76a882dc" formatted="false">"%s 语音"</string>
+    <string name="l_3a3517034e06" formatted="false">"分享 Health Connect 保存的内容"</string>
     <string name="l_3a7224fab757" formatted="false">"展开工具卡片"</string>
     <string name="l_3ab0d73100de" formatted="false">"更新中…"</string>
     <string name="l_3ab70534d0b7" formatted="false">"Hermes 正在讲话"</string>
@@ -589,6 +592,7 @@
     <string name="l_47fc107139cd" formatted="false">"Hermes 处理时遇到了问题。"</string>
     <string name="l_480fbe598dcd" formatted="false">"重命名类别"</string>
     <string name="l_4813b678b8c8" formatted="false">"SSH 后端：在命令之间保留导出的变量。工作目录始终会沿用。"</string>
+    <string name="l_4823ab1e0fd3" formatted="false">"步骤 %s / 2"</string>
     <string name="l_48755adafe81" formatted="false">"莎士比亚"</string>
     <string name="l_48c2a13dc621" formatted="false">"此会话"</string>
     <string name="l_48e601a6ec20" formatted="false">"每小时来电次数：%s"</string>
@@ -1907,6 +1911,7 @@
     <string name="l_f2cca83ab2a4" formatted="false">"图片不可用"</string>
     <string name="l_f2e4be55c8bb" formatted="false">"此问题已失效。"</string>
     <string name="l_f2f3d66a7978" formatted="false">"学校"</string>
+    <string name="l_f2fc6759d5ec" formatted="false">"以你选择的详细程度分享你的位置"</string>
     <string name="l_f3055fc93a90" formatted="false">"无法暂停定时任务：%s"</string>
     <string name="l_f32d5a3b17e6" formatted="false">"支持"</string>
     <string name="l_f3624da2d495" formatted="false">"房间设置已更改。"</string>
@@ -1976,7 +1981,7 @@
     <string name="l_fce06e20e5f7" formatted="false">"评论"</string>
     <string name="l_fd1fae3d3619" formatted="false">"与“起始于”相同"</string>
     <string name="l_fd346d89a760" formatted="false">"回答长度"</string>
-    <string name="l_fd3e79699426" formatted="false">"连接中…"</string>
+    <string name="l_fd3e79699426" formatted="false">"正在连接…"</string>
     <string name="l_fd50f43d843f" formatted="false">"关闭共享"</string>
     <string name="l_fd57e65b2e31" formatted="false">"新建项目"</string>
     <string name="l_fd61ec580e8a" formatted="false">"无法打开共享表单。请再试一次。"</string>

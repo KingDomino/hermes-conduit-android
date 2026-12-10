@@ -256,9 +256,9 @@ fun HelpPrivacyScreen(
 }
 
 private fun statusOf(state: SocketState): Pair<String, Color> = when (state) {
-    SocketState.Open -> "Connected" to ConduitColors.Success
-    SocketState.Connecting -> "Connecting…" to ConduitColors.Attention
-    SocketState.Closed -> "Disconnected" to Color(0xFFFF453A)
+    SocketState.Open -> tr("Connected") to ConduitColors.Success
+    SocketState.Connecting -> tr("Connecting…") to ConduitColors.Attention
+    SocketState.Closed -> tr("Disconnected") to Color(0xFFFF453A)
 }
 
 /**
