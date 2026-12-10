@@ -66,8 +66,12 @@ jobs:
           fi
 
       - name: Test and build signed release
+        env:
+          # The repo's gradle.properties heap is tuned for a small local PC;
+          # the runner needs more for the Kotlin daemon (cold compile OOM).
+          GRADLE_OPTS: "-Xmx3g"
         run: |
-          ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease --console=plain
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease --console=plain --max-workers=2 -Dorg.gradle.jvmargs=-Xmx3g "-Pkotlin.daemon.jvmargs=-Xmx2g"
           APK=$(ls app/build/outputs/apk/release/*.apk | head -1)
           cp "$APK" "conduit-android-${GITHUB_REF_NAME}.apk"
           cp app/build/outputs/bundle/release/*.aab "conduit-android-${GITHUB_REF_NAME}.aab"
