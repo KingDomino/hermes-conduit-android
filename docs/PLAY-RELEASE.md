@@ -86,8 +86,10 @@ Recommendation: option 1 for the first Play release, 2 later if people ask.
   Screenshots therefore show no crew artwork either. (Pictures a user sets
   for their own bots on their own Hermes are their server's data, fetched
   at runtime — never bundled.)
-- Ask the creator to confirm "take over completely and publish on Play" in
-  writing too, ideally on their GitHub repo, and whether they want credit or a link.
+- **Takeover permission: confirmed.** The creator confirmed (2026-12-10)
+  that this Android port may take over the Play Store release completely
+  and publish on Play. The artwork guidance above still stands (his icon
+  stays out), and the credit-name string is still open (section 6).
 
 ---
 
@@ -268,16 +270,19 @@ sealed end to end, only after the user turns each on. Play treats both as sensit
   and permission notice must travel with copies) and the Lucide ISC notice.
 - Help & privacy now has an **Open source** section that names the iOS project and
   links to NOTICE.md, plus a link to the iOS repo.
-- Open item for the person: the in-app disclaimer (copied from iOS) says
-  "(c) 2026 Milim". The MIT LICENSE of the iOS repo names `kaishi00`. Ask the
-  creator which name they want shown and change the string in
+- Still open for the person: the in-app disclaimer (copied from iOS) says
+  "(c) 2026 Milim". The MIT LICENSE of the iOS repo names `kaishi00`.
+  Takeover permission is confirmed (section 0.3), but which name they want
+  shown is still worth asking; then change the string in
   `SettingsInfoScreens.kt`.
 - Library licenses (Apache 2.0 etc.) are summarized there. For a full generated
   list later, add the `com.google.android.gms.oss-licenses-plugin`.
 
 ## 7. Release steps in order
 
-1. (Decisions) section 0 done: id, push option, permission to use artwork, name.
+1. (Decisions) section 0 mostly done: id decided (`app.conduit.android`),
+   creator takeover permission granted, artwork is original. Still open
+   there: the store title pick and the credit-name string (section 6).
 2. Build and fix `:app:bundleRelease` on your PC; test on your phone.
 3. Create the developer account (1), pay, verify identity.
 4. Create the app (3), finish all "Set up your app" items.
