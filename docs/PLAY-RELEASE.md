@@ -70,11 +70,13 @@ Recommendation: option 1 for the first Play release, 2 later if people ask.
   Research. Use a distinct store title (suggestions in `docs/play/STORE-LISTING.md`)
   and keep the not-affiliated disclaimer.
 - **Artwork:** MIT covers code, not necessarily the mascots (Conduit-chan,
-  Mira, Piko, Riri) or the iOS app icon. **Do not** use them in the app, icon or
-  store screenshots until the creator gives permission **in writing** (an email
-  or GitHub comment you keep is enough). The repo does not contain them.
-  Screenshots must therefore show no crew artwork, and the launcher icon must be
-  your own.
+  Mira, Piko, Riri) or the iOS app icon. The creator advised (2026-12-10)
+  not to use his icon for Play ("people hate anime around here"), so the
+  Android launcher and notification icons are an original geometric mark
+  made for Android, and no crew artwork ships in the app or store assets.
+  Screenshots therefore show no crew artwork either. (Pictures a user sets
+  for their own bots on their own Hermes are their server's data, fetched
+  at runtime — never bundled.)
 - Ask the creator to confirm "take over completely and publish on Play" in
   writing too, ideally on their GitHub repo, and whether they want credit or a link.
 
@@ -130,7 +132,7 @@ declarations. Then complete everything under Dashboard -> "Set up your app":
 | Data safety | See section 5 |
 | Government / financial / health apps | No |
 | News app, COVID, etc. | No |
-| **Full-screen intent** | The manifest declares `USE_FULL_SCREEN_INTENT` for incoming calls from Hermes. Play only grants it automatically to calling and alarm apps; a "chat app with calls" may be refused. On the App content page declare the call feature honestly; **safest for review is to remove the permission from the manifest** for v1 (calls then show as a normal heads-up notification). Decide before submitting; it is a one-line change in `AndroidManifest.xml`. |
+| **Full-screen intent** | The manifest declares `USE_FULL_SCREEN_INTENT` for incoming calls from Hermes. Play only grants it automatically to calling and alarm apps; a "chat app with calls" may be refused. Calls now ring through a self-managed `ConnectionService` (the calling-app shape, which strengthens the declaration), but the Android 14+ grant flow is still unverified on a device. On the App content page declare the call feature honestly with a demo video, or remove the permission for v1 (calls then show as a normal heads-up notification). Decide before submitting; it is a one-line change in `AndroidManifest.xml`. |
 | Permissions note | `RECORD_AUDIO` (dictation), `POST_NOTIFICATIONS`: no declaration form, but explain in the description. |
 | Cleartext HTTP | `usesCleartextTraffic="true"` is needed because home/Tailscale dashboards are `http://`. The app warns for non-private http addresses. Keep, and mention in the reviewer notes. |
 
@@ -207,7 +209,7 @@ Android Gradle Plugin new enough for API 36 (8.13.2 is).
 
 | Question | Suggested answer |
 | --- | --- |
-| Does the app collect or share user data? | The developer collects nothing: there is no developer server. Conversations go from the phone to a server the **user** configures. Declare accordingly; if you host a shared relay (0.2 option 2), also declare "Device or other IDs" (FCM token) and note payloads are end-to-end encrypted. |
+| Does the app collect or share user data? | The developer collects nothing: there is no developer server. Conversations go from the phone to a server the **user** configures. If the user pairs a notification relay (their own instance), also declare "Device or other IDs" (the FCM token registered with that relay) and note payloads are end-to-end encrypted. |
 | Data encrypted in transit | Yes for https; the user may choose plain http on a private network (say so in the policy) |
 | Way to request data deletion | In-app "Delete Saved Chats", sign out removes credentials; uninstall removes everything. Provide the privacy-policy URL as the deletion info. |
 | Credentials | Stored on-device in Android Keystore-encrypted storage |
@@ -218,12 +220,15 @@ Android Gradle Plugin new enough for API 36 (8.13.2 is).
 Settings > Location and Settings > Health send data to the user's own Hermes server,
 sealed end to end, only after the user turns each on. Play treats both as sensitive:
 
-- **Location (foreground only).** The manifest declares `ACCESS_COARSE_LOCATION` and
-  `ACCESS_FINE_LOCATION` and **no** `ACCESS_BACKGROUND_LOCATION`, on purpose: background
-  location needs a separate Play declaration, a prominent in-app disclosure and a demo
-  video, and this build does not follow the user in the background (it sends a position
-  while talking to Hermes and when Conduit opens). If saved-place arrivals or visits are
-  added later, that adds the background permission and its review.
+- **Location (foreground, plus opted-in background).** The manifest declares
+  `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` and
+  `ACCESS_BACKGROUND_LOCATION`. Background location exists for one job:
+  Pulse Walking past geofences (PR #57), asked for only when background
+  sharing at Precise (or Walking past) is on. Play requires a separate
+  background-location declaration with prominent disclosure and a demo
+  video of the opt-in flow — **file it before submitting**, or remove the
+  permission and the feature for v1. The privacy policy already discloses
+  the background use; keep the two in step.
   In Play Console > App content, answer the Data safety form "Approximate location" and
   "Precise location": **collected: no** is wrong if the developer's own server received it;
   here it goes only to the server the user entered, so declare it as **shared with the
