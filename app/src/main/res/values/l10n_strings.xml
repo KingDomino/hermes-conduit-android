@@ -81,6 +81,7 @@
     <string name="l_092f99ea11a3" formatted="false">"Minutes"</string>
     <string name="l_094b763b4cfc" formatted="false">"not found"</string>
     <string name="l_094da9b95fdc" formatted="false">"Slug"</string>
+    <string name="l_09bcfa7a300d" formatted="false">"A quick tunnel's address changes when it restarts, and anyone who finds it can try to sign in — keep your dashboard password strong. A named tunnel on your own domain (optionally behind Cloudflare Access) is steadier. Conduit itself never exposes your machine; the tunnel runs on the Hermes machine."</string>
     <string name="l_09c1caa32452" formatted="false">"Use Anyway"</string>
     <string name="l_09ca55ca52d2" formatted="false">"Share"</string>
     <string name="l_09e871c98fef" formatted="false">"Images"</string>
@@ -441,6 +442,7 @@
     <string name="l_3313a2dbc6ff" formatted="false">"NEEDS YOUR INPUT"</string>
     <string name="l_333a1189fbe8" formatted="false">"Each bot can ring with its own tone, any sound on this phone."</string>
     <string name="l_333c63a50210" formatted="false">"Last run"</string>
+    <string name="l_338b88b45505" formatted="false">"cloudflared is installed on the Hermes machine."</string>
     <string name="l_33af23349835" formatted="false">"Speaks with"</string>
     <string name="l_33ce417454bf" formatted="false">"Loading…"</string>
     <string name="l_33d21a37f2d5" formatted="false">"Not useful"</string>
@@ -648,6 +650,7 @@
     <string name="l_4d064726954a" formatted="false">"Advanced"</string>
     <string name="l_4d1f996aa178" formatted="false">"React"</string>
     <string name="l_4d2148b4405b" formatted="false">"This permanently deletes the conversation and cannot be undone."</string>
+    <string name="l_4d7598849c46" formatted="false">"No Tailscale needed: Cloudflare gives the dashboard a public HTTPS address you enter in Conduit."</string>
     <string name="l_4d7da83167f0" formatted="false">"No screen on this host"</string>
     <string name="l_4da1edb79b22" formatted="false">"Response interrupted by a user correction."</string>
     <string name="l_4da9c9af9631" formatted="false">"Camera"</string>
@@ -681,6 +684,7 @@
     <string name="l_50a279de829f" formatted="false">"Show all"</string>
     <string name="l_50ab7825aae3" formatted="false">"Local changes on update"</string>
     <string name="l_50c8d7e397c4" formatted="false">"Archive after (days)"</string>
+    <string name="l_50de42e1f625" formatted="false">"Ask Hermes to set up a Cloudflare Tunnel"</string>
     <string name="l_50e19fda0d5b" formatted="false">"Image"</string>
     <string name="l_50eafeb0d9d8" formatted="false">"Paused: the host refused health data (%s)."</string>
     <string name="l_50ed0dfa9c9f" formatted="false">"The push relay's address isn't a URL Conduit can use."</string>
@@ -777,6 +781,7 @@
     <string name="l_5cb13633413f" formatted="false">"Fraction retained after compression."</string>
     <string name="l_5d12bd53552c" formatted="false">"Play"</string>
     <string name="l_5d7ee768bed5" formatted="false">"Files Hermes sends or writes, pages it draws, files you attach and links show up here."</string>
+    <string name="l_5db43860cf5a" formatted="false">"Cloudflare Tunnel (free)"</string>
     <string name="l_5dc80069a64b" formatted="false">"When enabled, Conduit automatically listens again after each response and keeps listening through long silences until you pause the mic. When disabled, the session stays open and you start the next listening turn manually. This does not change Pause Mic, Interrupt, Close, or wake-word settings."</string>
     <string name="l_5df275689fa6" formatted="false">"This Hermes version can't rename or delete projects."</string>
     <string name="l_5e080b23571b" formatted="false">"%s needs your response before it can continue."</string>
@@ -1197,6 +1202,7 @@
     <string name="l_96ad53f13938" formatted="false">"Stop dictation"</string>
     <string name="l_96d52dac6c3f" formatted="false">"Bring it up"</string>
     <string name="l_96d9e027ee25" formatted="false">"Watching"</string>
+    <string name="l_96e4e63ef449" formatted="false">"Want a free public address without Tailscale's install? Choose Cloudflare Tunnel."</string>
     <string name="l_96e57917745f" formatted="false">"You wrote a message instead, so Hermes stopped waiting for these questions."</string>
     <string name="l_972d57379db3" formatted="false">"Duplicate"</string>
     <string name="l_973146b3acf7" formatted="false">"Your voice is recognized by a server you run, such as Hugging Face speech-to-speech or the one Hermes Live Voice starts. Hermes connects to it for Conduit, so it can run on another machine on your network."</string>
@@ -1814,6 +1820,7 @@
     <string name="l_ddb64ed3b1df" formatted="false">"Same as dictation"</string>
     <string name="l_de00d27f4bc5" formatted="false">"Invalid Qwen Live credential."</string>
     <string name="l_de1ac042ae63" formatted="false">"Checking with Hermes…"</string>
+    <string name="l_de4f9686703d" formatted="false">"Please put my Hermes dashboard behind a free Cloudflare Tunnel so I can reach Conduit from anywhere without Tailscale: a quick tunnel is fine to start (cloudflared tunnel --url http://localhost:&lt;dashboard port&gt;), or a named tunnel on a domain I own if I have one. Keep dashboard authentication enabled, and tell me the exact HTTPS address to enter in Conduit."</string>
     <string name="l_de69d54d09d5_few" formatted="false">"%s files changed"</string>
     <string name="l_de69d54d09d5_many" formatted="false">"%s files changed"</string>
     <string name="l_de69d54d09d5_one" formatted="false">"%s file changed"</string>
@@ -1828,6 +1835,7 @@
     <string name="l_df0ad373b7ff" formatted="false">"Teal"</string>
     <string name="l_df174a3f2faa" formatted="false">"Enabled"</string>
     <string name="l_df233c52861e" formatted="false">"Most turns one delegate agent can take."</string>
+    <string name="l_df43423f1548" formatted="false">"A free Cloudflare Tunnel gives Conduit a public HTTPS address for your dashboard — no Tailscale needed:"</string>
     <string name="l_df637f56e5f8" formatted="false">"Remove from the directory?"</string>
     <string name="l_df833fe88d38" formatted="false">"Last 7 days"</string>
     <string name="l_dfb67c55bd6c" formatted="false">"Native images"</string>
@@ -1869,6 +1877,7 @@
     <string name="l_e4e7bf3058f3" formatted="false">"Couldn't save that. Try again."</string>
     <string name="l_e5202ede128f" formatted="false">"A reason changes what Pulse does right away, and you can undo it under What Pulse learned. Just thumbs down only teaches Pulse."</string>
     <string name="l_e53c1be43323" formatted="false">"Code execution mode"</string>
+    <string name="l_e53d42daa22f" formatted="false">"Reach Hermes with a Cloudflare Tunnel"</string>
     <string name="l_e55df441e895" formatted="false">"Assignment"</string>
     <string name="l_e56b7ba7357f" formatted="false">"The plugin didn't confirm the pairing."</string>
     <string name="l_e57016edceec" formatted="false">"Unassigned"</string>
@@ -1879,6 +1888,7 @@
     <string name="l_e61584f55604" formatted="false">"No board changes to save."</string>
     <string name="l_e668e01df93f" formatted="false">"Connect to Hermes to change this group chat's settings."</string>
     <string name="l_e6d0ca3e7e3e" formatted="false">"Hermes Conduit is an independent client and is not affiliated with or endorsed by Nous Research. © 2026 Milim."</string>
+    <string name="l_e70a2d0ec790" formatted="false">"Hermes starts a quick tunnel for the dashboard (cloudflared tunnel --url http://localhost:9119, with your dashboard port), or a named tunnel on your own domain."</string>
     <string name="l_e740ad6263f3" formatted="false">"Gateway connection is unavailable."</string>
     <string name="l_e74b56a3e782" formatted="false">"Use It Anyway"</string>
     <string name="l_e7b0965614f7" formatted="false">"Choose Photo"</string>
