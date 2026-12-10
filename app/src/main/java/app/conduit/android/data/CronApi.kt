@@ -1,8 +1,11 @@
 package app.conduit.android.data
 
 import app.conduit.android.net.DashboardHttp
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import java.io.IOException
 
@@ -50,6 +53,36 @@ class CronApi(private val http: DashboardHttp) {
     suspend fun deliveryTargets(profile: String): List<CronDeliveryTarget> =
         CronParse.deliveryTargets(http.json("GET", "$BASE/delivery-targets", profileQuery(profile)))
 
+    /** Hermes' blueprint catalog: built-ins and the profile's plugins' (`GET /blueprints`). */
+    suspend fun blueprints(profile: String): List<CronBlueprint> =
+        CronParse.blueprints(http.json("GET", "$BASE/blueprints", profileQuery(profile)))
+
+    /** Fills a blueprint's blanks and creates its job (`POST /blueprints/instantiate`). */
+    suspend fun instantiateBlueprint(blueprint: String, values: Map<String, String>, profile: String): CronJob? {
+        val body = buildJsonObject {
+            put("blueprint", blueprint)
+            put("values", buildJsonObject { values.forEach { (name, value) -> put(name, value) } })
+        }
+        return CronParse.writtenJob(http.json("POST", "$BASE/blueprints/instantiate", profileQuery(profile), body))
+    }
+
+    /**
+     * Whether this Hermes keeps change monitors and continuity: its
+     * `/api/health` version is 0.21.6 or later. Unreadable counts as no
+     * (iOS `supportsCronAdvancedRun`).
+     */
+    suspend fun supportsAdvancedRun(): Boolean {
+        val answer = try {
+            http.json("GET", HEALTH_PATH)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            return false
+        }
+        val version = (answer["version"] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+        return CronVersion.atLeast(version, CronVersion.ADVANCED_RUN_MINIMUM)
+    }
+
     private fun profileQuery(profile: String): List<Pair<String, String>> =
         if (profile.isEmpty()) emptyList() else listOf("profile" to profile)
 
@@ -67,5 +100,8 @@ class CronApi(private val http: DashboardHttp) {
 
     companion object {
         const val BASE = "/api/cron"
+
+        /** Hermes' version answer, for [supportsAdvancedRun]. */
+        const val HEALTH_PATH = "/api/health"
     }
 }

@@ -25,6 +25,55 @@ class KanbanApi(private val http: DashboardHttp) {
 
     suspend fun boards(): KanbanBoards = KanbanParse.boards(http.json("GET", "$NAMESPACE/boards"))
 
+    /** `GET /projects`: the roster a board's project scope picks from (iOS `KanbanService.fetchProjects`). */
+    suspend fun projects(): List<KanbanProject> =
+        KanbanParse.projects(http.json("GET", "$NAMESPACE/projects"))
+
+    /**
+     * `POST /boards` (iOS `KanbanStore.createBoard`). The upstream contract is
+     * idempotent on a slug collision and validates the slug. `switch` is
+     * always false, so the server's current-board pointer never moves; the
+     * caller selects the returned slug itself.
+     */
+    suspend fun createBoard(slug: String, draft: KanbanBoardEditorDraft): KanbanBoardInfo {
+        require(KanbanBoardSlugPolicy.isValid(slug)) { KanbanBoardAdminMessages.INVALID_SLUG }
+        val response = http.json(
+            "POST",
+            "$NAMESPACE/boards",
+            body = KanbanBoardPatchPolicy.createRequest(
+                slug = slug,
+                name = draft.name.trim(),
+                description = draft.description,
+                projectId = draft.projectId,
+                workspace = draft.workspace,
+            ),
+        )
+        return boardInfo(response) ?: throw unreadableBoard()
+    }
+
+    /**
+     * `PATCH /boards/{slug}` (iOS `KanbanStore.updateBoard`): the tri-state
+     * patch built from the baseline and the draft, against the concrete slug
+     * the editor was opened for. The slug itself is immutable.
+     */
+    suspend fun updateBoard(
+        slug: String,
+        baseline: KanbanBoardInfo,
+        draft: KanbanBoardEditorDraft,
+        projects: List<KanbanProject>,
+    ): KanbanBoardInfo {
+        val patch = KanbanBoardPatchPolicy.patch(baseline, draft, projects)
+        require(patch.isNotEmpty()) { KanbanBoardAdminMessages.NO_CHANGES }
+        val response = http.json("PATCH", "$NAMESPACE/boards/${pathId(slug)}", body = patch)
+        return boardInfo(response) ?: throw unreadableBoard()
+    }
+
+    private fun boardInfo(response: JsonObject): KanbanBoardInfo? =
+        KanbanParse.boardInfo(response["board"])
+
+    private fun unreadableBoard(): IOException =
+        IOException(tr("Hermes sent a Kanban reply Conduit didn't understand. Updating Hermes and Conduit usually fixes this."))
+
     suspend fun board(slug: String?): KanbanBoard =
         KanbanParse.board(http.json("GET", "$NAMESPACE/board", boardQuery(slug)))
 

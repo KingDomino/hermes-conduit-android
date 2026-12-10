@@ -108,6 +108,12 @@ fun ChatScreen(
      * opened any other way.
      */
     answeredCall: Int? = null,
+    /**
+     * Opens the Artifacts screen on this chat: its every id (live and stored,
+     * as iOS reads a chat by each of them), and its folder for the Folder
+     * screen's way in.
+     */
+    onOpenArtifacts: (sessionIds: List<String>, folder: String?) -> Unit = { _, _ -> },
 ) {
     var voiceOpen by remember { mutableStateOf(VoiceLaunch.take()) }
     LaunchedEffect(Unit) { VoiceLaunch.requests.collect { voiceOpen = true } }
@@ -128,6 +134,7 @@ fun ChatScreen(
     val busyInputMode by viewModel.busyInputMode.collectAsStateWithLifecycle()
     val attachments by viewModel.attachments.collectAsStateWithLifecycle()
     val contextMeter by viewModel.contextMeter.collectAsStateWithLifecycle()
+    val chatFolder by viewModel.folder.collectAsStateWithLifecycle()
 
     // The transcript's list state is shared with the pinned-replies sheet,
     // which scrolls it to a pinned reply.
@@ -511,6 +518,12 @@ fun ChatScreen(
                 onToggleDone = viewModel::toggleDone,
                 onArchive = viewModel::archive,
                 onDelete = { deleteOpen = true },
+                onArtifacts = {
+                    onOpenArtifacts(
+                        listOfNotNull(viewModel.ids.live, viewModel.ids.stored).filter { it.isNotBlank() },
+                        chatFolder,
+                    )
+                },
             )
 
             ComingSoonHost()
@@ -603,6 +616,7 @@ private fun ChatHeader(
     onToggleDone: () -> Unit,
     onArchive: () -> Unit,
     onDelete: () -> Unit,
+    onArtifacts: () -> Unit,
 ) {
     Box(
         modifier = Modifier
@@ -682,7 +696,7 @@ private fun ChatHeader(
                 )
                 DropdownMenuItem(
                     text = { Text(tr("Artifacts")) },
-                    onClick = { onMenuOpenChange(false); comingSoon() },
+                    onClick = { onMenuOpenChange(false); onArtifacts() },
                 )
                 DropdownMenuItem(
                     text = { Text(tr("Change Folder…")) },

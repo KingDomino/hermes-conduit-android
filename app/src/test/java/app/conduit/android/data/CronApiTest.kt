@@ -10,7 +10,9 @@ import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
@@ -100,5 +102,38 @@ class CronApiTest {
         assertEquals("/api/cron/delivery-targets?profile=default", server.takeRequest().path)
         assertEquals(listOf("local", "telegram"), targets.map { it.id })
         assertEquals(false, targets[1].homeTargetSet)
+    }
+
+    @Test
+    fun `blueprints are read for the profile`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"blueprints":[{"key":"morning","title":"Morning brief"}]}"""))
+        val blueprints = api().blueprints("work")
+        assertEquals("/api/cron/blueprints?profile=work", server.takeRequest().path)
+        assertEquals("morning", blueprints.single().key)
+    }
+
+    @Test
+    fun `a blueprint is instantiated with its filled values`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"job":{"id":"n1"}}"""))
+        val job = api().instantiateBlueprint("morning", mapOf("time" to "08:00"), "default")
+        val req = server.takeRequest()
+        assertEquals("POST", req.method)
+        assertEquals("/api/cron/blueprints/instantiate?profile=default", req.path)
+        assertEquals("""{"blueprint":"morning","values":{"time":"08:00"}}""", req.body.readUtf8())
+        assertEquals("n1", job?.id)
+    }
+
+    @Test
+    fun `change monitors are offered only from health 0 dot 21 dot 6`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"version":"0.21.6"}"""))
+        assertTrue(api().supportsAdvancedRun())
+        assertEquals("/api/health", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setBody("""{"version":"0.21.5"}"""))
+        assertFalse(api().supportsAdvancedRun())
+
+        // A health read that fails counts as no.
+        server.enqueue(MockResponse().setResponseCode(500).setBody("""{"detail":"boom"}"""))
+        assertFalse(api().supportsAdvancedRun())
     }
 }

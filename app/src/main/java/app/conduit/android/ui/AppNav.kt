@@ -260,6 +260,50 @@ fun AppNav(
             ChatRoute(viewModel = vm, nav = nav, profile = profile, stored = stored)
         }
 
+        // --- Folder: the chat's (or a project's) host files (iOS ⋯ › Artifacts › Folder) ---
+        composable(
+            route = ROUTE_WORKSPACE,
+            arguments = listOf(
+                navArgument(ARG_PATH) { type = NavType.StringType; defaultValue = "" },
+                navArgument(ARG_PROFILE) { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { entry ->
+            val path = entry.arguments?.getString(ARG_PATH).orEmpty().ifBlank { null }
+            val folderProfile = entry.arguments?.getString(ARG_PROFILE).orEmpty().ifBlank { null }
+            WorkspaceScreen(
+                connection = connection,
+                profile = folderProfile ?: profile.orEmpty(),
+                initialPath = path,
+                onBack = { nav.popBackStack() },
+            )
+        }
+
+        // --- Artifacts: what the open chat (or the profile's chats) produced ---
+        composable(
+            route = ROUTE_ARTIFACTS,
+            arguments = listOf(
+                navArgument(ARG_SESSIONS) { type = NavType.StringType; defaultValue = "" },
+                navArgument(ARG_FOLDER) { type = NavType.StringType; defaultValue = "" },
+                navArgument(ARG_PROFILE) { type = NavType.StringType; defaultValue = "" },
+            ),
+        ) { entry ->
+            val ids = entry.arguments?.getString(ARG_SESSIONS).orEmpty()
+                .split(',')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            val folder = entry.arguments?.getString(ARG_FOLDER).orEmpty().ifBlank { null }
+            val artifactsProfile = entry.arguments?.getString(ARG_PROFILE).orEmpty().ifBlank { null }
+                ?: profile.orEmpty()
+            ArtifactsScreen(
+                connection = connection,
+                profile = artifactsProfile,
+                sessionIds = ids,
+                chatFolder = folder,
+                onBack = { nav.popBackStack() },
+                onOpenFolder = { path -> nav.navigate(workspaceRoute(path, artifactsProfile)) },
+            )
+        }
+
     }
 }
 
@@ -318,12 +362,29 @@ private fun ChatRoute(
                 nav.navigate(ChatStoredRoute.build(stored, chatProfile))
             },
             answeredCall = answeredCall,
+            onOpenArtifacts = { ids, folder -> nav.navigate(artifactsRoute(ids, folder, profile)) },
         )
     }
 }
 
+
+private fun workspaceRoute(path: String?, profile: String?): String =
+    "workspace?$ARG_PATH=${Uri.encode(path.orEmpty())}&$ARG_PROFILE=${Uri.encode(profile.orEmpty())}"
+
+/**
+ * The Artifacts screen for a chat: its ids comma-joined (iOS reads a chat by
+ * every id it's known by), and its folder for the Folder screen's way in.
+ */
+private fun artifactsRoute(sessionIds: List<String>, folder: String?, profile: String?): String =
+    "artifacts?$ARG_SESSIONS=${Uri.encode(sessionIds.joinToString(","))}" +
+        "&$ARG_FOLDER=${Uri.encode(folder.orEmpty())}&$ARG_PROFILE=${Uri.encode(profile.orEmpty())}"
+
 private fun projectChatRoute(cwd: String, profile: String?): String =
     "project-chat?$ARG_CWD=${Uri.encode(cwd)}&$ARG_PROFILE=${Uri.encode(profile.orEmpty())}"
+
+private const val ARG_PATH = "path"
+private const val ARG_SESSIONS = "sessions"
+private const val ARG_FOLDER = "folder"
 
 private const val ROUTE_SIGNIN = "signin"
 private const val ROUTE_SESSIONS = "sessions"
@@ -333,4 +394,6 @@ private const val ROUTE_CHAT_NEW = "chat/new"
 private const val ARG_STORED = ChatStoredRoute.ARG_STORED
 private const val ARG_CWD = "cwd"
 private const val ARG_PROFILE = ChatStoredRoute.ARG_PROFILE
+private const val ROUTE_WORKSPACE = "workspace?$ARG_PATH={$ARG_PATH}&$ARG_PROFILE={$ARG_PROFILE}"
+private const val ROUTE_ARTIFACTS = "artifacts?$ARG_SESSIONS={$ARG_SESSIONS}&$ARG_FOLDER={$ARG_FOLDER}&$ARG_PROFILE={$ARG_PROFILE}"
 private const val ROUTE_CHAT_IN_FOLDER = "project-chat?$ARG_CWD={$ARG_CWD}&$ARG_PROFILE={$ARG_PROFILE}"

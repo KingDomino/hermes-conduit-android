@@ -250,7 +250,7 @@ fun ProjectCreateSheet(
 }
 
 @Composable
-private fun SheetSection(title: String, content: @Composable () -> Unit) {
+internal fun SheetSection(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()

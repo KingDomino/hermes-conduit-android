@@ -550,7 +550,9 @@ private fun ChatsHeader(
             border = androidx.compose.foundation.BorderStroke(1.dp, ConduitColors.overlay(0.16f)),
         ) {
             Row(modifier = Modifier.padding(horizontal = 2.dp)) {
-                HeaderIconButton(ConduitIcons.Folder, tr("Folders")) { comingSoon() }
+                // iOS `V2ChatsView.trailingControls` (V2ChatsView.swift:910-921): the
+                // folder button shows Projects, where it lists every project's chats.
+                HeaderIconButton(ConduitIcons.Folder, tr("Folders"), onClick = onProjects)
                 HeaderIconButton(ConduitIcons.Grid, tr("Projects"), onClick = onProjects)
                 HeaderFilterButton(filter = filter, onFilter = onFilter)
                 HeaderIconButton(ConduitIcons.Compose, tr("New chat"), onClick = onNewChat)

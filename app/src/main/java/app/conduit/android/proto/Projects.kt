@@ -69,11 +69,17 @@ data class ProjectProfileLanes(
     val sessionCount: Int get() = lanes.sumOf { it.sessions.size }
 }
 
-/** One folder in Hermes' host filesystem, for the project folder picker. */
+/**
+ * One folder or file in Hermes' host filesystem, for the project folder
+ * picker and the Folder screen. [size] and [modified] (epoch seconds) come
+ * with the plugin's workspace listing; Hermes' own listing has neither.
+ */
 data class WorkspaceEntry(
     val name: String,
     val path: String,
     val isDirectory: Boolean,
+    val size: Long? = null,
+    val modified: Double? = null,
 )
 
 /** A folder's listing, or why it couldn't be read (iOS `ProjectFolderPickerSheet.open`). */

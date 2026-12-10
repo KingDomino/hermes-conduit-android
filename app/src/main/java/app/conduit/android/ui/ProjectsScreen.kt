@@ -299,7 +299,7 @@ private fun ProjectsHeader(
             ) {
                 Icon(
                     Icons.Filled.SwapVert,
-                    contentDescription = "Sort Projects, ${sort.title}",
+                    contentDescription = tr("Sort Projects"),
                     tint = ConduitColors.TextSecondary,
                     modifier = Modifier.size(20.dp),
                 )

@@ -47,6 +47,9 @@ data class KanbanBoardInfo(
     val total: Int?,
     val isCurrent: Boolean,
     val archived: Boolean,
+    val description: String? = null,
+    val defaultWorkdir: String? = null,
+    val projectId: String? = null,
 ) {
     val displayName: String get() = name?.takeIf { it.isNotBlank() } ?: slug
 }
@@ -185,17 +188,8 @@ object KanbanParse {
 
     /** `GET /boards`. */
     fun boards(root: JsonObject): KanbanBoards {
-        val rows = (root["boards"] as? JsonArray).orEmpty().mapNotNull { element ->
-            val o = element as? JsonObject ?: return@mapNotNull null
-            val slug = text(o["slug"])?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            KanbanBoardInfo(
-                slug = slug,
-                name = text(o["name"]),
-                total = int(o["total"]),
-                isCurrent = (o["is_current"] as? JsonPrimitive)?.booleanOrNull ?: false,
-                archived = (o["archived"] as? JsonPrimitive)?.booleanOrNull ?: false,
-            )
-        }.filterNot { it.archived }
+        val rows = (root["boards"] as? JsonArray).orEmpty().mapNotNull(::boardInfo)
+            .filterNot { it.archived }
         val sent = text(root["current"])?.trim().orEmpty()
         val current = when {
             sent.isNotEmpty() && rows.any { it.slug == sent } -> sent
@@ -203,6 +197,35 @@ object KanbanParse {
         }
         return KanbanBoards(rows, current)
     }
+
+    /** One board's metadata, as `GET /boards` lists it and a board write echoes it; null without a slug. */
+    fun boardInfo(element: JsonElement?): KanbanBoardInfo? {
+        val o = element as? JsonObject ?: return null
+        val slug = text(o["slug"])?.takeIf { it.isNotBlank() } ?: return null
+        return KanbanBoardInfo(
+            slug = slug,
+            name = text(o["name"]),
+            total = int(o["total"]),
+            isCurrent = (o["is_current"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            archived = (o["archived"] as? JsonPrimitive)?.booleanOrNull ?: false,
+            description = text(o["description"]),
+            defaultWorkdir = text(o["default_workdir"]),
+            projectId = text(o["project_id"]),
+        )
+    }
+
+    /** `GET /projects`: the roster a board's project scope picks from. */
+    fun projects(root: JsonObject): List<KanbanProject> =
+        (root["projects"] as? JsonArray).orEmpty().mapNotNull { element ->
+            val o = element as? JsonObject ?: return@mapNotNull null
+            val id = text(o["id"])?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            KanbanProject(
+                id = id,
+                slug = text(o["slug"])?.takeIf { it.isNotBlank() } ?: id,
+                name = text(o["name"])?.takeIf { it.isNotBlank() } ?: id,
+                primaryPath = text(o["primary_path"])?.takeIf { it.isNotBlank() },
+            )
+        }
 
     /** `GET /tasks/{id}`. */
     fun taskDetail(root: JsonObject): KanbanTaskDetail? {

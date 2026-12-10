@@ -55,6 +55,12 @@ data class CronJob(
     val scheduleDisplay: String? = null,
     val script: String? = null,
     val skills: List<String> = emptyList(),
+    /** Job ids whose latest output joins this run; "self" is continuity (the job's own previous output). */
+    val contextFrom: List<String> = emptyList(),
+    /** A cheap monitor run first each tick; its unchanged output suppresses the agent run. */
+    val monitorScript: String? = null,
+    /** A URL checked first each tick, as [monitorScript] checks a script. */
+    val monitorUrl: String? = null,
     val state: String? = null,
     val model: String? = null,
     val provider: String? = null,
@@ -149,6 +155,9 @@ object CronParse {
             scheduleDisplay = text(o["schedule_display"]),
             script = text(o["script"]),
             skills = (o["skills"] as? JsonArray).orEmpty().mapNotNull(::text),
+            contextFrom = (o["context_from"] as? JsonArray).orEmpty().mapNotNull(::text),
+            monitorScript = text(o["monitor_script"]),
+            monitorUrl = text(o["monitor_url"]),
             state = text(o["state"]),
             model = text(o["model"]),
             provider = text(o["provider"]),
@@ -215,6 +224,47 @@ object CronParse {
             val o = element as? JsonObject ?: return@mapNotNull null
             val id = text(o["id"])?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
             CronDeliveryTarget(id, text(o["name"])?.takeIf { it.isNotEmpty() } ?: id, bool(o["home_target_set"]) ?: true)
+        }
+
+    /**
+     * `GET /api/cron/blueprints`: Hermes' ready-made jobs, in its order
+     * (iOS `CronBlueprint.init?(_:)`). A field of an unknown type is
+     * dropped, and a repeated field name keeps its first, so the form's
+     * identities stay unique.
+     */
+    fun blueprints(root: JsonObject): List<CronBlueprint> =
+        (root["blueprints"] as? JsonArray).orEmpty().mapNotNull { element ->
+            val o = element as? JsonObject ?: return@mapNotNull null
+            val key = text(o["key"])?.takeIf { it.isNotEmpty() } ?: return@mapNotNull null
+            val seenFieldNames = mutableSetOf<String>()
+            val fields = (o["fields"] as? JsonArray).orEmpty().map { raw ->
+                val field = raw as? JsonObject
+                val name = field?.let { text(it["name"]) }
+                val kind = field?.let { f -> CronBlueprint.Kind.entries.firstOrNull { it.wire == text(f["type"]) } }
+                if (field == null || name == null || kind == null || !seenFieldNames.add(name)) {
+                    null
+                } else {
+                    CronBlueprint.Field(
+                        name = name,
+                        kind = kind,
+                        label = text(field["label"])?.takeIf { it.isNotEmpty() } ?: name,
+                        defaultValue = text(field["default"]).orEmpty(),
+                        options = (field["options"] as? JsonArray).orEmpty()
+                            .map { text(it).orEmpty() }
+                            .filter { it.isNotEmpty() },
+                        optional = bool(field["optional"]) ?: false,
+                        help = text(field["help"]) ?: "",
+                    )
+                }
+            }.filterNotNull()
+            CronBlueprint(
+                key = key,
+                title = text(o["title"])?.takeIf { it.isNotEmpty() } ?: key,
+                summary = text(o["description"]) ?: "",
+                category = text(o["category"]) ?: "",
+                scheduleText = text(o["scheduleHuman"]) ?: "",
+                fields = fields,
+            )
         }
 
     private fun text(e: JsonElement?): String? {
@@ -593,22 +643,35 @@ data class CronScheduleDraft(
     }
 }
 
+/** The editor's change monitor: none, a pre-run script, or a URL checked first (iOS `CronMonitorMode`). */
+enum class CronMonitorMode { NONE, SCRIPT, URL }
+
 /**
  * The editor's form: a new job's POST body, or only the fields that changed
  * for an edit's PUT, so whatever the form doesn't show stays as it is (iOS
- * `CronJobDraft`). Trimmed to name, prompt, schedule and delivery; a job's
- * model, reasoning, script, skills, context and monitor are carried through
- * untouched (see [script], [runsAgent], [skills]) and edited on iOS only.
+ * `CronJobDraft`). Name, prompt, schedule and delivery always show; the
+ * Advanced card holds the run mode, pre-run [script], change monitor,
+ * [skills] and [continuity]. A job's model and reasoning are edited on iOS
+ * only, and are left untouched here.
  */
 data class CronJobDraft(
     val name: String = "",
     val prompt: String = "",
     val schedule: CronScheduleDraft = CronScheduleDraft(),
     val deliver: String = "local",
-    /** Carried from the job so [canSave] reads as iOS does; the editor doesn't change them. */
+    /** A pre-run script under Hermes' scripts folder; its output joins the prompt, or with `no_agent` is the message. */
     val script: String = "",
+    /** A job that runs no agent has no prompt or model to pin. */
     val runsAgent: Boolean = true,
+    /** The skills loaded before the prompt runs. */
     val skills: List<String> = emptyList(),
+    /** Each run sees the job's own previous output (`context_from`'s "self"). */
+    val continuity: Boolean = false,
+    /** Other jobs whose latest output joins this run; "self" is [continuity], never a ref of its own here. */
+    val contextFrom: List<String> = emptyList(),
+    val monitorMode: CronMonitorMode = CronMonitorMode.NONE,
+    val monitorScript: String = "",
+    val monitorUrl: String = "",
 ) {
     val canSave: Boolean
         get() {
@@ -616,6 +679,39 @@ data class CronJobDraft(
             if (!runsAgent) return script.trim().isNotEmpty()
             return prompt.trim().isNotEmpty() || script.trim().isNotEmpty() || skills.isNotEmpty()
         }
+
+    /** What the continuity toggle turns into: Hermes stores it as the reserved "self" entry. */
+    private val savedContextFrom: List<String>
+        get() = if (continuity) contextFrom + "self" else contextFrom
+
+    /**
+     * The monitor as Hermes stores it: one source, empty when off, and none
+     * for a script-only job (Hermes refuses that pairing).
+     */
+    private val savedMonitor: Pair<String, String>
+        get() {
+            if (!runsAgent) return "" to ""
+            return when (monitorMode) {
+                CronMonitorMode.NONE -> "" to ""
+                CronMonitorMode.SCRIPT -> monitorScript.trim() to ""
+                CronMonitorMode.URL -> "" to monitorUrl.trim()
+            }
+        }
+
+    /**
+     * What Hermes' create cannot take yet: a new job's monitor, saved as one
+     * edit after the job exists (iOS `createFollowUpUpdates`; the reasoning
+     * is the Model page's, which this editor doesn't show).
+     */
+    fun createFollowUpUpdates(): JsonObject? {
+        if (!runsAgent) return null
+        val (monitorScriptValue, monitorUrlValue) = savedMonitor
+        if (monitorScriptValue.isEmpty() && monitorUrlValue.isEmpty()) return null
+        return buildJsonObject {
+            if (monitorScriptValue.isNotEmpty()) put("monitor_script", monitorScriptValue)
+            if (monitorUrlValue.isNotEmpty()) put("monitor_url", monitorUrlValue)
+        }
+    }
 
     /** `POST /api/cron/jobs`, or null while the draft can't be saved. */
     fun createBody(): JsonObject? {
@@ -629,6 +725,8 @@ data class CronJobDraft(
             if (script.trim().isNotEmpty()) put("script", script.trim())
             if (!runsAgent) put("no_agent", true)
             if (skills.isNotEmpty()) put("skills", buildJsonArray { skills.forEach { add(JsonPrimitive(it)) } })
+            val context = savedContextFrom
+            if (context.isNotEmpty()) put("context_from", buildJsonArray { context.forEach { add(JsonPrimitive(it)) } })
         }
     }
 
@@ -639,17 +737,49 @@ data class CronJobDraft(
         val scheduleString = schedule.scheduleString
         if (scheduleString != null && scheduleString != original.schedule.scheduleString) put("schedule", scheduleString)
         if (deliver != original.deliver) put("deliver", deliver)
+        if (script.trim() != original.script.trim()) put("script", script.trim())
+        if (runsAgent != original.runsAgent) put("no_agent", !runsAgent)
+        if (skills != original.skills) {
+            put("skills", buildJsonArray { skills.forEach { add(JsonPrimitive(it)) } })
+        }
+        if (savedContextFrom != original.savedContextFrom) {
+            put("context_from", buildJsonArray { savedContextFrom.forEach { add(JsonPrimitive(it)) } })
+        }
+        val monitor = savedMonitor
+        if (monitor != original.savedMonitor) {
+            put("monitor_script", monitor.first)
+            put("monitor_url", monitor.second)
+        }
     }
 
     companion object {
-        fun from(job: CronJob) = CronJobDraft(
-            name = job.name ?: "",
-            prompt = job.prompt ?: "",
-            schedule = CronScheduleDraft.from(job.schedule, job.scheduleDisplay),
-            deliver = job.deliver?.takeIf { it.isNotEmpty() } ?: "local",
-            script = job.script ?: "",
-            runsAgent = job.noAgent != true,
-            skills = job.skills.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
-        )
+        fun from(job: CronJob): CronJobDraft {
+            val refs = job.contextFrom.map { it.trim() }.filter { it.isNotEmpty() }
+            val monitorScript = job.monitorScript ?: ""
+            val monitorUrl = job.monitorUrl ?: ""
+            val runsAgent = job.noAgent != true
+            val monitorMode = when {
+                runsAgent && monitorScript.trim().isNotEmpty() -> CronMonitorMode.SCRIPT
+                runsAgent && monitorUrl.trim().isNotEmpty() -> CronMonitorMode.URL
+                else -> CronMonitorMode.NONE
+            }
+            return CronJobDraft(
+                name = job.name ?: "",
+                prompt = job.prompt ?: "",
+                schedule = CronScheduleDraft.from(job.schedule, job.scheduleDisplay),
+                deliver = job.deliver?.takeIf { it.isNotEmpty() } ?: "local",
+                script = job.script ?: "",
+                runsAgent = runsAgent,
+                skills = job.skills.map { it.trim() }.filter { it.isNotEmpty() }.distinct(),
+                continuity = refs.any { it.equals(SELF, ignoreCase = true) },
+                contextFrom = refs.filterNot { it.equals(SELF, ignoreCase = true) },
+                monitorMode = monitorMode,
+                monitorScript = monitorScript,
+                monitorUrl = monitorUrl,
+            )
+        }
+
+        /** Hermes' reserved `context_from` entry for the job's own previous output. */
+        const val SELF = "self"
     }
 }
