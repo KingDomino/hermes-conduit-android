@@ -42,6 +42,23 @@ object SessionManagement {
     fun isCron(row: SessionSummary): Boolean = row.source?.trim()?.lowercase() == "cron"
 
     /**
+     * Whether a row is Pulse's home chat (iOS `isPulseHomeChat`,
+     * PulseFeed.swift): the feed's home id on a row of the feed's own
+     * profile. Pulse's chat shows as the Pulse screen, never as a chat row,
+     * in the list or in search. A row with no profile named is the default
+     * profile's, as the listing scopes it.
+     */
+    fun isPulseHome(row: SessionSummary, homeChatId: String?, homeProfile: String?): Boolean {
+        val home = homeChatId?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        if (row.id != home) return false
+        return profileOf(row.profile).equals(profileOf(homeProfile), ignoreCase = true)
+    }
+
+    /** A row's own profile, defaulting as the listing scopes it (iOS `rowProfile`). */
+    private fun profileOf(profile: String?): String =
+        profile?.trim()?.takeIf { it.isNotEmpty() } ?: "default"
+
+    /**
      * The filter's rows, `rows` being the chats and `cronRows` the scheduled
      * runs (iOS `V2FilterSelection.rows`, `Conduit/Views/V2/V2ChatsView.swift:242-289`):
      * All leaves the runs out but keeps a pinned one, as iOS's list does

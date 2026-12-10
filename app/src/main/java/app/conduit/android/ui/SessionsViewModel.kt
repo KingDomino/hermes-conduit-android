@@ -83,6 +83,10 @@ class SessionsViewModel(
     /** The listing's scheduled (cron) runs, split off so they list under Scheduled alone (iOS `cronSessions`). */
     private var cronRows: List<SessionSummary> = emptyList()
 
+    /** Pulse's home chat (iOS `pulseHomeChat`): its row never lists as a chat. */
+    private var pulseHomeChatId: String? = null
+    private var pulseHomeProfile: String? = null
+
     init {
         // Reopening the app resumes the saved sign-in before its socket is
         // open; a listing then would throw "socket is not open". Say the list
@@ -140,6 +144,18 @@ class SessionsViewModel(
                 _state.value.doneIds
             }
             val order = SessionManagement.reconcilingPins(sessions, _state.value.pinnedIds)
+            // Pulse's home chat (iOS `rememberPulseHome`): learned from the
+            // feed so its row can stay out of the list. Best-effort like
+            // iOS's refresh: a host without Pulse keeps the last known home.
+            try {
+                val page = connection.pulseApi()?.feed(proposals = false, looks = false)
+                if (page != null) {
+                    pulseHomeChatId = page.homeChatId
+                    pulseHomeProfile = page.profile
+                }
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+            }
             // iOS fetches cron runs apart from the main list (`source=cron` vs
             // `exclude_sources=cron`, AppState+SessionCatalog.swift:759-823);
             // Connection's one listing carries both, so split them here.
@@ -201,7 +217,11 @@ class SessionsViewModel(
         order: List<String> = _state.value.pinnedIds,
         done: Set<String> = _state.value.doneIds,
     ) {
+        // Pulse's home chat shows as the Pulse screen, not in Chats (iOS
+        // `isPulseHomeChat`): out of every section the publish works out,
+        // and so out of search, which reads these same lists.
         val visible = SessionManagement.visible(rows, archivedIds, deletedIds)
+            .filterNot { SessionManagement.isPulseHome(it, pulseHomeChatId, pulseHomeProfile) }
         val visibleCron = SessionManagement.visible(cronRows, archivedIds, deletedIds)
         val filtered = SessionManagement.filter(visible, visibleCron, done, _state.value.filter)
         _state.update {
