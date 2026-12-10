@@ -210,6 +210,14 @@ class Connection(
     private val knownChats = ConcurrentHashMap<String, ChatIds>()
 
     /**
+     * The profile each chat was opened or made under, when another than
+     * this sign-in's own (iOS `sessionProfiles`, HermesClient.swift): a
+     * request naming such a session goes to that profile, whose connection
+     * holds the resume the send needs.
+     */
+    private val sessionProfiles = ConcurrentHashMap<String, String>()
+
+    /**
      * True while the current socket has said it answers server→client
      * requests: Hermes never sends a clarify to a client that hasn't
      * (iOS `advertiseClientCapabilities`, `HermesClient.swift:2288`).
@@ -235,6 +243,7 @@ class Connection(
 
     init {
         socket.serverRequestHandler = { id, method, params -> onServerRequest(id, method, params) }
+        socket.sessionProfileLookup = { sessionId -> sessionProfiles[sessionId] }
         // `gateway.ready` is the first frame on every socket: say once per
         // connection that this client answers server requests, and learn
         // whether this socket speaks the session authority.
@@ -270,6 +279,7 @@ class Connection(
     suspend fun signIn(c: Credentials) {
         log("signIn")
         manualClose = false
+        sessionProfiles.clear()
         rest = null
         configApi = null
         _lastError.value = null
@@ -303,6 +313,7 @@ class Connection(
     fun resumeSaved(c: Credentials) {
         log("resumeSaved")
         manualClose = false
+        sessionProfiles.clear()
         rest = null
         configApi = null
         _lastError.value = null
@@ -557,6 +568,7 @@ class Connection(
         val stored = listOf("stored_session_id", "storedSessionId", "session_key")
             .firstNotNullOfOrNull { stringOf(obj[it])?.trim()?.takeIf { s -> s.isNotEmpty() } }
         sessionRevisions.noteFromResult(result, live, stored)
+        noteSessionProfile(profile, listOf(live, stored))
         // The eager title write materializes the lazy row before any open.
         setSessionTitle(live, BotMode.CANONICAL_CHAT_TITLE, profile)
         return stored
@@ -799,6 +811,7 @@ class Connection(
         val stored = stringOf(obj["stored_session_id"]) ?: live ?: ""
         val ids = ChatIds(live = live, stored = stored)
         registerChat(ids)
+        noteSessionProfile(profile, listOf(live, stored))
         sessionRevisions.noteFromResult(result, ids.live, ids.stored)
         return ids
     }
@@ -827,6 +840,12 @@ class Connection(
         val storedId = stringOf(obj["resumed"]) ?: stored
         val ids = ChatIds(live = live, stored = storedId)
         registerChat(ids)
+        // The profile the resume went to: the one named, else the one
+        // recorded for this chat (iOS `noteSessionProfile` at resume).
+        noteSessionProfile(
+            profile?.takeIf { it.isNotBlank() } ?: sessionProfiles[stored],
+            listOf(stored, ids.live, ids.stored),
+        )
         sessionRevisions.noteFromResult(result, stored, ids.live, ids.stored)
         val running = (obj["running"] as? JsonPrimitive)?.booleanOrNull ?: false
         val messages = Parse.transcript(result)
@@ -1954,6 +1973,24 @@ class Connection(
     private fun registerChat(ids: ChatIds) {
         knownChats[ids.stored] = ids
         ids.live?.let { knownChats[it] = ids }
+    }
+
+    /**
+     * Records the profile [ids] were opened or made under, when it is
+     * another than this sign-in's own; the own profile (or none) forgets
+     * them, so they take the socket's scope again (iOS `noteSessionProfile`,
+     * HermesClient.swift:2702). A resume that names no profile keeps the
+     * one recorded for the chat.
+     */
+    private fun noteSessionProfile(profile: String?, ids: Iterable<String?>) {
+        val named = profile?.trim().orEmpty()
+        val own = profileName().trim().ifEmpty { DEFAULT_PROFILE }
+        val isOwn = named.isEmpty() || named.equals(own, ignoreCase = true)
+        for (raw in ids) {
+            val id = raw?.trim().orEmpty()
+            if (id.isEmpty()) continue
+            if (isOwn) sessionProfiles.remove(id) else sessionProfiles[id] = named
+        }
     }
 
     /** Resolve a caller-supplied id (live or stored) to the LIVE id when known. */

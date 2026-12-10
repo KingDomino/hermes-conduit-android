@@ -75,6 +75,39 @@ class SessionsViewModelTest {
         assertEquals(listOf("default"), conn.doneIdsCalls)
     }
 
+    @Test
+    fun `a failed profile switch keeps the saved profile`() = runTest {
+        // The store flips only once the new sign-in works: a refusal must
+        // not strand the app signed in (on reconnect) under a profile whose
+        // sign-in just failed, with the header and the list disagreeing.
+        val conn = FakeConnection(signInError = RuntimeException("refused")).apply {
+            sessionsResult = fixtureSessions()
+            saved = store.load()
+        }
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+
+        vm.switchProfile("conduit-chan")
+        advanceUntilIdle()
+
+        assertEquals("default", store.load()?.profile)
+        assertEquals("default", vm.state.value.currentProfile)
+        assertNotNull(vm.state.value.error)
+    }
+
+    @Test
+    fun `a successful profile switch saves the new profile`() = runTest {
+        val conn = connection()
+        val vm = SessionsViewModel(conn, store)
+        advanceUntilIdle()
+
+        vm.switchProfile("conduit-chan")
+        advanceUntilIdle()
+
+        assertEquals("conduit-chan", store.load()?.profile)
+        assertEquals("conduit-chan", vm.state.value.currentProfile)
+    }
+
     // --- pin / unpin ---
 
     @Test
