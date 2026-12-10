@@ -81,8 +81,9 @@ Recommendation: option 1 for the first Play release, 2 later if people ask.
   Mira, Piko, Riri) or the iOS app icon. The creator advised (2026-12-10)
   not to use his icon for Play ("people hate anime around here"), so the
   Android launcher and notification icons show an original character made
-  for Android (generated 2026-12-10, in `docs/play/assets/`), and no crew
-  artwork ships in the app or store assets.
+  for Android (generated 2026-12-10, in `docs/play/assets/`; the launcher
+  uses the minimalist variant, the detailed portrait appears only in the
+  store banner), and no crew artwork ships in the app or store assets.
   Screenshots therefore show no crew artwork either. (Pictures a user sets
   for their own bots on their own Hermes are their server's data, fetched
   at runtime — never bundled.)
