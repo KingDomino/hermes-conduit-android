@@ -1,6 +1,6 @@
 # Conduit for Android: Privacy Policy
 
-*DRAFT, last updated: 2026-12-09. Fill in the bracketed items and review before publishing. This is not legal advice.*
+*DRAFT, last updated: 2026-12-10. Fill in the contact email and review before publishing. This is not legal advice.*
 
 Conduit for Android ("the app") is an independent, open-source client for a
 Hermes server that **you** run or have access to. It is not affiliated with or
@@ -25,8 +25,8 @@ or crash-reporting service.
 - **Speech.** Dictation uses your phone's own speech recognition service (which
   may be provided by Google or another vendor under their policy) or, if you pick it, your Hermes server. Read Aloud uses your phone's text-to-speech or your Hermes server.
 
-- **Location (only if you turn it on in Settings > Location).** While you talk to Hermes, or when you open the app, Conduit can send your phone's position, at the detail you choose (saved places only, your area, or precise), to the Hermes profile you picked. It is encrypted on your phone before it is sent, goes only to your Hermes server (never to the developer or the notification relay), and the app does not follow you in the background. You can pause it, choose how long the server keeps it, and delete it from the server in the same screen. Saved places' coordinates stay on your phone.
-- **Health data (only if you turn it on in Settings > Health).** Conduit reads the groups you choose (such as steps, heart rate, sleep, workouts, weight) from Health Connect, with your permission in Health Connect, and sends them, encrypted on your phone, to your Hermes server only. It is never sent to the developer, never used for advertising and never sold. Turn it off in the same screen, optionally deleting what the server holds.
+- **Location (only if you turn it on in Settings > Location).** While you talk to Hermes, or when you open the app, Conduit can send your phone's position, at the detail you choose (saved places only, your area, or precise), to the Hermes profile you picked. It is encrypted on your phone before it is sent and goes only to your Hermes server (never to the developer or the notification relay). If you also turn on background sharing at Precise, or Walking past in Pulse, the app asks Android for background location so it can notice when you walk past a kind of shop Pulse asked it to watch while the app is closed; those entries are reported to your Hermes server the same way. You can pause it, choose how long the server keeps it, and delete it from the server in the same screen. Saved places' coordinates stay on your phone.
+- **Health data (only if you turn it on in Settings > Health).** Conduit reads the groups you choose (such as steps, heart rate, sleep, workouts, weight — including older history when you choose a history window in that screen) from Health Connect, with your permission in Health Connect, and sends them, encrypted on your phone, to your Hermes server only. It is never sent to the developer, never used for advertising and never sold. Turn it off in the same screen, optionally deleting what the server holds.
 
 ## Stored on your device
 
@@ -39,17 +39,14 @@ the app to remove everything.
 
 ## Notifications
 
-[CHOOSE ONE and delete the other]
-
-- **Option 1 (no push in this version):** The app shows notifications only while it is connected to your server. No notification service is used.
-- **Option 2 (shared relay run by the developer):** If you turn on notifications, the app registers an anonymous Firebase Cloud Messaging token with a notification relay operated by [NAME]. Notification contents are encrypted on your server so that the relay and Google cannot read them; the relay and Google see that a notification was sent and its timing. Turn notifications off in Settings > Notifications to delete the registration.
+If you turn on notifications, the app registers an anonymous Firebase Cloud Messaging token with the notification relay you pair it with — a relay you run yourself; the developer operates none and receives nothing. Notification contents are encrypted on your Hermes server so that the relay and Google cannot read them; the relay and Google see that a notification was sent and its timing. Turn notifications off in Settings > Notifications to delete the registration.
 
 ## Permissions
 
 - **Internet / network state:** to reach your server.
 - **Microphone:** only when you use dictation or voice conversation.
 - **Notifications:** to show alerts if you enable them.
-- **Location (approximate and precise):** only after you turn on Settings > Location, and only while the app is open.
+- **Location (approximate and precise):** only after you turn on Settings > Location. The background-location permission is asked for only when background sharing at Precise (or Pulse Walking past) is on, so geofences can report shops you walk past; nothing is tracked while those are off.
 - **Health Connect (read only, per group):** only after you turn on Settings > Health and allow each in Health Connect.
 - **Camera:** the app opens your phone's camera app to take a picture; it does not access the camera itself.
 
