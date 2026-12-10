@@ -169,6 +169,10 @@ class MainActivity : FragmentActivity() {
                     profile = intent.getStringExtra(PushNotifier.EXTRA_PROFILE),
                     startVoice = startVoice,
                     callId = if (startVoice) answeredCall else null,
+                    type = intent.getStringExtra(PushNotifier.EXTRA_TYPE),
+                    durableSessionId = intent.getStringExtra(PushNotifier.EXTRA_DURABLE_SESSION_ID),
+                    hasDecision = intent.getBooleanExtra(PushNotifier.EXTRA_HAS_DECISION, false),
+                    hasCall = intent.getBooleanExtra(PushNotifier.EXTRA_HAS_CALL, false),
                 ),
             )
         }

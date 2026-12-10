@@ -145,7 +145,14 @@ object NotificationActions {
             return null
         }
         val chat = routing.text("stored_session_id") ?: routing.text("session_id") ?: return null
-        return PushTap(sessionId = chat, profile = routing.text("profile"))
+        return PushTap(
+            sessionId = chat,
+            profile = routing.text("profile"),
+            type = routing.text("type"),
+            durableSessionId = routing.text("stored_session_id") ?: routing.text("session_key"),
+            hasDecision = routing["decision"] is JsonObject,
+            hasCall = routing["call"] is JsonObject,
+        )
     }
 
     /**

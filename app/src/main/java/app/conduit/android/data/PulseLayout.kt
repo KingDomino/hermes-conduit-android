@@ -86,6 +86,14 @@ data class PulseLayout(
 }
 
 /**
+ * Whether [card] links a chat to open (iOS `pulseCardHasChat`,
+ * PulseFeed.swift): not Pulse's own hidden home chat, nor a Kanban task's
+ * worker, which Hermes won't reopen as a chat.
+ */
+fun pulseCardHasChat(card: PulseCard, homeChatId: String?): Boolean =
+    card.chatId.isNotEmpty() && card.chatId != homeChatId && card.kanbanTask == null
+
+/**
  * A filter on the Pulse screen (iOS `PulseFilter`): the cards under one
  * heading, with a status card in trouble under Warning or Failing apart
  * from its heading's. A brief counts once, as Morning brief.

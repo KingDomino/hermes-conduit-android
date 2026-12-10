@@ -572,6 +572,7 @@
     <string name="l_4d7da83167f0" formatted="false">"Tidak ada layar di host ini"</string>
     <string name="l_4da1edb79b22" formatted="false">"Respons terputus oleh koreksi pengguna."</string>
     <string name="l_4da9c9af9631" formatted="false">"Kamera"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · Tindak lanjut"</string>
     <string name="l_4e04d804c274" formatted="false">"Hentikan timer"</string>
     <string name="l_4e149bb6c820" formatted="false">"Login tersimpan"</string>
     <string name="l_4e18a3ff3237" formatted="false">"Terhubung. Server suara Anda menjawab dalam %s ms."</string>
@@ -835,6 +836,7 @@
     <string name="l_73adb0275495" formatted="false">"Model diubah"</string>
     <string name="l_741721b878ea" formatted="false">"Tampilkan file yang hilang"</string>
     <string name="l_74318eb2624e" formatted="false">"Segera, dengan notifikasi"</string>
+    <string name="l_746ad961222c" formatted="false">"Pulse punya sesuatu untuk Anda."</string>
     <string name="l_747bfac4990a" formatted="false">"Yang Anda lakukan pada kartu serupa membuatnya disisihkan"</string>
     <string name="l_7497930b0c2b_other" formatted="false">"%s percakapan"</string>
     <string name="l_7497c4908954" formatted="false">"Hermes masih sibuk di obrolan ini. Coba lagi sebentar lagi."</string>
@@ -906,6 +908,7 @@
     <string name="l_80071cd75107" formatted="false">"Peta"</string>
     <string name="l_8031a0d2159c" formatted="false">"Sama dengan %s"</string>
     <string name="l_80761b5c800c" formatted="false">"Informasi app dan penanganan data"</string>
+    <string name="l_8088b06464a8" formatted="false">"Ringkasan pagimu"</string>
     <string name="l_808d7dca8a74" formatted="false">"Default"</string>
     <string name="l_80b792c442b9" formatted="false">"Arahkan eksekusi saat ini"</string>
     <string name="l_80b7b7bbb980" formatted="false">"Panggilan bebas genggam melalui server suara yang Anda jalankan, seperti Hugging Face speech-to-speech. Semua yang Anda ucapkan dikirim ke Hermes sebagai giliran di chat panggilan, dan balasan Hermes diucapkan saat ditulis."</string>
@@ -1467,6 +1470,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"Salin Perintah"</string>
     <string name="l_ca2414298ccb" formatted="false">"Tingkat agen delegasi yang dapat memulai delegasinya sendiri. 1 berarti delegasi tidak bisa."</string>
     <string name="l_ca4a7357765b" formatted="false">"Suara perlu perhatian"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"Pulse memperhatikan sesuatu"</string>
     <string name="l_ca8618d65111" formatted="false">"Gunakan opsi ini jika Conduit dan mesin Hermes berada di jaringan rumah atau lokal yang sama."</string>
     <string name="l_cb0cb170d106" formatted="false">"Server"</string>
     <string name="l_cb4780f87455" formatted="false">"24 jam"</string>

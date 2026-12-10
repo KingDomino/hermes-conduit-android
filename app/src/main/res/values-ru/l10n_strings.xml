@@ -596,6 +596,7 @@
     <string name="l_4d7da83167f0" formatted="false">"На этом хосте нет экрана"</string>
     <string name="l_4da1edb79b22" formatted="false">"Ответ прерван исправлением пользователя."</string>
     <string name="l_4da9c9af9631" formatted="false">"Камера"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · Продолжение"</string>
     <string name="l_4e04d804c274" formatted="false">"Остановить таймер"</string>
     <string name="l_4e149bb6c820" formatted="false">"Вход сохранён"</string>
     <string name="l_4e18a3ff3237" formatted="false">"Подключено. Ваш речевой сервер ответил за %s мс."</string>
@@ -868,6 +869,7 @@
     <string name="l_73adb0275495" formatted="false">"Модель изменена"</string>
     <string name="l_741721b878ea" formatted="false">"Показывать отсутствующие файлы"</string>
     <string name="l_74318eb2624e" formatted="false">"Сразу, с уведомлением"</string>
+    <string name="l_746ad961222c" formatted="false">"У Pulse есть кое-что для вас."</string>
     <string name="l_747bfac4990a" formatted="false">"Не показано из-за того, что вы делали с похожими карточками"</string>
     <string name="l_7497930b0c2b_few" formatted="false">"%s чата"</string>
     <string name="l_7497930b0c2b_many" formatted="false">"%s чатов"</string>
@@ -942,6 +944,7 @@
     <string name="l_80071cd75107" formatted="false">"Карты"</string>
     <string name="l_8031a0d2159c" formatted="false">"Как у «%s»"</string>
     <string name="l_80761b5c800c" formatted="false">"Сведения о приложении и обработка данных"</string>
+    <string name="l_8088b06464a8" formatted="false">"Ваша утренняя сводка"</string>
     <string name="l_808d7dca8a74" formatted="false">"По умолчанию"</string>
     <string name="l_80b792c442b9" formatted="false">"Скорректировать текущий запуск"</string>
     <string name="l_80b7b7bbb980" formatted="false">"Звонок без рук через ваш собственный речевой сервер, например Hugging Face speech-to-speech. Всё, что вы говорите, уходит Hermes как ход в чате звонка, а ответ Hermes произносится по мере написания."</string>
@@ -1527,6 +1530,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"Скопировать команду"</string>
     <string name="l_ca2414298ccb" formatted="false">"Сколько уровней делегатов могут запускать своих. 1 — делегаты не могут."</string>
     <string name="l_ca4a7357765b" formatted="false">"Голос требует внимания"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"Pulse кое-что заметил"</string>
     <string name="l_ca8618d65111" formatted="false">"Выберите этот вариант, если Conduit и компьютер с Hermes находятся в одной домашней или локальной сети."</string>
     <string name="l_cb0cb170d106" formatted="false">"Сервер"</string>
     <string name="l_cb4780f87455" formatted="false">"24 часа"</string>

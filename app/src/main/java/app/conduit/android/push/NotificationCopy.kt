@@ -5,7 +5,9 @@ import app.conduit.android.data.trf
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
 
 /**
  * The words on a Conduit notification, the Android port of iOS
@@ -109,7 +111,10 @@ object NotificationCopy {
             }
         }
         val title = labelTitle(label, content)
-        val finalTitle = title ?: hostTitle
+        // Main's label list doesn't know pulse labels; Pulse's table does
+        // (iOS NotificationCopy.preview).
+        val pulseTitle = if (title == null && label.startsWith("pulse.")) pulseTitle(label, content) else null
+        val finalTitle = title ?: pulseTitle ?: hostTitle
         // A call's title names its bot already.
         val subtitle = if (label == "call.requested" && title != null) null else profileLine(content, finalTitle)
         if (label == "call.requested") {
@@ -117,7 +122,26 @@ object NotificationCopy {
             val line = call?.let { callLine(it, botName(content)) }
             return Preview(title = finalTitle, subtitle = subtitle, body = line ?: hostBody)
         }
+        if (label.startsWith("pulse.") && (content["private"] as? JsonPrimitive)?.booleanOrNull == true) {
+            // A private Pulse push (a birthday, a gift, health or money):
+            // the host sent only this line, in English.
+            return Preview(title = finalTitle, subtitle = subtitle, body = tr("Pulse has something for you."))
+        }
         return Preview(title = finalTitle, subtitle = subtitle, body = hostBody)
+    }
+
+    /**
+     * What Pulse brings (`pulse.<kind>`), titled by itself: its chat is
+     * hidden. A report says how many things it noticed (`count`).
+     */
+    private fun pulseTitle(label: String, content: JsonObject): String? = when (label) {
+        "pulse.noticed" -> {
+            val count = (content["count"] as? JsonPrimitive)?.intOrNull
+            if (count != null && count > 1) trf("Pulse noticed %d things", count) else tr("Pulse noticed something")
+        }
+        "pulse.brief" -> tr("Your morning brief")
+        "pulse.followup" -> tr("Pulse · Follow-up")
+        else -> null
     }
 
     /**

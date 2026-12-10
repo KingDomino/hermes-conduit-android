@@ -588,6 +588,7 @@
     <string name="l_4d7da83167f0" formatted="false">"Sem tela neste host"</string>
     <string name="l_4da1edb79b22" formatted="false">"Resposta interrompida por uma correção do usuário."</string>
     <string name="l_4da9c9af9631" formatted="false">"Câmera"</string>
+    <string name="l_4db7574a130c" formatted="false">"Pulse · Acompanhamento"</string>
     <string name="l_4e04d804c274" formatted="false">"Parar timer"</string>
     <string name="l_4e149bb6c820" formatted="false">"Login salvo"</string>
     <string name="l_4e18a3ff3237" formatted="false">"Conectado. Seu servidor de voz respondeu em %s ms."</string>
@@ -857,6 +858,7 @@
     <string name="l_73adb0275495" formatted="false">"Modelo alterado"</string>
     <string name="l_741721b878ea" formatted="false">"Mostrar arquivos ausentes"</string>
     <string name="l_74318eb2624e" formatted="false">"Na hora, com notificação"</string>
+    <string name="l_746ad961222c" formatted="false">"O Pulse tem algo para você."</string>
     <string name="l_747bfac4990a" formatted="false">"O que você fez com cartões parecidos deixou isso de fora"</string>
     <string name="l_7497930b0c2b_many" formatted="false">"%s de conversas"</string>
     <string name="l_7497930b0c2b_one" formatted="false">"%s conversa"</string>
@@ -930,6 +932,7 @@
     <string name="l_80071cd75107" formatted="false">"Mapas"</string>
     <string name="l_8031a0d2159c" formatted="false">"Igual a %s"</string>
     <string name="l_80761b5c800c" formatted="false">"Informações do app e tratamento de dados"</string>
+    <string name="l_8088b06464a8" formatted="false">"Seu resumo da manhã"</string>
     <string name="l_808d7dca8a74" formatted="false">"Padrão"</string>
     <string name="l_80b792c442b9" formatted="false">"Orientar a execução atual"</string>
     <string name="l_80b7b7bbb980" formatted="false">"Uma chamada viva-voz por um servidor de fala que você roda, como o Hugging Face speech-to-speech. Tudo o que você diz vai para o Hermes como um turno no chat da chamada, e a resposta do Hermes é falada enquanto é escrita."</string>
@@ -1507,6 +1510,7 @@
     <string name="l_ca07079c8bbb" formatted="false">"Copiar comando"</string>
     <string name="l_ca2414298ccb" formatted="false">"Níveis de agentes delegados que podem iniciar os seus. 1 significa que os delegados não podem."</string>
     <string name="l_ca4a7357765b" formatted="false">"A voz requer atenção"</string>
+    <string name="l_ca7dec8eec42" formatted="false">"O Pulse notou algo"</string>
     <string name="l_ca8618d65111" formatted="false">"Use esta opção quando o Conduit e a máquina do Hermes estiverem na mesma rede doméstica ou local."</string>
     <string name="l_cb0cb170d106" formatted="false">"Servidor"</string>
     <string name="l_cb4780f87455" formatted="false">"24 horas"</string>

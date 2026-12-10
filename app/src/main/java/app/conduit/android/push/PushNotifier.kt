@@ -28,7 +28,33 @@ data class PushTap(
     val startVoice: Boolean = false,
     /** That call's notification id, the connection to end when its voice screen closes; null without one. */
     val callId: Int? = null,
-)
+    /** The push's type (`response.ready` for a reply), when routing carried one. */
+    val type: String? = null,
+    /** The durable conversation id the payload explicitly carried (`stored_session_id`/`session_key`). */
+    val durableSessionId: String? = null,
+    /** The push carried a structured decision to answer. */
+    val hasDecision: Boolean = false,
+    /** The push carried a call request. */
+    val hasCall: Boolean = false,
+) {
+    /**
+     * Whether this tap could be a Pulse reply push (iOS `opensPulseScreen`,
+     * PulseFeed.swift): a plain reply tap — no Reply words, no decision, no
+     * call. The caller still checks the tap's chat is Pulse's home chat.
+     */
+    val mightOpenPulseScreen: Boolean
+        get() = type == "response.ready" && reply == null && !startVoice && !hasDecision && !hasCall
+
+    /** Whether this tap is a reply from Pulse's own chat, which opens the Pulse screen where it is a card. */
+    fun isPulseHomeReply(homeChatId: String?, homeProfile: String?): Boolean {
+        if (!mightOpenPulseScreen) return false
+        val home = homeChatId?.trim()?.takeIf { it.isNotEmpty() } ?: return false
+        if (sessionId != home && durableSessionId != home) return false
+        val tapProfile = profile?.trim()?.takeIf { it.isNotEmpty() } ?: return true
+        val homeName = homeProfile?.trim()?.takeIf { it.isNotEmpty() } ?: "default"
+        return tapProfile.equals(homeName, ignoreCase = true)
+    }
+}
 
 /** The tap a launched or foregrounded MainActivity handed over, until AppNav routes it. */
 object PushTapBus {
@@ -289,7 +315,14 @@ class PushNotifier(
         }
         val tap = routing?.let { routed ->
             (routed.string("stored_session_id") ?: routed.string("session_id"))?.let { chat ->
-                PushTap(sessionId = chat, profile = routed.string("profile"))
+                PushTap(
+                    sessionId = chat,
+                    profile = routed.string("profile"),
+                    type = routed.string("type"),
+                    durableSessionId = routed.string("stored_session_id") ?: routed.string("session_key"),
+                    hasDecision = routed["decision"] is JsonObject,
+                    hasCall = routed["call"] is JsonObject,
+                )
             }
         }
         val notificationId = (collapseId ?: threadId ?: type ?: "conduit").hashCode() and 0x7fffffff
@@ -298,10 +331,7 @@ class PushNotifier(
 
         val intent = Intent(context, app.conduit.android.MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            tap?.let {
-                putExtra(EXTRA_SESSION_ID, it.sessionId)
-                it.profile?.let { profile -> putExtra(EXTRA_PROFILE, profile) }
-            }
+            tap?.let { putPushTap(it) }
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -433,10 +463,7 @@ class PushNotifier(
         val notificationId = NotificationActions.notSentId(sessionId ?: tap?.sessionId)
         val intent = Intent(context, app.conduit.android.MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            tap?.let {
-                putExtra(EXTRA_SESSION_ID, it.sessionId)
-                it.profile?.let { profile -> putExtra(EXTRA_PROFILE, profile) }
-            }
+            tap?.let { putPushTap(it) }
         }
         val pendingIntent = PendingIntent.getActivity(
             context,
@@ -493,9 +520,23 @@ class PushNotifier(
     private fun JsonObject.string(key: String): String? =
         (this[key] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotEmpty() }
 
+    /** What a tap carries into MainActivity: the chat, and the routing words AppNav needs to open Pulse's screen for a Pulse reply. */
+    private fun Intent.putPushTap(tap: PushTap) {
+        putExtra(EXTRA_SESSION_ID, tap.sessionId)
+        tap.profile?.let { putExtra(EXTRA_PROFILE, it) }
+        tap.type?.let { putExtra(EXTRA_TYPE, it) }
+        tap.durableSessionId?.let { putExtra(EXTRA_DURABLE_SESSION_ID, it) }
+        putExtra(EXTRA_HAS_DECISION, tap.hasDecision)
+        putExtra(EXTRA_HAS_CALL, tap.hasCall)
+    }
+
     companion object {
         const val EXTRA_SESSION_ID = "app.conduit.android.push.session_id"
         const val EXTRA_PROFILE = "app.conduit.android.push.profile"
+        const val EXTRA_TYPE = "app.conduit.android.push.type"
+        const val EXTRA_DURABLE_SESSION_ID = "app.conduit.android.push.durable_session_id"
+        const val EXTRA_HAS_DECISION = "app.conduit.android.push.has_decision"
+        const val EXTRA_HAS_CALL = "app.conduit.android.push.has_call"
 
         /** The APNs-shaped payload a notification's button re-evaluates. */
         const val EXTRA_PAYLOAD = "app.conduit.android.push.payload"

@@ -362,7 +362,16 @@ class NotificationActionsTest {
             payload = sealedApproval(), records = listOf(record),
             knownGatewayIds = emptySet(), keysProvisioned = true, now = now,
         )
-        assertEquals(PushTap(sessionId = "durable-456", profile = "work"), tap)
+        assertEquals(
+            PushTap(
+                sessionId = "durable-456",
+                profile = "work",
+                type = "approval.needed",
+                durableSessionId = "durable-456",
+                hasDecision = true,
+            ),
+            tap,
+        )
     }
 
     private fun status(value: String): JsonObject = buildJsonObject { put("status", value) }

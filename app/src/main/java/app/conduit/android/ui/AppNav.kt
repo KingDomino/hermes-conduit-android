@@ -63,6 +63,22 @@ fun AppNav(
         // A call answered on the phone: its chat opens its voice conversation
         // once, and its close ends the call (iOS' answer opens voice).
         if (tap.startVoice) CallVoiceStart.put(tap.sessionId, tap.callId)
+        // A reply Pulse pushed from its own chat opens the Pulse screen,
+        // where it is a card (iOS `opensPulseScreen`); decisions, calls and
+        // answered replies still open the chat.
+        if (tap.mightOpenPulseScreen) {
+            val page = try {
+                connection.pulseApi()?.feed(proposals = false, looks = false)
+            } catch (t: Throwable) {
+                if (t is kotlinx.coroutines.CancellationException) throw t
+                null
+            }
+            if (tap.isPulseHomeReply(page?.homeChatId, page?.profile)) {
+                nav.navigate(ROUTE_PULSE) { launchSingleTop = true }
+                PushTapBus.consume()
+                return@LaunchedEffect
+            }
+        }
         nav.navigate(ChatStoredRoute.build(tap.sessionId, tap.profile)) { launchSingleTop = true }
         PushTapBus.consume()
     }
