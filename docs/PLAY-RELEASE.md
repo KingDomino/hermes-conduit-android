@@ -229,7 +229,10 @@ Android Gradle Plugin new enough for API 36 (8.13.2 is).
 ### 5.1 Location and health: Play's sensitive-permission rules (read before the first upload)
 
 Settings > Location and Settings > Health send data to the user's own Hermes server,
-sealed end to end, only after the user turns each on. Play treats both as sensitive:
+sealed end to end, only after the user turns each on. Play treats both as sensitive.
+Ready-to-paste declaration text (background location, Health, full-screen intent,
+Data safety, content rating, reviewer access) lives in
+[`play/DECLARATIONS.md`](play/DECLARATIONS.md); this section keeps the reasoning.
 
 - **Location (foreground, plus opted-in background).** The manifest declares
   `ACCESS_COARSE_LOCATION`, `ACCESS_FINE_LOCATION` and
