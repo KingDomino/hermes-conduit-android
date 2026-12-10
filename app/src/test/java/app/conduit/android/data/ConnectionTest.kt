@@ -821,6 +821,8 @@ class ConnectionTest {
         val conn = connection()
         conn.signIn(tokenCreds())
 
+        // signIn returns on the client's onOpen; the fake server sets its socket on its own thread.
+        withTimeout(5_000) { while (listener.socket == null) delay(10) }
         listener.socket!!.send(
             """{"jsonrpc":"2.0","method":"event","params":{"type":"gateway.ready","payload":{"session_authority":true}}}""",
         )
