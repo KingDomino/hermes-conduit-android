@@ -1,6 +1,8 @@
 package app.conduit.android.ui
 
+import androidx.activity.compose.BackHandler
 import app.conduit.android.data.tr
+import androidx.activity.compose.BackHandler
 import app.conduit.android.data.trf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -157,6 +159,8 @@ fun GroupChatsScreen(connection: ConduitConnection, onBack: () -> Unit) {
         )
         return
     }
+
+    BackHandler(onBack = onBack)
 
     Column(Modifier.fillMaxSize()) {
         Row(
@@ -419,6 +423,7 @@ private fun GroupRoomScreen(
 ) {
     val session = remember(room.roomId) { GroupRoomSession(api, room, capabilities) }
     val state by session.state.collectAsStateWithLifecycle()
+    BackHandler(onBack = onBack)
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     // The roster and its pictures: a member's face, as iOS draws each bot's

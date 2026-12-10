@@ -127,7 +127,7 @@ fun SessionsScreen(
     onAddDashboard: () -> Unit = {},
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    var selectedTab by remember { mutableStateOf(0) }
+    var selectedTab by rememberSaveable { mutableStateOf(0) }
     var searchQuery by remember { mutableStateOf("") }
     var profileSheetOpen by remember { mutableStateOf(false) }
     // The Chats list's open/closed sections are kept on this phone, as iOS
@@ -968,7 +968,7 @@ internal fun SessionRow(
             Column(modifier = Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = session.title.ifBlank { "Untitled" },
+                        text = session.title.ifBlank { tr("Untitled chat") },
                         fontSize = 16.sp,
                         lineHeight = 19.sp,
                         fontWeight = FontWeight.SemiBold,
@@ -1166,10 +1166,10 @@ private fun SettingsTab(
                     Icons.Outlined.SettingsInputAntenna,
                     statusDot = if (connected) ConduitColors.Success else ConduitColors.Attention,
                 ) { onOpenInfo("connection") },
-                SettingsRow(tr("Saved Dashboards"), dashboardUrl.ifBlank { "No dashboard saved" }, Icons.Outlined.Storage) { onOpenInfo("dashboards") },
+                SettingsRow(tr("Saved Dashboards"), dashboardUrl.ifBlank { tr("No dashboard saved") }, Icons.Outlined.Storage) { onOpenInfo("dashboards") },
                 SettingsRow(tr("Connection Setup"), tr("Test, troubleshoot, or change your connection"), Icons.Outlined.CheckCircle) { onOpenInfo("setup") },
                 SettingsRow(tr("Help & privacy"), tr("App information and data handling"), Icons.Outlined.HelpOutline) { onOpenInfo("help") },
-                SettingsRow("Sign out", profileDisplayName(state.currentProfile), Icons.AutoMirrored.Outlined.Logout, tint = ConduitColors.Attention, onClick = onSignOut),
+                SettingsRow(tr("Sign out"), profileDisplayName(state.currentProfile), Icons.AutoMirrored.Outlined.Logout, tint = ConduitColors.Attention, onClick = onSignOut),
             ),
         ),
     )
@@ -1264,7 +1264,7 @@ private fun SettingsGroupCard(group: SettingsGroup) {
             Icon(group.icon, contentDescription = null, tint = group.tint, modifier = Modifier.size(12.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                text = tr(group.title),
+                text = group.title,
                 color = ConduitColors.TextSecondary,
                 fontSize = 13.sp,
                 lineHeight = 16.sp,
@@ -1311,7 +1311,7 @@ private fun SettingsRowLabel(row: SettingsRow, first: Boolean) {
             Spacer(Modifier.width(14.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = tr(row.title),
+                    text = row.title,
                     color = ConduitColors.TextPrimary,
                     fontSize = 16.sp,
                     lineHeight = 19.sp,
@@ -1323,7 +1323,7 @@ private fun SettingsRowLabel(row: SettingsRow, first: Boolean) {
                         Spacer(Modifier.width(5.dp))
                     }
                     Text(
-                        text = tr(row.detail),
+                        text = row.detail,
                         color = ConduitColors.TextPrimary.copy(alpha = 0.58f),
                         fontSize = 15.sp,
                         lineHeight = 18.sp,

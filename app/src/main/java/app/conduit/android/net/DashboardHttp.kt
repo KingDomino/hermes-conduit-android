@@ -3,6 +3,8 @@ package app.conduit.android.net
 import app.conduit.android.data.tr
 import app.conduit.android.data.trf
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -100,6 +102,10 @@ class DashboardHttp(
 
     private val auth = DashboardAuth(base, client)
 
+    private val authMutex = Mutex()
+
+    @Volatile private var passwordProviderName: String? = null
+
     @Volatile private var cookies: List<Cookie> = emptyList()
 
     @Volatile private var scrapedToken: String? = null
@@ -120,18 +126,7 @@ class DashboardHttp(
         query: List<Pair<String, String>> = emptyList(),
         body: JsonObject? = null,
         maxResponseBytes: Int = MAX_RESPONSE_BYTES,
-    ): JsonObject {
-        return try {
-            send(method, path, query, body, maxResponseBytes)
-        } catch (e: DashboardHttpException) {
-            if (e.status == 401 && mode is AuthMode.Password) {
-                cookies = emptyList()
-                send(method, path, query, body, maxResponseBytes)
-            } else {
-                throw e
-            }
-        }
-    }
+    ): JsonObject = send(method, path, query, body, maxResponseBytes, retryOn401 = true)
 
     private suspend fun send(
         method: String,
@@ -139,6 +134,7 @@ class DashboardHttp(
         query: List<Pair<String, String>>,
         body: JsonObject?,
         maxResponseBytes: Int,
+        retryOn401: Boolean,
     ): JsonObject = withContext(Dispatchers.IO) {
         var url = DashboardUrl.endpoint(base, path)
         if (query.isNotEmpty()) {
@@ -155,6 +151,7 @@ class DashboardHttp(
         } catch (e: AuthError) {
             throw e.toDashboardHttpException()
         }
+        val sentCookies = if (mode is AuthMode.Password) cookies else emptyList()
         header?.let { (name, value) -> builder.header(name, value) }
         when (method.uppercase()) {
             "GET" -> builder.get()
@@ -169,13 +166,23 @@ class DashboardHttp(
         } catch (e: IOException) {
             throw DashboardHttpException(0, e.message ?: "")
         }
-        response.use {
+        val retry = response.use {
             val text = readBody(it, maxResponseBytes)
-            if (!it.isSuccessful) {
+            if (it.code == 401 && retryOn401 && mode is AuthMode.Password) {
+                true
+            } else if (!it.isSuccessful) {
                 throw DashboardHttpException(it.code, detailOf(text, it))
+            } else {
+                return@withContext parseObject(text)
             }
-            parseObject(text)
         }
+        if (retry) {
+            authMutex.withLock {
+                if (cookies == sentCookies) cookies = emptyList()
+            }
+            return@withContext send(method, path, query, body, maxResponseBytes, retryOn401 = false)
+        }
+        JsonObject(emptyMap())
     }
 
     /** The answer's text, refusing one longer than [limit] without buffering all of it. */
@@ -193,13 +200,24 @@ class DashboardHttp(
     private suspend fun authHeader(): Pair<String, String>? = when (val m = mode) {
         is AuthMode.Token -> HEADER_SESSION_TOKEN to m.token
         is AuthMode.Password -> {
-            if (cookies.isEmpty()) cookies = auth.login(m.user, m.pass)
-            "Cookie" to cookies.joinToString("; ") { "${it.name}=${it.value}" }
+            val active = cookies.ifEmpty {
+                authMutex.withLock {
+                    cookies.ifEmpty {
+                        val provider = passwordProviderName
+                            ?: (auth.passwordProvider() ?: "basic").also { passwordProviderName = it }
+                        auth.login(m.user, m.pass, provider).also { cookies = it }
+                    }
+                }
+            }
+            "Cookie" to active.joinToString("; ") { "${it.name}=${it.value}" }
         }
         null -> {
-            val token = scrapedToken ?: auth.loopbackToken()
+            val token = scrapedToken ?: authMutex.withLock {
+                scrapedToken ?: auth.loopbackToken()
+                    ?.takeIf { it.isNotBlank() }
+                    ?.also { scrapedToken = it }
+            }
             if (token.isNullOrBlank()) throw DashboardHttpException(401, "")
-            scrapedToken = token
             HEADER_SESSION_TOKEN to token
         }
     }

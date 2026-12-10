@@ -1,13 +1,20 @@
 package app.conduit.android.net
 
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -70,6 +77,7 @@ class DashboardHttpTest {
 
     @Test
     fun `password sign-in sends the login cookies on the route`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"providers":[{"name":"basic","supports_password":true}]}"""))
         server.enqueue(
             MockResponse().setResponseCode(200).setHeader("Set-Cookie", "session=abc; Path=/").setBody("{}"),
         )
@@ -78,11 +86,70 @@ class DashboardHttpTest {
 
         http.json("GET", "/api/plugins/conduit_push/chats/done", listOf("profile" to "work"))
 
+        assertEquals("/api/auth/providers", server.takeRequest().path)
         val login = server.takeRequest()
         assertEquals("/auth/password-login", login.path)
         val route = server.takeRequest()
         assertEquals("/api/plugins/conduit_push/chats/done?profile=work", route.path)
         assertEquals("session=abc", route.getHeader("Cookie"))
+    }
+
+    @Test
+    fun `password sign-in uses the discovered non-basic provider`() = runBlocking {
+        server.enqueue(MockResponse().setBody("""{"providers":[{"name":"local","supports_password":true}]}"""))
+        server.enqueue(
+            MockResponse().setResponseCode(200).setHeader("Set-Cookie", "session=xyz; Path=/").setBody("{}"),
+        )
+        server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+        val http = DashboardHttp(baseUrl(), AuthMode.Password("user", "pass"), client)
+
+        http.json("GET", "/api/status")
+
+        assertEquals("/api/auth/providers", server.takeRequest().path)
+        val login = server.takeRequest()
+        assertEquals("/auth/password-login", login.path)
+        val body = Json.parseToJsonElement(login.body.readUtf8()).jsonObject
+        assertEquals("local", body["provider"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `password sign-in falls back to basic when providers returns 503`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(503))
+        server.enqueue(
+            MockResponse().setResponseCode(200).setHeader("Set-Cookie", "session=fallback; Path=/").setBody("{}"),
+        )
+        server.enqueue(MockResponse().setBody("""{"ok":true}"""))
+        val http = DashboardHttp(baseUrl(), AuthMode.Password("user", "pass"), client)
+
+        http.json("GET", "/api/status")
+
+        assertEquals("/api/auth/providers", server.takeRequest().path)
+        val login = server.takeRequest()
+        val body = Json.parseToJsonElement(login.body.readUtf8()).jsonObject
+        assertEquals("basic", body["provider"]!!.jsonPrimitive.content)
+    }
+
+    @Test
+    fun `concurrent password requests share one login`() = runBlocking {
+        val logins = AtomicInteger(0)
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse = when (request.path) {
+                "/api/auth/providers" ->
+                    MockResponse().setBody("""{"providers":[{"name":"basic","supports_password":true}]}""")
+                "/auth/password-login" -> {
+                    logins.incrementAndGet()
+                    Thread.sleep(40)
+                    MockResponse().setHeader("Set-Cookie", "session=shared; Path=/").setBody("{}")
+                }
+                else -> MockResponse().setBody("""{"ok":true}""")
+            }
+        }
+        val http = DashboardHttp(baseUrl(), AuthMode.Password("user", "pass"), client)
+
+        val results = (1..4).map { async { http.json("GET", "/api/sessions/$it") } }.awaitAll()
+
+        assertEquals(4, results.size)
+        assertEquals(1, logins.get())
     }
 
     @Test
