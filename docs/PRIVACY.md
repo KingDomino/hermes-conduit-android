@@ -48,7 +48,7 @@ If you turn on notifications, the app registers an anonymous Firebase Cloud Mess
 - **Notifications:** to show alerts if you enable them.
 - **Location (approximate and precise):** only after you turn on Settings > Location. The background-location permission is asked for only when background sharing at Precise (or Pulse Walking past) is on, so geofences can report shops you walk past; nothing is tracked while those are off.
 - **Health Connect (read only, per group):** only after you turn on Settings > Health and allow each in Health Connect.
-- **Camera:** the app opens your phone's camera app to take a picture; it does not access the camera itself.
+- **Camera:** the app opens your phone's camera app to take a picture; it does not access the camera itself. The sign-in screen's QR scanner uses the camera on-device to read a pairing code you point it at; images never leave the phone.
 
 ## Children
 

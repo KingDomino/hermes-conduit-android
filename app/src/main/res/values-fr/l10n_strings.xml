@@ -284,6 +284,7 @@
     <string name="l_24345a14377f" formatted="false">"Aujourd’hui"</string>
     <string name="l_24544bebed36" formatted="false">"Réponse épinglée"</string>
     <string name="l_2479bc911dc3" formatted="false">"Ce qui concerne « %s »"</string>
+    <string name="l_2480707b3818" formatted="false">"Ce code n'est pas une adresse de tableau de bord."</string>
     <string name="l_24e60d9e7c31" formatted="false">"Demander à Hermes de configurer Tailscale Serve"</string>
     <string name="l_24f096b221f9" formatted="false">"Entrée"</string>
     <string name="l_252c2cefded7" formatted="false">"Réorganiser les chats épinglés"</string>
@@ -722,6 +723,7 @@
     <string name="l_6038b4424882" formatted="false">"Mode vocal, qui écoute et parle, Lecture à voix haute, appels"</string>
     <string name="l_6054acb94d06" formatted="false">"Rien à compresser."</string>
     <string name="l_6085227ed009" formatted="false">"Ce que Pulse a écarté"</string>
+    <string name="l_60907e38f7ac" formatted="false">"Scanner un code"</string>
     <string name="l_60b8cd047274" formatted="false">"Laissez vide pour hériter du dossier de projet du tableau : %s"</string>
     <string name="l_60c6319ba596" formatted="false">"Rechercher des noms et des conversations"</string>
     <string name="l_612e12d29278" formatted="false">"Résultats"</string>
@@ -1409,6 +1411,7 @@
     <string name="l_bc7e56279678" formatted="false">"L’écran n’est pas encore configuré sur cet hôte"</string>
     <string name="l_bc857db07872" formatted="false">"Hermes vous indique l'adresse à saisir dans Conduit."</string>
     <string name="l_bce06414177f" formatted="false">"Rechercher"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Pointez l'appareil photo vers le code affiché par Hermes. Pour une adresse affichée en texte, touchez-la."</string>
     <string name="l_bd8848972081" formatted="false">"Fréquence"</string>
     <string name="l_bd9471e442fa" formatted="false">"L'installation attend l'analyse de sécurité de Hermes."</string>
     <string name="l_bdc2b229e5ee" formatted="false">"Démarré avec vos agents"</string>
@@ -1811,6 +1814,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"Maison et foyer"</string>
     <string name="l_f45519743c5b" formatted="false">"Tout ignorer"</string>
     <string name="l_f465b9d52f33" formatted="false">"Mauvais moment"</string>
+    <string name="l_f48b22222c23" formatted="false">"Cet appareil ne peut pas scanner de codes. Saisissez ou collez plutôt l'adresse."</string>
     <string name="l_f4c61aa67290" formatted="false">"La dictée nécessite l'accès au micro et à la reconnaissance vocale. Vous pouvez les autoriser dans Réglages."</string>
     <string name="l_f4e2c47048f1" formatted="false">"Tester, dépanner ou modifier votre connexion"</string>
     <string name="l_f50ef880a65e" formatted="false">"Image utilisée quand le backend du terminal est Singularity."</string>

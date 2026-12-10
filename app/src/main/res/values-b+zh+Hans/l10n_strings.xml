@@ -301,6 +301,7 @@
     <string name="l_24544bebed36" formatted="false">"置顶回复"</string>
     <string name="l_247604bba4ba" formatted="false">"插件没有说明建立了哪一组配对。"</string>
     <string name="l_2479bc911dc3" formatted="false">"关于“%s”的事"</string>
+    <string name="l_2480707b3818" formatted="false">"那个代码不是控制台地址。"</string>
     <string name="l_24e60d9e7c31" formatted="false">"让 Hermes 配置 Tailscale Serve"</string>
     <string name="l_24f096b221f9" formatted="false">"回车"</string>
     <string name="l_252c2cefded7" formatted="false">"调整置顶聊天顺序"</string>
@@ -769,6 +770,7 @@
     <string name="l_603d059b095c" formatted="false">"session.branch 没有返回会话"</string>
     <string name="l_6054acb94d06" formatted="false">"没有可压缩的内容。"</string>
     <string name="l_6085227ed009" formatted="false">"Pulse 略过的"</string>
+    <string name="l_60907e38f7ac" formatted="false">"扫描代码"</string>
     <string name="l_60b8cd047274" formatted="false">"留空则继承看板的项目目录：%s"</string>
     <string name="l_60c6319ba596" formatted="false">"搜索名称和聊天"</string>
     <string name="l_612e12d29278" formatted="false">"结果"</string>
@@ -1485,6 +1487,7 @@
     <string name="l_bc7e56279678" formatted="false">"此主机尚未设置屏幕"</string>
     <string name="l_bc857db07872" formatted="false">"Hermes 会告诉你需要填入 Conduit 的地址。"</string>
     <string name="l_bce06414177f" formatted="false">"搜索"</string>
+    <string name="l_bd7e5281a806" formatted="false">"将相机对准 Hermes 显示的代码。若显示的是文字地址，请点它。"</string>
     <string name="l_bd8848972081" formatted="false">"频率"</string>
     <string name="l_bd9471e442fa" formatted="false">"安装需等待 Hermes 的安全扫描。"</string>
     <string name="l_bdb3012720f6" formatted="false">"你置顶的下一个聊天室会移到最上方。"</string>
@@ -1914,6 +1917,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"家居与家务"</string>
     <string name="l_f45519743c5b" formatted="false">"全部跳过"</string>
     <string name="l_f465b9d52f33" formatted="false">"时间不对"</string>
+    <string name="l_f48b22222c23" formatted="false">"这台设备无法扫描代码，请改为输入或粘贴地址。"</string>
     <string name="l_f4c61aa67290" formatted="false">"听写需要麦克风和语音识别权限。你可以在“设置”中允许。"</string>
     <string name="l_f4e2c47048f1" formatted="false">"测试、排查或更改你的连接"</string>
     <string name="l_f50ef880a65e" formatted="false">"终端后端为 Singularity 时使用的镜像。"</string>

@@ -99,6 +99,13 @@ dependencies {
     implementation(libs.firebase.messaging)
     // Walking past: Play services geofences for the shops Pulse asks this phone to watch.
     implementation(libs.play.services.location)
+    // Sign-in QR scanning (iOS DashboardCodeScanner): CameraX + on-device ML Kit.
+    implementation(libs.camera.core)
+    implementation(libs.camera.camera2)
+    implementation(libs.camera.lifecycle)
+    implementation(libs.camera.view)
+    implementation(libs.mlkit.barcode.scanning)
+    implementation(libs.guava)
 
     testImplementation(libs.junit)
     testImplementation(libs.org.json)

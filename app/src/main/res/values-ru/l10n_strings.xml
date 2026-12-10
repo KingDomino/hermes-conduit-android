@@ -287,6 +287,7 @@
     <string name="l_24345a14377f" formatted="false">"Сегодня"</string>
     <string name="l_24544bebed36" formatted="false">"Закреплённый ответ"</string>
     <string name="l_2479bc911dc3" formatted="false">"То, что касается «%s»"</string>
+    <string name="l_2480707b3818" formatted="false">"Этот код — не адрес дашборда."</string>
     <string name="l_24e60d9e7c31" formatted="false">"Попросите Hermes настроить Tailscale Serve"</string>
     <string name="l_24f096b221f9" formatted="false">"Ввод"</string>
     <string name="l_252c2cefded7" formatted="false">"Изменить порядок закреплённых чатов"</string>
@@ -733,6 +734,7 @@
     <string name="l_6038b4424882" formatted="false">"Голосовой режим, кто слушает и говорит, чтение вслух, звонки"</string>
     <string name="l_6054acb94d06" formatted="false">"Нечего сжимать."</string>
     <string name="l_6085227ed009" formatted="false">"Что Pulse не показал"</string>
+    <string name="l_60907e38f7ac" formatted="false">"Сканировать код"</string>
     <string name="l_60b8cd047274" formatted="false">"Оставьте пустым, чтобы наследовать каталог проекта доски: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"Искать по названиям и чатам"</string>
     <string name="l_612e12d29278" formatted="false">"Результаты"</string>
@@ -1428,6 +1430,7 @@
     <string name="l_bc7e56279678" formatted="false">"Экран на этом хосте ещё не настроен"</string>
     <string name="l_bc857db07872" formatted="false">"Hermes сообщит адрес, который нужно ввести в Conduit."</string>
     <string name="l_bce06414177f" formatted="false">"Поиск"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Наведите камеру на код, который показывает Hermes. Если адрес показан текстом, нажмите на него."</string>
     <string name="l_bd8848972081" formatted="false">"Как часто"</string>
     <string name="l_bd9471e442fa" formatted="false">"Установка ждёт проверки безопасности Hermes."</string>
     <string name="l_bdc2b229e5ee" formatted="false">"Комната запустилась с вашими агентами"</string>
@@ -1834,6 +1837,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"Дом и хозяйство"</string>
     <string name="l_f45519743c5b" formatted="false">"Пропустить все"</string>
     <string name="l_f465b9d52f33" formatted="false">"Не вовремя"</string>
+    <string name="l_f48b22222c23" formatted="false">"Это устройство не может сканировать коды. Введите или вставьте адрес."</string>
     <string name="l_f4c61aa67290" formatted="false">"Для диктовки нужен доступ к микрофону и распознаванию речи. Его можно разрешить в Настройках."</string>
     <string name="l_f4e2c47048f1" formatted="false">"Проверка, устранение неполадок или изменение подключения"</string>
     <string name="l_f50ef880a65e" formatted="false">"Образ для бэкенда терминала Singularity."</string>

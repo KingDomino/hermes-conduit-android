@@ -278,6 +278,7 @@
     <string name="l_24345a14377f" formatted="false">"Hari ini"</string>
     <string name="l_24544bebed36" formatted="false">"Balasan tersemat"</string>
     <string name="l_2479bc911dc3" formatted="false">"Hal tentang “%s”"</string>
+    <string name="l_2480707b3818" formatted="false">"Kode itu bukan alamat dasbor."</string>
     <string name="l_24e60d9e7c31" formatted="false">"Minta Hermes mengonfigurasi Tailscale Serve"</string>
     <string name="l_24f096b221f9" formatted="false">"Return"</string>
     <string name="l_252c2cefded7" formatted="false">"Atur ulang urutan chat yang disematkan"</string>
@@ -700,6 +701,7 @@
     <string name="l_6038b4424882" formatted="false">"Mode suara, siapa yang mendengar dan berbicara, Bacakan, panggilan"</string>
     <string name="l_6054acb94d06" formatted="false">"Tidak ada yang perlu dipadatkan."</string>
     <string name="l_6085227ed009" formatted="false">"Yang disisihkan Pulse"</string>
+    <string name="l_60907e38f7ac" formatted="false">"Pindai kode"</string>
     <string name="l_60b8cd047274" formatted="false">"Kosongkan untuk mewarisi direktori proyek papan: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"Cari nama dan obrolan"</string>
     <string name="l_612e12d29278" formatted="false">"Hasil"</string>
@@ -1371,6 +1373,7 @@
     <string name="l_bc7e56279678" formatted="false">"Layar belum disiapkan di host ini"</string>
     <string name="l_bc857db07872" formatted="false">"Hermes memberi tahu alamat yang harus dimasukkan ke Conduit."</string>
     <string name="l_bce06414177f" formatted="false">"Cari"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Arahkan kamera ke kode yang ditampilkan Hermes. Untuk alamat yang tampil sebagai teks, ketuk alamatnya."</string>
     <string name="l_bd8848972081" formatted="false">"Seberapa sering"</string>
     <string name="l_bd9471e442fa" formatted="false">"Pemasangan menunggu pemindaian keamanan Hermes."</string>
     <string name="l_bdc2b229e5ee" formatted="false">"Dimulai dengan agen Anda di dalamnya"</string>
@@ -1765,6 +1768,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"Rumah dan rumah tangga"</string>
     <string name="l_f45519743c5b" formatted="false">"Lewati semua"</string>
     <string name="l_f465b9d52f33" formatted="false">"Waktu tidak tepat"</string>
+    <string name="l_f48b22222c23" formatted="false">"Perangkat ini tidak dapat memindai kode. Ketik atau tempel alamatnya."</string>
     <string name="l_f4c61aa67290" formatted="false">"Dikte memerlukan akses mikrofon dan pengenalan ucapan. Anda dapat mengizinkannya di Pengaturan."</string>
     <string name="l_f4e2c47048f1" formatted="false">"Uji, pecahkan masalah, atau ubah koneksi Anda"</string>
     <string name="l_f50ef880a65e" formatted="false">"Image yang dipakai saat backend terminal adalah Singularity."</string>

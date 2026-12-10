@@ -278,6 +278,7 @@
     <string name="l_24345a14377f" formatted="false">"오늘"</string>
     <string name="l_24544bebed36" formatted="false">"고정된 답장"</string>
     <string name="l_2479bc911dc3" formatted="false">"'%s' 관련 일"</string>
+    <string name="l_2480707b3818" formatted="false">"이 코드는 대시보드 주소가 아니에요."</string>
     <string name="l_24e60d9e7c31" formatted="false">"Hermes에게 Tailscale Serve 구성 요청"</string>
     <string name="l_24f096b221f9" formatted="false">"Return"</string>
     <string name="l_252c2cefded7" formatted="false">"고정한 채팅 순서 변경"</string>
@@ -700,6 +701,7 @@
     <string name="l_6038b4424882" formatted="false">"음성 모드, 듣고 말하는 쪽, 소리 내어 읽기, 통화"</string>
     <string name="l_6054acb94d06" formatted="false">"압축할 내용이 없어요."</string>
     <string name="l_6085227ed009" formatted="false">"Pulse가 제외한 것"</string>
+    <string name="l_60907e38f7ac" formatted="false">"코드 스캔"</string>
     <string name="l_60b8cd047274" formatted="false">"비워 두면 보드의 프로젝트 디렉터리를 상속해요: %s"</string>
     <string name="l_60c6319ba596" formatted="false">"이름 및 채팅 검색"</string>
     <string name="l_612e12d29278" formatted="false">"결과"</string>
@@ -1371,6 +1373,7 @@
     <string name="l_bc7e56279678" formatted="false">"이 호스트에 아직 화면이 설정되지 않음"</string>
     <string name="l_bc857db07872" formatted="false">"Conduit에 입력할 주소는 Hermes가 알려 줘요."</string>
     <string name="l_bce06414177f" formatted="false">"검색"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Hermes가 보여 주는 코드에 카메라를 맞추세요. 텍스트로 표시된 주소는 탭하세요."</string>
     <string name="l_bd8848972081" formatted="false">"빈도"</string>
     <string name="l_bd9471e442fa" formatted="false">"설치는 Hermes의 보안 검사를 기다립니다."</string>
     <string name="l_bdc2b229e5ee" formatted="false">"내 에이전트와 함께 시작됐어요"</string>
@@ -1765,6 +1768,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"집과 살림"</string>
     <string name="l_f45519743c5b" formatted="false">"모두 건너뛰기"</string>
     <string name="l_f465b9d52f33" formatted="false">"타이밍이 안 맞음"</string>
+    <string name="l_f48b22222c23" formatted="false">"이 기기에서는 코드를 스캔할 수 없어요. 대신 주소를 입력하거나 붙여넣으세요."</string>
     <string name="l_f4c61aa67290" formatted="false">"받아쓰기를 하려면 마이크 및 음성 인식 접근 권한이 필요해요. ‘설정’에서 허용할 수 있어요."</string>
     <string name="l_f4e2c47048f1" formatted="false">"연결 테스트, 문제 해결 또는 변경"</string>
     <string name="l_f50ef880a65e" formatted="false">"터미널 백엔드가 Singularity일 때 사용하는 이미지입니다."</string>

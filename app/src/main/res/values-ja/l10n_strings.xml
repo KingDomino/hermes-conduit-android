@@ -278,6 +278,7 @@
     <string name="l_24345a14377f" formatted="false">"今日"</string>
     <string name="l_24544bebed36" formatted="false">"ピン留めした返信"</string>
     <string name="l_2479bc911dc3" formatted="false">"「%s」に関すること"</string>
+    <string name="l_2480707b3818" formatted="false">"このコードはダッシュボードのアドレスではありません。"</string>
     <string name="l_24e60d9e7c31" formatted="false">"HermesにTailscale Serveの設定を依頼"</string>
     <string name="l_24f096b221f9" formatted="false">"Return"</string>
     <string name="l_252c2cefded7" formatted="false">"ピンで固定したチャットを並べ替え"</string>
@@ -700,6 +701,7 @@
     <string name="l_6038b4424882" formatted="false">"音声モード、聞き取りと発話、読み上げ、通話"</string>
     <string name="l_6054acb94d06" formatted="false">"圧縮する内容はありません。"</string>
     <string name="l_6085227ed009" formatted="false">"Pulseが除外したもの"</string>
+    <string name="l_60907e38f7ac" formatted="false">"コードをスキャン"</string>
     <string name="l_60b8cd047274" formatted="false">"空欄にするとボードのプロジェクトディレクトリ（%s）を継承します。"</string>
     <string name="l_60c6319ba596" formatted="false">"名前とチャットを検索"</string>
     <string name="l_612e12d29278" formatted="false">"結果"</string>
@@ -1371,6 +1373,7 @@
     <string name="l_bc7e56279678" formatted="false">"このホストでは画面がまだ設定されていません"</string>
     <string name="l_bc857db07872" formatted="false">"Conduitに入力するアドレスはHermesに表示されます。"</string>
     <string name="l_bce06414177f" formatted="false">"検索"</string>
+    <string name="l_bd7e5281a806" formatted="false">"Hermesが表示したコードにカメラを向けてください。テキストで表示されたアドレスは、タップして選びます。"</string>
     <string name="l_bd8848972081" formatted="false">"頻度"</string>
     <string name="l_bd9471e442fa" formatted="false">"インストールは Hermes のセキュリティスキャンを待っています。"</string>
     <string name="l_bdc2b229e5ee" formatted="false">"あなたのエージェントが参加して始まりました"</string>
@@ -1765,6 +1768,7 @@
     <string name="l_f43ec301ad4a" formatted="false">"家と家事"</string>
     <string name="l_f45519743c5b" formatted="false">"すべてスキップ"</string>
     <string name="l_f465b9d52f33" formatted="false">"タイミングが悪い"</string>
+    <string name="l_f48b22222c23" formatted="false">"このデバイスではコードをスキャンできません。代わりにアドレスを入力するかペーストしてください。"</string>
     <string name="l_f4c61aa67290" formatted="false">"音声入力にはマイクと音声認識へのアクセスが必要です。「設定」で許可できます。"</string>
     <string name="l_f4e2c47048f1" formatted="false">"接続のテスト、トラブルシューティング、変更"</string>
     <string name="l_f50ef880a65e" formatted="false">"ターミナルのバックエンドが Singularity のときに使うイメージです。"</string>
