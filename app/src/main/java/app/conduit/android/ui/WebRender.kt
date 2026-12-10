@@ -1,25 +1,25 @@
 package app.conduit.android.ui
 
-import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
+
+private const val ASSETS_BASE_URL = "https://appassets.androidplatform.net/"
+private const val HEIGHT_BRIDGE_NAME = "ConduitBridge"
 
 /**
  * Height-only JS bridge. The only method exposed to JavaScript.
@@ -45,7 +45,8 @@ fun WebRender(
     onHeight: ((Int) -> Unit)? = null,
 ) {
     val context = LocalContext.current
-    val assetLoader = remember {
+    val latestOnHeight by rememberUpdatedState(onHeight)
+    val assetLoader = remember(context) {
         WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(context))
             .build()
@@ -63,7 +64,11 @@ fun WebRender(
                 settings.domStorageEnabled = false
                 settings.setSupportZoom(false)
                 if (onHeight != null) {
-                    addJavascriptInterface(HeightBridge(onHeight), "ConduitBridge")
+                    val main = Handler(Looper.getMainLooper())
+                    addJavascriptInterface(
+                        HeightBridge { height -> main.post { latestOnHeight?.invoke(height) } },
+                        HEIGHT_BRIDGE_NAME,
+                    )
                 }
                 webViewClient = object : WebViewClient() {
                     override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
@@ -73,17 +78,25 @@ fun WebRender(
                         val url = request.url
                         val scheme = url.scheme?.lowercase()
                         if (scheme == "http" || scheme == "https") {
-                            val intent = Intent(Intent.ACTION_VIEW, url)
-                            ctx.startActivity(intent)
+                            runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, url)) }
                         }
                         return true
                     }
                 }
+                tag = html
+                loadDataWithBaseURL(ASSETS_BASE_URL, html, "text/html", "UTF-8", null)
             }
         },
         update = { webView ->
-            val base = "https://appassets.androidplatform.net/"
-            webView.loadDataWithBaseURL(base, html, "text/html", "UTF-8", null)
+            if (webView.tag != html) {
+                webView.tag = html
+                webView.loadDataWithBaseURL(ASSETS_BASE_URL, html, "text/html", "UTF-8", null)
+            }
+        },
+        onRelease = { webView ->
+            webView.removeJavascriptInterface(HEIGHT_BRIDGE_NAME)
+            webView.stopLoading()
+            webView.destroy()
         },
         modifier = modifier,
     )

@@ -79,9 +79,8 @@ import coil3.SingletonImageLoader
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
-import java.text.SimpleDateFormat
+import android.text.format.DateFormat
 import java.util.Date
-import java.util.Locale
 
 /**
  * One transcript row with the iOS action row under it:
@@ -600,7 +599,7 @@ private fun CollapsibleRow(
     initiallyExpanded: Boolean = false,
 ) {
     val device by ChatDeviceSettings.values.collectAsStateWithLifecycle()
-    var expanded by remember(label, body, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
+    var expanded by remember(label, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Row(
             modifier = Modifier
@@ -643,9 +642,13 @@ private fun CollapsibleRow(
     }
 }
 
+@Composable
 private fun formatMessageTime(timestamp: Double?): String {
-    val epochMs = timestamp?.let { (if (it > 1e12) it else it * 1000).toLong() } ?: System.currentTimeMillis()
-    return SimpleDateFormat("h:mm a", Locale.getDefault()).format(Date(epochMs))
+    val context = LocalContext.current
+    val epochMs = remember(timestamp) {
+        timestamp?.let { (if (it > 1e12) it else it * 1000).toLong() } ?: System.currentTimeMillis()
+    }
+    return DateFormat.getTimeFormat(context).format(Date(epochMs))
 }
 
 /**
